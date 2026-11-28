@@ -426,12 +426,14 @@ async function createOrder({ kind, ref, input, host, track }) {
   ]);
   // the Partners way: the payment request is made once her name is known (action 'link'); its page opens in a new tab
   if (pv.name === 'requests') return { ok: true, provider: 'requests', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: pv.sandbox, ...(splitOf(o) ? { parts: splitParts(amount).map((x) => x.amount) } : {}) };
-  // the wallets' session (Apple Pay / Google Pay): signed, the sum fixed here. Without it the card form still works.
+  // the wallets' session (Apple Pay): signed, the sum fixed here. Without it the card form still works. Apple Pay is shown
+  // on the 1 leu test always, to clients once one payment with it has passed on this store (walletAt, markPaid): a store
+  // whose domain Apple does not know yet would show them a button that fails (28.11)
   let session = { token: '', expires: '' };
   try { session = await IPC.sessionCreate(c, { orderId: id + WALLET, amount, title: o.title }); } catch (e) { console.error('pay session:', e.code, e.message); }
   return {
     ok: true, provider: 'embedded', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: !!c.sandbox,
-    sessionToken: session.token,
+    sessionToken: session.token, wallets: kind === 'test' || !!c.walletAt,
     params: { sid: c.sid, ipcLanguage: 'ro', walletNumber: c.walletNumber, amount, currency: 'RON', orderID: id, urlNotify: process.env.PAY_NOTIFY_URL || 'https://' + (host || 'www.centrul360.com') + '/api/pay-notify',
       keyIndex: Number(c.keyIndex) || 1, cartItems: [{ article: o.title, quantity: 1, price: amount, currency: 'RON' }] },
   };
@@ -476,13 +478,17 @@ async function markPaid(orderId, info, src) {
     }
   }
   let mine = false;
+  // paid with Apple Pay: the wallets' session pays under id + '-w' (createOrder; the notification says it in info.wallet)
+  const viaWallet = !!info.wallet || String(info.orderId || '').endsWith(WALLET);
   const o = await update(orderId, (x) => {
     if (x.status === 'paid') return false;
     if (!['open', 'expired', 'failed'].includes(x.status) || x.failWhy === 'double') return false;
-    Object.assign(x, { status: 'paid', paidAt: nowISO(), mypos: { ref: clip(info.ref, 80), payRef: clip(info.payRef, 80), method: clip(info.method, 20), src, at: clip(info.at, 40) } });
+    Object.assign(x, { status: 'paid', paidAt: nowISO(), mypos: { ref: clip(info.ref, 80), payRef: clip(info.payRef, 80), method: clip(info.method, 20), src, at: clip(info.at, 40), ...(viaWallet ? { wallet: true } : {}) } });
     mine = true;
   });
   if (!o || o.status !== 'paid') return { ok: false, status: o && o.status };
+  // the store's first Apple Pay payment: from now on its clients see the button too
+  if (mine && viaWallet && o.provider === 'embedded') { try { const c = await IPC.load(S); if (IPC.ready(c) && !c.walletAt) await IPC.note(S, { walletAt: nowISO(), walletOrder: o.id }); } catch (e) { console.error('pay walletAt:', e.message); } }
   if (mine) {
     await openList((l) => l.filter((x) => x.id !== orderId));
     await listEdit(PAID, (l) => l.concat({ id: orderId, amount: o.amount, at: o.paidAt, refs: [o.mypos.ref, o.mypos.payRef, o.request && o.request.code].filter(Boolean) }).slice(-300));

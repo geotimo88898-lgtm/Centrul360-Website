@@ -1682,15 +1682,17 @@
   };
   function coStatus(c) {
     c = c || { saved: false };
-    const st = !c.saved && c.provider === 'requests' ? ['is-ok', 'checkCircle', 'Magazinul online nu are încă chei: acum plata merge prin aplicația de parteneri (mai jos), pe pagina myPOS. Când îl aprobă myPOS, pune aici cheile lui și plata trece în pagină, cu Apple Pay și Google Pay.']
-      : !c.saved ? ['is-wait', 'clock', 'Oprită. Cu cheile magazinului online de mai jos plătește direct pe site, cu cardul, Apple Pay sau Google Pay.']
+    const st = !c.saved && c.provider === 'requests' ? ['is-ok', 'checkCircle', 'Magazinul online nu are încă chei: acum plata merge prin aplicația de parteneri (mai jos), pe pagina myPOS. Când îl aprobă myPOS, pune aici cheile lui și plata trece în pagină, cu cardul și Apple Pay.']
+      : !c.saved ? ['is-wait', 'clock', 'Oprită. Cu cheile magazinului online de mai jos plătește direct pe site, cu cardul sau Apple Pay.']
       : c.error ? ['is-wait', 'alert', 'Oprită: ' + c.error]
       : c.sandbox ? ['is-wait', 'clock', 'Cont de test myPOS: merge doar pe previzualizare (/v2), cu cardurile de test.']
       : c.live ? ['is-ok', 'checkCircle', 'Pornită pe site · testul de 1 leu a trecut ' + mpWhen(c.testPassedAt)]
       : c.testPassedAt ? ['is-ok', 'checkCircle', 'Testul de 1 leu a trecut. Merge pe previzualizare; pe site o pornești de aici.']
       : ['is-wait', 'clock', 'Cheile sunt bune. Urmează testul de 1 leu, cu un card adevărat.'];
     const last = c.lastNotify ? ' · ultima notificare myPOS ' + mpWhen(c.lastNotify.at) + (c.lastNotify.ok ? ', bună' : ', neverificată (' + c.lastNotify.why + ')') : '';
-    return '<div class="st-fb-status ' + st[0] + '">' + icon(st[1]) + '<div><b>Plata online pe site</b><span>' + esc(st[2] + last) + '</span></div></div>';
+    // Apple Pay: shown to clients once one payment with it has passed (api/_lib/pay.js walletAt); the 1 leu test shows it always
+    const ap = c.saved && !c.error && !c.sandbox ? ' · Apple Pay: ' + (c.walletAt ? 'merge, prima plată ' + mpWhen(c.walletAt) : 'îl văd clientele după un test de 1 leu plătit cu Apple Pay, de pe iPhone') : '';
+    return '<div class="st-fb-status ' + st[0] + '">' + icon(st[1]) + '<div><b>Plata online pe site</b><span>' + esc(st[2] + last + ap) + '</span></div></div>';
   }
   // where each key is in the myPOS account (mypos.com), under its field
   const CO_HINT = {

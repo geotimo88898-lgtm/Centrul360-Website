@@ -32,7 +32,7 @@ module.exports = async (req, res) => {
       return;
     }
     if (method === 'IPCPurchaseNotify') {
-      const r = await P.markPaid(orderId, { amount: f.Amount, currency: f.Currency, ref: f.IPC_Trnref || f.RequestSTAN || '', method: f.PaymentMethod || '', at: f.RequestDateTime || '' }, 'notify');
+      const r = await P.markPaid(orderId, { amount: f.Amount, currency: f.Currency, ref: f.IPC_Trnref || f.RequestSTAN || '', method: f.PaymentMethod || '', at: f.RequestDateTime || '', wallet: /-w$/.test(String(f.OrderID || '')) }, 'notify');
       await IPC.note({ readJSON, writeJSON }, { lastNotify: { at: new Date().toISOString(), ok: !!r.ok, why: r.ok ? '' : r.mismatch ? 'amount' : r.double ? 'double' : r.unknown ? 'unknown' : 'state', orderId } });
       if (r.mismatch || r.double) { res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.status(200).send('ERROR'); return; }
     }

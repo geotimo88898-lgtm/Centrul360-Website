@@ -8,7 +8,8 @@
 // with myPOS's public certificate of the store.
 //
 //   data/mypos-checkout.json  { sid, walletNumber, keyIndex, privateKey, myposCert, sandbox, live, savedAt, by, checkedAt,
-//                               test: { orderId, at }, testPassedAt, lastNotify: { at, ok, why } }
+//                               test: { orderId, at }, testPassedAt, lastNotify: { at, ok, why },
+//                               walletAt: the first payment made with Apple Pay on the site (api/_lib/pay.js markPaid) }
 const crypto = require('crypto');
 
 const KEY = 'data/mypos-checkout.json';
@@ -108,7 +109,7 @@ function adminOf(c) {
   try { certTill = new crypto.X509Certificate(c.myposCert).validTo; } catch (e) { /* a bare public key */ }
   const last4 = (v) => '···' + String(v || '').slice(-4);
   return { saved: true, sid: last4(c.sid), walletNumber: last4(c.walletNumber), keyIndex: Number(c.keyIndex) || 1, sandbox: !!c.sandbox, live: !!c.live, savedAt: c.savedAt || '', certTill,
-    checkedAt: c.checkedAt || '', error: c.error || '', test: c.test || null, testPassedAt: c.testPassedAt || '', lastNotify: c.lastNotify || null };
+    checkedAt: c.checkedAt || '', error: c.error || '', test: c.test || null, testPassedAt: c.testPassedAt || '', lastNotify: c.lastNotify || null, walletAt: c.walletAt || '' };
 }
 
 // Integrări → myPOS → „Plata online pe site”: the keys checked once with myPOS (a payment session of 1 leu: not a charge, it proves
@@ -157,7 +158,7 @@ async function save(store, input, by) {
   const now = new Date().toISOString();
   // new keys start switched off on the site until the 1 leu test passes again (the owner's rule: off until a real test)
   const keep = same && prev.testPassedAt && !c.sandbox === !prev.sandbox;
-  Object.assign(c, { live: keep ? !!prev.live : false, savedAt: now, by: by || '', checkedAt: now, error: '', testPassedAt: keep ? prev.testPassedAt : '', test: keep ? prev.test || null : null, lastNotify: prev.lastNotify || null });
+  Object.assign(c, { live: keep ? !!prev.live : false, savedAt: now, by: by || '', checkedAt: now, error: '', testPassedAt: keep ? prev.testPassedAt : '', test: keep ? prev.test || null : null, lastNotify: prev.lastNotify || null, walletAt: keep ? prev.walletAt || '' : '' });
   await store.writeJSON(KEY, c);
   return { ok: true, checkout: adminOf(c) };
 }

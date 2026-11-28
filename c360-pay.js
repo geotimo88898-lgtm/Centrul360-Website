@@ -4,7 +4,8 @@
    knows them), one solid button. Two myPOS ways, chosen by the server:
      - Payment Requests (the Partners app, now): myPOS's page for this order, in a new tab; the request is made in the
        background while she types, so the tap only opens it; this tab turns to „Plătit” by itself.
-     - Embedded Checkout (the online store, when approved): myPOS's card form and Apple Pay / Google Pay in the page.
+     - Embedded Checkout (the online store, when approved): myPOS's card form in the page, Apple Pay above it on an
+       iPhone or a Mac (the 1 leu test always; clients once one payment with it has passed, api/_lib/pay.js walletAt).
    The price is always the server's (api/pay.js); what the page shows first (preview) is replaced by the server's answer.
 
    For any part of the site (the booking slip, the Card de Sărbători):
@@ -51,7 +52,7 @@
     return sdkP;
   }
   function preload() { status().then((s) => { if (s && s.provider === 'embedded') sdk().catch(() => {}); }); css(); }
-  // what the wallets' session says (Apple Pay / Google Pay switched on for the store): its first field, "wallet-cards-apple-google-…"
+  // what the wallets' session says (Apple Pay switched on for the store): its first field, "wallet-cards-apple-google-…"
   function tokenInfo(t) { try { const p = JSON.parse(atob(t)).info.split('-'); return { apple: p[2] === '1', google: p[3] === '1' }; } catch (e) { return { apple: false, google: false }; } }
   // the bonus line: the server's text (the card's own, an offer's „+ BioLifting cadou…”, „-10% la plata online”)
   const bonusOf = (x) => String((x && (x.bonusText || (x.bonus && x.bonus.line))) || (x && x.bonusPct ? '-' + x.bonusPct + '% la plata online' : '')).trim();
@@ -86,7 +87,8 @@
   .cp-safe{ display:flex; align-items:center; justify-content:center; gap:6px; margin:12px 0 0; font-size:12.5px; color:#7a818b; text-align:center; }
   .cp-w{ margin:12px 0 0; }
   .cp-w:empty{ display:none; }
-  .cp-w iframe{ display:block; width:100% !important; border:0; border-radius:14px; }
+  .cp-w iframe{ display:block; width:100% !important; height:52px !important; border:0; border-radius:26px; }
+  .cp-box[hidden]{ display:none; }
   .cp-or{ display:flex; align-items:center; gap:12px; margin:14px 0 10px; font-size:12px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#9aa1aa; }
   .cp-or::before, .cp-or::after{ content:''; flex:1; height:1px; background:rgba(11,11,13,.1); }
   .cp-or[hidden]{ display:none; }
@@ -202,7 +204,8 @@
           '<p class="cp-note">Îți trimitem confirmarea pe WhatsApp.</p>' : '') +
         '<p class="cp-msg" hidden></p>' +
         (way === 'embedded'
-          ? '<div class="cp-box"><div class="cp-card" id="cpC' + n + '"><div class="cp-load"><div><i></i>Se încarcă formularul securizat…</div></div></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div>'
+          ? '<div class="cp-box" id="cpWB' + n + '" hidden><div class="cp-w" id="cpW' + n + '"></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div><p class="cp-or" id="cpO' + n + '" hidden>sau cu cardul</p>' +
+            '<div class="cp-box"><div class="cp-card" id="cpC' + n + '"><div class="cp-load"><div><i></i>Se încarcă formularul securizat…</div></div></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div>'
           : '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button><p class="cp-note" data-cp-parts' + (partsLine() ? '>' + partsLine() : ' hidden>') + '</p>') +
         '<p class="cp-safe">' + ICON.lock + (way === 'embedded' ? 'Plată securizată prin myPOS. Datele cardului nu ajung la noi.' : 'Pe pagina securizată myPOS completezi doar cardul. Emailul și telefonul de acolo nu sunt obligatorii.') + '</p>');
     }
@@ -421,15 +424,50 @@
       if (r.status === 'failed' || r.status === 'mismatch' || r.status === 'double') { fail(r.status === 'double' ? 'E deja plătită. A doua plată se întoarce singură pe card.' : ''); return; }
       paidNow(!!r.paid);
     }
-    // the embedded way: myPOS's card frame, one box (a transparent cover asks for the name and phone first). No Apple Pay /
-    // Google Pay buttons beside it (28.11): myPOS's embedded checkout does not support them yet; on an iPhone the Apple Pay
-    // button showed for a second, then myPOS put its card form in its place and the card box stayed white
+    // Apple Pay, above the card form (28.11): on an iPhone or a Mac whose browser has it (the apps' own browsers do not), when
+    // the store's session says it is on and the server lets it (the 1 leu test always; clients once one payment with it has
+    // passed). Made before the card form, its frame renamed at once: myPOS names it "IPCIFrame", the very frame the card form
+    // is sent into, so on George's iPhone the card form went into the Apple Pay slot and the card box stayed white
+    const canApple = () => { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } };
+    async function applePay(M) {
+      if (!order.wallets || !order.sessionToken || !tokenInfo(order.sessionToken).apple || !M.IS_APPLE_PAY_AVAILABLE || !canApple()) return;
+      const slot = document.getElementById('cpW' + n), box = document.getElementById('cpWB' + n), or = document.getElementById('cpO' + n);
+      if (!slot || !box) return;
+      try {
+        await M.createApplePayButton('cpW' + n, order.sessionToken, { isSandbox: !!order.sandbox, merchantName: 'Centrul360',
+          onSuccess: () => { note('apple', 'paid'); confirm(); }, onDecline: (err) => appleNo(err) });
+      } catch (e) { slot.innerHTML = ''; note('apple', 'none'); return; }
+      const f = slot.querySelector('iframe');
+      if (!f) return;
+      const nm = 'cpAP' + String(n).replace(/\W/g, '');
+      f.id = nm; f.setAttribute('name', nm);
+      try { f.contentWindow.name = nm; } catch (e) { /* the renamed attribute is all there is */ }
+      // as tall as the site's buttons, round like them
+      try { const st = f.contentDocument.createElement('style'); st.textContent = '.apple-pay-button{height:52px;border-radius:26px;}'; f.contentDocument.head.appendChild(st); } catch (e) { /* myPOS's own 40px */ }
+      if (active !== me) return;
+      box.hidden = false; if (or) or.hidden = false;
+      note('apple', 'shown');
+    }
+    // Apple Pay said no (Apple, the bank, or a domain Apple does not know yet): the button goes, the card form stays below
+    function appleNo(err) {
+      if (active !== me) return;
+      const box = document.getElementById('cpWB' + n), or = document.getElementById('cpO' + n);
+      if (box) box.hidden = true;
+      if (or) or.hidden = true;
+      note('apple', 'decline');
+      const why = o.kind === 'test' && err ? String(err.StatusMsg || err.message || err.Status || '').slice(0, 120) : '';
+      say('Apple Pay nu a mers. Banii nu au fost luați. Plătește cu cardul, mai jos.' + (why ? ' [' + why + ']' : ''));
+    }
+    // the embedded way: Apple Pay when there is one, then myPOS's card frame, one box each (a transparent cover asks for the
+    // name and phone first)
     async function embedded() {
       let M;
       try { M = await sdk(); } catch (e) { fail('Formularul de plată nu s-a încărcat. Încearcă din nou.'); return; }
       if (active !== me) return;
       const sandbox = !!order.sandbox;
       if (ask && contactSaved) host.querySelectorAll('[data-cp-tap]').forEach((x) => { x.hidden = true; });
+      await applePay(M);
+      if (active !== me) return;
       const params = Object.assign({}, order.params, { urlOk: location.href.split('#')[0], urlCancel: location.href.split('#')[0] });
       const look = { formBackgroundColor: '#ffffff', labelColor: '#646b75', labelFontSize: '14px', inputBorderRadius: '14px', payButtonBackgroundColor: '#0f9083', payButtonBorderColor: '#0f9083',
         payButtonColor: '#ffffff', payButtonBackgroundColorHover: '#0b7f74', payButtonBorderColorHover: '#0b7f74', payButtonColorHover: '#ffffff', payButtonFontSize: '16px' };

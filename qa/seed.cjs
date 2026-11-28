@@ -61,6 +61,8 @@ w('data/whatsapp-conversations.json', [
 w('data/mypos-connection.json', { clientId: 'dev-client-id', clientSecret: 'dev-client-secret', devices: [{ tid: 'T1', serial: 's', model: 'Go 2', city: 'Timișoara' }, { tid: 'T2', serial: 's2', model: 'Go 2', city: 'Arad' }] });
 const pays = []; days.concat(['2026-11-14']).forEach((d) => { for (let k = 0; k < 4; k++) pays.push({ id: id('p'), ref: '', tid: k % 2 ? 'T2' : 'T1', amount: 200 + k * 55, currency: 'RON', at: d + 'T1' + k + ':15:00.000Z', day: d, type: '001', pan: '42' + k + '1', src: 'api', cancelled: k === 3 && d === '2026-11-13' }); });
 w('data/mypos-payments.json', { list: pays, syncedAt: new Date(now + 3600e3).toISOString(), coverFrom: '2026-09-01T00:00:00Z' });
+// the online store's keys saved (myPOS's public test store ids; the keys are placeholders): Integrări → myPOS shows its status lines
+w('data/mypos-checkout.json', { sid: '000000000000010', walletNumber: '61938166610', keyIndex: 1, privateKey: 'qa', myposCert: 'qa', live: true, savedAt: '2026-11-28T12:00:00Z', checkedAt: '2026-11-28T12:00:00Z', testPassedAt: '2026-11-28T12:30:00Z', walletAt: '' });
 console.log('seeded', emps.length, att.length, sales.length, appts.length, leads.length);
 
 })();

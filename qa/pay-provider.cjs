@@ -16,7 +16,7 @@ fake('whatsapp.js', quiet({ loadConfig: async () => ({ numbers: {} }), readyNumb
 fake('push.js', quiet({})); fake('notify.js', quiet({})); fake('meta-capi.js', quiet({ soon: async () => {}, laterEvent: async () => {} }));
 fake('mypos.js', quiet({ loadConn: async () => null, listTransactions: async () => [] }));
 let IPCC = {}, RQC = { live: true };
-fake('mypos-ipc.js', quiet({ load: async () => IPCC, ready: (c) => !!(c && c.sid), sessionCreate: async () => ({ token: 'tok', expires: '' }), publicOf: (c) => ({ on: true, live: !!c.live && !c.sandbox, sandbox: !!c.sandbox }) }));
+fake('mypos-ipc.js', quiet({ load: async () => IPCC, ready: (c) => !!(c && c.sid), sessionCreate: async () => ({ token: 'tok', expires: '' }), publicOf: (c) => ({ on: true, live: !!c.live && !c.sandbox, sandbox: !!c.sandbox }), note: async (st, patch) => { Object.assign(IPCC, patch); } }));
 fake('mypos-requests.js', quiet({ active: async () => RQC }));
 let ok = 0; const fails = [];
 const check = (n, c, more) => { if (c) { ok++; console.log('ok   ' + n); } else { fails.push(n); console.log('FAIL ' + n + (more ? ' → ' + JSON.stringify(more) : '')); } };
@@ -66,6 +66,25 @@ let shift = 0; Date.now = () => realNow() + shift; // the provider is kept 20 s:
   check('store on for the whole site: 510 and 2.120 lei both on the store (our domain)', allSmall.provider === 'embedded' && allBig.provider === 'embedded' && !allBig.parts, [allSmall.provider, allBig.provider]);
   check('a big sum the store refused: the requests, in 3 tranches', allSplit.provider === 'requests' && JSON.stringify(allSplit.parts) === '[707,707,706]', allSplit.provider);
   check('the page hears the store and where the tranches start (its „Plătesc în tranșe”)', st.provider === 'embedded' && st.bigFrom === 990, st);
+  // Apple Pay (28.11): the 1 leu test shows it always; clients only once one payment with it has passed on this store
+  IPCC = { sid: '1529686', walletNumber: '40100000000', keyIndex: 1, privateKey: 'x', myposCert: 'y', live: true, testPassedAt: '2026-11-28T13:00:00Z' }; RQC = null;
+  shift += 60e3;
+  mem.set(P.TEST, { orderRef: 'ref2', at: new Date().toISOString() });
+  const tw = await P.createOrder({ kind: 'test', ref: 'ref2', input: {} }), cw = await P.createOrder({ kind: 'qasum', ref: '510', input: {} });
+  check('Apple Pay: on the 1 leu test always, not yet for clients', tw.provider === 'embedded' && tw.wallets === true && cw.wallets === false, [tw.wallets, cw.wallets]);
+  const byCard = await P.markPaid(cw.orderId, { amount: 510, currency: 'RON', ref: 'r1', orderId: cw.orderId }, 'status');
+  check('a card payment does not turn Apple Pay on', byCard.ok && !IPCC.walletAt, { byCard, walletAt: IPCC.walletAt });
+  shift += 60e3;
+  const cw2 = await P.createOrder({ kind: 'qasum', ref: '510', input: {} });
+  const byApple = await P.markPaid(cw2.orderId, { amount: 510, currency: 'RON', ref: 'r2', orderId: cw2.orderId + '-w' }, 'status');
+  check('the first Apple Pay payment (the wallets\' id) turns it on for clients', byApple.ok && !!IPCC.walletAt && IPCC.walletOrder === cw2.orderId, { byApple, walletAt: IPCC.walletAt });
+  shift += 60e3;
+  const cw3 = await P.createOrder({ kind: 'qasum', ref: '510', input: {} });
+  check('then every client order offers Apple Pay', cw3.wallets === true, cw3.wallets);
+  IPCC.walletAt = ''; shift += 60e3;
+  const cw4 = await P.createOrder({ kind: 'qasum', ref: '510', input: {} });
+  await P.markPaid(cw4.orderId, { amount: 510, currency: 'RON', ref: 'r4', wallet: true }, 'notify');
+  check('myPOS\'s notification of an Apple Pay payment turns it on too', !!IPCC.walletAt, IPCC.walletAt);
   // requests only: as before
   IPCC = {}; RQC = { live: true };
   shift += 60e3; pv = await P.provider();
