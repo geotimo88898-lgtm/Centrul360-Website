@@ -441,11 +441,17 @@ async function createOrder({ kind, ref, input, host, track }) {
   // made only while Apple Pay is on: one call to myPOS less before her card form can start loading (28.11)
   if (APPLE_PAY) { try { session = await IPC.sessionCreate(c, { orderId: id + WALLET, amount, title: o.title, notify }); } catch (e) { console.error('pay session:', e.code, e.message); } }
   if (session.token) await update(id, (x) => { x.wallet = true; }).catch(() => {});
+  // the lei account the payment lands in, said outright (AccountSettlement): myPOS refused the store's payments with
+  // 83 „No accounts” (28.11). Only an 11 digit number is sent (myPOS: N(11)); what was done is kept on the order
+  let settle = '';
+  try { const v = await require('./mypos').settleAccount(S); settle = typeof v === 'string' ? v : ''; } catch (e) { console.error('pay settle:', e.code || 'failed', e.status || ''); }
+  const settleOk = /^\d{11}$/.test(settle);
+  await update(id, (x) => { x.settle = settleOk ? 'sent' : settle ? 'len' + settle.length : 'none'; }).catch(() => {});
   return {
     ok: true, provider: 'embedded', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: !!c.sandbox,
     sessionToken: session.token, wallets: APPLE_PAY && !!session.token && (kind === 'test' || !!c.walletAt),
     params: { sid: c.sid, ipcLanguage: 'ro', walletNumber: c.walletNumber, amount, currency: 'RON', orderID: id, urlNotify: notify,
-      keyIndex: Number(c.keyIndex) || 1, cartItems: [{ article: o.title, quantity: 1, price: amount, currency: 'RON' }] },
+      keyIndex: Number(c.keyIndex) || 1, cartItems: [{ article: o.title, quantity: 1, price: amount, currency: 'RON' }], ...(settleOk ? { AccountSettlement: settle } : {}) },
   };
 }
 // the booking remembers its orders (the Calendar can show them; a second paid order is a double payment)

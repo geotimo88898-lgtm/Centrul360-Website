@@ -104,13 +104,17 @@ async function storeDiag() {
     const o = (await P.readOrder(id).catch(() => ({ data: null }))).data;
     if (!o || o.kind !== 'test') continue;
     const now = IPC.ready(c) && o.provider === 'embedded' ? await IPC.paymentRaw(c, o.id) : null;
-    rows.push({ id: o.id, at: o.createdAt, amount: o.amount, provider: o.provider, status: o.status, paidAt: o.paidAt || '', trace: o.trace || [], mypos: o.mypos || {}, myposNow: now });
+    rows.push({ id: o.id, at: o.createdAt, amount: o.amount, provider: o.provider, status: o.status, paidAt: o.paidAt || '', settle: o.settle || '', trace: o.trace || [], mypos: o.mypos || {}, myposNow: now });
   }
   // the myPOS accounts the admin's balance sees (no balances): which currencies can receive a payment (myPOS refused the
   // store's tests with 83 „No accounts”, 28.11)
   const bal = (await store.readJSON('data/mypos-balance.json', null).catch(() => null)) || {};
   const accounts = (bal.accounts || []).map((x) => ({ number: x.number, name: x.name, currency: x.currency, reserve: !!x.reserve }));
-  return { store: { saved: !!a.saved, live: !!a.live, sandbox: !!a.sandbox, testPassedAt: a.testPassedAt || '', lastNotify: a.lastNotify || null, checkedAt: a.checkedAt || '', error: a.error || '', walletAt: a.walletAt || '', certTill: a.certTill || '' }, accounts, accountsAt: bal.at || '', testAt: test.at || '', rows };
+  // the lei account the store's payments now name (AccountSettlement): whether it is known and its shape, never the number
+  let settle;
+  try { const v = await require('./_lib/mypos').settleAccount(S); settle = { known: !!v, digits11: /^\d{11}$/.test(v || ''), len: String(v || '').length, last4: v ? String(v).slice(-4) : '' }; }
+  catch (e) { settle = { error: e.code || 'failed', status: e.status || 0 }; }
+  return { store: { saved: !!a.saved, live: !!a.live, sandbox: !!a.sandbox, testPassedAt: a.testPassedAt || '', lastNotify: a.lastNotify || null, checkedAt: a.checkedAt || '', error: a.error || '', walletAt: a.walletAt || '', certTill: a.certTill || '' }, accounts, accountsAt: bal.at || '', settle, testAt: test.at || '', rows };
 }
 
 async function pay(days) {

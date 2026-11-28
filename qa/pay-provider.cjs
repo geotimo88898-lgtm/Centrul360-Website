@@ -14,7 +14,8 @@ fake('store.js', {
 globalThis.fetch = async () => { throw new Error('no network'); };
 fake('whatsapp.js', quiet({ loadConfig: async () => ({ numbers: {} }), readyNumbers: () => [] }));
 fake('push.js', quiet({})); fake('notify.js', quiet({})); fake('meta-capi.js', quiet({ soon: async () => {}, laterEvent: async () => {} }));
-fake('mypos.js', quiet({ loadConn: async () => null, listTransactions: async () => [] }));
+let SETTLE = '';
+fake('mypos.js', quiet({ loadConn: async () => null, listTransactions: async () => [], settleAccount: async () => SETTLE }));
 let IPCC = {}, RQC = { live: true };
 fake('mypos-ipc.js', quiet({ load: async () => IPCC, ready: (c) => !!(c && c.sid), sessionCreate: async () => ({ token: 'tok', expires: '' }), publicOf: (c) => ({ on: true, live: !!c.live && !c.sandbox, sandbox: !!c.sandbox }), note: async (st, patch) => { Object.assign(IPCC, patch); } }));
 fake('mypos-requests.js', quiet({ active: async () => RQC }));
@@ -35,6 +36,17 @@ let shift = 0; Date.now = () => realNow() + shift; // the provider is kept 20 s:
   mem.set(P.TEST, { orderRef: 'ref1', at: new Date().toISOString() });
   const t = await P.createOrder({ kind: 'test', ref: 'ref1', input: {} });
   check('the 1 leu test runs on the online store', t.ok && t.provider === 'embedded', t);
+  // the lei account (AccountSettlement, after myPOS's 83 „No accounts”, 28.11): sent when known as 11 digits, else left out
+  check('no lei account known: the form goes without AccountSettlement, the order says none', !('AccountSettlement' in t.params) && (await P.readOrder(t.orderId)).data.settle === 'none', t.params);
+  SETTLE = '12345678901';
+  mem.set(P.TEST, { orderRef: 'ref1', at: new Date().toISOString() });
+  const t2 = await P.createOrder({ kind: 'test', ref: 'ref1', input: {} });
+  check('the lei account known: the form carries AccountSettlement, the order says sent', t2.params.AccountSettlement === '12345678901' && (await P.readOrder(t2.orderId)).data.settle === 'sent', t2.params);
+  SETTLE = 'RO49AAAA1B31007593840000';
+  mem.set(P.TEST, { orderRef: 'ref1', at: new Date().toISOString() });
+  const t3 = await P.createOrder({ kind: 'test', ref: 'ref1', input: {} });
+  check('not 11 digits (an IBAN, say): not sent, the order keeps its length only', !('AccountSettlement' in t3.params) && (await P.readOrder(t3.orderId)).data.settle === 'len24', t3.params);
+  SETTLE = '';
   // the store switched on: it pays
   IPCC = Object.assign({}, IPCC, { live: true });
   shift += 60e3; pv = await P.provider(); st = await P.status();

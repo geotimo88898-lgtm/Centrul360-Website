@@ -453,6 +453,25 @@ async function dropGateway(store) {
   await store.writeJSON(BAL, {}, { quiet: true });
 }
 const loadGateway = async (store) => gwPublic(await store.readJSON(GW_KEY, null));
+
+// the lei account's full number (not a reserve or a suspense one), said outright on the online store's payments
+// (AccountSettlement, „account for payment settlement” in myPOS's IPCPurchase): myPOS refused the store's 1 leu tests with
+// 83 „No accounts” (28.11) while this business has one account, in lei. Read with the API Gateway keys, kept a day;
+// '' when it can't be known (no keys, refused keys, no single lei account). Never logged: the number stays in data/.
+const SETTLE = 'data/mypos-settle.json';
+async function settleAccount(store) {
+  const cached = await store.readJSON(SETTLE, null).catch(() => null);
+  if (cached && cached.at && Date.now() - Date.parse(cached.at) < 864e5) return cached.number || '';
+  const g = await store.readJSON(GW_KEY, null);
+  if (!gwReady(g) || g.error) return '';
+  const list = await gwGet(g, '/accounting/v1/accounts?' + new URLSearchParams({ page: '1', size: '50' }));
+  const items = (list.items || []).filter((a) => a && a.account_number && !a.is_suspense_account && !a.is_reserve);
+  const lei = items.filter((a) => String(a.currency || '').toUpperCase() === 'RON');
+  const one = lei.length === 1 ? lei[0] : !lei.length && items.length === 1 && !items[0].currency ? items[0] : null;
+  const number = one ? String(one.account_number).replace(/\s/g, '') : '';
+  await store.writeJSON(SETTLE, { at: new Date().toISOString(), number, accounts: items.length }, { quiet: true });
+  return number;
+}
 async function listAccounts(conn) {
   const j = await call(conn, 'GET', TRX + '/accounts?' + new URLSearchParams({ page: '1', size: '100' }));
   return (j.accounts || []).map((a) => ({ number: String(a.account_number || ''), name: String(a.name || ''), currency: String(a.currency || ''), iban: String(a.iban || ''), reserve: !!a.is_reserve })).filter((a) => a.number);
@@ -523,4 +542,4 @@ async function gwProbe(store) {
   return out;
 }
 
-module.exports = { listEvents, gwProbe, CONN, PAY, EVENTS, MyposError, token, listDevices, listTransactions, fromApi, fromHook, merge, sync, ensureWebhook, dropWebhook, validSignature, loadConn, connected, dayOf, balance, parseMt940, saveGateway, dropGateway, loadGateway };
+module.exports = { listEvents, gwProbe, CONN, PAY, EVENTS, MyposError, token, listDevices, listTransactions, fromApi, fromHook, merge, sync, ensureWebhook, dropWebhook, validSignature, loadConn, connected, dayOf, balance, parseMt940, saveGateway, dropGateway, loadGateway, settleAccount };
