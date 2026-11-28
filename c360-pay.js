@@ -202,8 +202,7 @@
           '<p class="cp-note">Îți trimitem confirmarea pe WhatsApp.</p>' : '') +
         '<p class="cp-msg" hidden></p>' +
         (way === 'embedded'
-          ? '<div class="cp-box"><div class="cp-w" id="cpW' + n + '"></div><button type="button" class="cp-tap" data-cp-tap hidden aria-label="Scrie întâi numele și telefonul"></button></div><p class="cp-or" id="cpO' + n + '" hidden>sau cu cardul</p>' +
-            '<div class="cp-box"><div class="cp-card" id="cpC' + n + '"><div class="cp-load"><div><i></i>Se încarcă formularul securizat…</div></div></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div>'
+          ? '<div class="cp-box"><div class="cp-card" id="cpC' + n + '"><div class="cp-load"><div><i></i>Se încarcă formularul securizat…</div></div></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div>'
           : '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button><p class="cp-note" data-cp-parts' + (partsLine() ? '>' + partsLine() : ' hidden>') + '</p>') +
         '<p class="cp-safe">' + ICON.lock + (way === 'embedded' ? 'Plată securizată prin myPOS. Datele cardului nu ajung la noi.' : 'Pe pagina securizată myPOS completezi doar cardul. Emailul și telefonul de acolo nu sunt obligatorii.') + '</p>');
     }
@@ -418,19 +417,14 @@
       if (r.status === 'failed' || r.status === 'mismatch' || r.status === 'double') { fail(r.status === 'double' ? 'E deja plătită. A doua plată se întoarce singură pe card.' : ''); return; }
       paidNow(!!r.paid);
     }
-    // the embedded way: the wallets and myPOS's card frame (a transparent cover asks for the name and phone first)
+    // the embedded way: myPOS's card frame, one box (a transparent cover asks for the name and phone first). No Apple Pay /
+    // Google Pay buttons beside it (28.11): myPOS's embedded checkout does not support them yet; on an iPhone the Apple Pay
+    // button showed for a second, then myPOS put its card form in its place and the card box stayed white
     async function embedded() {
       let M;
       try { M = await sdk(); } catch (e) { fail('Formularul de plată nu s-a încărcat. Încearcă din nou.'); return; }
       if (active !== me) return;
       const sandbox = !!order.sandbox;
-      const ti = order.sessionToken ? tokenInfo(order.sessionToken) : {};
-      const wallet = { isSandbox: sandbox, onSuccess: () => confirm(), onDecline: () => fail() };
-      const showOr = () => { const x = document.getElementById('cpO' + n); if (x) x.hidden = false; };
-      try {
-        if (ti.apple && M.IS_APPLE_PAY_AVAILABLE) M.createApplePayButton('cpW' + n, order.sessionToken, Object.assign({ merchantName: 'Centrul360' }, wallet)).then(showOr).catch(() => {});
-        else if (ti.google && M.IS_GOOGLE_PAY_AVAILABLE) M.isGooglePayPaymentAvailable(order.sessionToken, { isSandbox: sandbox, onAvailable: () => { M.createGooglePayButton('cpW' + n, order.sessionToken, wallet).then(showOr).catch(() => {}); }, onUnavailable: () => {} }).catch(() => {});
-      } catch (e) { /* the card form is enough */ }
       if (ask && contactSaved) host.querySelectorAll('[data-cp-tap]').forEach((x) => { x.hidden = true; });
       const params = Object.assign({}, order.params, { urlOk: location.href.split('#')[0], urlCancel: location.href.split('#')[0] });
       const look = { formBackgroundColor: '#ffffff', labelColor: '#646b75', labelFontSize: '14px', inputBorderRadius: '14px', payButtonBackgroundColor: '#0f9083', payButtonBorderColor: '#0f9083',
