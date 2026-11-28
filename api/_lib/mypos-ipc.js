@@ -76,9 +76,11 @@ async function call(c, method, fields) {
 const amt = (n) => (Math.round(Number(n) * 100) / 100).toFixed(2);
 
 // the session Apple Pay / Google Pay need (signed: the sum is fixed by the server). Not a charge.
-async function sessionCreate(c, { orderId, amount, title }) {
+// notify: where myPOS tells of the payment (the wallets' session pays without the card form, which carries its own urlNotify;
+// myPOS's own example of the session sends URL_Notify, 28.11)
+async function sessionCreate(c, { orderId, amount, title, notify }) {
   const j = await call(c, 'IPCPaymentSessionCreate', {
-    OrderID: orderId, Amount: amt(amount), Currency: 'RON', SID: c.sid, WalletNumber: c.walletNumber, KeyIndex: c.keyIndex,
+    OrderID: orderId, Amount: amt(amount), Currency: 'RON', SID: c.sid, WalletNumber: c.walletNumber, KeyIndex: c.keyIndex, ...(notify ? { URL_Notify: notify } : {}),
     CartItems: '1', Article_1: String(title || 'Centrul360').slice(0, 120), Quantity_1: '1', Price_1: amt(amount), Amount_1: amt(amount), Currency_1: 'RON',
   });
   return { token: String(j.SessionToken || ''), expires: String(j.ExpDate || '') };

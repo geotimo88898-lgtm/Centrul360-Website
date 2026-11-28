@@ -429,12 +429,13 @@ async function createOrder({ kind, ref, input, host, track }) {
   // the wallets' session (Apple Pay): signed, the sum fixed here. Without it the card form still works. Apple Pay is shown
   // on the 1 leu test always, to clients once one payment with it has passed on this store (walletAt, markPaid): a store
   // whose domain Apple does not know yet would show them a button that fails (28.11)
+  const notify = process.env.PAY_NOTIFY_URL || 'https://' + (host || 'www.centrul360.com') + '/api/pay-notify';
   let session = { token: '', expires: '' };
-  try { session = await IPC.sessionCreate(c, { orderId: id + WALLET, amount, title: o.title }); } catch (e) { console.error('pay session:', e.code, e.message); }
+  try { session = await IPC.sessionCreate(c, { orderId: id + WALLET, amount, title: o.title, notify }); } catch (e) { console.error('pay session:', e.code, e.message); }
   return {
     ok: true, provider: 'embedded', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: !!c.sandbox,
     sessionToken: session.token, wallets: kind === 'test' || !!c.walletAt,
-    params: { sid: c.sid, ipcLanguage: 'ro', walletNumber: c.walletNumber, amount, currency: 'RON', orderID: id, urlNotify: process.env.PAY_NOTIFY_URL || 'https://' + (host || 'www.centrul360.com') + '/api/pay-notify',
+    params: { sid: c.sid, ipcLanguage: 'ro', walletNumber: c.walletNumber, amount, currency: 'RON', orderID: id, urlNotify: notify,
       keyIndex: Number(c.keyIndex) || 1, cartItems: [{ article: o.title, quantity: 1, price: amount, currency: 'RON' }] },
   };
 }

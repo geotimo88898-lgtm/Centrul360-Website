@@ -79,7 +79,7 @@
   .cp-f input:focus{ outline:none; background:#fff; box-shadow:0 0 0 2px #14a596 inset; }
   .cp-f.err input{ box-shadow:0 0 0 2px #d9534f inset; }
   .cp-note{ margin:8px 2px 0; font-size:12.5px; line-height:1.4; color:#646b75; }
-  .cp-msg{ margin:8px 2px 0; font-size:13.5px; font-weight:600; color:#b0362f; }
+  .cp-msg{ margin:8px 2px 0; font-size:13.5px; font-weight:600; color:#b0362f; overflow-wrap:anywhere; }
   .cp-msg[hidden]{ display:none; }
   .cp-btn{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:56px; margin-top:14px; border:0; border-radius:999px; color:#fff; background:#0f9083; box-shadow:0 10px 24px -12px rgba(16,145,132,.75);
     font:inherit; font-size:16.5px; font-weight:800; letter-spacing:-.01em; text-decoration:none; cursor:pointer; -webkit-tap-highlight-color:transparent; box-sizing:border-box; }
@@ -458,10 +458,11 @@
       if (box) box.hidden = true;
       if (or) or.hidden = true;
       const phase = err && err.phase ? err.phase : '', e = err && err.phase ? err.error : err;
-      const said = e instanceof Error ? e.message : e && typeof e === 'object' ? JSON.stringify(e) : String(e || '');
+      // myPOS's answer field by field (its signature left out), so it wraps and reads on a phone
+      const said = e instanceof Error ? e.message : e && typeof e === 'object' ? Object.keys(e).filter((k) => k !== 'Signature').map((k) => k + ': ' + (e[k] && typeof e[k] === 'object' ? JSON.stringify(e[k]) : e[k])).join(' · ') : String(e || '');
       const code = String((e && (e.StatusMsg || e.message || e.Status)) || '').split('|')[0].trim();
       note('apple', 'decline-' + (phase || 'x') + '-' + (code || 'none'));
-      const why = o.kind === 'test' ? (phase === 'validate' ? 'verificarea myPOS' : phase === 'process' ? 'plata' : 'Apple Pay') + ': ' + said.slice(0, 180) : '';
+      const why = o.kind === 'test' ? (phase === 'validate' ? 'verificarea myPOS' : phase === 'process' ? 'plata' : 'Apple Pay') + ' · ' + said.slice(0, 400) : '';
       say('Apple Pay nu a mers. Banii nu au fost luați. Plătește cu cardul, mai jos.' + (why ? ' [' + why + ']' : ''));
     }
     // the embedded way: Apple Pay when there is one, then myPOS's card frame, one box each (a transparent cover asks for the
