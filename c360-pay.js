@@ -25,7 +25,8 @@
 (function () {
   'use strict';
   if (window.C360Pay) return;
-  const SDK = '/vendor/mypos-embedded-sdk-20261123.js';
+  // myPOS's SDK with three Apple Pay fixes (the file's first line says which; 28.11). A new name, since /vendor/ is cached a month
+  const SDK = '/vendor/mypos-embedded-sdk-20261128.js';
   const PREVIEW = /^\/v2\//.test(location.pathname) || /[?&]plata=test\b/.test(location.search);
   const ME = 'c360-book-me'; // { name, phone } this device already gave (the booking slip keeps it too)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -448,14 +449,19 @@
       box.hidden = false; if (or) or.hidden = false;
       note('apple', 'shown');
     }
-    // Apple Pay said no (Apple, the bank, or a domain Apple does not know yet): the button goes, the card form stays below
+    // Apple Pay said no (myPOS's merchant check, the bank, or a domain Apple does not know yet): the button goes, the card
+    // form stays below. The SDK (our copy) says which step: { phase: 'validate' | 'process', error: myPOS's answer }; the 1 leu
+    // test shows the whole answer, the order's trace keeps its code
     function appleNo(err) {
       if (active !== me) return;
       const box = document.getElementById('cpWB' + n), or = document.getElementById('cpO' + n);
       if (box) box.hidden = true;
       if (or) or.hidden = true;
-      note('apple', 'decline');
-      const why = o.kind === 'test' && err ? String(err.StatusMsg || err.message || err.Status || '').slice(0, 120) : '';
+      const phase = err && err.phase ? err.phase : '', e = err && err.phase ? err.error : err;
+      const said = e instanceof Error ? e.message : e && typeof e === 'object' ? JSON.stringify(e) : String(e || '');
+      const code = String((e && (e.StatusMsg || e.message || e.Status)) || '').split('|')[0].trim();
+      note('apple', 'decline-' + (phase || 'x') + '-' + (code || 'none'));
+      const why = o.kind === 'test' ? (phase === 'validate' ? 'verificarea myPOS' : phase === 'process' ? 'plata' : 'Apple Pay') + ': ' + said.slice(0, 180) : '';
       say('Apple Pay nu a mers. Banii nu au fost luați. Plătește cu cardul, mai jos.' + (why ? ' [' + why + ']' : ''));
     }
     // the embedded way: Apple Pay when there is one, then myPOS's card frame, one box each (a transparent cover asks for the

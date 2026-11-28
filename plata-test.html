@@ -8,14 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{ color-scheme:dark; }
-  html,body{ margin:0; background:#0b0b0d; color:#f5f4f2; font-family:'Inter',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  /* light, like the payment sheet on the site (28.11: the test is meant to look exactly as a client sees it) */
+  :root{ color-scheme:light; }
+  html,body{ margin:0; background:#f3f5f5; color:#0b0b0d; font-family:'Inter',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
   main{ max-width:468px; margin:0 auto; padding:28px 16px 48px; box-sizing:border-box; }
-  .eye{ font-size:10.5px; font-weight:600; letter-spacing:.22em; text-transform:uppercase; color:rgba(245,244,242,.55); margin:0 0 10px; }
+  .eye{ font-size:10.5px; font-weight:600; letter-spacing:.22em; text-transform:uppercase; color:#7a818b; margin:0 0 10px; }
   h1{ margin:0 0 8px; font-size:27px; line-height:1.1; font-weight:800; letter-spacing:-.035em; }
-  .lead{ margin:0 0 22px; font-size:14px; line-height:1.55; color:rgba(245,244,242,.6); }
-  .box{ padding:18px; border-radius:24px; background:linear-gradient(180deg,#17171c 0%,#111115 100%); border:1px solid rgba(255,255,255,.11); }
-  .msg{ text-align:center; color:rgba(245,244,242,.6); font-size:14px; padding:24px 0; }
+  .lead{ margin:0 0 22px; font-size:14px; line-height:1.55; color:#646b75; }
+  .box{ padding:18px; border-radius:24px; background:#fff; box-shadow:0 0 0 1px rgba(11,11,13,.07), 0 18px 40px -28px rgba(11,11,13,.35); }
+  .msg{ text-align:center; color:#646b75; font-size:14px; padding:24px 0; }
 </style>
 </head>
 <body>
