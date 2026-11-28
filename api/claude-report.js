@@ -117,6 +117,45 @@ async function storeDiag() {
   return { store: { saved: !!a.saved, live: !!a.live, sandbox: !!a.sandbox, testPassedAt: a.testPassedAt || '', lastNotify: a.lastNotify || null, checkedAt: a.checkedAt || '', error: a.error || '', walletAt: a.walletAt || '', certTill: a.certTill || '' }, accounts, accountsAt: bal.at || '', settle, testAt: test.at || '', rows };
 }
 
+// the calendar, read only, for the ads that fill it (George 28.11 ~21:00: „e gol tot calendarul… să umplem tot. tot. tot.”):
+// per clinic the next 14 days (the team's hours, booked, free, the target with the no-shows: the KPI's numbers), each day
+// with who works (c1, c2…, hours only) and the booked minutes by hour, what is booked ahead and what came in 60 days by
+// treatment. Counts and hours only, never a name.
+async function calendar() {
+  const C = require('./_lib/clinic'), B = require('./_lib/booking'), T = require('./_lib/team-schedule');
+  const [appts, sales, clients, emps, cfg, doc] = await Promise.all([store.readJSON('data/appointments.json', []), store.readJSON('data/sales.json', []),
+    store.readJSON('data/clients.json', []), store.readJSON('data/employees.json', []), B.settings({ team: true }), T.load()]);
+  const N = C.normalize({ leads: [], appts, sales, convos: [], emps });
+  const today = B.roNow().date, paid = C.paidDays(sales);
+  const tg = C.fillTargets(N.appts, N.sales, C.CITIES, today, clients);
+  const real = (a) => a && !a.block && a.status !== 'concediu' && a.status !== 'anulata' && !/^\s*test\b/i.test(a.clientName || '');
+  const out = {};
+  C.CITIES.forEach((city) => {
+    const team = emps.filter((e) => e && e.role === 'cosmetician' && e.active !== false && C.clinicOf(e.location) === city);
+    const days = C.fillDays(cfg, city, today, 14, N.appts, tg[city].target).map((x) => {
+      const shifts = team.map((e, i) => {
+        const d = T.dayOf(doc, e.id, x.date);
+        const leave = T.onLeave(N.appts, e.id, x.date);
+        return d && d.on && !leave && (!d.location || C.clinicOf(d.location) === city) ? 'c' + (i + 1) + ' ' + d.from + '-' + d.to : null;
+      }).filter(Boolean);
+      const byHour = {};
+      N.appts.filter((a) => real(a) && a.location === city && a.date === x.date && a.time).forEach((a) => {
+        const s = C.toMin(a.time); let e = C.toMin(a.endTime); if (s == null) return; if (e == null || e <= s) e = s + 60;
+        for (let m = s; m < e; m += 30) { const h = Math.floor(m / 60); byHour[h] = (byHour[h] || 0) + 30; }
+      });
+      return Object.assign({}, x, { dow: T.isoDow(x.date), shifts, bookedByHour: byHour });
+    });
+    const ahead = {}, done60 = {}, from60 = C.addDay(today, -60), to14 = C.addDay(today, 14);
+    N.appts.filter((a) => real(a) && a.location === city).forEach((a) => {
+      const p = String(a.treatment || '?').slice(0, 60);
+      if (a.date >= today && a.date < to14) ahead[p] = (ahead[p] || 0) + 1;
+      else if (a.date >= from60 && a.date < today && C.cameBy(a, paid)) done60[p] = (done60[p] || 0) + 1;
+    });
+    out[city] = { target: tg[city], team: team.length, days, ahead, done60 };
+  });
+  return { today, cities: out };
+}
+
 async function pay(days) {
   const r = await require('./_lib/pay-orders').list({ days });
   const rows = (r.rows || []).map(({ name, phone, msg, lead, ...x }) => Object.assign(x, { messaged: !!msg }));
@@ -127,17 +166,17 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'method' }); return; }
   const q = req.query || {};
-  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
   const job = String(q.job || '').replace(/[^\w-]/g, '').slice(0, 80);
   if (what === 'once' && !job) { res.status(400).json({ error: 'job' }); return; }
-  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' ? '' : '-' + (what === 'ads' ? period : what === 'once' ? job : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
+  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' ? '' : '-' + (what === 'ads' ? period : what === 'once' ? job : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
-    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'ads' ? await ads(period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : await pay(days);
+    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
+    const answer = what === 'ads' ? await ads(period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : await pay(days);
     const sealed = await seal({ what, period: what === 'ads' ? period : undefined, days: what === 'pay' || what === 'paydiag' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);
