@@ -58,6 +58,14 @@ let shift = 0; Date.now = () => realNow() + shift; // the provider is kept 20 s:
   shift += 60e3;
   const untested = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });
   check('the store not tested yet: big sums stay in tranches', untested.ok && untested.provider === 'requests' && Array.isArray(untested.parts), untested.provider);
+  // the store on for the whole site, the requests beside it: every sum on the store; a big sum it refused: tranches
+  IPCC = Object.assign({}, IPCC, { live: true, testPassedAt: '2026-11-28T13:00:00Z' }); RQC = { live: true };
+  shift += 60e3; st = await P.status();
+  const allSmall = await P.createOrder({ kind: 'qasum', ref: '510', input: {} }), allBig = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });
+  const allSplit = await P.createOrder({ kind: 'qasum', ref: '2120', input: { split: true } });
+  check('store on for the whole site: 510 and 2.120 lei both on the store (our domain)', allSmall.provider === 'embedded' && allBig.provider === 'embedded' && !allBig.parts, [allSmall.provider, allBig.provider]);
+  check('a big sum the store refused: the requests, in 3 tranches', allSplit.provider === 'requests' && JSON.stringify(allSplit.parts) === '[707,707,706]', allSplit.provider);
+  check('the page hears the store and where the tranches start (its „Plătesc în tranșe”)', st.provider === 'embedded' && st.bigFrom === 990, st);
   // requests only: as before
   IPCC = {}; RQC = { live: true };
   shift += 60e3; pv = await P.provider();

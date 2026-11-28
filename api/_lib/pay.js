@@ -45,7 +45,9 @@ async function provider1() {
   // the online store's form pays as soon as it is on for the site. While its keys are new (saved, before its 1 leu test and
   // its switch on) the site keeps the way that is on (28.11: in between, the site said „Plata online nu e pornită”), and the
   // store waits as `next`: its 1 leu test is made on it and the admin shows it as the way being set up
-  if (em && em.live) return em;
+  // the store on for the whole site (George 28.11: „aș vrea totul să fie pe domeniul propriu”): the payment requests stay
+  // beside it as `alt`, for a big sum the store refuses (her „Plătesc în tranșe”)
+  if (em && em.live) return rq && rq.live ? Object.assign({}, em, { alt: rq }) : em;
   if (rq && rq.live) return em ? Object.assign({}, rq, { next: em }) : rq;
   return em || rq || null;
 }
@@ -400,6 +402,8 @@ async function createOrder({ kind, ref, input, host, track }) {
   // meargă și peste 990”), once the store's 1 leu test has passed; the payment requests (the quick myPOS page) keep the
   // rest. The store refusing it (a limit of its own, not known yet): her page offers the same sum in tranches (input.split)
   if (bigToStore(pv, amount, kind, input)) pv = pv.next;
+  // the store is the site's way and refused this sum: the same sum on the payment requests, in tranches
+  else if (input && input.split && pv.name === 'embedded' && pv.alt && amount > PART_MAX) pv = pv.alt;
   const c = pv.c;
   const name = clip(q.name || (input && input.name), 100).replace(/[<>]/g, ''), phone = clip(q.phone || (input && input.phone), 30);
   const id = 'C360-' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex');
@@ -1034,7 +1038,7 @@ async function isCheckoutPayment(p) {
 async function status() {
   const pv = await provider();
   if (!pv) return { on: false, bonusPct: BONUS_PCT };
-  return Object.assign(pv.name === 'embedded' ? IPC.publicOf(pv.c) : { on: true, live: pv.live, sandbox: pv.sandbox }, { provider: pv.name, bonusPct: BONUS_PCT }, bigReady(pv) ? { big: 'embedded', bigFrom: PART_MAX } : {});
+  return Object.assign(pv.name === 'embedded' ? IPC.publicOf(pv.c) : { on: true, live: pv.live, sandbox: pv.sandbox }, { provider: pv.name, bonusPct: BONUS_PCT }, bigReady(pv) ? { big: 'embedded', bigFrom: PART_MAX } : pv.name === 'embedded' && pv.alt ? { bigFrom: PART_MAX } : {});
 }
 
 // her last sign of life on the order (the screen's contact, a tap, the tab of the tap): the recovery message waits 10
