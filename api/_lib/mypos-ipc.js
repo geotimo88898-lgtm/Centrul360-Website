@@ -55,7 +55,7 @@ const pairsOfForm = (raw) => [...new URLSearchParams(Buffer.isBuffer(raw) ? raw.
 
 // a signed call (JSON answer, checked with myPOS's certificate). Throws { code } when myPOS refuses or the answer isn't theirs.
 class IpcError extends Error { constructor(code, msg, status) { super(msg || code); this.code = code; this.status = status; } }
-async function call(c, method, fields) {
+async function call(c, method, fields, opts) {
   const f = Object.assign({ IPCmethod: method, IPCVersion: VERSION, IPCLanguage: 'RO' }, fields, { OutputFormat: 'JSON' });
   f.Signature = sign(f, c.privateKey);
   let r, text;
@@ -70,6 +70,8 @@ async function call(c, method, fields) {
   const signed = verifyPairs(pairs, c.myposCert);
   // Status 0 is success in the documentation; the test environment answers IPCGetPaymentStatus with 1 and „Success”
   if (String(j.Status) !== '0' && !/^success$/i.test(String(j.StatusMsg || ''))) throw Object.assign(new IpcError('mypos_refused', String(j.StatusMsg || 'Status ' + j.Status).slice(0, 200), Number(j.Status)), { signed });
+  // loose: a read only diagnostic (Claude's sealed report) may see an answer whose signature we can't check, marked as such
+  if (!signed && opts && opts.loose) return Object.assign(j, { unsignedAnswer: true });
   if (!signed) throw new IpcError('mypos_unsigned', 'răspunsul nu are semnătura myPOS (certificatul public nu se potrivește)');
   return j;
 }
@@ -100,10 +102,12 @@ async function paymentStatus(c, orderId) {
   return { orderId: String(j.OrderID || ''), status: Number(j.PaymentStatus) || 0, amount: Number(j.Amount) || 0, currency: String(j.Currency || ''), ref: String(j.IPC_Trnref || j.PaymentReference || ''), payRef: String(j.PaymentReference || ''), method: String(j.PaymentMethod || ''), at: String(j.DateTime || ''), signed: true };
 }
 
-// myPOS's whole answer about an order, its signature left out: Claude's sealed report reads it for the 1 leu tests (28.11)
+// myPOS's whole answer about an order, its signature left out: Claude's sealed report reads it for the 1 leu tests (28.11).
+// get_declined_payments: myPOS adds each refused try with its code and reason (DeclinedPayments: responseCode,
+// responseCodeDescription), the documented way to learn why a card was refused (developers.mypos.com, Get Payment Status)
 async function paymentRaw(c, orderId) {
   try {
-    const j = await call(c, 'IPCGetPaymentStatus', { SID: c.sid, KeyIndex: c.keyIndex, walletnumber: c.walletNumber, OrderID: orderId });
+    const j = await call(c, 'IPCGetPaymentStatus', { SID: c.sid, KeyIndex: c.keyIndex, walletnumber: c.walletNumber, OrderID: orderId, get_declined_payments: '1' }, { loose: true });
     const o = {};
     Object.keys(j).forEach((k) => { if (k !== 'Signature') o[k] = j[k]; });
     return o;
