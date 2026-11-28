@@ -46,7 +46,7 @@ module.exports = async (req, res) => {
     const kind = String(b.kind || '');
     if (!KINDS.includes(kind)) { res.status(400).json({ error: 'bad_kind' }); return; }
     const r = await P.createOrder({
-      kind, ref: b.ref, input: { city: b.city, name: b.name, phone: b.phone, page: b.page, notice: b.notice, src: b.src, cookie: req.headers.cookie, ua: req.headers['user-agent'], split: b.split === true },
+      kind, ref: b.ref, input: { city: b.city, name: b.name, phone: b.phone, page: b.page, notice: b.notice, src: b.src, cookie: req.headers.cookie, ua: req.headers['user-agent'], split: b.split === true, via: b.via === 'page' ? 'page' : '' },
       host: /^(www|admin)\.centrul360\.com$/.test(String(req.headers.host || '')) ? 'www.centrul360.com' : String(req.headers.host || 'www.centrul360.com'),
       track: kind === 'offer' || kind === 'treatment' ? capi.fromRequest(req, b.page) : null,
     });

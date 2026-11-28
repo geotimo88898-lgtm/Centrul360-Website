@@ -161,6 +161,18 @@ const ringsOf = (t) => rings.filter((r) => String(r.title).startsWith(t));
   const gb4 = await W.go(B.id);
   check('big: the last part paid: the order is paid, for its whole sum', gb4.error === 'already_paid' && get(B.id).status === 'paid' && get(B.id).partsPaid === 4, { gb4, st: get(B.id).status });
 
+  // ---- an order of the online store (the card form in the page, 28.11): its link takes the myPOS page way; paid by myPOS's
+  // notification: „OK” at once, the booking right after
+  const E = order('C360-wbemb01', { provider: 'embedded', request: null, phone: '0722333444', name: 'Elena Proba' });
+  const madeE = made;
+  const ge = await W.go(E.id);
+  check('a store order\'s link: the order takes the myPOS page way, a page made, its link', ge.ok && /NEW/.test(ge.url) && get(E.id).provider === 'requests' && !!get(E.id).viaLink && made === madeE + 1, { ge, pv: get(E.id).provider });
+  const E2 = order('C360-wbemb02', { provider: 'embedded', request: null, phone: '0722333445', name: 'Ioana Proba' });
+  const q = await P.markPaid(E2.id, { amount: 145, currency: 'RON', ref: 'tx-n', method: 'card', at: new RealDate(NOW).toISOString() }, 'notify', { quick: true });
+  check('myPOS\'s notification: paid at once (its „OK” does not wait for the booking)', q.ok && get(E2.id).status === 'paid', q);
+  for (let i = 0; i < 20 && !get(E2.id).handled; i++) await new Promise((r) => setTimeout(r, 25));
+  check('then the order\'s work runs on its own (handled)', get(E2.id).handled === true, { handled: get(E2.id).handled });
+
   console.log('\n' + ok + ' ok, ' + fails.length + ' failed');
   process.exit(fails.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

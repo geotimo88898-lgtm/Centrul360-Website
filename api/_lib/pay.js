@@ -408,6 +408,8 @@ async function createOrder({ kind, ref, input, host, track }) {
   if (bigToStore(pv, amount, kind, input)) pv = pv.next;
   // the store is the site's way and refused this sum: the same sum on the payment requests, in tranches
   else if (input && input.split && pv.name === 'embedded' && pv.alt && amount > PART_MAX) pv = pv.alt;
+  // the card form did not load on her phone (myPOS slow or refusing, a blocker, a bad network): the myPOS page (28.11)
+  else if (input && input.via === 'page' && pv.name === 'embedded' && pv.alt) pv = pv.alt;
   const c = pv.c;
   const name = clip(q.name || (input && input.name), 100).replace(/[<>]/g, ''), phone = clip(q.phone || (input && input.phone), 30);
   const id = 'C360-' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex');
@@ -434,10 +436,12 @@ async function createOrder({ kind, ref, input, host, track }) {
   // APPLE_PAY is on: on the 1 leu test always, to clients once one payment with it has passed on this store (walletAt)
   const notify = process.env.PAY_NOTIFY_URL || 'https://' + (host || 'www.centrul360.com') + '/api/pay-notify';
   let session = { token: '', expires: '' };
-  try { session = await IPC.sessionCreate(c, { orderId: id + WALLET, amount, title: o.title, notify }); } catch (e) { console.error('pay session:', e.code, e.message); }
+  // made only while Apple Pay is on: one call to myPOS less before her card form can start loading (28.11)
+  if (APPLE_PAY) { try { session = await IPC.sessionCreate(c, { orderId: id + WALLET, amount, title: o.title, notify }); } catch (e) { console.error('pay session:', e.code, e.message); } }
+  if (session.token) await update(id, (x) => { x.wallet = true; }).catch(() => {});
   return {
     ok: true, provider: 'embedded', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: !!c.sandbox,
-    sessionToken: session.token, wallets: APPLE_PAY && (kind === 'test' || !!c.walletAt),
+    sessionToken: session.token, wallets: APPLE_PAY && !!session.token && (kind === 'test' || !!c.walletAt),
     params: { sid: c.sid, ipcLanguage: 'ro', walletNumber: c.walletNumber, amount, currency: 'RON', orderID: id, urlNotify: notify,
       keyIndex: Number(c.keyIndex) || 1, cartItems: [{ article: o.title, quantity: 1, price: amount, currency: 'RON' }] },
   };
@@ -455,7 +459,7 @@ async function noteBooking(apptId, orderId) {
 
 // myPOS's signed word that an order is paid. info: { amount, currency, ref, method, at }, src: 'notify' | 'status'.
 // → { ok, dup } | { unknown } | { mismatch } | { double }
-async function markPaid(orderId, info, src) {
+async function markPaid(orderId, info, src, opts) {
   const first = (await readOrder(orderId)).data;
   if (!first) return { unknown: true };
   const same = Math.abs(Number(info.amount) - Number(first.amount)) < 0.005 && String(info.currency || 'RON').toUpperCase() === 'RON';
@@ -501,9 +505,15 @@ async function markPaid(orderId, info, src) {
   // the handler, once: the one who marked it paid runs it; a later call only when it failed before (handled stays false)
   const lock = mine ? await store.createOnce('data/pay/run-' + orderId + '-1', nowISO()) : false;
   if (!lock && !(await retryLock(o))) return { ok: true, dup: true };
-  await runHandler(orderId);
-  // the gift promised by the win-back message (api/_lib/pay-winback.js, 27.11): her booking's note, the desk told
-  await require('./pay-winback').onPaid(orderId).catch((e) => console.error('pay winback gift:', e.message));
+  const run = async () => {
+    await runHandler(orderId);
+    // the gift promised by the win-back message (api/_lib/pay-winback.js, 27.11): her booking's note, the desk told
+    await require('./pay-winback').onPaid(orderId).catch((e) => console.error('pay winback gift:', e.message));
+  };
+  // myPOS's notification waits for our „OK” and gives the payment back without it (28.11): it hears „paid” as soon as the
+  // order is; the booking, the desk's ring and the gift follow at once (a failed run is run again by the clock: retryLock)
+  if (opts && opts.quick) { later(run()); return { ok: true, dup: !mine }; }
+  await run();
   return { ok: true, dup: !mine };
 }
 async function retryLock(o) {
@@ -601,6 +611,7 @@ const fits = (o, st) => baseOf(st.orderId) === o.id && Math.abs(Number(st.amount
 async function askBoth(c, o) {
   const a = await IPC.paymentStatus(c, o.id);
   if (a && a.status === 1 && fits(o, a)) return a;
+  if (!APPLE_PAY && !o.wallet) return a; // no Apple Pay session was made for it: one question to myPOS, not two
   const w = await IPC.paymentStatus(c, o.id + WALLET).catch(() => null);
   return w && w.status === 1 && fits(o, w) ? w : a;
 }
@@ -660,6 +671,13 @@ async function contactLink(orderId, key, input) {
 }
 
 // the Partners way: the order's payment request (made once, kept), with the name she gave → { url }
+// An open order of the online store whose payment is asked for by its link (the win-back message's page, api/_lib/pay-winback.js
+// go): the link is a myPOS page of the payment requests, so the order takes that way from here (28.11). Null: not possible.
+async function toRequests(orderId) {
+  const r = await rqActive().catch(() => null);
+  if (!r || r.error) return null;
+  return update(orderId, (x) => { if (x.status !== 'open' || x.provider !== 'embedded') return false; x.provider = 'requests'; x.viaLink = nowISO(); });
+}
 async function link(orderId, key, pre) {
   if (!pre || !pre.data) pre = await readOrder(orderId);
   const o = pre.data;
@@ -1152,4 +1170,4 @@ async function cardGo(cardId) {
   return { error: 'busy', page };
 }
 
-module.exports = { PART_MAX, splitParts, partsOf, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, sweep, status, treatment, priceList, readOrder, validId, runHandler };
+module.exports = { PART_MAX, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, sweep, status, treatment, priceList, readOrder, validId, runHandler };

@@ -285,6 +285,8 @@ async function go(id) {
   if (o.provider === 'requests' && Number(o.amount) > P.PART_MAX && o.request && o.request.code && !o.request.part && !(Array.isArray(o.parts) && o.parts.length)) {
     const d = await P.dropRequest(o.id); if (d) o = d;
   }
+  // an order of the online store (the card form in the page; the link opens no form of ours): the myPOS page from here
+  if (o.provider === 'embedded') { const sw = await P.toRequests(o.id); if (!sw || sw.provider !== 'requests') return { error: 'off' }; o = sw; }
   await P.touch(o.id).catch(() => {});
   return P.link(o.id, o.key);
 }

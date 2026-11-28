@@ -52,7 +52,15 @@
     if (!sdkP) sdkP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = SDK; s.onload = () => (window.MyPOSEmbedded ? ok(window.MyPOSEmbedded) : no(new Error('sdk'))); s.onerror = () => { sdkP = null; no(new Error('sdk')); }; document.head.appendChild(s); });
     return sdkP;
   }
-  function preload() { status().then((s) => { if (s && s.provider === 'embedded') sdk().catch(() => {}); }); css(); }
+  // the online store's way: its script and a warm connection to myPOS while she looks at the page (the card form then loads sooner)
+  function preload() {
+    status().then((s) => {
+      if (!s || (s.provider !== 'embedded' && s.big !== 'embedded')) return;
+      sdk().catch(() => {});
+      ['https://mypos.com', 'https://www.mypos.com'].forEach((h) => { if (document.querySelector('link[rel="preconnect"][href="' + h + '"]')) return; const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; document.head.appendChild(l); });
+    });
+    css();
+  }
   // what the wallets' session says (Apple Pay switched on for the store): its first field, "wallet-cards-apple-google-…"
   function tokenInfo(t) { try { const p = JSON.parse(atob(t)).info.split('-'); return { apple: p[2] === '1', google: p[3] === '1' }; } catch (e) { return { apple: false, google: false }; } }
   // the bonus line: the server's text (the card's own, an offer's „+ BioLifting cadou…”, „-10% la plata online”)
@@ -99,6 +107,9 @@
   .cp-tap{ position:absolute; inset:0; z-index:2; border:0; padding:0; background:transparent; cursor:pointer; }
   .cp-tap[hidden]{ display:none; }
   .cp-load{ position:absolute; inset:0; display:grid; place-items:center; background:#fff; color:#646b75; font-size:14px; text-align:center; }
+  .cp-slow{ margin:12px 0 0; padding:14px 16px 4px; border-radius:18px; background:#fff8ec; box-shadow:0 0 0 1px rgba(176,120,20,.18) inset; }
+  .cp-slow p{ margin:0 0 4px; font-size:14px; font-weight:600; color:#7a4b00; }
+  .cp-slow[hidden]{ display:none; }
   .cp-load i, .cp-ico .spin{ display:block; width:22px; height:22px; margin:0 auto 10px; border-radius:50%; border:2.5px solid rgba(20,165,150,.2); border-top-color:#14a596; animation:cpSp .8s linear infinite; }
   @keyframes cpSp{ to{ transform:rotate(360deg); } }
   .cp-state{ text-align:center; padding:14px 4px 4px; }
@@ -206,6 +217,7 @@
         '<p class="cp-msg" hidden></p>' +
         (way === 'embedded'
           ? '<div class="cp-box" id="cpWB' + n + '" hidden><div class="cp-w" id="cpW' + n + '"></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div><p class="cp-or" id="cpO' + n + '" hidden>sau cu cardul</p>' +
+            '<div class="cp-slow" data-cp-slow hidden><p>Formularul de plată se încarcă greu.</p><button type="button" class="cp-btn" data-cp-page>Plătesc pe pagina myPOS</button><button type="button" class="cp-ghost" data-cp-retry>Încearcă din nou aici</button></div>' +
             '<div class="cp-box"><div class="cp-card" id="cpC' + n + '"><div class="cp-load"><div><i></i>Se încarcă formularul securizat…</div></div></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div>'
           : '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button><p class="cp-note" data-cp-parts' + (partsLine() ? '>' + partsLine() : ' hidden>') + '</p>') +
         '<p class="cp-safe">' + ICON.lock + (way === 'embedded' ? 'Plată securizată prin myPOS. Datele cardului nu ajung la noi.' : 'Pe pagina securizată myPOS completezi doar cardul. Emailul și telefonul de acolo nu sunt obligatorii.') + '</p>');
@@ -228,7 +240,7 @@
         const st = await status();
         // her name and phone known already (this device): the myPOS page is made in the same call
         const known = ask && valid() ? { name: fv('name'), phone: fv('phone') } : null;
-        order = await post(Object.assign({ action: 'create', split: !!o.split, kind: o.kind, ref, city: o.city, name: ask ? fv('name') || who.name : o.name, phone: ask ? fv('phone') || who.phone : o.phone, page: o.page || location.pathname, src: o.src || srcNow() },
+        order = await post(Object.assign({ action: 'create', split: !!o.split, via: o.via === 'page' ? 'page' : '', kind: o.kind, ref, city: o.city, name: ask ? fv('name') || who.name : o.name, phone: ask ? fv('phone') || who.phone : o.phone, page: o.page || location.pathname, src: o.src || srcNow() },
           known ? { link: true, notice: 'whatsapp-confirmation' } : {}));
         if (known && order.url) link = order.url;
         if (known && !order.contactError && known.name === fv('name') && known.phone === fv('phone')) saidContact(known);
@@ -311,6 +323,7 @@
       if (b.hasAttribute('data-cp-tap')) { if (!valid()) needContact(); else saveContact().catch(showErr); return; }
       if (b.hasAttribute('data-cp-retry')) { start(); return; }
       if (b.hasAttribute('data-cp-split')) { o.split = true; note('tap', 'split'); start(); return; }
+      if (b.hasAttribute('data-cp-page')) { o.via = 'page'; note('tap', 'page'); start(); return; }
       if (b.hasAttribute('data-cp-done')) { closeSheet(); return; }
       if (b.hasAttribute('data-cp-clinic')) {
         b.disabled = true;
@@ -475,11 +488,17 @@
       if (ask && contactSaved) host.querySelectorAll('[data-cp-tap]').forEach((x) => { x.hidden = true; });
       await applePay(M);
       if (active !== me) return;
-      const params = Object.assign({}, order.params, { urlOk: location.href.split('#')[0], urlCancel: location.href.split('#')[0] });
+      // where myPOS would send the page itself (it never does for a card: 3-D Secure opens over the page; its other ways may):
+      // back here, and on „OK” with the order, so this page says „Plătit” (resume)
+      const here = location.href.split('#')[0], ok = here + (here.indexOf('?') < 0 ? '?' : '&') + 'plata=' + encodeURIComponent(order.orderId) + '&k=' + encodeURIComponent(order.key);
+      const params = Object.assign({}, order.params, { urlOk: ok, urlCancel: here });
       const look = { formBackgroundColor: '#ffffff', labelColor: '#646b75', labelFontSize: '14px', inputBorderRadius: '14px', payButtonBackgroundColor: '#0f9083', payButtonBorderColor: '#0f9083',
         payButtonColor: '#ffffff', payButtonBackgroundColorHover: '#0b7f74', payButtonBorderColorHover: '#0b7f74', payButtonColorHover: '#ffffff', payButtonFontSize: '16px' };
+      // the form not there after 20 s (myPOS slow or refusing, a blocker, a bad network: it would spin for ever): she is told
+      // and gets the myPOS page, or another try here (28.11)
+      const slow = setTimeout(() => { if (active !== me || !$('.cp-load')) return; note('form', 'slow'); const x = $('[data-cp-slow]'); if (x) { x.hidden = false; try { x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* old browser */ } } }, 20000);
       M.createPayment('cpC' + n, params, { isSandbox: sandbox, onSuccess: () => confirm(), onError: () => fail(), onDecline: () => fail() }, look)
-        .then(() => { const l = $('.cp-load'); if (l) l.remove(); }).catch(() => fail('Formularul de plată nu s-a încărcat. Încearcă din nou.'));
+        .then(() => { clearTimeout(slow); const l = $('.cp-load'); if (l) l.remove(); const x = $('[data-cp-slow]'); if (x) x.hidden = true; }).catch(() => { clearTimeout(slow); fail('Formularul de plată nu s-a încărcat. Încearcă din nou.'); });
     }
 
     function start() {

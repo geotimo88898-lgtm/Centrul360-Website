@@ -67,6 +67,8 @@ let shift = 0; Date.now = () => realNow() + shift; // the provider is kept 20 s:
   check('store on for the whole site: 510 and 2.120 lei both on the store (our domain)', allSmall.provider === 'embedded' && allBig.provider === 'embedded' && !allBig.parts, [allSmall.provider, allBig.provider]);
   check('a big sum the store refused: the requests, in 3 tranches', allSplit.provider === 'requests' && JSON.stringify(allSplit.parts) === '[707,707,706]', allSplit.provider);
   check('the page hears the store and where the tranches start (its „Plătesc în tranșe”)', st.provider === 'embedded' && st.bigFrom === 990, st);
+  const viaPage = await P.createOrder({ kind: 'qasum', ref: '510', input: { via: 'page' } });
+  check('the card form did not load on her phone: the same order on the myPOS page (requests)', viaPage.ok && viaPage.provider === 'requests' && !viaPage.parts, viaPage.provider);
   // Apple Pay (28.11): the 1 leu test shows it always; clients only once one payment with it has passed on this store
   IPCC = { sid: '1529686', walletNumber: '40100000000', keyIndex: 1, privateKey: 'x', myposCert: 'y', live: true, testPassedAt: '2026-11-28T13:00:00Z' }; RQC = null;
   shift += 60e3;
