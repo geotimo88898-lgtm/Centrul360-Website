@@ -611,6 +611,12 @@ const LOT28 = { id: 'lot28-hifu-gusa-2026-11-29', why: 'George: leaduri HIFU gu�
     ] } };
 
 const JOBS = [
+  // 28.11 ~01:00: AR G6 „fără ofertă” was made (ad 120252172375980103, texts and picture right) but the run was cut before it
+  // switched its campaign on, so it stayed paused; on with the budget George set (46 lei a day, AR 140 in all)
+  { id: 'lot28-ar-g6-on-2026-11-29', act: 'act_4502494523405059', why: 'AR G6 fără ofertă: campania rămăsese pe pauză', actions: [
+    { campaignId: '120252172375690103', name: 'C360 · AR · HIFU G · G6 fără ofertă', daily: 46, why: 'George 28.11: AR 140 lei/zi pe 3 reclame' },
+    { campaignId: '120252172375690103', name: 'C360 · AR · HIFU G · G6 fără ofertă', status: 'ACTIVE', why: 'George 28.11: doar 3. 4. 5.' },
+  ] },
   LOT28,
   // 28.11 ~21:05, George: „doar reclame noi punem”: the four old lead campaigns that leads-on-2026-11-28 started at 18:50 UTC
   // (the job ran on the deploy, before its removal went live) paused again at once (0,18 lei spent)
