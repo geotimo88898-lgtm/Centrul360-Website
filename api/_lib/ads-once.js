@@ -577,6 +577,8 @@ const BF_SITE = [
 // output/2026-11-28_fill): HIFU gușă 190, one campaign per ad (his rule), TM and AR apart, the 4:5 pictures in the feeds only
 // (Facebook and Instagram; no stories, no reels), women 28-64 within 7 km (the winners' audience), into the simple HIFU gușă 190
 // forms (TM 1649159630586598, AR 2726705401061098: the forms the TM „sezon” winner was moved into on 23.11). It enters JOBS
+// George 28.11 ~00:25: „la 5 cred că nu aș mai pune oferta”: G6 without the price (only „HIFU gușă · <oraș>” under the hook);
+// the first run stopped while making TM G6, so it is made under its new name, never twice.
 // George 28.11 ~23:55: „pentru leads băgăm 350 lei pe zi… doar 3. 4. 5.” (W3 Căutăm, G1 fundal simplu, G6 liposucție), the simple
 // form: 350 lei a day in all, TM 210 (3 × 70), AR 140 (47 + 47 + 46), split by what each calendar lacks (TM ~93 h, AR ~60 h).
 const LOT28 = { id: 'lot28-hifu-gusa-2026-11-29', why: 'George: leaduri HIFU gușă 190, 350 lei/zi (TM 210, AR 140), 3 reclame pe oraș, doar 4:5 în feed', site: {
@@ -592,8 +594,8 @@ const LOT28 = { id: 'lot28-hifu-gusa-2026-11-29', why: 'George: leaduri HIFU gu�
           text: "TIMIȘOARA! 📍 Cum să ai o bărbie mai definită, fără ace și fără operație, chiar dacă nu ai timp de pauză.\n\nCăutăm 10 doamne din Timișoara care doresc să scape de bărbia dublă.\n✅ HIFU Gușă: o singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 10 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
           headlines: ["CĂUTĂM 10 DOAMNE 👉","PRIMELE 10 PROGRAMĂRI LA 190 LEI ⏰💨","FĂRĂ ACE, FĂRĂ OPERAȚIE 👉"], description: "190 lei în loc de 290" },
       ] },
-      { name: "C360 · TM · HIFU G · G6 test liposucție", city: "Timișoara", radiusKm: 7, budget: 70, formId: '1649159630586598', adsetName: "C360 · TM · HIFU G · G6 test liposucție", ads: [
-        { name: "C360 · TM · HIFU G · G6 test liposucție", image: 'lot28-g6-liposuctie-tm.jpg',
+      { name: "C360 · TM · HIFU G · G6 fără ofertă", city: "Timișoara", radiusKm: 7, budget: 70, formId: '1649159630586598', adsetName: "C360 · TM · HIFU G · G6 fără ofertă", ads: [
+        { name: "C360 · TM · HIFU G · G6 fără ofertă", image: 'lot28-g6b-tm.jpg',
           text: "TIMIȘOARA! 📍 Cum să ai o bărbie mai definită fără bisturiu, fără ace și fără zile de recuperare.\n\nBărbia dublă nu ține doar de kilograme: e un strat de grăsime și pielea de sub bărbie, care s-a lăsat. HIFU lucrează sub piele, cu ultrasunete focalizate.\n✅ O singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 10 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
           headlines: ["FĂRĂ BISTURIU, FĂRĂ ACE 👉","PRIMELE 10 PROGRAMĂRI LA 190 LEI ⏰💨","VEZI DACĂ E PENTRU TINE 👉"], description: "O singură ședință" },
       ] },
@@ -607,8 +609,8 @@ const LOT28 = { id: 'lot28-hifu-gusa-2026-11-29', why: 'George: leaduri HIFU gu�
           text: "ARAD! 📍 Cum să ai o bărbie mai definită, fără ace și fără operație, chiar dacă nu ai timp de pauză.\n\nCăutăm 8 doamne din Arad care doresc să scape de bărbia dublă.\n✅ HIFU Gușă: o singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 8 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
           headlines: ["CĂUTĂM 8 DOAMNE 👉","PRIMELE 8 PROGRAMĂRI LA 190 LEI ⏰💨","FĂRĂ ACE, FĂRĂ OPERAȚIE 👉"], description: "190 lei în loc de 290" },
       ] },
-      { name: "C360 · AR · HIFU G · G6 test liposucție", city: "Arad", radiusKm: 7, budget: 46, formId: '2726705401061098', adsetName: "C360 · AR · HIFU G · G6 test liposucție", ads: [
-        { name: "C360 · AR · HIFU G · G6 test liposucție", image: 'lot28-g6-liposuctie-ar.jpg',
+      { name: "C360 · AR · HIFU G · G6 fără ofertă", city: "Arad", radiusKm: 7, budget: 46, formId: '2726705401061098', adsetName: "C360 · AR · HIFU G · G6 fără ofertă", ads: [
+        { name: "C360 · AR · HIFU G · G6 fără ofertă", image: 'lot28-g6b-ar.jpg',
           text: "ARAD! 📍 Cum să ai o bărbie mai definită fără bisturiu, fără ace și fără zile de recuperare.\n\nBărbia dublă nu ține doar de kilograme: e un strat de grăsime și pielea de sub bărbie, care s-a lăsat. HIFU lucrează sub piele, cu ultrasunete focalizate.\n✅ O singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 8 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
           headlines: ["FĂRĂ BISTURIU, FĂRĂ ACE 👉","PRIMELE 8 PROGRAMĂRI LA 190 LEI ⏰💨","VEZI DACĂ E PENTRU TINE 👉"], description: "O singură ședință" },
       ] },
