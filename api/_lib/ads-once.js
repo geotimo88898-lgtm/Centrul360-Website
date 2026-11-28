@@ -606,11 +606,8 @@ const LOT28 = { id: 'lot28-hifu-gusa-2026-11-29', why: 'George: leaduri HIFU gu�
           text: "ARAD! 📍 Cum să ai o bărbie mai definită, fără ace și fără operație, chiar dacă nu ai timp de pauză.\n\nCăutăm 8 doamne din Arad care doresc să scape de bărbia dublă.\n✅ HIFU Gușă: o singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 8 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
           headlines: ["CĂUTĂM 8 DOAMNE 👉","PRIMELE 8 PROGRAMĂRI LA 190 LEI ⏰💨","FĂRĂ ACE, FĂRĂ OPERAȚIE 👉"], description: "190 lei în loc de 290" },
       ] },
-      { name: "C360 · AR · HIFU G · G6 fără ofertă", city: "Arad", radiusKm: 7, budget: 46, formId: '2726705401061098', adsetName: "C360 · AR · HIFU G · G6 fără ofertă", ads: [
-        { name: "C360 · AR · HIFU G · G6 fără ofertă", image: 'lot28-g6b-ar.jpg',
-          text: "ARAD! 📍 Cum să ai o bărbie mai definită fără bisturiu, fără ace și fără zile de recuperare.\n\nBărbia dublă nu ține doar de kilograme: e un strat de grăsime și pielea de sub bărbie, care s-a lăsat. HIFU lucrează sub piele, cu ultrasunete focalizate.\n✅ O singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 8 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
-          headlines: ["FĂRĂ BISTURIU, FĂRĂ ACE 👉","PRIMELE 8 PROGRAMĂRI LA 190 LEI ⏰💨","VEZI DACĂ E PENTRU TINE 👉"], description: "O singură ședință" },
-      ] },
+      // AR G6 „fără ofertă” was made at 22:48 UTC (campaign 120252172375690103) but the run was cut before it noted it:
+      // taken out of the list so it is never made twice (all six exist once: TM W3, G1, G6; AR W3, G1, G6)
     ] } };
 
 const JOBS = [
