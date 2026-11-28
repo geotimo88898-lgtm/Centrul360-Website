@@ -11,6 +11,9 @@
 //                                                                         review, approved, refused and why; kept 1 minute)
 //   GET /api/claude-report?what=paydiag&days=1..14                       (each site order's way to the payment: her device,
 //                                                                         the taps, the myPOS page, myPOS's errors; no who)
+//   GET /api/claude-report?what=store                                    (the online store as the admin sees it, its last
+//                                                                         notification, the 1 leu tests and myPOS's whole word
+//                                                                         on each; kept 1 minute)
 // → { v: 1, at, k, iv, data } in base64: the answer as AES-256-GCM, its key wrapped with RSA-OAEP (SHA-256). The same question
 // is answered from the last answer for 10 minutes (kept), so asking often costs Meta and the store nothing.
 const store = require('./_lib/store');
@@ -86,6 +89,26 @@ async function paydiag(days, ask) {
   return { days: r.days, at: r.at, rows };
 }
 
+// the online store (myPOS's card form in the page): its state, its last notification, and the 1 leu tests (the owner's own,
+// no client): each test order's steps on the page and myPOS's whole answer about it now (28.11: his card test refused)
+async function storeDiag() {
+  const P = require('./_lib/pay'), IPC = require('./_lib/mypos-ipc');
+  const S = { readJSON: store.readJSON, writeJSON: store.writeJSON };
+  const c = await IPC.load(S);
+  const a = IPC.adminOf(c);
+  const test = (await store.readJSON(P.TEST, null)) || {};
+  const open = (await store.readJSON('data/pay-open.json', [])) || [];
+  const ids = Array.from(new Set([].concat(test.orders || [], open.map((x) => x && x.id).filter(Boolean)))).slice(-40);
+  const rows = [];
+  for (const id of ids) {
+    const o = (await P.readOrder(id).catch(() => ({ data: null }))).data;
+    if (!o || o.kind !== 'test') continue;
+    const now = IPC.ready(c) && o.provider === 'embedded' ? await IPC.paymentRaw(c, o.id) : null;
+    rows.push({ id: o.id, at: o.createdAt, amount: o.amount, provider: o.provider, status: o.status, paidAt: o.paidAt || '', trace: o.trace || [], mypos: o.mypos || {}, myposNow: now });
+  }
+  return { store: { saved: !!a.saved, live: !!a.live, sandbox: !!a.sandbox, testPassedAt: a.testPassedAt || '', lastNotify: a.lastNotify || null, checkedAt: a.checkedAt || '', error: a.error || '', walletAt: a.walletAt || '', certTill: a.certTill || '' }, testAt: test.at || '', rows };
+}
+
 async function pay(days) {
   const r = await require('./_lib/pay-orders').list({ days });
   const rows = (r.rows || []).map(({ name, phone, msg, lead, ...x }) => Object.assign(x, { messaged: !!msg }));
@@ -96,17 +119,17 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'method' }); return; }
   const q = req.query || {};
-  const what = ['ads', 'pay', 'once', 'live', 'paydiag'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
   const job = String(q.job || '').replace(/[^\w-]/g, '').slice(0, 80);
   if (what === 'once' && !job) { res.status(400).json({ error: 'job' }); return; }
-  const name = 'data/claude-report/' + what + (what === 'live' ? '' : '-' + (what === 'ads' ? period : what === 'once' ? job : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
+  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' ? '' : '-' + (what === 'ads' ? period : what === 'once' ? job : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
-    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'ads' ? await ads(period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : await pay(days);
+    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
+    const answer = what === 'ads' ? await ads(period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : await pay(days);
     const sealed = await seal({ what, period: what === 'ads' ? period : undefined, days: what === 'pay' || what === 'paydiag' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);

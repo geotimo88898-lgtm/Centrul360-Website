@@ -428,6 +428,8 @@ async function createOrder({ kind, ref, input, host, track }) {
     openList((l) => l.concat(Object.assign({ id, at: o.createdAt, amount }, kind === 'card' ? { ref } : {}))),
     kind === 'test' ? null : listEdit(INDEX, (l) => l.concat({ id, at: o.createdAt, kind }), 2000),
     kind === 'booking' ? noteBooking(ref, id) : null,
+    // the 1 leu tests' orders, the last ten (Claude's sealed report, what=store, reads what myPOS says of each)
+    kind === 'test' ? readJSON(TEST, null).then((t) => writeJSON(TEST, Object.assign({}, t || {}, { orders: ((t && t.orders) || []).concat(id).slice(-10) }), { quiet: true })).catch(() => {}) : null,
     kind === 'hold' || kind === 'shop' ? require('./booking-holds').patch(ref, (h) => { h.orderIds = (h.orderIds || []).concat(id).slice(-10); }) : null,
   ]);
   // the Partners way: the payment request is made once her name is known (action 'link'); its page opens in a new tab

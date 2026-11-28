@@ -497,7 +497,10 @@
       // the form not there after 20 s (myPOS slow or refusing, a blocker, a bad network: it would spin for ever): she is told
       // and gets the myPOS page, or another try here (28.11)
       const slow = setTimeout(() => { if (active !== me || !$('.cp-load')) return; note('form', 'slow'); const x = $('[data-cp-slow]'); if (x) { x.hidden = false; try { x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* old browser */ } } }, 20000);
-      M.createPayment('cpC' + n, params, { isSandbox: sandbox, onSuccess: () => confirm(), onError: () => fail(), onDecline: () => fail() }, look)
+      // what the form says on its way, kept on the order's trace (myPOS's refusals show inside its frame; 28.11: a card refused)
+      const said = (d) => String((d && typeof d === 'object' ? d.message || d.code || d.status || d.type || Object.keys(d).join('.') : d) || '').slice(0, 30);
+      M.createPayment('cpC' + n, params, { isSandbox: sandbox, onSuccess: () => { note('form', 'success'); confirm(); }, onError: (d) => { note('form', 'error-' + said(d)); fail(); }, onDecline: (d) => { note('form', 'decline-' + said(d)); fail(); },
+        onPaymentStarted: () => note('form', 'start'), onPaymentStopped: () => { note('form', 'stop'); fail(); }, onMessageReceived: (d) => note('form', 'msg-' + said(d)) }, look)
         .then(() => { clearTimeout(slow); const l = $('.cp-load'); if (l) l.remove(); const x = $('[data-cp-slow]'); if (x) x.hidden = true; }).catch(() => { clearTimeout(slow); fail('Formularul de plată nu s-a încărcat. Încearcă din nou.'); });
     }
 

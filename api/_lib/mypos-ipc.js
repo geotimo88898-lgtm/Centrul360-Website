@@ -100,6 +100,15 @@ async function paymentStatus(c, orderId) {
   return { orderId: String(j.OrderID || ''), status: Number(j.PaymentStatus) || 0, amount: Number(j.Amount) || 0, currency: String(j.Currency || ''), ref: String(j.IPC_Trnref || j.PaymentReference || ''), payRef: String(j.PaymentReference || ''), method: String(j.PaymentMethod || ''), at: String(j.DateTime || ''), signed: true };
 }
 
+// myPOS's whole answer about an order, its signature left out: Claude's sealed report reads it for the 1 leu tests (28.11)
+async function paymentRaw(c, orderId) {
+  try {
+    const j = await call(c, 'IPCGetPaymentStatus', { SID: c.sid, KeyIndex: c.keyIndex, walletnumber: c.walletNumber, OrderID: orderId });
+    const o = {};
+    Object.keys(j).forEach((k) => { if (k !== 'Signature') o[k] = j[k]; });
+    return o;
+  } catch (e) { return { error: e.code || 'failed', message: String(e.message || '').slice(0, 300), status: e.status || 0 }; }
+}
 // what the browser may know: the embedded form needs the Store ID, the client number and the key index (they are not secret)
 function publicOf(c) {
   if (!ready(c)) return { on: false };
@@ -195,4 +204,4 @@ async function note(store, patch) {
   await store.writeJSON(KEY, c, { quiet: true });
 }
 
-module.exports = { check, unpack, KEY, ready, load, sign, verifyPairs, pairsOfForm, call, sessionCreate, paymentStatus, publicOf, adminOf, save, setLive, drop, note, endpoint, pem, IpcError, amt };
+module.exports = { check, unpack, KEY, ready, load, sign, verifyPairs, pairsOfForm, call, sessionCreate, paymentStatus, paymentRaw, publicOf, adminOf, save, setLive, drop, note, endpoint, pem, IpcError, amt };
