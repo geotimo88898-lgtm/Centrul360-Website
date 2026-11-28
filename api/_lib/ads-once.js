@@ -574,6 +574,12 @@ const BF_SITE = [
  }
 ];
 const JOBS = [
+  // 28.11 ~21:05, George: „doar reclame noi punem”: the four old lead campaigns that leads-on-2026-11-28 started at 18:50 UTC
+  // (the job ran on the deploy, before its removal went live) paused again at once (0,18 lei spent)
+  { id: 'leads-off-2026-11-28', act: 'act_4502494523405059', why: 'George: doar reclame noi, cele vechi oprite din nou', actions: [
+    ['120251401215320103', 'TM HIFU G · sezon'], ['120251796512940103', 'TM HIFU G · copertă 50+'],
+    ['120251418098280103', 'AR HIFU G · sezon'], ['120251787708750103', 'AR LIPO · copertă revistă'],
+  ].map(([campaignId, name]) => ({ campaignId, name, status: 'PAUSED', why: 'George 28.11: doar reclame noi' })) },
   // 28.11 ~12:00, George: „oprește reclamele că nu merg bine”: every ad of ours still running in centru pls (what=live, 10:18:
   // 5 active; the Summitlane accounts spend nothing), all paused. Not started again without him.
   { id: 'stop-all-2026-11-28', act: 'act_4502494523405059', why: 'George: oprește reclamele, nu merg bine', actions: [
