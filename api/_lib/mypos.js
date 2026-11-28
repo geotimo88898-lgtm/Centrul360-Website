@@ -462,9 +462,18 @@ const SETTLE = 'data/mypos-settle.json';
 async function settleAccount(store) {
   const cached = await store.readJSON(SETTLE, null).catch(() => null);
   if (cached && cached.at && Date.now() - Date.parse(cached.at) < 864e5) return cached.number || '';
-  const g = await store.readJSON(GW_KEY, null);
+  let g = await store.readJSON(GW_KEY, null);
   if (!gwReady(g) || g.error) return '';
-  const list = await gwGet(g, '/accounting/v1/accounts?' + new URLSearchParams({ page: '1', size: '50' }));
+  let list;
+  try { list = await gwGet(g, '/accounting/v1/accounts?' + new URLSearchParams({ page: '1', size: '50' })); } catch (e) {
+    // refused keys: noted as the balance does, so nothing tries them again (myPOS locks after three); any failure waits a day
+    if (e.code === 'gw_partner' || e.code === 'gw_merchant') {
+      g = Object.assign({}, g, { error: e.code, errorAt: new Date().toISOString(), status: e.status || 0, message: e.message || '' });
+      await store.writeJSON(GW_KEY, g, { quiet: true });
+    }
+    await store.writeJSON(SETTLE, { at: new Date().toISOString(), number: '', error: e.code || 'failed' }, { quiet: true });
+    throw e;
+  }
   const items = (list.items || []).filter((a) => a && a.account_number && !a.is_suspense_account && !a.is_reserve);
   const lei = items.filter((a) => String(a.currency || '').toUpperCase() === 'RON');
   const one = lei.length === 1 ? lei[0] : !lei.length && items.length === 1 && !items[0].currency ? items[0] : null;
