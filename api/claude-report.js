@@ -189,7 +189,9 @@ async function creative(adId) {
   const vids = [].concat(cr.video_id || vd.video_id || [], (afs.videos || []).map((v) => v.video_id)).filter((x, i, l) => x && l.indexOf(x) === i).slice(0, 4);
   const videos = [];
   for (const v of vids) {
-    const x = await A.call('GET', '/' + v, tok, { fields: 'source,length,picture,title,format' });
+    let x = await A.call('GET', '/' + v, tok, { fields: 'source,length,picture,title,format' });
+    // the file's link is given to the page that owns the video: asked again with the page's token (kept here, never sent)
+    if ((!x.ok || !x.j.source) && conn.pageAccessToken) { const y = await A.call('GET', '/' + v, conn.pageAccessToken, { fields: 'source,length,picture' }); if (y.ok && y.j.source) x = y; }
     videos.push(x.ok ? { id: v, source: x.j.source || '', length: x.j.length || 0, picture: x.j.picture || '' } : { id: v, error: (x.j && x.j.error && x.j.error.message) || 'meta' });
   }
   return { ok: true, name: r.j.name, campaign: camp, title: cr.title || vd.title || '', body: cr.body || vd.message || (oss.link_data || {}).message || '', image: cr.image_url || '', thumb: cr.thumbnail_url || vd.image_url || '', videos };
