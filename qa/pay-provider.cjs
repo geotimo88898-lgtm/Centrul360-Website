@@ -20,6 +20,7 @@ fake('mypos-ipc.js', quiet({ load: async () => IPCC, ready: (c) => !!(c && c.sid
 fake('mypos-requests.js', quiet({ active: async () => RQC }));
 let ok = 0; const fails = [];
 const check = (n, c, more) => { if (c) { ok++; console.log('ok   ' + n); } else { fails.push(n); console.log('FAIL ' + n + (more ? ' → ' + JSON.stringify(more) : '')); } };
+process.env.C360_APPLE_PAY = '1'; // the Apple Pay cases below run with it on (it is off on the site, 28.11)
 const P = require(path.join(LIB, 'pay.js'));
 const fresh = async () => { await new Promise((r) => setTimeout(r, 0)); };
 const realNow = Date.now;

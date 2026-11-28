@@ -106,6 +106,10 @@ const validId = (id) => /^C360-[a-z0-9]{6,30}$/.test(String(id || ''));
 // myPOS takes an order id once: the card form pays the order under its own id, Apple Pay / Google Pay under id + '-w' (their
 // session reserves the id it is made with). Either way it is the same order.
 const WALLET = '-w';
+// Apple Pay on the online store: OFF (28.11). With our fixes myPOS takes our domain and opens Apple Pay, then refuses the
+// payment itself (IPCApplePayProcess: Status 5, E_INVALID_PARAMS, nothing more), and its docs say Apple Pay is "currently
+// not supported in Embedded Checkout". C360_APPLE_PAY=1 switches it back on (the 1 leu test first, clients after a payment).
+const APPLE_PAY = process.env.C360_APPLE_PAY === '1';
 const baseOf = (id) => String(id || '').replace(/-(w|t\d{1,2})$/, '');
 // A sum above PART_MAX is paid now, online, in parts (George, 28.11: „la plata în myPOS vreau totul acum, 1000+”): myPOS takes
 // no single online payment above ~1.000 lei on this account (every paid one ≤ 990 lei, every one above refused on its page),
@@ -426,15 +430,14 @@ async function createOrder({ kind, ref, input, host, track }) {
   ]);
   // the Partners way: the payment request is made once her name is known (action 'link'); its page opens in a new tab
   if (pv.name === 'requests') return { ok: true, provider: 'requests', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: pv.sandbox, ...(splitOf(o) ? { parts: splitParts(amount).map((x) => x.amount) } : {}) };
-  // the wallets' session (Apple Pay): signed, the sum fixed here. Without it the card form still works. Apple Pay is shown
-  // on the 1 leu test always, to clients once one payment with it has passed on this store (walletAt, markPaid): a store
-  // whose domain Apple does not know yet would show them a button that fails (28.11)
+  // the wallets' session (Apple Pay): signed, the sum fixed here. Without it the card form still works. Apple Pay, when
+  // APPLE_PAY is on: on the 1 leu test always, to clients once one payment with it has passed on this store (walletAt)
   const notify = process.env.PAY_NOTIFY_URL || 'https://' + (host || 'www.centrul360.com') + '/api/pay-notify';
   let session = { token: '', expires: '' };
   try { session = await IPC.sessionCreate(c, { orderId: id + WALLET, amount, title: o.title, notify }); } catch (e) { console.error('pay session:', e.code, e.message); }
   return {
     ok: true, provider: 'embedded', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: !!c.sandbox,
-    sessionToken: session.token, wallets: kind === 'test' || !!c.walletAt,
+    sessionToken: session.token, wallets: APPLE_PAY && (kind === 'test' || !!c.walletAt),
     params: { sid: c.sid, ipcLanguage: 'ro', walletNumber: c.walletNumber, amount, currency: 'RON', orderID: id, urlNotify: notify,
       keyIndex: Number(c.keyIndex) || 1, cartItems: [{ article: o.title, quantity: 1, price: amount, currency: 'RON' }] },
   };
