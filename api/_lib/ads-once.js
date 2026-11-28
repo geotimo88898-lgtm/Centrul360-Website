@@ -574,6 +574,14 @@ const BF_SITE = [
  }
 ];
 const JOBS = [
+  // 28.11 ~20:55, George: „hai să punem pe leads niște ads” (all stopped at noon; the evening's proposal: the best on the form
+  // in the last 30 days, by clients and cash). On, with their forms, 75 lei a day each as the proven ones on 24.11: TM 150,
+  // AR 150, 300 lei a day in all (450 on 24.11). TM RESTART stays off (George 24.11: „nu mai tratamente faciale”). 30 days:
+  // TM HIFU G sezon 26 clients, 10.260 lei; TM copertă 50+ 13, 7.142; AR HIFU G sezon 6, 1.739; AR LIPO copertă 2, 1.399
+  { id: 'leads-on-2026-11-28', act: 'act_4502494523405059', why: 'George: pe leaduri, cele mai bune din ultimele 30 de zile', actions: [
+    ['120251401215320103', 'TM HIFU G · sezon'], ['120251796512940103', 'TM HIFU G · copertă 50+'],
+    ['120251418098280103', 'AR HIFU G · sezon'], ['120251787708750103', 'AR LIPO · copertă revistă'],
+  ].flatMap(([campaignId, name]) => [{ campaignId, name, daily: 75, why: 'George 28.11: leaduri, 75 lei/zi' }, { campaignId, name, status: 'ACTIVE', why: 'George 28.11: pe leaduri, ce a adus cliente în 30 de zile' }]) },
   // 28.11 ~12:00, George: „oprește reclamele că nu merg bine”: every ad of ours still running in centru pls (what=live, 10:18:
   // 5 active; the Summitlane accounts spend nothing), all paused. Not started again without him.
   { id: 'stop-all-2026-11-28', act: 'act_4502494523405059', why: 'George: oprește reclamele, nu merg bine', actions: [
