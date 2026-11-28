@@ -145,15 +145,54 @@ async function calendar() {
       });
       return Object.assign({}, x, { dow: T.isoDow(x.date), shifts, bookedByHour: byHour });
     });
+    // the treatment by its kind only: the field holds the desk's own notes, names included, so only the kind leaves here
+    const kind = (t) => {
+      const x = String(t || '').toLowerCase();
+      if (/hifu/.test(x) && /gu[sș]/.test(x)) return 'HIFU gușă';
+      if (/hifu/.test(x) && /full|fa[tț]/.test(x)) return 'HIFU față';
+      if (/hifu/.test(x)) return 'HIFU alte zone';
+      if (/lipo/.test(x)) return 'Liposonix';
+      if (/restart/.test(x)) return 'Restart';
+      if (/\bems\b/.test(x)) return 'EMS';
+      if (/cav|40k/.test(x)) return '40K Slim';
+      if (/\brf\b|radiofrec|sculpt/.test(x)) return 'RF / Red Sculpt';
+      if (/epi|laser/.test(x)) return 'Epilare';
+      if (/consult|lead filter/.test(x)) return 'Consultație';
+      if (/masaj|drenaj/.test(x)) return 'Masaj';
+      if (/card/.test(x)) return 'Card';
+      return 'Altele';
+    };
     const ahead = {}, done60 = {}, from60 = C.addDay(today, -60), to14 = C.addDay(today, 14);
     N.appts.filter((a) => real(a) && a.location === city).forEach((a) => {
-      const p = String(a.treatment || '?').slice(0, 60);
+      const p = kind(a.treatment);
       if (a.date >= today && a.date < to14) ahead[p] = (ahead[p] || 0) + 1;
       else if (a.date >= from60 && a.date < today && C.cameBy(a, paid)) done60[p] = (done60[p] || 0) + 1;
     });
     out[city] = { target: tg[city], team: team.length, days, ahead, done60 };
   });
   return { today, cities: out };
+}
+
+// one ad of ours as Meta keeps it (George 28.11: „avem videouri foarte bune deja făcute, alea cu iPad… să le schimbăm vocea
+// și elementele de pe ecran”): its text, title and picture, and for a video Meta's own link to the file (short lived), so the
+// winning videos can be cut again. Read only; only ads of our campaigns (C360, or the centru pls ones not of another business).
+async function creative(adId) {
+  const AM = require('./ads-manager'), A = require('./_lib/meta-ads');
+  const { conn, problem } = await AM.connection();
+  if (problem) return { ok: false, reason: problem };
+  const tok = conn.userToken;
+  const r = await A.call('GET', '/' + adId, tok, { fields: 'name,campaign{name},creative{id,video_id,image_url,thumbnail_url,body,title,object_story_spec,asset_feed_spec}' });
+  if (!r.ok) return { ok: false, error: (r.j && r.j.error && r.j.error.message) || 'meta' };
+  const camp = String((r.j.campaign && r.j.campaign.name) || '');
+  if (/^(ARANCA|BRAZI)/i.test(camp)) return { ok: false, error: 'not ours' };
+  const cr = r.j.creative || {}, oss = cr.object_story_spec || {}, vd = oss.video_data || {}, afs = cr.asset_feed_spec || {};
+  const vids = [].concat(cr.video_id || vd.video_id || [], (afs.videos || []).map((v) => v.video_id)).filter((x, i, l) => x && l.indexOf(x) === i).slice(0, 4);
+  const videos = [];
+  for (const v of vids) {
+    const x = await A.call('GET', '/' + v, tok, { fields: 'source,length,picture,title,format' });
+    videos.push(x.ok ? { id: v, source: x.j.source || '', length: x.j.length || 0, picture: x.j.picture || '' } : { id: v, error: (x.j && x.j.error && x.j.error.message) || 'meta' });
+  }
+  return { ok: true, name: r.j.name, campaign: camp, title: cr.title || vd.title || '', body: cr.body || vd.message || (oss.link_data || {}).message || '', image: cr.image_url || '', thumb: cr.thumbnail_url || vd.image_url || '', videos };
 }
 
 async function pay(days) {
@@ -166,17 +205,19 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'method' }); return; }
   const q = req.query || {};
-  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar', 'creative'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
   const job = String(q.job || '').replace(/[^\w-]/g, '').slice(0, 80);
   if (what === 'once' && !job) { res.status(400).json({ error: 'job' }); return; }
-  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' ? '' : '-' + (what === 'ads' ? period : what === 'once' ? job : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
+  const adId = String(q.ad || '').replace(/\D/g, '').slice(0, 24);
+  if (what === 'creative' && !adId) { res.status(400).json({ error: 'ad' }); return; }
+  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' ? '' : '-' + (what === 'ads' ? period : what === 'once' ? job : what === 'creative' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
-    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'ads' ? await ads(period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : await pay(days);
+    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
+    const answer = what === 'ads' ? await ads(period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : await pay(days);
     const sealed = await seal({ what, period: what === 'ads' ? period : undefined, days: what === 'pay' || what === 'paydiag' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);
