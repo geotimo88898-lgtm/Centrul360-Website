@@ -573,7 +573,49 @@ const BF_SITE = [
   ]
  }
 ];
+// 28.11 ~23:50, George: „hai să punem doar 4:5, fără reels”. The lot built on our data (creative machine, branch arad-lot,
+// output/2026-11-28_fill): HIFU gușă 190, one campaign per ad (his rule), TM and AR apart, the 4:5 pictures in the feeds only
+// (Facebook and Instagram; no stories, no reels), women 28-64 within 7 km (the winners' audience), into the simple HIFU gușă 190
+// forms (TM 1649159630586598, AR 2726705401061098: the forms the TM „sezon” winner was moved into on 23.11). It enters JOBS
+// George 28.11 ~23:55: „pentru leads băgăm 350 lei pe zi… doar 3. 4. 5.” (W3 Căutăm, G1 fundal simplu, G6 liposucție), the simple
+// form: 350 lei a day in all, TM 210 (3 × 70), AR 140 (47 + 47 + 46), split by what each calendar lacks (TM ~93 h, AR ~60 h).
+const LOT28 = { id: 'lot28-hifu-gusa-2026-11-29', why: 'George: leaduri HIFU gușă 190, 350 lei/zi (TM 210, AR 140), 3 reclame pe oraș, doar 4:5 în feed', site: {
+    cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+    campaigns: [
+      { name: "C360 · TM · HIFU G · W3 Căutăm", city: "Timișoara", radiusKm: 7, budget: 70, formId: '1649159630586598', adsetName: "C360 · TM · HIFU G · W3 Căutăm", ads: [
+        { name: "C360 · TM · HIFU G · W3 Căutăm", image: 'lot28-w3-cautam-tm.jpg',
+          text: "TIMIȘOARA! 📍 Cum să ai o bărbie mai definită, fără ace și fără operație, chiar dacă nu ai timp de pauză.\n\nCăutăm 10 doamne din Timișoara care doresc să scape de bărbia dublă.\n✅ HIFU Gușă: o singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 10 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
+          headlines: ["CĂUTĂM 10 DOAMNE 👉","PRIMELE 10 PROGRAMĂRI LA 190 LEI ⏰💨","VEZI DACĂ E PENTRU TINE 👉"], description: "190 lei în loc de 290" },
+      ] },
+      { name: "C360 · TM · HIFU G · G1 test fundal simplu", city: "Timișoara", radiusKm: 7, budget: 70, formId: '1649159630586598', adsetName: "C360 · TM · HIFU G · G1 test fundal simplu", ads: [
+        { name: "C360 · TM · HIFU G · G1 test fundal simplu", image: 'lot28-g1-cautam-tm.jpg',
+          text: "TIMIȘOARA! 📍 Cum să ai o bărbie mai definită, fără ace și fără operație, chiar dacă nu ai timp de pauză.\n\nCăutăm 10 doamne din Timișoara care doresc să scape de bărbia dublă.\n✅ HIFU Gușă: o singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 10 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
+          headlines: ["CĂUTĂM 10 DOAMNE 👉","PRIMELE 10 PROGRAMĂRI LA 190 LEI ⏰💨","FĂRĂ ACE, FĂRĂ OPERAȚIE 👉"], description: "190 lei în loc de 290" },
+      ] },
+      { name: "C360 · TM · HIFU G · G6 test liposucție", city: "Timișoara", radiusKm: 7, budget: 70, formId: '1649159630586598', adsetName: "C360 · TM · HIFU G · G6 test liposucție", ads: [
+        { name: "C360 · TM · HIFU G · G6 test liposucție", image: 'lot28-g6-liposuctie-tm.jpg',
+          text: "TIMIȘOARA! 📍 Cum să ai o bărbie mai definită fără bisturiu, fără ace și fără zile de recuperare.\n\nBărbia dublă nu ține doar de kilograme: e un strat de grăsime și pielea de sub bărbie, care s-a lăsat. HIFU lucrează sub piele, cu ultrasunete focalizate.\n✅ O singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 10 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
+          headlines: ["FĂRĂ BISTURIU, FĂRĂ ACE 👉","PRIMELE 10 PROGRAMĂRI LA 190 LEI ⏰💨","VEZI DACĂ E PENTRU TINE 👉"], description: "O singură ședință" },
+      ] },
+      { name: "C360 · AR · HIFU G · W3 Căutăm", city: "Arad", radiusKm: 7, budget: 47, formId: '2726705401061098', adsetName: "C360 · AR · HIFU G · W3 Căutăm", ads: [
+        { name: "C360 · AR · HIFU G · W3 Căutăm", image: 'lot28-w3-cautam-ar.jpg',
+          text: "ARAD! 📍 Cum să ai o bărbie mai definită, fără ace și fără operație, chiar dacă nu ai timp de pauză.\n\nCăutăm 8 doamne din Arad care doresc să scape de bărbia dublă.\n✅ HIFU Gușă: o singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 8 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
+          headlines: ["CĂUTĂM 8 DOAMNE 👉","PRIMELE 8 PROGRAMĂRI LA 190 LEI ⏰💨","VEZI DACĂ E PENTRU TINE 👉"], description: "190 lei în loc de 290" },
+      ] },
+      { name: "C360 · AR · HIFU G · G1 test fundal simplu", city: "Arad", radiusKm: 7, budget: 47, formId: '2726705401061098', adsetName: "C360 · AR · HIFU G · G1 test fundal simplu", ads: [
+        { name: "C360 · AR · HIFU G · G1 test fundal simplu", image: 'lot28-g1-cautam-ar.jpg',
+          text: "ARAD! 📍 Cum să ai o bărbie mai definită, fără ace și fără operație, chiar dacă nu ai timp de pauză.\n\nCăutăm 8 doamne din Arad care doresc să scape de bărbia dublă.\n✅ HIFU Gușă: o singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 8 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
+          headlines: ["CĂUTĂM 8 DOAMNE 👉","PRIMELE 8 PROGRAMĂRI LA 190 LEI ⏰💨","FĂRĂ ACE, FĂRĂ OPERAȚIE 👉"], description: "190 lei în loc de 290" },
+      ] },
+      { name: "C360 · AR · HIFU G · G6 test liposucție", city: "Arad", radiusKm: 7, budget: 46, formId: '2726705401061098', adsetName: "C360 · AR · HIFU G · G6 test liposucție", ads: [
+        { name: "C360 · AR · HIFU G · G6 test liposucție", image: 'lot28-g6-liposuctie-ar.jpg',
+          text: "ARAD! 📍 Cum să ai o bărbie mai definită fără bisturiu, fără ace și fără zile de recuperare.\n\nBărbia dublă nu ține doar de kilograme: e un strat de grăsime și pielea de sub bărbie, care s-a lăsat. HIFU lucrează sub piele, cu ultrasunete focalizate.\n✅ O singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele 8 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
+          headlines: ["FĂRĂ BISTURIU, FĂRĂ ACE 👉","PRIMELE 8 PROGRAMĂRI LA 190 LEI ⏰💨","VEZI DACĂ E PENTRU TINE 👉"], description: "O singură ședință" },
+      ] },
+    ] } };
+
 const JOBS = [
+  LOT28,
   // 28.11 ~21:05, George: „doar reclame noi punem”: the four old lead campaigns that leads-on-2026-11-28 started at 18:50 UTC
   // (the job ran on the deploy, before its removal went live) paused again at once (0,18 lei spent)
   { id: 'leads-off-2026-11-28', act: 'act_4502494523405059', why: 'George: doar reclame noi, cele vechi oprite din nou', actions: [
@@ -1778,7 +1820,7 @@ async function run() {
           const adLink = own && a.utmContent ? own + '&utm_content=' + encodeURIComponent(a.utmContent) : own;
           const v = ads.cleanSettings({
             adsetId: sc.adsetId || '', campaignName: c.name, adsetName: c.adsetName || (c.city + ' ' + (c.radiusKm || d.radiusKm) + ' km · ' + (c.everyone ? 'femei și bărbați ' : 'femei ') + j.site.ages.join('-')), adName: a.name,
-            city: c.city, radiusKm: c.radiusKm || d.radiusKm, women: !c.everyone, ageMin: j.site.ages[0], ageMax: j.site.ages[1], placements: d.placements, budget: c.budget,
+            city: c.city, radiusKm: c.radiusKm || d.radiusKm, women: !c.everyone, ageMin: j.site.ages[0], ageMax: j.site.ages[1], placements: j.site.placements || d.placements, budget: c.budget,
             link: adLink, formId, goal: formId ? '' : (j.site.goal || 'purchase'), pixelId: j.site.pixelId, urlTags: j.site.urlTags || '', primaryText: a.text, headline: a.headlines[0], headline2: a.headlines[1], headline3: a.headlines[2],
             description: a.description, cta: a.cta || j.site.cta, startNow: true, endTime: j.site.endTime || '',
           });
