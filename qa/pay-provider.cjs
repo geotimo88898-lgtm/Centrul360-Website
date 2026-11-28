@@ -42,6 +42,22 @@ let shift = 0; Date.now = () => realNow() + shift; // the provider is kept 20 s:
   RQC = null; IPCC = Object.assign({}, IPCC, { live: false });
   shift += 60e3; pv = await P.provider();
   check('only the store, not on: as before (the store, not live)', pv.name === 'embedded' && !pv.live, { name: pv.name, live: pv.live });
+  // a sum above 990 with the store's test passed (the requests still the site's way): the store, in one payment; the page
+  // hears it; the same sum with split (the store refused it): the requests, in tranches; a small sum: the requests
+  P.registerKind('qasum', { quote: async ({ ref }) => ({ amount: Number(ref), full: Number(ref) * 2, title: 'Pachet test', city: 'Timișoara' }), paid: async () => ({ ok: true }) });
+  RQC = { live: true }; IPCC = { sid: '1529686', walletNumber: '40100000000', keyIndex: 1, privateKey: 'x', myposCert: 'y', live: false, testPassedAt: '2026-11-28T13:00:00Z' };
+  shift += 60e3; st = await P.status();
+  const big = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });
+  check('2.120 lei, the store tested: one payment on the online store, no tranches', big.ok && big.provider === 'embedded' && !big.parts && big.amount === 2120, { provider: big.provider, parts: big.parts });
+  check('the page hears that big sums go to the store (it loads its form ahead)', st.provider === 'requests' && st.big === 'embedded' && st.bigFrom === 990, st);
+  const split = await P.createOrder({ kind: 'qasum', ref: '2120', input: { split: true } });
+  check('the same sum after the store refused it: the requests, in 3 tranches', split.ok && split.provider === 'requests' && JSON.stringify(split.parts) === '[707,707,706]', split);
+  const small = await P.createOrder({ kind: 'qasum', ref: '510', input: {} });
+  check('510 lei: the quick myPOS page, as before', small.ok && small.provider === 'requests' && !small.parts, small);
+  IPCC = Object.assign({}, IPCC, { testPassedAt: '' });
+  shift += 60e3;
+  const untested = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });
+  check('the store not tested yet: big sums stay in tranches', untested.ok && untested.provider === 'requests' && Array.isArray(untested.parts), untested.provider);
   // requests only: as before
   IPCC = {}; RQC = { live: true };
   shift += 60e3; pv = await P.provider();

@@ -76,7 +76,7 @@ const paidList = () => mem.get('data/pay-paid.json') || [];
   setMin(1);
   const l1 = await P.link(A.id, A.key);
   check('A: her first page is part 1 of 3, 707 lei, its own booking text', l1.ok && l1.part && l1.part.n === 1 && l1.part.count === 3 && l1.part.amount === 707 && madeFor(A.id + '-t1').length === 1 && madeFor(A.id + '-t1')[0].amount === 707, { l1, MADE });
-  check('A: the request says which part it is', /^Plata 1 din 3 · /.test(madeFor(A.id + '-t1')[0].title));
+  check('A: the request says which part it is', /^Tranșa 1 din 3 · /.test(madeFor(A.id + '-t1')[0].title));
   check('A: the order keeps its parts and the request of part 1', Array.isArray(get(A.id).parts) && get(A.id).parts.length === 3 && get(A.id).request.part === 1);
   const l1b = await P.link(A.id, A.key);
   check('A: asked again, the same page (never a second request)', l1b.url === l1.url && MADE.length === 1);

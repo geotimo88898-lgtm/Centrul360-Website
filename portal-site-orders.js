@@ -119,7 +119,7 @@
     if (!rows.length) { el.innerHTML = K().empty('card', q ? 'Nimic pentru „' + esc(S.q) + '”' : 'Nicio comandă aici', S.days === '1' ? 'Azi încă nimic. Alege 7 zile sau 30 de zile.' : ''); return; }
     el.innerHTML = '<ul class="so-rows">' + rows.map(function (r) {
       // a sum over 990 lei paid in parts (28.11): how much of it came in
-      var meta = [when(r.at), r.city, r.src, r.tries > 1 ? r.tries + ' încercări' : '', r.parts ? 'în ' + r.parts.count + ' plăți: ' + r.parts.paid + (r.parts.paid === 1 ? ' plătită, ' : ' plătite, ') + lei(r.parts.paidLei) : ''].filter(Boolean).map(esc).join(' · ');
+      var meta = [when(r.at), r.city, r.src, r.tries > 1 ? r.tries + ' încercări' : '', r.parts ? 'în ' + r.parts.count + ' tranșe: ' + r.parts.paid + (r.parts.paid === 1 ? ' plătită, ' : ' plătite, ') + lei(r.parts.paidLei) : ''].filter(Boolean).map(esc).join(' · ');
       var msg = r.msg ? '<span class="so-msg">' + ic('chat') + 'Mesaj ' + esc(when(r.msg.at)) + '</span>' : '';
       return '<li class="so-r" data-so-id="' + esc(r.id) + '" tabindex="0" role="button" aria-label="' + esc((r.name || 'Comandă') + ', ' + r.stateLabel) + '">' +
         '<div class="so-r-a"><b>' + esc(r.name || 'Fără nume') + '</b><span class="so-r-w">' + esc(String(r.title || '').toLowerCase().indexOf(String(r.kindLabel).toLowerCase()) > -1 ? r.title : r.kindLabel + ': ' + (r.title || '')) + '</span><small>' + meta + '</small></div>' +

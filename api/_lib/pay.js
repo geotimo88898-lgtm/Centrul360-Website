@@ -49,6 +49,9 @@ async function provider1() {
   if (rq && rq.live) return em ? Object.assign({}, rq, { next: em }) : rq;
   return em || rq || null;
 }
+// a sum above PART_MAX on the online store, while the payment requests are the site's way: its test passed, a live store
+const bigReady = (pv) => !!(pv && pv.name === 'requests' && pv.next && pv.next.c && pv.next.c.testPassedAt && !pv.next.sandbox);
+const bigToStore = (pv, amount, kind, input) => kind !== 'test' && Number(amount) > PART_MAX && !(input && input.split) && bigReady(pv);
 // a refusal of the Partners keys stops that way at once (myPOS locks the clinic's keys after three refused sessions)
 async function rqFail(e) {
   if (e && (e.code === 'req_merchant' || e.code === 'req_partner')) { PV = { at: 0, v: null }; await RQ.note(S, { error: e.code, errorAt: nowISO() }).catch(() => {}); }
@@ -133,7 +136,7 @@ const partWord = (P) => (P ? { n: P.cur ? P.cur.n : P.count, count: P.count, amo
 // the sum of the request asked now (its part's, else the order's)
 const partAmount = (o, n) => { const P = partsOf(o); const x = P && P.parts[n - 1]; return x ? Number(x.amount) : NaN; };
 // said to the desk with a part paid: what came in online and what is left
-const partNote = (o) => { const P = partsOf(o); return P && P.paid ? ' A plătit deja online ' + P.paidLei + ' lei din ' + Number(o.amount) + ' (' + P.paid + ' din ' + P.count + ' plăți), mai are ' + P.left + ' lei.' : ''; };
+const partNote = (o) => { const P = partsOf(o); return P && P.paid ? ' A plătit deja online ' + P.paidLei + ' lei din ' + Number(o.amount) + ' (' + P.paid + ' din ' + P.count + ' tranșe), mai are ' + P.left + ' lei.' : ''; };
 const S = { readJSON, writeJSON };
 RQ.useStore(S); // myPOS's token and session kept in the store with their expiry (every instance)
 
@@ -390,10 +393,14 @@ async function createOrder({ kind, ref, input, host, track }) {
   // the admin's 1 leu test runs on the way being set up (the online store, before it is on for the site)
   if (kind === 'test' && pv && pv.next) pv = pv.next;
   if (!pv) return { error: 'off' };
-  const c = pv.c;
   if (!q || q.error) return { error: (q && q.error) || 'not_found' };
   const amount = r2(q.amount);
   if (!(amount >= 1) || amount > 50000) return { error: 'bad_amount' };
+  // a sum above PART_MAX goes through the online store, in one payment (George, 28.11: „cu integrarea ecom ar trebui să
+  // meargă și peste 990”), once the store's 1 leu test has passed; the payment requests (the quick myPOS page) keep the
+  // rest. The store refusing it (a limit of its own, not known yet): her page offers the same sum in tranches (input.split)
+  if (bigToStore(pv, amount, kind, input)) pv = pv.next;
+  const c = pv.c;
   const name = clip(q.name || (input && input.name), 100).replace(/[<>]/g, ''), phone = clip(q.phone || (input && input.phone), 30);
   const id = 'C360-' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex');
   const o = {
@@ -662,7 +669,7 @@ async function link(orderId, key, pre) {
     if (!req) {
       // „tried” noted while myPOS makes it (a lost answer is then looked for by the order id, never made twice)
       const tried = update(orderId, (x) => { x.requestTried = nowISO(); if (P && !x.parts) x.parts = P.parts; }, pre.etag ? pre : null).catch((e) => console.error('pay tried:', e.message));
-      try { req = await RQ.create(r, { orderId: bt, amount: due, title: P ? 'Plata ' + P.cur.n + ' din ' + P.count + ' · ' + o.title : o.title, clientName: o.name }); } finally { await tried; }
+      try { req = await RQ.create(r, { orderId: bt, amount: due, title: P ? 'Tranșa ' + P.cur.n + ' din ' + P.count + ' · ' + o.title : o.title, clientName: o.name }); } finally { await tried; }
     }
   } catch (e) {
     console.error('pay link:', e.code, e.status, e.message);
@@ -838,7 +845,7 @@ async function partialEnd(o) {
   await update(o.id, (x) => { if (x.status !== 'open') return false; x.status = 'expired'; x.failWhy = 'partial'; x.partialAt = nowISO(); mine = true; });
   if (!mine) return false;
   const what = String(o.title || '').replace(/^(Comandă online|Avans) · |^Comandă online: /, '');
-  await ring(o, 'PLATĂ ONLINE PE JUMĂTATE 💳', (o.name || 'O clientă') + ' a plătit pe site doar o parte din ' + what + ': ' + P.paidLei + ' lei din ' + Number(o.amount) + ' (' + P.paid + ' din ' + P.count + ' plăți). Mai are ' + P.left + ' lei. Sun-o pentru rest (online sau la clinică); comanda ' + o.id + '.' + (o.phone ? ' Telefon: ' + o.phone + '.' : ''));
+  await ring(o, 'PLATĂ ONLINE PE JUMĂTATE 💳', (o.name || 'O clientă') + ' a plătit pe site doar o parte din ' + what + ': ' + P.paidLei + ' lei din ' + Number(o.amount) + ' (' + P.paid + ' din ' + P.count + ' tranșe). Mai are ' + P.left + ' lei. Sun-o pentru rest (online sau la clinică); comanda ' + o.id + '.' + (o.phone ? ' Telefon: ' + o.phone + '.' : ''));
   return true;
 }
 
@@ -1027,7 +1034,7 @@ async function isCheckoutPayment(p) {
 async function status() {
   const pv = await provider();
   if (!pv) return { on: false, bonusPct: BONUS_PCT };
-  return Object.assign(pv.name === 'embedded' ? IPC.publicOf(pv.c) : { on: true, live: pv.live, sandbox: pv.sandbox }, { provider: pv.name, bonusPct: BONUS_PCT });
+  return Object.assign(pv.name === 'embedded' ? IPC.publicOf(pv.c) : { on: true, live: pv.live, sandbox: pv.sandbox }, { provider: pv.name, bonusPct: BONUS_PCT }, bigReady(pv) ? { big: 'embedded', bigFrom: PART_MAX } : {});
 }
 
 // her last sign of life on the order (the screen's contact, a tap, the tab of the tap): the recovery message waits 10

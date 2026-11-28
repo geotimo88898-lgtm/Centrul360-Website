@@ -208,8 +208,8 @@
     }
     // a sum over 990 lei is paid in parts, one after another (28.11: myPOS takes at most ~1.000 lei in one online payment here)
     const partsOfOrder = () => (order && Array.isArray(order.parts) && order.parts.length > 1 ? order.parts : null);
-    const payLabel = () => { const ps = partsOfOrder(); return ps ? 'Plătesc ' + lei(ps[0]) + ' (plata 1 din ' + ps.length + ')' : 'Plătesc ' + lei((order || view).amount); };
-    const partsLine = () => { const ps = partsOfOrder(); return ps ? 'Suma trece de 990 lei, așa că o plătești acum în ' + ps.length + ' plăți, una după alta: ' + ps.map(lei).join(' + ') + '. Totalul rămâne ' + lei(order.amount) + '.' : ''; };
+    const payLabel = () => { const ps = partsOfOrder(); return ps ? 'Plătesc tranșa 1 din ' + ps.length + ' · ' + lei(ps[0]) : 'Plătesc ' + lei((order || view).amount); };
+    const partsLine = () => { const ps = partsOfOrder(); return ps ? 'Plătești acum ' + lei(order.amount) + ' în ' + ps.length + ' tranșe, una după alta: ' + ps.map(lei).join(' + ') + '. Prețul rămâne același.' : ''; };
     const refreshSum = () => {
       const s = $('[data-cp-sum]'); if (s && order) s.innerHTML = sumInner(order);
       const b = $('[data-cp-pay]'); if (b && order) b.textContent = payLabel();
@@ -224,7 +224,7 @@
         const st = await status();
         // her name and phone known already (this device): the myPOS page is made in the same call
         const known = ask && valid() ? { name: fv('name'), phone: fv('phone') } : null;
-        order = await post(Object.assign({ action: 'create', kind: o.kind, ref, city: o.city, name: ask ? fv('name') || who.name : o.name, phone: ask ? fv('phone') || who.phone : o.phone, page: o.page || location.pathname, src: o.src || srcNow() },
+        order = await post(Object.assign({ action: 'create', split: !!o.split, kind: o.kind, ref, city: o.city, name: ask ? fv('name') || who.name : o.name, phone: ask ? fv('phone') || who.phone : o.phone, page: o.page || location.pathname, src: o.src || srcNow() },
           known ? { link: true, notice: 'whatsapp-confirmation' } : {}));
         if (known && order.url) link = order.url;
         if (known && !order.contactError && known.name === fv('name') && known.phone === fv('phone')) saidContact(known);
@@ -306,6 +306,7 @@
       const b = e.target.closest('button, a'); if (!b || !host.contains(b)) return;
       if (b.hasAttribute('data-cp-tap')) { if (!valid()) needContact(); else saveContact().catch(showErr); return; }
       if (b.hasAttribute('data-cp-retry')) { start(); return; }
+      if (b.hasAttribute('data-cp-split')) { o.split = true; note('tap', 'split'); start(); return; }
       if (b.hasAttribute('data-cp-done')) { closeSheet(); return; }
       if (b.hasAttribute('data-cp-clinic')) {
         b.disabled = true;
@@ -356,8 +357,11 @@
     }
     function fail(msg) {
       destroy(); active = me;
-      paint(stateHtml('bad', 'Plata nu a trecut', esc(msg || 'Banca nu a aprobat plata. Banii nu au fost luați.'),
-        '<button type="button" class="cp-btn" data-cp-retry>Încearcă din nou</button>' + (o.onClinic ? '<button type="button" class="cp-ghost" data-cp-clinic>Plătesc în clinică</button>' : '')));
+      // a sum above 990 refused on the online store (28.11: its own limit, not known yet): the same sum in tranches
+      const split = order && order.provider === 'embedded' && !o.split && lastStatus && lastStatus.bigFrom && Number(order.amount) > Number(lastStatus.bigFrom);
+      paint(stateHtml('bad', 'Plata nu a trecut', esc(msg || 'Banca nu a aprobat plata. Banii nu au fost luați.') + (split ? ' Poți plăti aceeași sumă în tranșe de cel mult 990 lei, una după alta.' : ''),
+        (split ? '<button type="button" class="cp-btn" data-cp-split>Plătesc în tranșe</button><button type="button" class="cp-ghost" data-cp-retry>Încearcă din nou cu cardul</button>'
+          : '<button type="button" class="cp-btn" data-cp-retry>Încearcă din nou</button>') + (o.onClinic ? '<button type="button" class="cp-ghost" data-cp-clinic>Plătesc în clinică</button>' : '')));
     }
     function paidNow(confirmed) {
       store.set('c360-pay-pending', null);
@@ -370,7 +374,7 @@
     function waitPaid() {
       store.set('c360-pay-pending', { orderId: order.orderId, key: order.key, amount: order.amount, title: order.title, kind: order.kind || o.kind, at: Date.now() });
       const pw = part && part.count > 1 && part.amount ? part : partsOfOrder() ? { n: 1, count: partsOfOrder().length, amount: partsOfOrder()[0] } : null;
-      paint(stateHtml('wait', pw ? 'Plătește în fila myPOS (' + pw.n + ' din ' + pw.count + ')' : 'Plătește în fila myPOS', 'S-a deschis cu ' + lei(pw ? pw.amount : order.amount) + ' completat. Când ai plătit, revino aici: se actualizează singur.',
+      paint(stateHtml('wait', pw ? 'Plătește tranșa ' + pw.n + ' din ' + pw.count + ' în fila myPOS' : 'Plătește în fila myPOS', 'S-a deschis cu ' + lei(pw ? pw.amount : order.amount) + ' completat. Când ai plătit, revino aici: se actualizează singur.',
         '<button type="button" class="cp-btn" data-cp-again>Deschide din nou plata</button>' + (o.onClinic ? '<button type="button" class="cp-ghost" data-cp-clinic>Plătesc în clinică</button>' : '')));
       const mine = ++polling, t0 = Date.now(), said = {};
       const tick = async () => {
@@ -385,8 +389,8 @@
           part = r.part;
           if (part.paid > was && part.paid < part.count) {
             link = null; linkP = null; said.refused = false;
-            paint(stateHtml('ok', 'Plata ' + part.paid + ' din ' + part.count + ' a trecut', 'Au intrat ' + lei(part.paidLei) + '. Mai ai ' + lei(part.left) + ': plata ' + part.n + ' din ' + part.count + ', de ' + lei(part.amount) + '.',
-              '<button type="button" class="cp-btn" data-cp-next>Plătesc ' + lei(part.amount) + ' (' + part.n + ' din ' + part.count + ')</button>'));
+            paint(stateHtml('ok', 'Tranșa ' + part.paid + ' din ' + part.count + ' a trecut', 'Au intrat ' + lei(part.paidLei) + '. Mai ai ' + lei(part.left) + ': tranșa ' + part.n + ' din ' + part.count + ', de ' + lei(part.amount) + '.',
+              '<button type="button" class="cp-btn" data-cp-next>Plătesc tranșa ' + part.n + ' din ' + part.count + ' · ' + lei(part.amount) + '</button>'));
           }
         }
         // the payment did not pass on myPOS's page (27.11): she hears it here, and what to do; the desk calls her too
@@ -434,6 +438,7 @@
     }
 
     function start() {
+      if (!o.split && lastStatus && lastStatus.big === 'embedded' && Number(view.amount) > Number(lastStatus.bigFrom || 990)) sdk().catch(() => {});
       n = me.id + '-' + Date.now().toString(36);
       link = ''; linkP = null; contactSaved = ''; orderErr = null; order = null; orderP = null;
       if (o.preview || lastStatus) screen(); else paint('<div class="cp-state"><div class="cp-ico"><i class="spin"></i></div></div>');
@@ -472,7 +477,7 @@
       // a sum paid in parts, one paid and more left (28.11): the next one opens from here, in this tab
       if (r.part && r.part.paid > 0 && r.part.paid < r.part.count) {
         show();
-        box.innerHTML = '<div class="cp-state"><div class="cp-ico">' + ICON.check + '</div><h3>Plata ' + r.part.paid + ' din ' + r.part.count + ' a trecut</h3><p>Au intrat ' + lei(r.part.paidLei) + '. Mai ai ' + lei(r.part.left) + ': plata ' + r.part.n + ' din ' + r.part.count + ', de ' + lei(r.part.amount) + '.</p><button type="button" class="cp-btn" data-cp-goon>Plătesc ' + lei(r.part.amount) + ' (' + r.part.n + ' din ' + r.part.count + ')</button></div>';
+        box.innerHTML = '<div class="cp-state"><div class="cp-ico">' + ICON.check + '</div><h3>Tranșa ' + r.part.paid + ' din ' + r.part.count + ' a trecut</h3><p>Au intrat ' + lei(r.part.paidLei) + '. Mai ai ' + lei(r.part.left) + ': tranșa ' + r.part.n + ' din ' + r.part.count + ', de ' + lei(r.part.amount) + '.</p><button type="button" class="cp-btn" data-cp-goon>Plătesc tranșa ' + r.part.n + ' din ' + r.part.count + ' · ' + lei(r.part.amount) + '</button></div>';
         const b = box.querySelector('[data-cp-goon]');
         if (b) b.addEventListener('click', () => { b.disabled = true; b.textContent = 'Se pregătește plata…'; post({ action: 'link', orderId: p.orderId, key: p.key }).then((x) => { if (x && x.url) { try { localStorage.setItem('c360-pay-pending', JSON.stringify(Object.assign({}, p, { at: Date.now() }))); } catch (e) { /* private mode */ } location.assign(x.url); } else { b.disabled = false; b.textContent = 'Încearcă din nou'; } }, () => { b.disabled = false; b.textContent = 'Încearcă din nou'; }); });
         return;

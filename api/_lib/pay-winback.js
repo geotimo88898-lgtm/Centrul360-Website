@@ -251,10 +251,10 @@ function pageHtml(c, w, name) {
     '<div class="tot"><span>Total</span><b>' + lei(c.amount) + '</b></div>' + (c.saved > 0 ? '<div class="sv">Economisești ' + lei(c.saved) + '</div>' : '') + '</div>' +
     (c.city ? '<p class="meta">' + esc(c.city) + (c.hour ? ' · ' + esc(c.hour) + ' (o confirmăm după plată)' : ' · ora o alegi cu noi după plată, te sunăm') + '</p>' : '') +
     (pt ? '<p class="meta pt">' + (pt.paid
-      ? 'Ai plătit deja ' + leiX(pt.paidLei) + ' (' + pt.paid + ' din ' + pt.count + ' plăți). Mai ai ' + leiX(pt.left) + ': plata ' + pt.n + ' din ' + pt.count + ', de ' + leiX(pt.amount) + '.'
-      : 'Suma trece de 990 lei, așa că o plătești în ' + pt.count + ' plăți, una după alta: ' + pt.amounts.map(leiX).join(' + ') + '.') +
-      ' După fiecare plată, revino la acest link pentru următoarea.</p>' : '') +
-    '<a class="b" href="/api/pay-go?w=' + esc(w) + '&amp;go=1">Plătesc ' + (pt ? leiX(pt.amount) + ' (plata ' + pt.n + ' din ' + pt.count + ')' : lei(c.amount)) + '</a>' +
+      ? 'Ai plătit deja ' + leiX(pt.paidLei) + ' (' + pt.paid + ' din ' + pt.count + ' tranșe). Mai ai ' + leiX(pt.left) + ': tranșa ' + pt.n + ' din ' + pt.count + ', de ' + leiX(pt.amount) + '.'
+      : 'Plătești acum totul în ' + pt.count + ' tranșe, una după alta: ' + pt.amounts.map(leiX).join(' + ') + '.') +
+      ' După fiecare tranșă, revino la acest link pentru următoarea.</p>' : '') +
+    '<a class="b" href="/api/pay-go?w=' + esc(w) + '&amp;go=1">Plătesc ' + (pt ? 'tranșa ' + pt.n + ' din ' + pt.count + ' · ' + leiX(pt.amount) : lei(c.amount)) + '</a>' +
     '<ul class="tr"><li>Plată securizată prin myPOS, cu cardul</li><li>Prețul rămâne cel din coș</li>' + (c.giftOn ? '<li>Masajul facial cadou e valabil pentru plățile de azi</li>' : '') + '</ul>' +
     '<p class="help">O întrebare sau o problemă cu cardul? <a href="https://wa.me/' + wa + '">Scrie-ne pe WhatsApp</a></p>' +
     '</main></body></html>';

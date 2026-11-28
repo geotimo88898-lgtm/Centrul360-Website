@@ -145,7 +145,7 @@ const ringsOf = (t) => rings.filter((r) => String(r.title).startsWith(t));
   const B = order('C360-wbbig1', { phone: '+40700000320', name: 'Bia Proba', kind: 'offer', amount: 3200, full: 6400, title: 'Ofertă: Zonă mai suplă', status: 'expired', createdAt: '2026-11-27T19:56:00.000Z' });
   STATUS['RQ-C360-wbbig1'] = { status: 'Seen', amount: 3200, currency: 'RON', bookingText: 'C360-wbbig1' };
   const cb = await W.checkoutOf(get(B.id)), hb = W.pageHtml(cb, W.wOf(B.id), 'Bia Proba');
-  check('big: her page says 4 parts of 800 and the button pays part 1', cb.parts && cb.parts.count === 4 && cb.parts.amount === 800 && /în 4 plăți, una după alta: 800 lei \+ 800 lei \+ 800 lei \+ 800 lei/.test(hb) && /Plătesc 800 lei \(plata 1 din 4\)/.test(hb) && !/[\u2013\u2014]/.test(hb), { parts: cb.parts });
+  check('big: her page says 4 parts of 800 and the button pays part 1', cb.parts && cb.parts.count === 4 && cb.parts.amount === 800 && /în 4 tranșe, una după alta: 800 lei \+ 800 lei \+ 800 lei \+ 800 lei/.test(hb) && /Plătesc tranșa 1 din 4 · 800 lei/.test(hb) && !/[\u2013\u2014]/.test(hb), { parts: cb.parts });
   const madeBefore = made;
   const gb1 = await W.go(B.id);
   const ob1 = get(B.id);
@@ -155,7 +155,7 @@ const ringsOf = (t) => rings.filter((r) => String(r.title).startsWith(t));
   const ob2 = get(B.id);
   check('big: part 1 paid, the next tap opens part 2 (not „already paid”)', gb2.ok && gb2.part && gb2.part.n === 2 && gb2.part.paid === 1 && ob2.partsPaid === 1 && STATUS[ob2.request.code].bookingText === B.id + '-t2', { gb2, partsPaid: ob2.partsPaid });
   const hb2 = W.pageHtml(await W.checkoutOf(get(B.id)), W.wOf(B.id), 'Bia Proba');
-  check('big: her page then says what came in and the next part', /Ai plătit deja 800 lei \(1 din 4 plăți\)\. Mai ai 2\.400 lei: plata 2 din 4, de 800 lei\./.test(hb2) && /Plătesc 800 lei \(plata 2 din 4\)/.test(hb2));
+  check('big: her page then says what came in and the next part', /Ai plătit deja 800 lei \(1 din 4 tranșe\)\. Mai ai 2\.400 lei: tranșa 2 din 4, de 800 lei\./.test(hb2) && /Plătesc tranșa 2 din 4 · 800 lei/.test(hb2));
   for (const n of [2, 3]) { STATUS[get(B.id).request.code].status = 'Paid'; await W.go(B.id); }
   STATUS[get(B.id).request.code].status = 'Paid';
   const gb4 = await W.go(B.id);
