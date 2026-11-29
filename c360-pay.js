@@ -26,7 +26,7 @@
   'use strict';
   if (window.C360Pay) return;
   // myPOS's SDK with three Apple Pay fixes (the file's first line says which; 28.11). A new name, since /vendor/ is cached a month
-  const SDK = '/vendor/mypos-embedded-sdk-20261129b.js';
+  const SDK = '/vendor/mypos-embedded-sdk-20261129c.js';
   const PREVIEW = /^\/v2\//.test(location.pathname) || /[?&]plata=test\b/.test(location.search);
   const ME = 'c360-book-me'; // { name, phone } this device already gave (the booking slip keeps it too)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -442,18 +442,28 @@
     // the store's session says it is on and the server lets it (the 1 leu test always; clients once one payment with it has
     // passed). Made before the card form, its frame renamed at once: myPOS names it "IPCIFrame", the very frame the card form
     // is sent into, so on George's iPhone the card form went into the Apple Pay slot and the card box stayed white
-    // myPOS's own Apple Pay merchant id: the one its payment step needs (AppleMerchantID, 29.11: with our store's identifier
-    // myPOS answered "Invalid Apple Token"). Read from myPOS's domain file on our domain (/.well-known/apple-developer-merchantid-
-    // domain-association): its pspId is the SHA-256 of this name
-    const APPLE_MERCHANT = 'merchant.mypos.eu';
+    // The Apple Pay token, in the forms payment processors take, tried in turn on one tap until myPOS takes one (our SDK copy:
+    // appleTokenVariants). George's tests 29.11: the payment step's AppleMerchantID is the store's identifier (the SDK's own
+    // default; myPOS's Apple name, merchant.mypos.eu, is refused as a parameter), and the SDK's own form of the token (tk, the
+    // whole token as JSON) is answered "Invalid Apple Token". A refused form takes no money; the first one taken pays, once
+    const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
+    const APPLE_TOKEN = [
+      { name: 'pd', make: (p) => JSON.stringify(p.token.paymentData) },
+      { name: 'pd64', make: (p) => b64(JSON.stringify(p.token.paymentData)) },
+      { name: 'tk64', make: (p) => b64(JSON.stringify(p.token)) },
+      { name: 'pay', make: (p) => JSON.stringify(p) },
+      { name: 'tk', make: (p) => JSON.stringify(p.token) },
+    ];
+    // each refused form, on the order's trace: its name and myPOS's word
+    const triesNote = (tries) => (tries || []).forEach((t) => { const e = t && t.error; note('apple', 'v-' + t.name + '-' + String((e && (e.StatusMsg || e.message || e.Status)) || 'none').replace(/\s+/g, '')); });
     const canApple = () => { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } };
     async function applePay(M) {
       if (!order.wallets || !order.sessionToken || !tokenInfo(order.sessionToken).apple || !M.IS_APPLE_PAY_AVAILABLE || !canApple()) return;
       const slot = document.getElementById('cpW' + n), box = document.getElementById('cpWB' + n), or = document.getElementById('cpO' + n);
       if (!slot || !box) return;
       try {
-        await M.createApplePayButton('cpW' + n, order.sessionToken, { isSandbox: !!order.sandbox, merchantName: 'Centrul360', appleMerchantId: APPLE_MERCHANT,
-          onSuccess: () => { note('apple', 'paid'); confirm(); }, onDecline: (err) => appleNo(err) });
+        await M.createApplePayButton('cpW' + n, order.sessionToken, { isSandbox: !!order.sandbox, merchantName: 'Centrul360', appleTokenVariants: APPLE_TOKEN,
+          onSuccess: (r) => { triesNote(r && r.tries); note('apple', 'paid-' + ((r && r.variant) || 'x')); confirm(); }, onDecline: (err) => appleNo(err) });
       } catch (e) { slot.innerHTML = ''; note('apple', 'none'); return; }
       const f = slot.querySelector('iframe');
       if (!f) return;
@@ -475,6 +485,13 @@
       if (box) box.hidden = true;
       if (or) or.hidden = true;
       const phase = err && err.phase ? err.phase : '', e = err && err.phase ? err.error : err;
+      // every form of the token refused: each one's name and myPOS's word, on the trace and on the 1 leu test
+      if (e && Array.isArray(e.tries)) {
+        triesNote(e.tries);
+        const all = e.tries.map((t) => t.name + ': ' + String((t.error && (t.error.StatusMsg || t.error.message || t.error.Status)) || '?')).join(' · ');
+        say('Apple Pay nu a mers. Banii nu au fost luați. Plătește cu cardul, mai jos.' + (o.kind === 'test' ? ' [plata · ' + all.slice(0, 600) + ']' : ''));
+        return;
+      }
       // myPOS's answer field by field (its signature left out), so it wraps and reads on a phone
       const said = e instanceof Error ? e.message : e && typeof e === 'object' ? Object.keys(e).filter((k) => k !== 'Signature').map((k) => k + ': ' + (e[k] && typeof e[k] === 'object' ? JSON.stringify(e[k]) : e[k])).join(' · ') : String(e || '');
       const code = String((e && (e.StatusMsg || e.message || e.Status)) || '').split('|')[0].trim();
