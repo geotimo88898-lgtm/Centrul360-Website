@@ -1421,7 +1421,9 @@
           },
           onPaid: function (r) {
             if (S.payRun !== mine) return;
-            S.paid = { amount: r.amount || (dep ? DEPOSIT : t.amount), rest: dep ? rest : 0, confirmed: r.confirmed, date: S.date, time: S.time, city: S.city, lines: t.lines.map(function (x) { return x.p.card ? x.p.name : nameOf(x.p, x.zone) + ', ' + sesWord(x.qty); }), visit: S.visit };
+            // a 990 lei deposit paid after the whole sum was refused (c360-pay.js, George 29.11): the rest is said, at the clinic
+            var paidAmt = Number(r.amount) || 0, restAfter = paidAmt > 0 && paidAmt < t.amount ? Math.round((t.amount - paidAmt) * 100) / 100 : 0;
+            S.paid = { amount: r.amount || (dep ? DEPOSIT : t.amount), rest: dep ? rest : restAfter, confirmed: r.confirmed, date: S.date, time: S.time, city: S.city, lines: t.lines.map(function (x) { return x.p.card ? x.p.name : nameOf(x.p, x.zone) + ', ' + sesWord(x.qty); }), visit: S.visit };
             S.hold = null; S.cart = mix ? [] : S.cart.filter(function (l) { return cardTier(l.id); }); save(); S.time = ''; S.days = null; daysKey = '';
             go('done'); changed(); repaintAll();
           },

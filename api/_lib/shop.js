@@ -178,6 +178,9 @@ function productOf(t) {
 const DEPOSIT_ON = false;
 const DEPOSIT = 49;
 const depositOf = (amount, withCard) => (DEPOSIT_ON && !withCard && Number(amount) > DEPOSIT ? DEPOSIT : 0);
+// a cart above 990 lei is paid whole, in one payment; when that payment is refused (George 29.11: „lasă așa o plată, dacă nu
+// merge zicem să lase un avans de 990”), her page offers to reserve the hour with a 990 lei deposit, the rest at the clinic
+const BIG = 990;
 const priceOf = (full, at) => (bfOn(at) ? Math.round(full * (100 - BF.pct) / 100) : require('./pay').bonusPrice(full, require('./pay').BONUS_PCT));
 
 // the catalog of a city (or both), at this moment's prices: one session each
@@ -282,7 +285,7 @@ const summary = (q) => q.lines.map((l) => l.name + (l.qty > 1 ? ' × ' + l.qty :
 const giftsOf = (q) => q.reached.map((x) => x.title + (x.sub ? ' ' + x.sub : '')).join('; ');
 
 // pay.js kind 'shop' (ref = the hold): the sum, from the cart the hold carries, at this moment's prices
-async function payQuote({ ref }) {
+async function payQuote({ ref, input }) {
   const H = require('./booking-holds');
   const h = await H.get(ref);
   if (!h || !h.cart) return { error: 'not_found' };
@@ -302,8 +305,10 @@ async function payQuote({ ref }) {
     if (x.id !== h.cart.cardOrder) await H.patch(h.id, (y) => { y.cart = Object.assign({}, y.cart, { cardOrder: x.id }); });
     card = x;
   }
-  // the deposit chosen at the payment (the hold's own sum, never more than the cart's): 49 lei now, the rest at the clinic
-  const dep = !card && Number(h.deposit) > 0 && q.amount > Number(h.deposit) ? Number(h.deposit) : 0;
+  // the deposit on the hold (never more than the cart's sum), the rest at the clinic: the 990 lei one she asks for after the
+  // whole sum was refused (input.deposit, a cart above 990 without the card), kept on the hold for its booking; the old 49 lei one
+  let dep = !card && Number(h.deposit) > 0 && q.amount > Number(h.deposit) ? Number(h.deposit) : 0;
+  if (!dep && !card && input && input.deposit === true && q.amount > BIG) { dep = BIG; await H.patch(h.id, (y) => { y.deposit = BIG; }); }
   if (dep) {
     return {
       amount: dep, full: dep, title: ('Avans · ' + summary(q)).slice(0, 120), city: h.city, deposit: { paid: dep, total: q.amount, rest: q.amount - dep },
@@ -317,9 +322,11 @@ async function payQuote({ ref }) {
     name: (h.contact || {}).name || '', phone: (h.contact || {}).phone || '', src: h.src, cookie: h.cookie, app: h.app,
     bonus: gifts ? { type: 'gift', gift: gifts, line: q.bf ? '-' + q.pct + '% Black Friday + cadouri' : '-' + q.pct + '% la plata online' } : { type: 'pct', pct: q.pct, line: q.bf ? '-' + q.pct + '% Black Friday' : '-' + q.pct + '% la plata online' },
     bonusText: q.bf ? '-' + q.pct + '% Black Friday, plătit online' : '-' + q.pct + '% la plata online',
+    // her page may offer the 990 lei deposit if this whole payment is refused
+    ...(!card && q.amount > BIG ? { canDeposit: true } : {}),
   };
 }
 
-module.exports = { DEPOSIT_ON, DEPOSIT, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf };
+module.exports = { DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf };
 // the card and the treatments in one payment work on the server (payQuote above, api/_lib/pay.js shop.paid): the cart may mix them
 module.exports.CARD_MIX = true;

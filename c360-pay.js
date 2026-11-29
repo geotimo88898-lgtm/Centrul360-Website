@@ -240,7 +240,7 @@
         const st = await status();
         // her name and phone known already (this device): the myPOS page is made in the same call
         const known = ask && valid() ? { name: fv('name'), phone: fv('phone') } : null;
-        order = await post(Object.assign({ action: 'create', split: !!o.split, via: o.via === 'page' ? 'page' : '', kind: o.kind, ref, city: o.city, name: ask ? fv('name') || who.name : o.name, phone: ask ? fv('phone') || who.phone : o.phone, page: o.page || location.pathname, src: o.src || srcNow() },
+        order = await post(Object.assign({ action: 'create', split: !!o.split, deposit: !!o.deposit, via: o.via === 'page' ? 'page' : '', kind: o.kind, ref, city: o.city, name: ask ? fv('name') || who.name : o.name, phone: ask ? fv('phone') || who.phone : o.phone, page: o.page || location.pathname, src: o.src || srcNow() },
           known ? { link: true, notice: 'whatsapp-confirmation' } : {}));
         if (known && order.url) link = order.url;
         if (known && !order.contactError && known.name === fv('name') && known.phone === fv('phone')) saidContact(known);
@@ -323,6 +323,7 @@
       if (b.hasAttribute('data-cp-tap')) { if (!valid()) needContact(); else saveContact().catch(showErr); return; }
       if (b.hasAttribute('data-cp-retry')) { start(); return; }
       if (b.hasAttribute('data-cp-split')) { o.split = true; note('tap', 'split'); start(); return; }
+      if (b.hasAttribute('data-cp-deposit')) { o.deposit = true; note('tap', 'deposit'); start(); return; }
       if (b.hasAttribute('data-cp-page')) { o.via = 'page'; note('tap', 'page'); start(); return; }
       if (b.hasAttribute('data-cp-done')) { closeSheet(); return; }
       if (b.hasAttribute('data-cp-clinic')) {
@@ -413,8 +414,15 @@
         // the payment did not pass on myPOS's page (27.11): she hears it here, and what to do; the desk calls her too
         if (r.refused && !said.refused) {
           said.refused = true;
-          paint(stateHtml('bad', 'Plata nu a trecut', 'Banii nu au fost luați. Poți încerca din nou, cu același card sau cu altul. La sume mari, unele bănci au o limită pentru plățile online, pe care o poți mări din aplicația băncii.' + ((who.phone || fv('phone')) ? ' Dacă tot nu merge, te sunăm noi.' : ''),
-            '<button type="button" class="cp-btn" data-cp-again>Încearcă din nou</button>' + (o.onClinic ? '<button type="button" class="cp-ghost" data-cp-clinic>Plătesc în clinică</button>' : '')));
+          // a cart above 990 lei refused whole (George 29.11: „lasă așa o plată, dacă nu merge zicem să lase un avans de 990”):
+          // the hour reserved with a 990 lei deposit, the rest paid at the clinic (api/_lib/shop.js); a new order, on her tap
+          const dep = !!(order && order.canDeposit && !o.deposit), restLei = dep ? Math.round((Number(order.amount) - 990) * 100) / 100 : 0;
+          const clinic = o.onClinic ? '<button type="button" class="cp-ghost" data-cp-clinic>Plătesc în clinică</button>' : '';
+          paint(dep
+            ? stateHtml('bad', 'Plata nu a trecut', 'Banii nu au fost luați. La sume mari, unele bănci au o limită pentru plățile online. Îți poți rezerva ora cu un avans de ' + lei(990) + ', iar restul de ' + lei(restLei) + ' îl plătești la clinică. Sau încerci din nou, cu același card ori cu altul.',
+              '<button type="button" class="cp-btn" data-cp-deposit>Rezerv cu avans de ' + lei(990) + '</button><button type="button" class="cp-ghost" data-cp-again>Încearcă din nou cu cardul</button>' + clinic)
+            : stateHtml('bad', 'Plata nu a trecut', 'Banii nu au fost luați. Poți încerca din nou, cu același card sau cu altul. La sume mari, unele bănci au o limită pentru plățile online, pe care o poți mări din aplicația băncii.' + ((who.phone || fv('phone')) ? ' Dacă tot nu merge, te sunăm noi.' : ''),
+              '<button type="button" class="cp-btn" data-cp-again>Încearcă din nou</button>' + clinic));
         }
         // the money is in the account already, myPOS's word about the order not yet
         if (r.confirming && !said.confirming) { said.confirming = true; paint(stateHtml('wait', 'Plata se confirmă', 'Am văzut plata de ' + lei(order.amount) + '. Confirmarea vine de obicei în câteva minute și pagina se actualizează singură. Nu plăti a doua oară.')); }

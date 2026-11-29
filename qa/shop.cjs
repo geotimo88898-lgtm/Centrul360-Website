@@ -157,6 +157,25 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('deposit paid: the booking is confirmed, 640 lei, 49 paid online, 591 to cash at the clinic', ad && ad.status === 'confirmata' && ad.amount === 640 && ad.paidOnline.amount === 49 && ad.deposit && ad.deposit.rest === 591 && /AVANS ONLINE 49 lei\. DE ÎNCASAT LA CLINICĂ: 591 lei/.test(ad.note) && !/Plată online 49/.test(ad.note), ad && { n: ad.note, d: ad.deposit, s: ad.status, amt: ad.amount });
   const sd = (await store.readJSON('data/sales.json', [])).find((x) => x.id === rd.sale);
   check('deposit in Încasări: 49 lei, „Avans online programare”, the rest said', sd && sd.amount === 49 && sd.label === 'Avans online programare' && /restul de 591 lei la clinică/.test(sd.treatment), sd);
+  // ---- above 990 lei (George 29.11: „lasă așa o plată, dacă nu merge zicem să lase un avans de 990”): paid whole, one payment;
+  // refused, her page asks for the 990 lei deposit (input.deposit), the rest at the clinic; never at 990 or less
+  const hb = await H.add({ key: 'k4', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix Full Body', price: 2240, old: 4480, minutes: 90, cat: 'corporale', treatment: lipo.ref },
+    cart: { items: [{ id: 'liposonix-toate', qty: 1 }], visit: 'first' }, order: ['Liposonix Full Body'], multi: false, date: '2026-11-27', time: '14:00', endTime: '15:30' });
+  const bw = await P.KINDS.shop.quote({ ref: hb.id, input: {} });
+  check('above 990: the whole 2.240 lei in one payment, the deposit only offered (canDeposit), the hold untouched', bw.amount === 2240 && bw.canDeposit === true && !bw.deposit && !(await H.get(hb.id)).deposit, bw);
+  const bq = await P.KINDS.shop.quote({ ref: hb.id, input: { deposit: true } });
+  check('refused, she asks for the deposit: 990 now, the rest (1.250) said, the hold keeps it', bq.amount === 990 && bq.deposit && bq.deposit.total === 2240 && bq.deposit.rest === 1250 && /^Avans · /.test(bq.title) && /1\.250 lei la clinică/.test(bq.bonusText) && (await H.get(hb.id)).deposit === 990, bq);
+  await H.patch(hb.id, (x) => { x.contact = { name: 'Proba Mare', phone: '0700000126', consent: true }; });
+  const ob = { id: 'C360-test3', kind: 'shop', ref: hb.id, amount: 990, full: 990, bonus: bq.bonus, title: bq.title, city: 'Timișoara', name: 'Proba Mare', phone: '0700000126', mypos: { ref: 'R3', at: new RealDate(NOW).toISOString() }, paidAt: new RealDate(NOW).toISOString() };
+  const rb = await P.KINDS.shop.paid(ob).catch((e) => ({ err: e.message, stack: e.stack }));
+  const ab = (await store.readJSON('data/appointments.json', [])).find((x) => x.id === rb.appt);
+  check('the deposit paid: the booking is confirmed, 2.240 lei, 990 paid online, 1.250 to cash at the clinic', ab && ab.status === 'confirmata' && ab.amount === 2240 && ab.paidOnline.amount === 990 && ab.deposit && ab.deposit.rest === 1250 && /AVANS ONLINE 990 lei\. DE ÎNCASAT LA CLINICĂ: 1250 lei/.test(ab.note), ab ? { n: ab.note, d: ab.deposit, amt: ab.amount } : rb);
+  const sb = (await store.readJSON('data/sales.json', [])).find((x) => x.id === rb.sale);
+  check('the deposit in Încasări: 990 lei, „Avans online programare”, the rest said', sb && sb.amount === 990 && sb.label === 'Avans online programare' && /restul de 1250 lei la clinică/.test(sb.treatment), sb);
+  const hs = await H.add({ key: 'k5', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix Abdomen', price: 320, old: 640, minutes: 45, cat: 'corporale', treatment: lipo.ref },
+    cart: { items: [{ id: 'liposonix', zone: 'Abdomen', qty: 1 }], visit: 'first' }, date: '2026-11-27', time: '16:00', endTime: '16:45' });
+  const sq = await P.KINDS.shop.quote({ ref: hs.id, input: { deposit: true } });
+  check('990 or less: always the whole sum, no deposit even if asked', sq.amount === 320 && !sq.deposit && !sq.canDeposit && !(await H.get(hs.id)).deposit, sq);
   // ---- the orders started and not paid → the Pipeline's Site tab (the owner, 26.11), once, after 20 minutes, no message to her
   const hu = await H.add({ key: 'k3', city: 'Arad', svc: { id: 'custom', title: 'Prima ședință · comandă online: HIFU Gușă', price: 145, old: 290, minutes: 15, cat: 'faciale', treatment: 'hifu-o-zona-mica-faciala-1-sedinta' },
     cart: { items: [{ id: 'hifu', zone: 'Gușă' }], visit: 'first' }, date: '2026-11-27', time: '12:00', endTime: '12:15' });

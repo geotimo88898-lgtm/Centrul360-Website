@@ -268,7 +268,7 @@ const KINDS = {
   // the site's shop (api/_lib/shop.js, 24.11): the cart the hold carries, priced there (Black Friday -50%, the gifts of its
   // steps); paid → the booking is made from the hold, then paid, exactly like 'hold'
   shop: {
-    async quote({ ref }) { return require('./shop').payQuote({ ref }); },
+    async quote({ ref, input }) { return require('./shop').payQuote({ ref, input }); },
     // with the Card de Sărbători in the cart (h.cart.cardOrder, api/_lib/shop.js payQuote): the card's share goes to the card
     // (payPaid: issued, her WhatsApp, its own row in Încasări), the rest to the booking (its row in Încasări), so the money is
     // counted once; both are safe to run again when one of them threw
@@ -453,7 +453,8 @@ async function createOrder({ kind, ref, input, host, track }) {
     kind === 'hold' || kind === 'shop' ? require('./booking-holds').patch(ref, (h) => { h.orderIds = (h.orderIds || []).concat(id).slice(-10); }) : null,
   ]);
   // the Partners way: the payment request is made once her name is known (action 'link'); its page opens in a new tab
-  if (pv.name === 'requests') return { ok: true, provider: 'requests', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: pv.sandbox, ...(splitOf(o) ? { parts: splitParts(amount).map((x) => x.amount) } : {}) };
+  // canDeposit: a cart above 990 lei paid whole; refused, her page offers the 990 lei deposit (api/_lib/shop.js, George 29.11)
+  if (pv.name === 'requests') return { ok: true, provider: 'requests', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: pv.sandbox, ...(splitOf(o) ? { parts: splitParts(amount).map((x) => x.amount) } : {}), ...(q.canDeposit ? { canDeposit: true } : {}) };
   // the wallets' session (Apple Pay): signed, the sum fixed here. Without it the card form still works. Apple Pay, when
   // APPLE_PAY is on: on the 1 leu test always, to clients once one payment with it has passed on this store (walletAt)
   const notify = process.env.PAY_NOTIFY_URL || 'https://' + (host || 'www.centrul360.com') + '/api/pay-notify';
