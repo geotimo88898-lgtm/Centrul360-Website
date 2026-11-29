@@ -214,7 +214,10 @@ async function checkoutOf(o) {
 function partsView(o) {
   const P = require('./pay');
   if (!o || o.provider !== 'requests' || !(Number(o.amount) > P.PART_MAX)) return null;
-  const PP = P.partsOf(o), list = PP ? PP.parts : P.splitParts(o.amount);
+  // the parts are off (George 29.11: one payment for every sum), unless this order already has a part paid
+  const PP = P.partsOf(o);
+  if (!PP && !P.splitOn()) return null;
+  const list = PP ? PP.parts : P.splitParts(o.amount);
   const paid = list.filter((x) => x.paidAt), cur = list.find((x) => !x.paidAt);
   const paidLei = Math.round(paid.reduce((t, x) => t + Number(x.amount), 0) * 100) / 100;
   return { count: list.length, amounts: list.map((x) => Number(x.amount)), paid: paid.length, paidLei, left: Math.round((Number(o.amount) - paidLei) * 100) / 100, n: cur ? cur.n : list.length, amount: cur ? Number(cur.amount) : 0 };
@@ -281,8 +284,9 @@ async function go(id) {
       o = (await P.readOrder(o.id)).data || o;
     } else if (st && ['Expired', 'Cancelled'].includes(st.status)) { const d = await P.dropRequest(o.id); if (d) o = d; }
   }
-  // a sum above 990 lei whose page was made for the whole sum before the parts (myPOS refuses it): put aside, so the parts start
-  if (o.provider === 'requests' && Number(o.amount) > P.PART_MAX && o.request && o.request.code && !o.request.part && !(Array.isArray(o.parts) && o.parts.length)) {
+  // a sum above 990 lei whose page was made for the whole sum before the parts: put aside, so the parts start (only while the
+  // parts are on: off since 29.11, one payment for every sum)
+  if (P.splitOn() && o.provider === 'requests' && Number(o.amount) > P.PART_MAX && o.request && o.request.code && !o.request.part && !(Array.isArray(o.parts) && o.parts.length)) {
     const d = await P.dropRequest(o.id); if (d) o = d;
   }
   // an order of the online store (the card form in the page; the link opens no form of ours): the myPOS page from here

@@ -2,6 +2,7 @@
 // and the site said „Plata online nu e pornită”): the live way keeps paying, the admin's test runs on the store, and once
 // the store is switched on it pays. In memory, no network.   node qa/pay-provider.cjs   Exits 1 on a failure.
 const path = require('path'), Module = require('module');
+process.env.C360_SPLIT = '1'; // the parts are tested here (off on the site since 29.11: one payment for every sum)
 const LIB = path.join(__dirname, '..', 'api', '_lib');
 const fake = (name, exports) => { const p = require.resolve(path.join(LIB, name)); require.cache[p] = new Module(p); Object.assign(require.cache[p], { filename: p, loaded: true, exports }); };
 const quiet = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : k === 'then' ? undefined : async () => ({})) });
@@ -64,6 +65,12 @@ let shift = 0; Date.now = () => realNow() + shift; // the provider is kept 20 s:
   const oldWay = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });
   check('29.11 default: 2.120 lei with the store tested stays on the myPOS pages, in 3 tranches', oldWay.ok && oldWay.provider === 'requests' && JSON.stringify(oldWay.parts) === '[707,707,706]', { provider: oldWay.provider, parts: oldWay.parts });
   check('29.11 default: the page hears no big sums on the store (no form loaded ahead)', st.provider === 'requests' && !st.big && !st.bigFrom, st);
+  // George 29.11 later („nu vreau în tranșe… vreau totul într-una”, his 1.200 lei test link passed): the parts are off on the
+  // site, every sum is one payment on the myPOS page
+  delete process.env.C360_SPLIT;
+  const oneWay = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });
+  check('29.11 parts off (the site): 2.120 lei is one payment on the myPOS page, no tranches', oneWay.ok && oneWay.provider === 'requests' && !oneWay.parts && oneWay.amount === 2120, { provider: oneWay.provider, parts: oneWay.parts });
+  process.env.C360_SPLIT = '1';
   process.env.C360_BIG_STORE = '1';
   shift += 60e3; st = await P.status();
   const big = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });

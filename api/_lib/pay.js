@@ -137,7 +137,12 @@ function splitParts(amount) {
 // (an order whose myPOS page was made for its whole sum before the parts existed keeps that page, as before: a payment made
 // on it is still found by its code)
 // (an order marked whole, George's own test link of a sum above 990 lei, 29.11, keeps one page for its whole sum)
+// OFF since 29.11 (George: „nu vreau în tranșe… vreau totul într-una”; his test link of 1.200 lei passed on the myPOS page, so
+// the ~1.000 lei limit was not myPOS's: of the bigger carts, the clients opened the page and did not pay, one card was refused):
+// every sum is one payment again. An order with a part already paid keeps its parts to the end. C360_SPLIT=1 turns them back on
+const splitOn = () => process.env.C360_SPLIT === '1';
 const splitOf = (o) => !!o && !o.whole && o.provider === 'requests' && Number(o.amount) > PART_MAX
+  && (splitOn() || (Array.isArray(o.parts) && o.parts.some((x) => x && x.paidAt)))
   && !(o.request && o.request.code && !o.request.part && !(Array.isArray(o.parts) && o.parts.length));
 // the order's parts (kept on it from its first page) and where she is: cur = the part to pay now (none: all paid)
 function partsOf(o) {
@@ -1195,4 +1200,4 @@ async function cardGo(cardId) {
   return { error: 'busy', page };
 }
 
-module.exports = { PART_MAX, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, sweep, status, treatment, priceList, readOrder, validId, runHandler };
+module.exports = { PART_MAX, splitOn, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, sweep, status, treatment, priceList, readOrder, validId, runHandler };

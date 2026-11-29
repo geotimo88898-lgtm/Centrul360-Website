@@ -2,6 +2,7 @@
 // massage „Gratuit”, the tap that opens her order again, the gift on her payment. In memory, no network, the clock by hand.
 //   node qa/pay-winback.cjs      Exits 1 on a failure.
 const path = require('path'), Module = require('module');
+process.env.C360_SPLIT = '1'; // the parts are tested here (off on the site since 29.11: one payment for every sum)
 const LIB = path.join(__dirname, '..', 'api', '_lib');
 const fake = (name, exports) => { const p = require.resolve(path.join(LIB, name)); require.cache[p] = new Module(p); Object.assign(require.cache[p], { filename: p, loaded: true, exports }); };
 const quiet = (o) => new Proxy(o, { get: (t, k) => (k in t ? t[k] : k === 'then' ? undefined : async () => ({})) });
