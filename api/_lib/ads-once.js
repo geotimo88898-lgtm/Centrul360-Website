@@ -620,6 +620,16 @@ const LEADS_NEW_C = { id: 'leads-new-c-2026-11-29', why: 'George: trei reclame d
   campaigns: [
     leadAd('C360 · AR · HIFU G · W2 Copertă', 'Arad', 47, '2726705401061098', 'lot28-w2-coperta-ar.jpg', SHORT_W2('ARAD', 8), ['HIFU GUȘĂ: 190 LEI 👉', 'DOAR 8 LOCURI PÂNĂ LA SĂRBĂTORI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
   ] } };
+// 29.11 ~17:05: W3 Arad past the rule (one lead for 23 lei; George: stop what does not work at once, a new one of another kind in
+// its place): paused, and in its place W1 „Până la sărbători” for Arad (the real result, case 16, the price), next to G6 and the cover
+const LEADS_AR_SWAP_STOP = { id: 'leads-ar-swap-stop-2026-11-29', act: 'act_4502494523405059', why: 'W3 Arad peste regulă (23 lei pe lead)', actions: [
+  { campaignId: '120252172298170103', name: 'C360 · AR · HIFU G · W3 Căutăm', status: 'PAUSED', why: 'George 29.11: ce trece de regulă se oprește imediat (23 lei pe lead)' },
+] };
+const LEADS_NEW_D = { id: 'leads-new-d-2026-11-29', why: 'În locul lui W3 Arad: W1 Până la sărbători, text scurt', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    leadAd('C360 · AR · HIFU G · W1 Sărbători', 'Arad', 47, '2726705401061098', 'lot28-w1-sezon-ar.jpg', SHORT_W1('ARAD', 8), ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'PRIMELE 8 PROGRAMĂRI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
+  ] } };
 
 // George 28.11 ~23:55: „pentru leads băgăm 350 lei pe zi… doar 3. 4. 5.” (W3 Căutăm, G1 fundal simplu, G6 liposucție), the simple
 // form: 350 lei a day in all, TM 210 (3 × 70), AR 140 (47 + 47 + 46), split by what each calendar lacks (TM ~93 h, AR ~60 h).
@@ -671,6 +681,8 @@ const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe for
     ] } };
 
 const JOBS = [
+  LEADS_AR_SWAP_STOP,
+  LEADS_NEW_D,
   LEADS_SWAP_STOP,
   LEADS_NEW_B,
   LEADS_NEW_C,
