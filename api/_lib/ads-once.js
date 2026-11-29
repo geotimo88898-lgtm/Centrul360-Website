@@ -598,6 +598,28 @@ const LEADS_NEW_A = { id: 'leads-new-a-2026-11-29', why: 'George: în locul celo
     leadAd('C360 · TM · HIFU G · N1 Injecții', 'Timișoara', 50, '1649159630586598', 'lot29-n1-injectii-tm.jpg', N1_TEXT('TIMIȘOARA', 10), N1_HEAD(10), 'O singură ședință'),
     leadAd('C360 · TM · HIFU G · W2 Copertă', 'Timișoara', 50, '1649159630586598', 'lot28-w2-coperta-tm.jpg', W2_TEXT('TIMIȘOARA', 'Timișoara', 10), W2_HEAD(10), 'Fără ace, fără operație'),
   ] } };
+// 29.11 ~16:00, George: „avem doar 2 reclame aprinse pe leaduri, care nu merg superb nici ele, găsește ceva stabil și bun și
+// fă-le și mai diferite una de alta și să se înțeleagă clar ce vrem să transmitem… scurt și la obiect fără căcaturi cringe /
+// metaforice”. Each city: three ads of three different kinds, each saying plainly what, the price and „te sunăm noi”: the
+// text hook G6 (running), the real result with the price (TM: W1 „Până la sărbători”, the #1 ad of all time rebuilt; AR: W3,
+// running) and the cover with the price (W2). Short texts. N1 (the same kind as G6) and the long-text W2 TM paused.
+const SHORT_W1 = (up, n) => up + '! 📍 Până la sărbători: bărbie și gât mai definite, fără ace și fără operație.\n\n✅ HIFU gușă, o singură ședință\n✅ 190 lei în loc de 290, pentru primele ' + n + ' programări\n✅ În poză: clienta noastră, înainte și după o ședință\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.';
+const SHORT_W2 = (up, n) => up + '! 📍 Bărbie și gât mai definite într-o singură ședință, fără ace și fără operație.\n\n✅ HIFU gușă: 190 lei în loc de 290\n✅ Doar ' + n + ' locuri la acest preț, până la sărbători\n✅ 5,0 pe Google, peste 300 de recenzii\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.';
+const LEADS_SWAP_STOP = { id: 'leads-swap-stop-2026-11-29', act: 'act_4502494523405059', why: 'George: reclame clar diferite și texte scurte; N1 și W2 cu text lung oprite', actions: [
+  { campaignId: '120252179803050103', name: 'C360 · TM · HIFU G · N1 Injecții', status: 'PAUSED', why: 'George 29.11: mai diferite una de alta (N1 e ca G6)' },
+  { campaignId: '120252179805870103', name: 'C360 · TM · HIFU G · W2 Copertă', status: 'PAUSED', why: 'George 29.11: scurt și la obiect (refăcută cu text scurt)' },
+] };
+const LEADS_NEW_B = { id: 'leads-new-b-2026-11-29', why: 'George: trei reclame diferite pe oraș, clare, texte scurte; TM: W1 Până la sărbători și W2 coperta', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    leadAd('C360 · TM · HIFU G · W1 Sărbători', 'Timișoara', 70, '1649159630586598', 'lot28-w1-sezon-tm.jpg', SHORT_W1('TIMIȘOARA', 10), ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'PRIMELE 10 PROGRAMĂRI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
+    leadAd('C360 · TM · HIFU G · W2 Copertă v2', 'Timișoara', 70, '1649159630586598', 'lot28-w2-coperta-tm.jpg', SHORT_W2('TIMIȘOARA', 10), ['HIFU GUȘĂ: 190 LEI 👉', 'DOAR 10 LOCURI PÂNĂ LA SĂRBĂTORI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
+  ] } };
+const LEADS_NEW_C = { id: 'leads-new-c-2026-11-29', why: 'George: trei reclame diferite pe oraș; AR: W2 coperta, text scurt', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    leadAd('C360 · AR · HIFU G · W2 Copertă', 'Arad', 47, '2726705401061098', 'lot28-w2-coperta-ar.jpg', SHORT_W2('ARAD', 8), ['HIFU GUȘĂ: 190 LEI 👉', 'DOAR 8 LOCURI PÂNĂ LA SĂRBĂTORI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
+  ] } };
 
 // George 28.11 ~23:55: „pentru leads băgăm 350 lei pe zi… doar 3. 4. 5.” (W3 Căutăm, G1 fundal simplu, G6 liposucție), the simple
 // form: 350 lei a day in all, TM 210 (3 × 70), AR 140 (47 + 47 + 46), split by what each calendar lacks (TM ~93 h, AR ~60 h).
@@ -649,6 +671,8 @@ const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe for
     ] } };
 
 const JOBS = [
+  LEADS_SWAP_STOP,
+  LEADS_NEW_B,
   LEADS_NEW_A,
   // 29.11 ~15:40, George: „la lead form ai gestionat tot cum trebuie?” (his rule of the afternoon: „stinge ce nu merge și fă
   // altele, până merge ceva”): the lead ads above the rule's cost per lead (or with none) paused now, not left to the guard;
