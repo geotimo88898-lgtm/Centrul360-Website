@@ -673,6 +673,7 @@ const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe for
 const JOBS = [
   LEADS_SWAP_STOP,
   LEADS_NEW_B,
+  LEADS_NEW_C,
   LEADS_NEW_A,
   // 29.11 ~15:40, George: „la lead form ai gestionat tot cum trebuie?” (his rule of the afternoon: „stinge ce nu merge și fă
   // altele, până merge ceva”): the lead ads above the rule's cost per lead (or with none) paused now, not left to the guard;
