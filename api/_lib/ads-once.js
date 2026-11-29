@@ -629,6 +629,12 @@ const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe for
     ] } };
 
 const JOBS = [
+  // 29.11 ~16:10, George: „stinge reclamele pe site”: the two site campaigns of site-g6-2026-11-29 paused (still in Meta's review,
+  // nothing spent). Not started again without him
+  { id: 'site-g6-stop-2026-11-29', act: 'act_4502494523405059', why: 'George: stinge reclamele pe site', actions: [
+    { campaignId: '120252179405810103', name: 'C360 · TM · HIFU G · G6 · site', status: 'PAUSED', why: 'George 29.11: stinge reclamele pe site' },
+    { campaignId: '120252179409610103', name: 'C360 · AR · HIFU G · G6 · site', status: 'PAUSED', why: 'George 29.11: stinge reclamele pe site' },
+  ] },
   // 29.11 ~15:30, George: „acum haide reclame pe website”, „eu zic că doar ne trebuie reclame mai bune”, „vreau două reclame,
   // una la Arad, una la Timișoara”. On the site, the ad that brings the cheapest leads in both cities today (G6 „Liposucție pe
   // gușă?”, its picture without a price), to the city's HIFU gușă page: the real results, the price, the hour, paid online.
