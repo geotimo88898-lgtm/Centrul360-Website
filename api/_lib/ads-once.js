@@ -629,6 +629,20 @@ const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe for
     ] } };
 
 const JOBS = [
+  // 29.11 ~15:30, George: „acum haide reclame pe website”, „eu zic că doar ne trebuie reclame mai bune”, „vreau două reclame,
+  // una la Arad, una la Timișoara”. On the site, the ad that brings the cheapest leads in both cities today (G6 „Liposucție pe
+  // gușă?”, its picture without a price), to the city's HIFU gușă page: the real results, the price, the hour, paid online.
+  // No sum in the text: the site's price changes at midnight, when Black Friday ends. In G1's place (stopped at 11:00, George's
+  // rule of 29.11: „stinge ce nu merge și fă altele”), within its budget; only 4:5 in the feeds, women 28-64, 7 km
+  { id: 'site-g6-2026-11-29', why: 'George: două reclame pe site, una TM, una AR (G6 „Liposucție pe gușă?”, în locul lui G1)', site: {
+    pixelId: '2276074362800484', goal: 'purchase', cta: 'BOOK_NOW', ages: [28, 64], placements: ['fb_feed', 'ig_feed'], urlTags: 'c360_ad={{ad.id}}',
+    campaigns: [['Timișoara', 'TM', 'TIMIȘOARA', 'timisoara', 50], ['Arad', 'AR', 'ARAD', 'arad', 47]].map(([city, k, up, slug, budget]) => ({
+      name: 'C360 · ' + k + ' · HIFU G · G6 · site', utm: 'c360-' + k.toLowerCase() + '-g6-site', city, budget, radiusKm: 7, adsetName: 'C360 · ' + k + ' · HIFU G · G6 · site', ads: [
+        { name: 'C360 · ' + k + ' · HIFU G · G6 · site', image: 'lot28-g6b-' + k.toLowerCase() + '.jpg', path: 'tratament-hifu?zona=gusa&oras=' + slug, utmContent: 'g6-liposuctie',
+          text: up + '! 📍 Cum să ai o bărbie mai definită fără bisturiu, fără ace și fără zile de recuperare.\n\nBărbia dublă nu ține doar de kilograme: e un strat de grăsime și pielea de sub bărbie, care s-a lăsat. HIFU lucrează sub piele, cu ultrasunete focalizate.\n✅ O singură ședință, fără ace și fără operație\n✅ Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Avem locuri libere în decembrie, până la sărbători.\n👉 Apasă butonul de mai jos: vezi rezultatele reale și prețul, apoi îți alegi ziua și ora pe centrul360.com.\n\nRezultatele diferă de la o persoană la alta.',
+          headlines: ['FĂRĂ BISTURIU, FĂRĂ ACE 👉', 'LOCURI LIBERE PÂNĂ LA SĂRBĂTORI ⏰💨', 'ÎȚI ALEGI ORA ONLINE 👉'], description: 'O singură ședință' },
+      ] })),
+  } },
   // 29.11 ~13:00, George: „nu trebuie neapărat să fie 450… vreau doar reclame care să meargă… ce nu aduce leaduri nu are
   // sens”: G1 „fundal simplu” brought no lead in either city on its first day (TM 23,85 lei, AR 16,14 lei) while G6 and W3
   // brought 5 for 71 lei: both paused, and their budget goes nowhere (450 lei a day is a ceiling, not a target)
