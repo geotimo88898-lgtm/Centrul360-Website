@@ -685,7 +685,13 @@ const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe for
 const LEADS_TM_W2_STOP = { id: 'leads-tm-w2v2-stop-2026-11-29', act: 'act_4502494523405059', why: 'Regula lui George: 25 lei fără lead = oprită', actions: [
   { campaignId: '120252179941400103', name: 'C360 · TM · HIFU G · W2 Copertă v2', status: 'PAUSED', why: 'George 29.11: 25 lei fără lead se oprește (24,5 lei, niciun lead în 6 ore)' },
 ] };
+// 29.11 ~22:50, George's cost rule (over 20 lei a lead = off): the Arad cover at 22,7 lei for its one lead. Its 47 lei stay
+// unspent; its place goes to the VSL video of Arad once George says yes to them.
+const LEADS_AR_W2_STOP = { id: 'leads-ar-w2-stop-2026-11-29', act: 'act_4502494523405059', why: 'Regula lui George: peste 20 lei pe lead = oprită', actions: [
+  { campaignId: '120252179954910103', name: 'C360 · AR · HIFU G · W2 Copertă', status: 'PAUSED', why: 'George 29.11: peste 20 lei pe lead se oprește (22,7 lei pe un lead)' },
+] };
 const JOBS = [
+  LEADS_AR_W2_STOP,
   LEADS_TM_W2_STOP,
   LEADS_AR_SWAP_STOP,
   LEADS_NEW_D,
