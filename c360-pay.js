@@ -26,7 +26,7 @@
   'use strict';
   if (window.C360Pay) return;
   // myPOS's SDK with three Apple Pay fixes (the file's first line says which; 28.11). A new name, since /vendor/ is cached a month
-  const SDK = '/vendor/mypos-embedded-sdk-20261129.js';
+  const SDK = '/vendor/mypos-embedded-sdk-20261129b.js';
   const PREVIEW = /^\/v2\//.test(location.pathname) || /[?&]plata=test\b/.test(location.search);
   const ME = 'c360-book-me'; // { name, phone } this device already gave (the booking slip keeps it too)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -442,13 +442,17 @@
     // the store's session says it is on and the server lets it (the 1 leu test always; clients once one payment with it has
     // passed). Made before the card form, its frame renamed at once: myPOS names it "IPCIFrame", the very frame the card form
     // is sent into, so on George's iPhone the card form went into the Apple Pay slot and the card box stayed white
+    // myPOS's own Apple Pay merchant id: the one its payment step needs (AppleMerchantID, 29.11: with our store's identifier
+    // myPOS answered "Invalid Apple Token"). Read from myPOS's domain file on our domain (/.well-known/apple-developer-merchantid-
+    // domain-association): its pspId is the SHA-256 of this name
+    const APPLE_MERCHANT = 'merchant.mypos.eu';
     const canApple = () => { try { return !!(window.ApplePaySession && window.ApplePaySession.canMakePayments()); } catch (e) { return false; } };
     async function applePay(M) {
       if (!order.wallets || !order.sessionToken || !tokenInfo(order.sessionToken).apple || !M.IS_APPLE_PAY_AVAILABLE || !canApple()) return;
       const slot = document.getElementById('cpW' + n), box = document.getElementById('cpWB' + n), or = document.getElementById('cpO' + n);
       if (!slot || !box) return;
       try {
-        await M.createApplePayButton('cpW' + n, order.sessionToken, { isSandbox: !!order.sandbox, merchantName: 'Centrul360',
+        await M.createApplePayButton('cpW' + n, order.sessionToken, { isSandbox: !!order.sandbox, merchantName: 'Centrul360', appleMerchantId: APPLE_MERCHANT,
           onSuccess: () => { note('apple', 'paid'); confirm(); }, onDecline: (err) => appleNo(err) });
       } catch (e) { slot.innerHTML = ''; note('apple', 'none'); return; }
       const f = slot.querySelector('iframe');
