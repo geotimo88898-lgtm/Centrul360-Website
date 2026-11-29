@@ -629,6 +629,14 @@ const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe for
     ] } };
 
 const JOBS = [
+  // 29.11 ~15:40, George: „la lead form ai gestionat tot cum trebuie?” (his rule of the afternoon: „stinge ce nu merge și fă
+  // altele, până merge ceva”): the lead ads above the rule's cost per lead (or with none) paused now, not left to the guard;
+  // G6 in both cities and W3 Arad stay. Their places get new ads (the next job)
+  { id: 'leads-stop-2026-11-29', act: 'act_4502494523405059', why: 'George: doar reclame bune; oprite cele peste costul pe lead', actions: [
+    { campaignId: '120252172269020103', name: 'C360 · TM · HIFU G · W3 Căutăm', status: 'PAUSED', why: 'George 29.11: ce nu merge se oprește (cost pe lead mult peste regulă)' },
+    { campaignId: '120252172829850103', name: 'C360 · TM · Liposonix · L1 Căutăm', status: 'PAUSED', why: 'George 29.11: ce nu merge se oprește (cost pe lead mult peste regulă)' },
+    { campaignId: '120252172830850103', name: 'C360 · AR · Liposonix · L1 Căutăm', status: 'PAUSED', why: 'George 29.11: ce nu merge se oprește (niciun lead)' },
+  ] },
   // 29.11 ~16:10, George: „stinge reclamele pe site”: the two site campaigns of site-g6-2026-11-29 paused (still in Meta's review,
   // nothing spent). Not started again without him
   { id: 'site-g6-stop-2026-11-29', act: 'act_4502494523405059', why: 'George: stinge reclamele pe site', actions: [
