@@ -541,6 +541,10 @@
     return result;
   }
 
+  // a payment confirmed after she came back to the site: the tab that paid may be gone (a phone closes tabs left behind), so
+  // the page's cart hears it too and drops what was paid (v2/shop.js), and the same cart is not paid a second time
+  // (29.11: the same cart paid twice from one phone, 8 minutes apart)
+  function paidOut(orderId, kind) { try { window.dispatchEvent(new CustomEvent('c360:paid', { detail: { orderId: orderId, kind: kind || '' } })); } catch (e) { /* an old browser: the cart stays */ } }
   // She comes back to the site with a payment on myPOS's page still unconfirmed (the same tab, an in-app browser that
   // opened it in place, or a link /?plata=<order>&k=<key>): a small sheet asks the server and says „Plătit” when it is.
   function resume() {
@@ -560,7 +564,7 @@
     sheet.addEventListener('click', (e) => { if (e.target.closest('[data-cp-x]')) shut(); });
     const check = (n) => post({ action: 'check', orderId: p.orderId, key: p.key }).then((r) => {
       if (stop) return;
-      if (r.paid) { try { localStorage.removeItem('c360-pay-pending'); } catch (e) { /* private mode */ } say('ok', 'Plătit', (p.amount ? lei(p.amount) + ' · ' : '') + ((r.kind || p.kind) === 'card' ? 'Plata e confirmată 🎉 Cardul tău de Sărbători vine acum pe WhatsApp.' : 'Programarea e confirmată. Confirmarea vine și pe WhatsApp.')); return; }
+      if (r.paid) { try { localStorage.removeItem('c360-pay-pending'); } catch (e) { /* private mode */ } paidOut(p.orderId, r.kind || p.kind); say('ok', 'Plătit', (p.amount ? lei(p.amount) + ' · ' : '') + ((r.kind || p.kind) === 'card' ? 'Plata e confirmată 🎉 Cardul tău de Sărbători vine acum pe WhatsApp.' : 'Programarea e confirmată. Confirmarea vine și pe WhatsApp.')); return; }
       if (r.status && r.status !== 'open') { try { localStorage.removeItem('c360-pay-pending'); } catch (e) { /* private mode */ } if (q.get('plata')) say('bad', 'Plata nu a trecut', 'Banii nu au fost luați. Poți încerca din nou din programare.'); else shut(); return; }
       // a sum paid in parts, one paid and more left (28.11): the next one opens from here, in this tab
       if (r.part && r.part.paid > 0 && r.part.paid < r.part.count) {

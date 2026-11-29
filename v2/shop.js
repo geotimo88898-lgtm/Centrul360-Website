@@ -320,6 +320,18 @@
   }
   function repaint(pid) { $$('.bfc[data-p="' + pid + '"]').forEach(paintCard); ppBuy(); }
   var repaintAll = function () { $$('.bfc[data-p]').forEach(paintCard); ppBuy(); epiList(); };
+  // a shop payment confirmed after she came back to the site (c360-pay.js resume; the tab that paid may be gone): the
+  // treatments paid leave the cart, as onPaid does, so the same cart is not paid twice (29.11: one cart paid twice, 8
+  // minutes apart, from one phone). The cards stay: they are paid on their own
+  window.addEventListener('c360:paid', function (e) {
+    var d = (e && e.detail) || {};
+    if (d.kind !== 'shop' || S.payRun) return;
+    var had = S.cart.length;
+    S.cart = S.cart.filter(function (l) { return cardTier(l.id); });
+    if (S.cart.length === had) return;
+    S.hold = null; S.time = ''; S.days = null; daysKey = '';
+    changed(); repaintAll();
+  });
   // the rim's light runs only on the cards in sight
   var seen = window.IntersectionObserver ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.target.closest('.bfs-st')) e.target.classList.toggle('vis', e.isIntersecting); }); }, { rootMargin: '60px' }) : null;
   var watch = function (root) { if (seen) $$('.bfc', root).forEach(function (c) { seen.observe(c); }); };
