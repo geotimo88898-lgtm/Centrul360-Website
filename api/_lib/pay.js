@@ -136,7 +136,8 @@ function splitParts(amount) {
 }
 // (an order whose myPOS page was made for its whole sum before the parts existed keeps that page, as before: a payment made
 // on it is still found by its code)
-const splitOf = (o) => !!o && o.provider === 'requests' && Number(o.amount) > PART_MAX
+// (an order marked whole, George's own test link of a sum above 990 lei, 29.11, keeps one page for its whole sum)
+const splitOf = (o) => !!o && !o.whole && o.provider === 'requests' && Number(o.amount) > PART_MAX
   && !(o.request && o.request.code && !o.request.part && !(Array.isArray(o.parts) && o.parts.length));
 // the order's parts (kept on it from its first page) and where she is: cur = the part to pay now (none: all paid)
 function partsOf(o) {
@@ -307,9 +308,14 @@ const KINDS = {
       const l = (await readJSON('data/pay/custom.json', [])) || [];
       const c = l.find((x) => x && x.ref === ref);
       if (!c || !(Number(c.amount) >= 1)) return { error: 'not_found' };
-      return { amount: r2(c.amount), full: r2(c.amount), bonusPct: 0, title: clip(c.title || 'Plată Centrul360', 120), city: cityOf(c.city) || '' };
+      return { amount: r2(c.amount), full: r2(c.amount), bonusPct: 0, title: clip(c.title || 'Plată Centrul360', 120), city: cityOf(c.city) || '', ...(c.whole ? { whole: true } : {}) };
     },
     async paid(o) {
+      // George's test of myPOS's limit (29.11, a link of 1.200 lei, ref test-…): his own money, not a sale; he hears it passed
+      if (/^test-/.test(String(o.ref || ''))) {
+        await ring(o, 'TEST LIMITĂ myPOS: PLATA A TRECUT 💳', 'Plata de test de ' + Math.round(o.amount) + ' lei a trecut pe pagina myPOS (comanda ' + o.id + '). Nu e trecută în Încasări.', true);
+        return { test: true };
+      }
       const sale = await recordSale(o, 'link de plată');
       await ring(o, 'PLĂTIT ONLINE PRIN LINK 💳', (o.name || 'O clientă') + ' a plătit ' + Math.round(o.amount) + ' lei prin linkul de plată (' + o.title + '). E în Încasări; trece-o la clienta potrivită.');
       return { sale: sale.id };
@@ -428,7 +434,7 @@ async function createOrder({ kind, ref, input, host, track }) {
     bonusText: clip(q.bonusText || (q.bonus && q.bonus.line) || '', 80),
     title: clip(q.title, 120), city: q.city || '', name, phone, status: 'open',
     ...(input && input.notice && name && phone ? { consent: true, notice: { kind: clip(input.notice, 40), text: 'Îți trimitem confirmarea pe WhatsApp.', at: nowISO() } } : {}), createdAt: nowISO(), paidAt: '', mypos: {}, handled: false,
-    sandbox: pv.sandbox, test: kind === 'test', track: track || null, provider: pv.name,
+    sandbox: pv.sandbox, test: kind === 'test', track: track || null, provider: pv.name, ...(q.whole ? { whole: true } : {}),
     // where she came from (the page's first touch of the visit, c360-pay.js): saved for the reports, never shown
     ...(kind === 'test' ? {} : { src: input && input.srcKeep && typeof input.srcKeep === 'object' ? input.srcKeep : sourceOf(input && input.src && typeof input.src === 'object' ? input.src : q.src, (input && input.cookie) || q.cookie, (input && input.ua) || q.app) }),
   };

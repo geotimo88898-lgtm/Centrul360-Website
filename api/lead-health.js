@@ -902,18 +902,21 @@ module.exports = async (req, res) => {
   }
   // ?paylink=290: a myPOS payment link of that sum (the owner, 25.11: „vreau doar linkul de plată pentru 290 lei, trimite-mi tu”).
   // Only the sums he asked for; one link per sum and day (the same one again on a second call); no names or phones here
+  // 1200 (George 29.11: „fă-mi un link de plată de 1200 lei să văd eu cu ochii mei dacă merge”): his test of myPOS's limit on
+  // one payment, the whole sum on one page (no parts), not a sale when paid (api/_lib/pay.js custom, ref test-…)
   if (req.query && req.query.paylink) {
-    const ASKED = [290];
+    const ASKED = { 290: {}, 1200: { test: true } };
     const amount = Number(req.query.paylink);
-    if (!ASKED.includes(amount)) { res.status(400).json({ error: 'sum_not_asked' }); return; }
+    if (!ASKED[amount]) { res.status(400).json({ error: 'sum_not_asked' }); return; }
+    const isTest = !!ASKED[amount].test;
     const S = require('./_lib/store'), P = require('./_lib/pay');
     const day = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
-    const ref = 'link-' + amount + '-' + day;
+    const ref = (isTest ? 'test-' : 'link-') + amount + '-' + day;
     const doc = 'data/pay/custom-' + ref + '.json';
     let had = await S.readJSON(doc, null);
     if (had && had.url) { res.status(200).json({ ok: true, amount, url: had.url, orderId: had.orderId, again: true }); return; }
     const list = (await S.readJSON('data/pay/custom.json', [])) || [];
-    if (!list.some((x) => x && x.ref === ref)) await S.writeJSON('data/pay/custom.json', list.concat({ ref, amount, title: 'Plată Centrul360', at: new Date().toISOString() }).slice(-200));
+    if (!list.some((x) => x && x.ref === ref)) await S.writeJSON('data/pay/custom.json', list.concat(Object.assign({ ref, amount, title: isTest ? 'Test limită myPOS Centrul360' : 'Plată Centrul360', at: new Date().toISOString() }, isTest ? { whole: true } : {})).slice(-200));
     const o = await P.createOrder({ kind: 'custom', ref, input: {}, host: 'www.centrul360.com', track: null });
     if (!o || o.error) { res.status(500).json({ error: (o && o.error) || 'order_failed' }); return; }
     const l = await P.link(o.orderId, o.key);
