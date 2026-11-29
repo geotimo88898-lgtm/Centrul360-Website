@@ -610,7 +610,26 @@ const LOT28 = { id: 'lot28-hifu-gusa-2026-11-29', why: 'George: leaduri HIFU gu�
       // taken out of the list so it is never made twice (all six exist once: TM W3, G1, G6; AR W3, G1, G6)
     ] } };
 
+// 29.11, George: „acum pentru liposonix. încă o campanie de 50 lei per oraș”: Liposonix · 2 zone (640 lei, 1.280 tăiat), one
+// campaign per city with one ad (L1 „Căutăm N doamne… o talie mai definită, fără efort”, case 05), 4:5 in the feeds only, the
+// Liposonix forms of Admin → Oferte (TM „Lipo 640 · Timișoara · site” 1795626118195445, AR „Lipo 640 · Arad” 3263864960468346)
+const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe formular, 50 lei/zi pe oraș, doar 4:5 în feed', site: {
+    cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+    campaigns: [
+      { name: "C360 · TM · Liposonix · L1 Căutăm", city: "Timișoara", radiusKm: 7, budget: 50, formId: '1795626118195445', adsetName: "C360 · TM · Liposonix · L1 Căutăm", ads: [
+        { name: "C360 · TM · Liposonix · L1 Căutăm", image: 'lot28-lipo-l1-tm.jpg',
+          text: "TIMIȘOARA! 📍 Cum să ai o talie mai definită fără efort și fără diete stricte, chiar dacă sala nu te-a ajutat până acum.\n\nCăutăm 10 doamne din Timișoara care doresc o talie mai definită.\n✅ Liposonix: 2 zone la preț de una, 640 lei în loc de 1.280\n✅ Stai întinsă, ultrasunetele lucrează. Fără ace, fără timp de recuperare\n✅ Rezultat real: o clientă de-a noastră, înainte și după\n\n⏰ Prețul de 640 lei e pentru primele 10 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
+          headlines: ["CĂUTĂM 10 DOAMNE 👉","2 ZONE LA PREȚ DE UNA ⏰💨","TALIE MAI DEFINITĂ, FĂRĂ EFORT 👉"], description: "640 lei în loc de 1.280" },
+      ] },
+      { name: "C360 · AR · Liposonix · L1 Căutăm", city: "Arad", radiusKm: 7, budget: 50, formId: '3263864960468346', adsetName: "C360 · AR · Liposonix · L1 Căutăm", ads: [
+        { name: "C360 · AR · Liposonix · L1 Căutăm", image: 'lot28-lipo-l1-ar.jpg',
+          text: "ARAD! 📍 Cum să ai o talie mai definită fără efort și fără diete stricte, chiar dacă sala nu te-a ajutat până acum.\n\nCăutăm 8 doamne din Arad care doresc o talie mai definită.\n✅ Liposonix: 2 zone la preț de una, 640 lei în loc de 1.280\n✅ Stai întinsă, ultrasunetele lucrează. Fără ace, fără timp de recuperare\n✅ Rezultat real: o clientă de-a noastră, înainte și după\n\n⏰ Prețul de 640 lei e pentru primele 8 programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.",
+          headlines: ["CĂUTĂM 8 DOAMNE 👉","2 ZONE LA PREȚ DE UNA ⏰💨","TALIE MAI DEFINITĂ, FĂRĂ EFORT 👉"], description: "640 lei în loc de 1.280" },
+      ] },
+    ] } };
+
 const JOBS = [
+  LOT28_LIPO,
   // the same cut run left AR G6's ad set (120252172375710103, 46 lei a day) and its ad (120252172375980103) paused too: both on
   { id: 'lot28-ar-g6-on2-2026-11-29', act: 'act_4502494523405059', why: 'AR G6 fără ofertă: setul și reclama porniți', actions: [
     { campaignId: '120252172375710103', name: 'C360 · AR · HIFU G · G6 fără ofertă (setul)', status: 'ACTIVE', why: 'George 28.11: doar 3. 4. 5.' },
