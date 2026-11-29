@@ -59,6 +59,12 @@ let shift = 0; Date.now = () => realNow() + shift; // the provider is kept 20 s:
   // hears it; the same sum with split (the store refused it): the requests, in tranches; a small sum: the requests
   P.registerKind('qasum', { quote: async ({ ref }) => ({ amount: Number(ref), full: Number(ref) * 2, title: 'Pachet test', city: 'Timișoara' }), paid: async () => ({ ok: true }) });
   RQC = { live: true }; IPCC = { sid: '1529686', walletNumber: '40100000000', keyIndex: 1, privateKey: 'x', myposCert: 'y', live: false, testPassedAt: '2026-11-28T13:00:00Z' };
+  // George 29.11: „lăsăm pe sistemul vechi… pe orice sumă”: by default every sum stays on the myPOS pages, a big one in parts
+  shift += 60e3; st = await P.status();
+  const oldWay = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });
+  check('29.11 default: 2.120 lei with the store tested stays on the myPOS pages, in 3 tranches', oldWay.ok && oldWay.provider === 'requests' && JSON.stringify(oldWay.parts) === '[707,707,706]', { provider: oldWay.provider, parts: oldWay.parts });
+  check('29.11 default: the page hears no big sums on the store (no form loaded ahead)', st.provider === 'requests' && !st.big && !st.bigFrom, st);
+  process.env.C360_BIG_STORE = '1';
   shift += 60e3; st = await P.status();
   const big = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });
   check('2.120 lei, the store tested: one payment on the online store, no tranches', big.ok && big.provider === 'embedded' && !big.parts && big.amount === 2120, { provider: big.provider, parts: big.parts });
@@ -71,6 +77,7 @@ let shift = 0; Date.now = () => realNow() + shift; // the provider is kept 20 s:
   shift += 60e3;
   const untested = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });
   check('the store not tested yet: big sums stay in tranches', untested.ok && untested.provider === 'requests' && Array.isArray(untested.parts), untested.provider);
+  delete process.env.C360_BIG_STORE;
   // the store on for the whole site, the requests beside it: every sum on the store; a big sum it refused: tranches
   IPCC = Object.assign({}, IPCC, { live: true, testPassedAt: '2026-11-28T13:00:00Z' }); RQC = { live: true };
   shift += 60e3; st = await P.status();

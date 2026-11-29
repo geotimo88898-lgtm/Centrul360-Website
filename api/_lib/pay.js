@@ -51,8 +51,12 @@ async function provider1() {
   if (rq && rq.live) return em ? Object.assign({}, rq, { next: em }) : rq;
   return em || rq || null;
 }
-// a sum above PART_MAX on the online store, while the payment requests are the site's way: its test passed, a live store
-const bigReady = (pv) => !!(pv && pv.name === 'requests' && pv.next && pv.next.c && pv.next.c.testPassedAt && !pv.next.sandbox);
+// a sum above PART_MAX on the online store, while the payment requests are the site's way: its test passed, a live store.
+// OFF (George 29.11: „lăsăm pe sistemul vechi… fă ca aia să funcționeze pe orice sumă”): the myPOS pages pay every sum,
+// above PART_MAX in parts, while the store waits on myPOS (Mastercard refused there with 83, Apple Pay refused).
+// C360_BIG_STORE=1 sends the big sums to the store again (read on each order, so a test can switch it)
+const bigStoreOn = () => process.env.C360_BIG_STORE === '1';
+const bigReady = (pv) => bigStoreOn() && !!(pv && pv.name === 'requests' && pv.next && pv.next.c && pv.next.c.testPassedAt && !pv.next.sandbox);
 const bigToStore = (pv, amount, kind, input) => kind !== 'test' && Number(amount) > PART_MAX && !(input && input.split) && bigReady(pv);
 // a refusal of the Partners keys stops that way at once (myPOS locks the clinic's keys after three refused sessions)
 async function rqFail(e) {
