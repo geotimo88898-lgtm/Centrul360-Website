@@ -579,6 +579,26 @@ const BF_SITE = [
 // forms (TM 1649159630586598, AR 2726705401061098: the forms the TM „sezon” winner was moved into on 23.11). It enters JOBS
 // George 28.11 ~00:25: „la 5 cred că nu aș mai pune oferta”: G6 without the price (only „HIFU gușă · <oraș>” under the hook);
 // the first run stopped while making TM G6, so it is made under its new name, never twice.
+// 29.11 ~15:50, George: „ai grijă la reclame să avem doar reclame bune, dacă nu-s bune stinge ce nu merge și fă altele, până
+// merge ceva”, „la lead form ai gestionat tot cum trebuie?”. In the places of the lead ads paused by leads-stop-2026-11-29, new
+// ones, each within the budget of the one it replaces, the total under 450: more of the format that brings the cheapest leads in
+// both cities (G6: the feared way named, then „Există și varianta fără …”; output/2026-11-29_leads/ in the creative machine)
+// and the magazine cover of the 28.11 lot (the #2 ad of all time, rebuilt, never run). Two campaigns a job (a run can stop
+// after ~2 ads), published one after the other. The texts: the approved G6, L1 and W2 ones, the hook's words changed
+const N1_TEXT = (up, n) => up + '! 📍 Cum să ai o bărbie mai definită fără ace, fără bisturiu și fără zile de recuperare.\n\nBărbia dublă nu ține doar de kilograme: e un strat de grăsime și pielea de sub bărbie, care s-a lăsat. HIFU lucrează sub piele, cu ultrasunete focalizate, fără niciun ac.\n✅ O singură ședință, 190 lei în loc de 290\n✅ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 190 lei e pentru primele ' + n + ' programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.';
+const N1_HEAD = (n) => ['FĂRĂ ACE, FĂRĂ BISTURIU 👉', 'PRIMELE ' + n + ' PROGRAMĂRI LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'];
+const N2_TEXT = (up, city, n) => up + '! 📍 Cum să ai o talie mai definită fără bisturiu, fără efort și fără diete stricte, chiar dacă sala nu te-a ajutat până acum.\n\nCăutăm ' + n + ' doamne din ' + city + ' care doresc o talie mai definită.\n✅ Liposonix: 2 zone la preț de una, 640 lei în loc de 1.280\n✅ Stai întinsă, ultrasunetele lucrează. Fără ace, fără bisturiu, fără timp de recuperare\n✅ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Prețul de 640 lei e pentru primele ' + n + ' programări. Avem locuri libere în decembrie.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.';
+const N2_HEAD = ['FĂRĂ BISTURIU, FĂRĂ EFORT 👉', '2 ZONE LA PREȚ DE UNA ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'];
+const W2_TEXT = (up, city, n) => up + '! 📍 Cum să ai o bărbie și un gât mai definite până la sărbători, fără ace și fără operație, chiar dacă nu ai timp de pauză.\n\nCăutăm ' + n + ' doamne din ' + city + ' care își doresc o bărbie mai definită.\n✔️ HIFU gușă: ultrasunete focalizate, o singură ședință\n✔️ Fără ace, fără operație. Te întorci la treburile tale în aceeași zi\n✔️ 5,0 pe Google, peste 300 de recenzii\n\n⏰ Doar ' + n + ' locuri la 190 lei în loc de 290, până la sărbători.\n👉 Completează formularul, te sunăm noi și îți alegi ora.\n\ncentrul360.com\n\nRezultatele diferă de la o persoană la alta.';
+const W2_HEAD = (n) => ['BĂRBIE MAI DEFINITĂ ÎNTR-O ȘEDINȚĂ ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉', 'DOAR ' + n + ' LOCURI LA 190 LEI 👉'];
+const leadAd = (name, city, budget, formId, image, text, headlines, description) => ({ name, city, radiusKm: 7, budget, formId, adsetName: name, ads: [{ name, image, text, headlines, description }] });
+const LEADS_NEW_A = { id: 'leads-new-a-2026-11-29', why: 'George: în locul celor oprite, reclame noi; TM: N1 „Injecții pentru gușă?” și coperta W2', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    leadAd('C360 · TM · HIFU G · N1 Injecții', 'Timișoara', 50, '1649159630586598', 'lot29-n1-injectii-tm.jpg', N1_TEXT('TIMIȘOARA', 10), N1_HEAD(10), 'O singură ședință'),
+    leadAd('C360 · TM · HIFU G · W2 Copertă', 'Timișoara', 50, '1649159630586598', 'lot28-w2-coperta-tm.jpg', W2_TEXT('TIMIȘOARA', 'Timișoara', 10), W2_HEAD(10), 'Fără ace, fără operație'),
+  ] } };
+
 // George 28.11 ~23:55: „pentru leads băgăm 350 lei pe zi… doar 3. 4. 5.” (W3 Căutăm, G1 fundal simplu, G6 liposucție), the simple
 // form: 350 lei a day in all, TM 210 (3 × 70), AR 140 (47 + 47 + 46), split by what each calendar lacks (TM ~93 h, AR ~60 h).
 const LOT28 = { id: 'lot28-hifu-gusa-2026-11-29', why: 'George: leaduri HIFU gușă 190, 350 lei/zi (TM 210, AR 140), 3 reclame pe oraș, doar 4:5 în feed', site: {
@@ -629,6 +649,7 @@ const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe for
     ] } };
 
 const JOBS = [
+  LEADS_NEW_A,
   // 29.11 ~15:40, George: „la lead form ai gestionat tot cum trebuie?” (his rule of the afternoon: „stinge ce nu merge și fă
   // altele, până merge ceva”): the lead ads above the rule's cost per lead (or with none) paused now, not left to the guard;
   // G6 in both cities and W3 Arad stay. Their places get new ads (the next job)
