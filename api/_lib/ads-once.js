@@ -680,7 +680,13 @@ const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe for
       ] },
     ] } };
 
+// 29.11 ~19:50, George's cost rule (25 lei without a lead = off, without waiting for the guard): the TM cover v2 at 24,5 lei,
+// no lead in ~6 hours. Its 70 lei stay unspent; its place goes to the VSL videos once George says yes to them.
+const LEADS_TM_W2_STOP = { id: 'leads-tm-w2v2-stop-2026-11-29', act: 'act_4502494523405059', why: 'Regula lui George: 25 lei fără lead = oprită', actions: [
+  { campaignId: '120252179941400103', name: 'C360 · TM · HIFU G · W2 Copertă v2', status: 'PAUSED', why: 'George 29.11: 25 lei fără lead se oprește (24,5 lei, niciun lead în 6 ore)' },
+] };
 const JOBS = [
+  LEADS_TM_W2_STOP,
   LEADS_AR_SWAP_STOP,
   LEADS_NEW_D,
   LEADS_SWAP_STOP,
