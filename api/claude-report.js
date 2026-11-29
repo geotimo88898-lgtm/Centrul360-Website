@@ -104,7 +104,7 @@ async function storeDiag() {
     const o = (await P.readOrder(id).catch(() => ({ data: null }))).data;
     if (!o || o.kind !== 'test') continue;
     const now = IPC.ready(c) && o.provider === 'embedded' ? await IPC.paymentRaw(c, o.id) : null;
-    rows.push({ id: o.id, at: o.createdAt, amount: o.amount, provider: o.provider, status: o.status, paidAt: o.paidAt || '', settle: o.settle || '', trace: o.trace || [], mypos: o.mypos || {}, myposNow: now });
+    rows.push({ id: o.id, at: o.createdAt, amount: o.amount, provider: o.provider, status: o.status, paidAt: o.paidAt || '', settle: o.settle || '', walletInfo: o.walletInfo || '', trace: o.trace || [], mypos: o.mypos || {}, myposNow: now });
   }
   // the myPOS accounts the admin's balance sees (no balances): which currencies can receive a payment (myPOS refused the
   // store's tests with 83 „No accounts”, 28.11)
@@ -114,7 +114,18 @@ async function storeDiag() {
   let settle;
   try { const v = await require('./_lib/mypos').settleAccount(S); settle = { known: !!v, digits11: /^\d{11}$/.test(v || ''), len: String(v || '').length, last4: v ? String(v).slice(-4) : '' }; }
   catch (e) { settle = { error: e.code || 'failed', status: e.status || 0 }; }
-  return { store: { saved: !!a.saved, live: !!a.live, sandbox: !!a.sandbox, testPassedAt: a.testPassedAt || '', lastNotify: a.lastNotify || null, checkedAt: a.checkedAt || '', error: a.error || '', walletAt: a.walletAt || '', certTill: a.certTill || '' }, accounts, accountsAt: bal.at || '', settle, testAt: test.at || '', rows };
+  // what myPOS says the store takes: a wallets' session (not a charge, as the keys check makes one), its info without the
+  // store's identifier: the card schemes (V Visa, M Mastercard), Apple Pay and Google Pay on (1) or off (0), the currency,
+  // the sum, the country (29.11: a Mastercard refused with 83 on the store, a Visa passed)
+  let takes = '';
+  if (IPC.ready(c)) {
+    try {
+      const t = await IPC.sessionCreate(c, { orderId: 'check-' + Date.now().toString(36) + '-' + require('crypto').randomBytes(3).toString('hex'), amount: 1, title: 'Verificare' });
+      const f = String(JSON.parse(Buffer.from(String(t.token), 'base64').toString('utf8')).info || '').split('-').slice(1);
+      takes = { info: f.join('-').slice(0, 80), visa: /V/.test(f[0] || ''), mastercard: /M/.test(f[0] || ''), applePay: f[1] === '1', googlePay: f[2] === '1' };
+    } catch (e) { takes = { error: e.code || 'failed', message: String(e.message || '').slice(0, 120) }; }
+  }
+  return { store: { saved: !!a.saved, live: !!a.live, sandbox: !!a.sandbox, testPassedAt: a.testPassedAt || '', lastNotify: a.lastNotify || null, checkedAt: a.checkedAt || '', error: a.error || '', walletAt: a.walletAt || '', certTill: a.certTill || '' }, takes, accounts, accountsAt: bal.at || '', settle, testAt: test.at || '', rows };
 }
 
 // the calendar, read only, for the ads that fill it (George 28.11 ~21:00: „e gol tot calendarul… să umplem tot. tot. tot.”):

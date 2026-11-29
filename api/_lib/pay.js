@@ -106,10 +106,15 @@ const validId = (id) => /^C360-[a-z0-9]{6,30}$/.test(String(id || ''));
 // myPOS takes an order id once: the card form pays the order under its own id, Apple Pay / Google Pay under id + '-w' (their
 // session reserves the id it is made with). Either way it is the same order.
 const WALLET = '-w';
-// Apple Pay on the online store: OFF (28.11). With our fixes myPOS takes our domain and opens Apple Pay, then refuses the
-// payment itself (IPCApplePayProcess: Status 5, E_INVALID_PARAMS, nothing more), and its docs say Apple Pay is "currently
-// not supported in Embedded Checkout". C360_APPLE_PAY=1 switches it back on (the 1 leu test first, clients after a payment).
-const APPLE_PAY = process.env.C360_APPLE_PAY === '1';
+// Apple Pay on the online store: ON again (George 29.11: „încearcă să pui și Apple Pay-ul”), after his card test passed.
+// On 28.11 myPOS took our domain and opened Apple Pay, then refused the payment step (IPCApplePayProcess: Status 5,
+// E_INVALID_PARAMS); that step now also sends AppleMerchantID (vendor/mypos-embedded-sdk-20261129.js). Shown on the 1 leu
+// test first; to clients only once one payment with it has passed on this store (walletAt). C360_APPLE_PAY=0 turns it off.
+const APPLE_PAY = process.env.C360_APPLE_PAY !== '0';
+// what a wallets' session says of the store, without its first field (the store's identifier): the card schemes it takes
+// (V Visa, M Mastercard), Apple Pay and Google Pay on or off, the currency, the sum, the country. The test orders keep it
+// (29.11: a Mastercard refused with 83 on the store, a Visa passed)
+const walletInfoOf = (token) => { try { return String(JSON.parse(Buffer.from(String(token), 'base64').toString('utf8')).info || '').split('-').slice(1).join('-').slice(0, 80); } catch (e) { return ''; } };
 const baseOf = (id) => String(id || '').replace(/-(w|t\d{1,2})$/, '');
 // A sum above PART_MAX is paid now, online, in parts (George, 28.11: „la plata în myPOS vreau totul acum, 1000+”): myPOS takes
 // no single online payment above ~1.000 lei on this account (every paid one ≤ 990 lei, every one above refused on its page),
@@ -438,9 +443,11 @@ async function createOrder({ kind, ref, input, host, track }) {
   // APPLE_PAY is on: on the 1 leu test always, to clients once one payment with it has passed on this store (walletAt)
   const notify = process.env.PAY_NOTIFY_URL || 'https://' + (host || 'www.centrul360.com') + '/api/pay-notify';
   let session = { token: '', expires: '' };
-  // made only while Apple Pay is on: one call to myPOS less before her card form can start loading (28.11)
-  if (APPLE_PAY) { try { session = await IPC.sessionCreate(c, { orderId: id + WALLET, amount, title: o.title, notify }); } catch (e) { console.error('pay session:', e.code, e.message); } }
-  if (session.token) await update(id, (x) => { x.wallet = true; }).catch(() => {});
+  // made only when its button can show (the 1 leu test, or clients once Apple Pay has passed): otherwise one call to myPOS
+  // less before her card form can start loading (28.11)
+  const walletsOn = APPLE_PAY && (kind === 'test' || !!c.walletAt);
+  if (walletsOn) { try { session = await IPC.sessionCreate(c, { orderId: id + WALLET, amount, title: o.title, notify }); } catch (e) { console.error('pay session:', e.code, e.message); } }
+  if (session.token) { const info = kind === 'test' ? walletInfoOf(session.token) : ''; await update(id, (x) => { x.wallet = true; if (info) x.walletInfo = info; }).catch(() => {}); }
   // the lei account the payment lands in, said outright (AccountSettlement): myPOS refused the store's payments with
   // 83 „No accounts” (28.11). Only an 11 digit number is sent (myPOS: N(11)); what was done is kept on the order
   let settle = '';
@@ -449,7 +456,7 @@ async function createOrder({ kind, ref, input, host, track }) {
   await update(id, (x) => { x.settle = settleOk ? 'sent' : settle ? 'len' + settle.length : 'none'; }).catch(() => {});
   return {
     ok: true, provider: 'embedded', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: !!c.sandbox,
-    sessionToken: session.token, wallets: APPLE_PAY && !!session.token && (kind === 'test' || !!c.walletAt),
+    sessionToken: session.token, wallets: walletsOn && !!session.token,
     params: { sid: c.sid, ipcLanguage: 'ro', walletNumber: c.walletNumber, amount, currency: 'RON', orderID: id, urlNotify: notify,
       keyIndex: Number(c.keyIndex) || 1, cartItems: [{ article: o.title, quantity: 1, price: amount, currency: 'RON' }], ...(settleOk ? { AccountSettlement: settle } : {}) },
   };
@@ -619,7 +626,7 @@ const fits = (o, st) => baseOf(st.orderId) === o.id && Math.abs(Number(st.amount
 async function askBoth(c, o) {
   const a = await IPC.paymentStatus(c, o.id);
   if (a && a.status === 1 && fits(o, a)) return a;
-  if (!APPLE_PAY && !o.wallet) return a; // no Apple Pay session was made for it: one question to myPOS, not two
+  if (!o.wallet) return a; // no Apple Pay session was made for it (createOrder marks the order wallet): one question to myPOS, not two
   const w = await IPC.paymentStatus(c, o.id + WALLET).catch(() => null);
   return w && w.status === 1 && fits(o, w) ? w : a;
 }

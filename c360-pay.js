@@ -26,7 +26,7 @@
   'use strict';
   if (window.C360Pay) return;
   // myPOS's SDK with three Apple Pay fixes (the file's first line says which; 28.11). A new name, since /vendor/ is cached a month
-  const SDK = '/vendor/mypos-embedded-sdk-20261128.js';
+  const SDK = '/vendor/mypos-embedded-sdk-20261129.js';
   const PREVIEW = /^\/v2\//.test(location.pathname) || /[?&]plata=test\b/.test(location.search);
   const ME = 'c360-book-me'; // { name, phone } this device already gave (the booking slip keeps it too)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
