@@ -629,6 +629,13 @@ const LOT28_LIPO = { id: 'lot28-lipo-2026-11-29', why: 'George: Liposonix pe for
     ] } };
 
 const JOBS = [
+  // 29.11 ~13:00, George: „nu trebuie neapărat să fie 450… vreau doar reclame care să meargă… ce nu aduce leaduri nu are
+  // sens”: G1 „fundal simplu” brought no lead in either city on its first day (TM 23,85 lei, AR 16,14 lei) while G6 and W3
+  // brought 5 for 71 lei: both paused, and their budget goes nowhere (450 lei a day is a ceiling, not a target)
+  { id: 'g1-stop-2026-11-29', act: 'act_4502494523405059', why: 'G1 fundal simplu: niciun lead în ambele orașe', actions: [
+    { campaignId: '120252172270250103', name: 'C360 · TM · HIFU G · G1 test fundal simplu', status: 'PAUSED', why: 'George 29.11: ce nu aduce leaduri se oprește (23,85 lei, 0 leaduri)' },
+    { campaignId: '120252172374910103', name: 'C360 · AR · HIFU G · G1 test fundal simplu', status: 'PAUSED', why: 'George 29.11: ce nu aduce leaduri se oprește (16,14 lei, 0 leaduri)' },
+  ] },
   LOT28_LIPO,
   // the same cut run left AR G6's ad set (120252172375710103, 46 lei a day) and its ad (120252172375980103) paused too: both on
   { id: 'lot28-ar-g6-on2-2026-11-29', act: 'act_4502494523405059', why: 'AR G6 fără ofertă: setul și reclama porniți', actions: [
