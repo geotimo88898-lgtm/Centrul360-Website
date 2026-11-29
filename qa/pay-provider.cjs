@@ -70,6 +70,12 @@ let shift = 0; Date.now = () => realNow() + shift; // the provider is kept 20 s:
   delete process.env.C360_SPLIT;
   const oneWay = await P.createOrder({ kind: 'qasum', ref: '2120', input: {} });
   check('29.11 parts off (the site): 2.120 lei is one payment on the myPOS page, no tranches', oneWay.ok && oneWay.provider === 'requests' && !oneWay.parts && oneWay.amount === 2120, { provider: oneWay.provider, parts: oneWay.parts });
+  // George 29.11 („lasă așa o plată, dacă nu merge zicem să lase un avans de 990”): the order tells her page it may offer the
+  // 990 lei deposit (the quote's canDeposit, api/_lib/shop.js), and her „Rezerv cu avans” reaches the quote as input.deposit
+  P.registerKind('qadep', { quote: async ({ ref, input }) => (input && input.deposit ? { amount: 990, full: 990, title: 'Avans · Pachet test', city: 'Timișoara' } : { amount: Number(ref), full: Number(ref) * 2, title: 'Pachet test', city: 'Timișoara', canDeposit: Number(ref) > 990 }), paid: async () => ({ ok: true }) });
+  const whole = await P.createOrder({ kind: 'qadep', ref: '2240', input: {} });
+  const depo = await P.createOrder({ kind: 'qadep', ref: '2240', input: { deposit: true } });
+  check('29.11 a big cart: one payment of 2.240 lei, her page may offer the deposit; asked, the 990 lei deposit order', whole.ok && whole.provider === 'requests' && whole.amount === 2240 && whole.canDeposit === true && !whole.parts && depo.ok && depo.amount === 990 && !depo.canDeposit, { whole: [whole.amount, whole.canDeposit, whole.parts], depo: [depo.amount, depo.canDeposit] });
   process.env.C360_SPLIT = '1';
   process.env.C360_BIG_STORE = '1';
   shift += 60e3; st = await P.status();
