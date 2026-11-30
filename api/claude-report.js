@@ -15,6 +15,8 @@
 //                                                                         clicks, the video watched, the site's steps)
 //   GET /api/claude-report?what=form&ad=<formId>                         (a lead form of our page as Meta keeps it: its state,
 //                                                                         its questions, how many leads it has had; no lead)
+//   GET /api/claude-report?what=cardsales&days=1..60                     (each Card de Sărbători paid and its line in
+//                                                                         Încasări, or none; no name, no phone)
 //   GET /api/claude-report?what=store                                    (the online store as the admin sees it, its last
 //                                                                         notification, the 1 leu tests and myPOS's whole word
 //                                                                         on each; kept 1 minute)
@@ -255,6 +257,21 @@ async function form(formId) {
     page: (j.page && j.page.name) || '', questions: ((j.questions && j.questions.data) || j.questions || []).map((q) => ({ type: q.type, label: q.label || '', key: q.key || '' })) };
 }
 
+// the Card de Sărbători paid in the last days and its payment in Încasări (30.11, the desk: „a plătit cardul în 24 noiembrie,
+// prin link… nu găsesc la încasări”): each paid card order (when, how much, the city, online or at the clinic, how many
+// cards) and the line in Încasări tied to it (its day, sum, method, place), or none. Never a name or a phone.
+async function cardsales(days) {
+  const C = require('./_lib/card-sarbatori');
+  const [orders, sales] = await Promise.all([store.readJSON(C.KEY || 'data/card-sarbatori.json', []), store.readJSON('data/sales.json', [])]);
+  const since = Date.now() - days * 864e5;
+  const rows = (Array.isArray(orders) ? orders : []).filter((r) => r && r.status === 'platit' && Date.parse(r.paidAt || r.createdAt || 0) >= since).map((r) => {
+    const x = C.saleOf(sales, r.id);
+    return { id: r.id, paidAt: r.paidAt || '', amount: Number(r.paidAmount) || Number(r.amount) || 0, tier: Number(r.tier) || 0, city: r.city || '', via: r.paidVia || '', method: r.payMethod || '', cards: (r.cards || []).length,
+      sale: x ? { date: x.date || '', amount: Number(x.amount) || 0, method: x.method || '', location: x.location || '', label: x.label || '', status: x.status || '', online: !!x.online } : null };
+  }).sort((a, b) => (a.paidAt < b.paidAt ? 1 : -1));
+  return { days, rows, withoutSale: rows.filter((r) => !r.sale).length };
+}
+
 async function pay(days) {
   const r = await require('./_lib/pay-orders').list({ days });
   const rows = (r.rows || []).map(({ name, phone, msg, lead, ...x }) => Object.assign(x, { messaged: !!msg }));
@@ -265,7 +282,7 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'method' }); return; }
   const q = req.query || {};
-  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
@@ -276,9 +293,9 @@ module.exports = async (req, res) => {
   const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' ? '' : '-' + (what === 'ads' || what === 'funnel' ? period : what === 'once' ? job : what === 'creative' || what === 'form' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
-    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : await pay(days);
-    const sealed = await seal({ what, period: what === 'ads' || what === 'funnel' ? period : undefined, days: what === 'pay' || what === 'paydiag' ? days : undefined, job: what === 'once' ? job : undefined, answer });
+    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' || what === 'cardsales' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
+    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : await pay(days);
+    const sealed = await seal({ what, period: what === 'ads' || what === 'funnel' ? period : undefined, days: what === 'pay' || what === 'paydiag' || what === 'cardsales' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);
   } catch (e) {
