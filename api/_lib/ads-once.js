@@ -754,7 +754,13 @@ const LEADS_VSL_AR = { id: 'leads-vsl-ar-2026-11-30', why: 'George 30.11: video-
     vslLead('C360 · AR · HIFU G · VSL A Liposucție', 'Arad', 40, '2726705401061098', 'vsl29-a-ar', LEAD_VSL_A('ARAD', 8), ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'PRIMELE 8 PROGRAMĂRI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
     vslLead('C360 · AR · HIFU G · VSL B Căutăm', 'Arad', 40, '2726705401061098', 'vsl29-b-ar', LEAD_VSL_B('ARAD', 8), ['CĂUTĂM 8 DOAMNE DIN ARAD 👉', 'DOAR 8 LOCURI LA 190 LEI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
   ] } };
+// 30.11 morning, the plan's rule (Creier, „Centrul360 Plan reclame 30.11-2.12”: a paid order under 150 lei = +30%):
+// Timișoara's site VSL brought its first paid order (HIFU gușă, paid on the site) in its first hours; 100 → 130 lei a day
+const SITE_VSL_TM_UP = { id: 'site-vsl-tm-up-2026-11-30', act: 'act_4502494523405059', why: 'Prima comandă plătită din video-ul de site (TM), sub 150 lei pe comandă: +30% după plan', actions: [
+  { campaignId: '120252186989550103', name: 'C360 · TM · VSL · site', daily: 130, why: 'prima comandă plătită, sub 150 lei pe comandă' },
+] };
 const JOBS = [
+  SITE_VSL_TM_UP,
   LEADS_VSL_AR,
   LEADS_VSL_TM,
   SITE_VSL_STOP,

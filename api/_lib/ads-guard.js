@@ -211,7 +211,9 @@ async function check(o, now, doc) {
   // (the hourly review), never on leads here; nor the Elysion Pro laser sold to salons (24.11, a B2B sale of 94.900 lei:
   // a lead there isn't worth what a client's is, George set its 100 lei a day)
   // and the shop's Black Friday site ads (25.11): sales on the site, no form; reviewed hourly on spend and sales
-  const job = (name) => /angajare|·\s*CARD\s*·|elysion|black friday/i.test(String(name || ''));
+  // and every other site campaign (its name ends in „· site”, 30.11: the VSL videos): a purchase isn't a lead, so the
+  // „no lead after 25 lei” rule would stop one that sells; they're judged hourly on orders and payments (the plan's rules)
+  const job = (name) => /angajare|·\s*CARD\s*·|elysion|black friday|·\s*site\s*$/i.test(String(name || ''));
   const rows = res.rows.filter((x) => !job(x.campaignName)).map((x) => Object.assign({}, x, { leads: Math.max(x.metaLeads, mine.ad.get(x.adId) || 0) }));
   const spent = rows.reduce((n, x) => n + x.spend, 0), got = rows.reduce((n, x) => n + x.leads, 0);
   if (spent >= SUSPECT_SPEND && !got) {
