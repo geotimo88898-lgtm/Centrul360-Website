@@ -838,7 +838,17 @@ const SITE_TM_50_STOP = { id: 'site-tm-50-stop-2026-11-30', act: 'act_4502494523
 const SITE_TM_STOP = { id: 'site-tm-stop-2026-11-30', act: 'act_4502494523405059', why: 'George: oprește reclama pe site, rămâne doar cea de lead la gușă', actions: [
   { campaignId: '120252186989550103', name: 'C360 · TM · VSL · site', status: 'PAUSED', why: 'cerut de George' },
 ] };
+// 30.11, noaptea (George: „haide să facem google adsurile”): the new Google Ads account's two conversions and the two search
+// campaigns (api/_lib/gads-plan.js: problems, procedures and our name, each on its page), made by the script in the account on
+// its first run (api/_lib/gads-bridge.js); the campaigns are made PAUSED and start only with his „da” on the budget
+const GP = require('./gads-plan');
+const GADS_CONV = { id: 'gads-conv-2026-12-01', why: 'Google Ads: conversiile (cumpărare online, programare)', gads: { ops: GP.conversions() } };
+const GADS_TM = { id: 'gads-search-tm-2026-12-01', why: 'Google Ads: campania de căutare din Timișoara (oprită până la „da”)', gads: { ops: GP.gsearch('tm') } };
+const GADS_AR = { id: 'gads-search-ar-2026-12-01', why: 'Google Ads: campania de căutare din Arad (oprită până la „da”)', gads: { ops: GP.gsearch('ar') } };
 const JOBS = [
+  GADS_CONV,
+  GADS_TM,
+  GADS_AR,
   SITE_TM_STOP,
   SITE_TM_50_STOP,
   B3_UP,
