@@ -1819,6 +1819,35 @@ async function run() {
       return notifyMany({ readJSON, writeJSON }, ids, Object.assign({ kind: 'alert', go: 'reclame', ownerPush: n.tone === 'bad' }, n)).catch((e) => console.error('ads-once tell:', e.message));
     };
     const logged = (j, a) => doc.log.some((e) => e.job === j.id && e.campaignId === a.campaignId && (e.status || 'budget') === (a.status || 'budget')); // a budget and a switch on the same campaign are two
+    // Google Ads (30.11, api/_lib/google-ads.js): a list of changes on the clinic's account, all or nothing: a campaign with
+    // its budget, ad groups, keywords and ads in one go (temporary ids -1, -2...), a switch, a budget. Google checks the list
+    // first (validateOnly), then makes it; a refused one is told once a day and tried again next hour (3 days at most);
+    // what Google made is written down (its resource names), so the job is never made twice
+    for (const j of todo.filter((x) => x.gads)) {
+      const GA = require('./google-ads');
+      let r;
+      try {
+        const st = await GA.summary();
+        if (!st.connected || !st.customerId) { problems.push(j.id + ': Google Ads nu e conectat'); continue; }
+        r = await GA.mutate(j.gads.ops, { validateOnly: true });
+        if (!r.error) r = await GA.mutate(j.gads.ops);
+      } catch (e) { r = { error: e.message }; }
+      if (r.error) {
+        problems.push(j.id + ': ' + r.error);
+        doc.log.push({ job: j.id, at: new Date().toISOString(), gads: 'refused', error: r.error, message: r.message || '', hint: r.hint || '' });
+        if (expired(j)) doc.done[j.id] = new Date().toISOString();
+        await save();
+        await tell({ tone: 'bad', tag: 'once-gads-' + j.id, title: 'GOOGLE ADS ⚠️ - ' + j.why, text: String(r.hint || r.message || r.error).slice(0, 220) });
+        continue;
+      }
+      doc.done[j.id] = new Date().toISOString();
+      doc.gads = doc.gads || {};
+      doc.gads[j.id] = r.results;
+      doc.log.push({ job: j.id, at: new Date().toISOString(), gads: 'done', results: r.results, why: j.why });
+      await save();
+      out.push(j.id);
+      await tell({ tone: 'good', tag: 'once-done-' + j.id, title: 'GOOGLE ADS ✅ - ' + j.why, text: r.results.length + ' schimbări făcute în cont.' });
+    }
     // a list of decided changes: a campaign switched on / off, or its budget (a number, or times a factor; 10 to 150 lei).
     // Every change is written down the moment Meta confirms it (a run cut short never repeats it); one already in
     // place is written down as such (not shown as a change); a refused one is told once, and tried again next hour
@@ -2390,7 +2419,7 @@ async function run() {
     }
     // a rule over the campaigns that spent this week (the running ones and those paused a moment ago): its budget times a
     // factor, up to a cap
-    const rules = todo.filter((x) => !x.actions && !x.formSite && !x.template && !x.site && !x.lookalike && !x.b2b && !x.dropInterests);
+    const rules = todo.filter((x) => !x.actions && !x.formSite && !x.template && !x.site && !x.lookalike && !x.b2b && !x.dropInterests && !x.audience && !x.gads);
     if (rules.length) {
       const days = await ads.campaignDays(conn, { since: day(Date.now() - 6 * 864e5), until: day(Date.now()) });
       if (days.error) return { changed: out.length, error: days.error };

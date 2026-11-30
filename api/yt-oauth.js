@@ -21,6 +21,8 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       // Google's answer (a code or an error, with the state this login started with)
       if (q.cb || q.code || q.error) {
+        // Google Ads logging in with YouTube's client comes back at YouTube's address (registered once): handed over
+        if (YT.checkState(q.state, 'gads')) return require('./gads-oauth').answer(req, res, session, 'yt');
         if (!YT.checkState(q.state, 'yt')) return back(res, 'expired');
         if (q.error || !q.code) return back(res, q.error === 'access_denied' ? 'denied' : 'error');
         const r = await YT.connect(String(q.code), session.employeeId);

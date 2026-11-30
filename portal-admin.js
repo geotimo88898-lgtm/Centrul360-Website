@@ -1139,7 +1139,7 @@
       const mp = open.querySelector('[data-mypos]'); if (mp && !mp.contains(document.activeElement)) loadMypos(mp);
       const gh = open.querySelector('[data-ghl]'); if (gh && !ghlRun && !gh.contains(document.activeElement)) loadGhl(gh);
       const cp = open.querySelector('[data-capi]'); if (cp && !cp.contains(document.activeElement)) loadCapi(cp);
-      ['yt', 'tt'].forEach((k) => { const x = open.querySelector('[data-' + k + ']'); if (x && !x.contains(document.activeElement)) loadNet(x, k); });
+      ['yt', 'tt', 'ga'].forEach((k) => { const x = open.querySelector('[data-' + k + ']'); if (x && !x.contains(document.activeElement)) loadNet(x, k); });
     }
   });
   // The page: one tile per connection, with its state and one useful line. A tap opens everything about it
@@ -1149,6 +1149,7 @@
     { key: 'capi', title: 'Meta Conversions API', ic: 'target', style: 'background:rgba(24,119,242,.12);color:#1877f2' },
     { key: 'yt', title: 'YouTube', ic: 'video', style: 'background:rgba(255,0,51,.12);color:#ff0033' },
     { key: 'tt', title: 'TikTok', ic: 'zap', style: 'background:rgba(254,44,85,.12);color:#fe2c55' },
+    { key: 'ga', title: 'Google Ads', ic: 'search', style: 'background:rgba(66,133,244,.12);color:#4285f4' },
     { key: 'wa', title: 'WhatsApp', ic: 'chat', cls: 'is-good' },
     { key: 'mypos', title: 'myPOS', ic: 'card', cls: 'is-warn' },
   ];
@@ -1210,7 +1211,7 @@
     }).catch(() => setTile('mypos', 'warn', 'Nu am putut verifica'));
     K.api('/api/portal-ghl').then(ghlTile).catch(() => setTile('ghl', 'warn', 'Nu am putut verifica'));
     K.api('/api/portal-capi').then(capiTile).catch(() => setTile('capi', 'warn', 'Nu am putut verifica'));
-    ['yt', 'tt'].forEach((k) => K.api(NETS[k].api).then((d) => netTile(k, d)).catch(() => setTile(k, 'warn', 'Nu am putut verifica')));
+    ['yt', 'tt', 'ga'].forEach((k) => K.api(NETS[k].api).then((d) => netTile(k, d)).catch(() => setTile(k, 'warn', 'Nu am putut verifica')));
     setTile('creative', 'ok', 'Citește ofertele din Oferte');
     setTile('site', 'ok', 'Oferte și prețuri, în câteva secunde', 'Sincronizat');
   }
@@ -1227,7 +1228,7 @@
         const box = el.querySelector('[data-' + key + ']');
         // a link to another page closes the drawer first
         el.addEventListener('click', (e) => { if (e.target.closest('[data-goto]')) d.close(); }, true);
-        ({ fb: loadFb, capi: loadCapi, yt: (x) => loadNet(x, 'yt'), tt: (x) => loadNet(x, 'tt'), wa: (x) => window.C360Wa && paintWa(x), live: loadLive, mypos: loadMypos, ghl: loadGhl })[key](box);
+        ({ fb: loadFb, capi: loadCapi, yt: (x) => loadNet(x, 'yt'), tt: (x) => loadNet(x, 'tt'), ga: (x) => loadNet(x, 'ga'), wa: (x) => window.C360Wa && paintWa(x), live: loadLive, mypos: loadMypos, ghl: loadGhl })[key](box);
       },
     });
   }
@@ -2259,16 +2260,46 @@
     tt: { api: '/api/tt-oauth', name: 'TikTok', ic: 'zap', who: 'name', idKey: 'clientKey', idLabel: 'Client key', idPh: 'din TikTok for Developers → aplicația ta',
       secretPh: 'din TikTok for Developers → Client secret', app: 'Aplicația TikTok', redir: 'Redirect URI', btn: 'Conectează cu TikTok',
       steps: 'TikTok for Developers: Login Kit și Content Posting API, adresa de mai jos și domeniul verificat.' },
+    // Google Ads (30.11): the clinic's ads account, through the same kind of Google Cloud client (YouTube's, while none is
+    // saved here); the account is picked by the site's tag, or chosen below (api/gads-oauth.js)
+    ga: { api: '/api/gads-oauth', name: 'Google Ads', ic: 'search', who: 'account', idKey: 'clientId', idLabel: 'Client ID', idPh: 'ex. 1234-abc.apps.googleusercontent.com',
+      secretPh: 'din Google Cloud → Credentials → clientul OAuth', app: 'Clientul Google', redir: 'Authorized redirect URI', btn: 'Conectează cu Google',
+      steps: 'Google Cloud, proiectul cu acces la Google Ads API: un OAuth client „Web application” cu adresa de mai jos.' },
   };
   const NET_ERR = { invalid_client_id: 'Client ID se termină cu .apps.googleusercontent.com. Copiază-l din nou.', invalid_client_key: 'Client key nu arată bine. Copiază-l din nou.',
     invalid_client_secret: 'Secretul nu arată bine. Copiază-l din nou.', missing_client_secret: 'Lipsește secretul.' };
   function netTile(k, d) {
     const N = NETS[k];
+    if (k === 'ga') {
+      if (!d.configured) return setTile(k, 'off', 'Clientul Google nesetat');
+      if (!d.connected) return setTile(k, d.lost ? 'warn' : 'off', d.lost ? 'S-a deconectat' : 'Contul neconectat');
+      if (d.check && d.check.ok === false) return setTile(k, 'warn', d.check.error === 'choose' ? 'Alege contul clinicii' : 'Google nu dă voie încă');
+      return setTile(k, 'ok', d.account || d.customerId || N.name);
+    }
     if (!d.configured) return setTile(k, 'off', N.app + ' nesetat' + (k === 'tt' ? 'ă' : ''));
     if (!d.connected) return setTile(k, d.lost ? 'warn' : 'off', d.lost ? 'S-a deconectat' : k === 'yt' ? 'Canalul neconectat' : 'Contul neconectat');
     if ((d.missing || []).length) return setTile(k, 'warn', 'Lipsește ' + d.missing.join(', '));
     if (d.note) return setTile(k, 'warn', d.note, 'Privat');
     setTile(k, 'ok', d[N.who] || N.name);
+  }
+  // Google Ads: the accounts the login reaches (the site's own marked), Google's last answer and a new check
+  function gaLines(d) {
+    const acc = d.accounts || [];
+    const pick = acc.length > 1 || !d.customerId ? '<label class="k-field full"><span>Contul clinicii</span><select data-ga-acc>' +
+      (d.customerId ? '' : '<option value="">Alege</option>') + acc.map((a) => '<option value="' + esc(a.id) + '"' + (a.label === d.customerId ? ' selected' : '') + '>' +
+      esc(a.name + ' · ' + a.label + (a.site ? ' · tagul site-ului' : '') + (a.test ? ' · test' : '') + (a.error ? ' · fără acces' : '')) + '</option>').join('') + '</select></label>' : '';
+    return pick;
+  }
+  function gaWire(box, d, fail) {
+    const sel = box.querySelector('[data-ga-acc]');
+    if (sel) sel.addEventListener('change', async () => {
+      if (!sel.value) return;
+      try { await K.api('/api/gads-oauth', { action: 'choose', customerId: sel.value }); K.ui().toast('Contul ales.', 'success'); loadNet(box, 'ga'); } catch (err) { fail(err); }
+    });
+    const chk = box.querySelector('[data-ga-check]');
+    if (chk) chk.addEventListener('click', () => K.busy(chk, async () => {
+      try { const r = await K.api('/api/gads-oauth', { action: 'check' }); K.ui().toast(r.check && r.check.ok ? 'Google răspunde. Totul e în regulă.' : (r.check && r.check.hint) || 'Google încă nu dă voie.', r.check && r.check.ok ? 'success' : 'error'); loadNet(box, 'ga'); } catch (err) { fail(err); }
+    }));
   }
   async function loadNet(box, k) {
     const N = NETS[k];
@@ -2286,13 +2317,18 @@
     if (!d.configured) box.innerHTML = '<p class="k-muted st-fb-intro">' + esc(N.steps) + '</p>' + app(true);
     else if (d.connected) {
       const miss = (d.missing || []).length;
-      box.innerHTML = '<div class="st-fb-status ' + (miss || d.note ? 'is-wait' : 'is-ok') + '">' + icon(miss || d.note ? 'alert' : 'checkCircle') +
+      if (k === 'ga') d.note = d.check && d.check.ok === false ? d.check.hint || d.check.message || 'Google n-a răspuns bine.' : 'Cont ' + (d.customerId || '-') + (d.check && d.check.at ? ' · verificat ' + K.ago(d.check.at) : '');
+      const warn = miss || (k === 'ga' ? d.check && d.check.ok === false : d.note);
+      box.innerHTML = '<div class="st-fb-status ' + (warn ? 'is-wait' : 'is-ok') + '">' + icon(warn ? 'alert' : 'checkCircle') +
           '<div><b>Conectat la ' + esc(name) + '</b><span>' + esc(miss ? 'Lipsește permisiunea ' + d.missing.join(', ') + '. Reconectează și bifează tot.' : d.note || 'Postările pleacă din Content.') + '</span></div></div>' +
-        '<div class="st-int-row"><a class="k-btn is-outline is-sm" href="' + N.api + '?start=1">' + icon('refresh') + 'Reconectează</a><button type="button" class="k-btn is-danger is-sm" data-net-off>Deconectează</button></div>' + app(false);
+        (k === 'ga' ? gaLines(d) : '') +
+        '<div class="st-int-row">' + (k === 'ga' ? '<button type="button" class="k-btn is-outline is-sm" data-ga-check>' + icon('checkCircle') + 'Verifică din nou</button>' : '') +
+          '<a class="k-btn is-outline is-sm" href="' + N.api + '?start=1">' + icon('refresh') + 'Reconectează</a><button type="button" class="k-btn is-danger is-sm" data-net-off>Deconectează</button></div>' + app(false);
     } else {
       box.innerHTML = '<div class="st-fb-login"><a class="k-btn is-primary" href="' + N.api + '?start=1">' + icon(N.ic) + esc(N.btn) + '</a>' +
-        '<span class="k-muted">' + esc(d.lost ? 'S-a deconectat: ' + d.lost : N.steps) + '</span></div>' + app(!d.lost);
+        '<span class="k-muted">' + esc(d.lost ? 'S-a deconectat: ' + d.lost : k === 'ga' && d.shared ? 'Folosește clientul Google de la YouTube; adresa lui e deja înregistrată.' : N.steps) + '</span></div>' + app(!d.lost && !(k === 'ga' && d.shared));
     }
+    if (k === 'ga') gaWire(box, d, fail);
     const f = box.querySelector('[data-net-app]');
     f.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2327,13 +2363,15 @@
   // YouTube / TikTok send the browser back to /?yt=… or /?tt=… after their login
   (function netReturn() {
     const params = new URLSearchParams(location.search);
-    const k = ['yt', 'tt'].find((x) => params.get(x));
+    const k = ['yt', 'tt', 'ga'].find((x) => params.get(x));
     if (!k) return;
     const flag = params.get(k), N = NETS[k];
     params.delete(k);
     const qs = params.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + '#integrari');
-    const msg = { connected: [N.name + ' conectat. Îl pornești din Content → Setări.', 'success'], denied: ['Ai oprit logarea la ' + N.name + '.', 'error'],
+    const msg = { connected: [N.name + ' conectat.' + (k === 'ga' ? '' : ' Îl pornești din Content → Setări.'), 'success'], denied: ['Ai oprit logarea la ' + N.name + '.', 'error'],
+      choose: ['Google Ads conectat. Alege contul clinicii în Integrări → Google Ads.', 'success'], noaccounts: ['Contul Google ales n-are niciun cont Google Ads.', 'error'],
+      noaccess: ['Google Ads e conectat, dar Google nu dă încă voie. Vezi ce scrie în Integrări → Google Ads.', 'error'], noscope: ['Bifează accesul la Google Ads când te loghezi.', 'error'],
       expired: ['Fereastra a expirat. Apasă din nou „' + N.btn + '”.', 'error'], norefresh: ['Google n-a dat accesul permanent. Apasă din nou „' + N.btn + '”.', 'error'],
       nochannel: ['Contul Google ales n-are un canal YouTube.', 'error'], notconfigured: ['Pune întâi ' + N.idLabel + ' și secretul (Integrări → ' + N.name + ').', 'error'] }[flag] || ['Conectarea la ' + N.name + ' n-a mers.', 'error'];
     setTimeout(() => K.ui().toast(msg[0], msg[1]), 1200);

@@ -24,6 +24,11 @@
 //   GET /api/claude-report?what=store                                    (the online store as the admin sees it, its last
 //                                                                         notification, the 1 leu tests and myPOS's whole word
 //                                                                         on each; kept 1 minute)
+//   GET /api/claude-report?what=gads                                     (Google Ads, 30.11: the connection (no token), the
+//                                                                         account, its campaigns over 30 days, the days, the
+//                                                                         conversions and their tags, billing; kept 1 minute)
+//   GET /api/claude-report?what=gaql&q=<base64url GAQL>                  (any read-only Google Ads query on the clinic's
+//                                                                         account, up to 500 rows; kept 1 minute)
 // → { v: 1, at, k, iv, data } in base64: the answer as AES-256-GCM, its key wrapped with RSA-OAEP (SHA-256). The same question
 // is answered from the last answer for 10 minutes (kept), so asking often costs Meta and the store nothing.
 const store = require('./_lib/store');
@@ -321,11 +326,50 @@ async function pay(days) {
   return { days: r.days, at: r.at, totals: r.totals, rows };
 }
 
+// Google Ads (30.11): the connection and, once Google lets the project in, the account as it is
+async function gads() {
+  const GA = require('./_lib/google-ads');
+  const conn = await GA.summary();
+  if (!conn.connected || !conn.customerId) return { conn };
+  const q = async (query, max) => { try { const r = await GA.search(query, { max: max || 500 }); return r.error ? { error: r.error, message: r.message, hint: r.hint } : r.rows; } catch (e) { return { error: e.message }; } };
+  const m = (x) => Math.round(Number(x || 0) / 1e4) / 100; // micros → lei, 2 decimals
+  const met = (r) => ({ cost: m(r.metrics && r.metrics.costMicros), clicks: Number((r.metrics || {}).clicks || 0), impressions: Number((r.metrics || {}).impressions || 0),
+    conversions: Number((r.metrics || {}).conversions || 0), value: Number((r.metrics || {}).conversionsValue || 0) });
+  const [camps, perf, days, convs, billing, budgets] = await Promise.all([
+    q("SELECT campaign.id, campaign.name, campaign.status, campaign.serving_status, campaign.advertising_channel_type, campaign.bidding_strategy_type, campaign_budget.amount_micros FROM campaign WHERE campaign.status != 'REMOVED'"),
+    q('SELECT campaign.id, metrics.cost_micros, metrics.clicks, metrics.impressions, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date DURING LAST_30_DAYS'),
+    q('SELECT segments.date, metrics.cost_micros, metrics.clicks, metrics.impressions, metrics.conversions, metrics.conversions_value FROM customer WHERE segments.date DURING LAST_14_DAYS'),
+    q("SELECT conversion_action.id, conversion_action.name, conversion_action.status, conversion_action.type, conversion_action.category, conversion_action.primary_for_goal, conversion_action.counting_type, conversion_action.tag_snippets FROM conversion_action WHERE conversion_action.status != 'REMOVED'"),
+    q('SELECT billing_setup.id, billing_setup.status FROM billing_setup'),
+    q('SELECT account_budget.id, account_budget.status, account_budget.approved_spending_limit_type FROM account_budget'),
+  ]);
+  const by = new Map(Array.isArray(perf) ? perf.map((r) => [String((r.campaign || {}).id), met(r)]) : []);
+  // a conversion's tag: the send_to of its web snippet (AW-…/label), not the whole snippet
+  const sendTo = (c) => { const t = (c.tagSnippets || []).map((x) => x.eventSnippet || '').join(' '); const mm = t.match(/send_to['"]?\s*:\s*['"](AW-[\w/-]+)['"]/); return mm ? mm[1] : ''; };
+  return {
+    conn,
+    campaigns: Array.isArray(camps) ? camps.map((r) => Object.assign({ id: String(r.campaign.id), name: r.campaign.name, status: r.campaign.status, serving: r.campaign.servingStatus, type: r.campaign.advertisingChannelType,
+      bidding: r.campaign.biddingStrategyType, daily: m((r.campaignBudget || {}).amountMicros) }, by.get(String(r.campaign.id)) || {})) : camps,
+    days: Array.isArray(days) ? days.map((r) => Object.assign({ date: r.segments.date }, met(r))) : days,
+    conversions: Array.isArray(convs) ? convs.map((r) => { const c = r.conversionAction; return { id: String(c.id), name: c.name, status: c.status, type: c.type, category: c.category, primary: !!c.primaryForGoal, counting: c.countingType, sendTo: sendTo(c) }; }) : convs,
+    billing: Array.isArray(billing) ? billing.map((r) => ({ id: String(r.billingSetup.id), status: r.billingSetup.status })) : billing,
+    budgets: Array.isArray(budgets) ? budgets.map((r) => ({ id: String(r.accountBudget.id), status: r.accountBudget.status, limit: r.accountBudget.approvedSpendingLimitType || '' })) : budgets,
+  };
+}
+// any read-only question in GAQL (a search can't change anything), for what the views above don't show
+async function gaql(query) {
+  const GA = require('./_lib/google-ads');
+  const conn = await GA.summary();
+  if (!conn.connected || !conn.customerId) return { conn };
+  const r = await GA.search(query, { max: 500 });
+  return { query, error: r.error || undefined, message: r.message || undefined, hint: r.hint || undefined, rows: r.rows };
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'method' }); return; }
   const q = req.query || {};
-  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset', 'gads', 'gaql'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
@@ -333,11 +377,15 @@ module.exports = async (req, res) => {
   if (what === 'once' && !job) { res.status(400).json({ error: 'job' }); return; }
   const adId = String(q.ad || '').replace(/\D/g, '').slice(0, 24);
   if ((what === 'creative' || what === 'form' || what === 'adset') && !adId) { res.status(400).json({ error: 'ad' }); return; }
-  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' ? '' : '-' + (what === 'ads' || what === 'funnel' ? period : what === 'once' ? job : what === 'creative' || what === 'form' || what === 'adset' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
+  let gq = '';
+  if (what === 'gaql') { try { gq = Buffer.from(String(q.q || ''), 'base64url').toString('utf8').trim(); } catch (e) { gq = ''; } }
+  if (what === 'gaql' && !/^select\s/i.test(gq)) { res.status(400).json({ error: 'q' }); return; }
+  const gqKey = gq ? require('crypto').createHash('sha256').update(gq).digest('hex').slice(0, 16) : '';
+  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' || what === 'gads' ? '' : what === 'gaql' ? '-' + gqKey : '-' + (what === 'ads' || what === 'funnel' ? period : what === 'once' ? job : what === 'creative' || what === 'form' || what === 'adset' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
-    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' || what === 'cardsales' || what === 'activity' || what === 'adset' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : what === 'activity' ? await activity(Math.min(days, 7)) : what === 'adset' ? await adset(adId) : await pay(days);
+    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' || what === 'cardsales' || what === 'activity' || what === 'adset' || what === 'gads' || what === 'gaql' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
+    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : what === 'activity' ? await activity(Math.min(days, 7)) : what === 'adset' ? await adset(adId) : what === 'gads' ? await gads() : what === 'gaql' ? await gaql(gq) : await pay(days);
     const sealed = await seal({ what, period: what === 'ads' || what === 'funnel' ? period : undefined, days: what === 'pay' || what === 'paydiag' || what === 'cardsales' || what === 'activity' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);
