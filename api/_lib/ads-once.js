@@ -828,7 +828,13 @@ const SITE_WARM_FIX = { id: 'site-warm-fix-2026-11-30', act: 'act_45024945234050
 const B3_UP = { id: 'leads-b3-up-2026-11-30', act: 'act_4502494523405059', why: 'Video-ul iPad (TM): 3 leaduri și o programare la 15 lei, +20% după plan', actions: [
   { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 48, why: '5 lei pe lead, o programare' },
 ] };
+// 30.11, 17:50 (the site rule: past 25 lei with a link click over 15 lei = stopped): the -50% video on the TM site, 22,4 lei
+// for one click (CPM 69, CTR 0,3%), stopped a moment before 25 lei; the campaign's budget goes to the HIFU G video (a sale)
+const SITE_TM_50_STOP = { id: 'site-tm-50-stop-2026-11-30', act: 'act_4502494523405059', why: 'Video-ul -50% de pe site (TM): 22 lei pe un clic', actions: [
+  { campaignId: '120252187059920103', name: 'C360 · TM · VSL -50% · site', status: 'PAUSED', why: '22,4 lei, un clic, CPM 69' },
+] };
 const JOBS = [
+  SITE_TM_50_STOP,
   B3_UP,
   SITE_WARM_FIX,
   SITE_WARM_STOP,
