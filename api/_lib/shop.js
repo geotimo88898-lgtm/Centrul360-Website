@@ -327,6 +327,19 @@ async function payQuote({ ref, input }) {
   };
 }
 
-module.exports = { DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf };
+// the sessions that bring a visible result (the owner, 25.11: the same table as REC in v2/shop.js); HIFU: one is enough
+const REC_MIN = { liposonix: 2, cavitatie: 6, ems: 6, radiofrecventa: 6, biolifting: 4, 'biolifting-full-face': 4, restart: 3, hidratare: 3, 'sebum-off': 4,
+  microneedling: 3, periocular: 3, antirid: 4, redness: 4, impachetare: 4 };
+// the packages the site offers (the owner, 30.11: „pachete prea mici / slabe / fără potențial de rezultate, adică 200 lei… mult prea
+// mici pentru a oferi rezultate”): no first-step package (tier 1: single sessions, 230-475 lei at -50%), and no price-list package
+// with fewer sessions than its treatment needs for a result (Restart, Redness, Sebum Off, Antirid, Hidratare ×2, Red Sculpt ×4).
+// They stay in the catalog, so a cart or a link made before still prices; the cart only stops offering them (api/shop.js `held`)
+function offered(p) {
+  if (p.bundle) return (p.tier || 2) > 1;
+  if (p.pack) { const need = REC_MIN[String(p.base || '').replace(/-toate$/, '')]; return !need || p.pack >= need; }
+  return true;
+}
+
+module.exports = { DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf, REC_MIN, offered };
 // the card and the treatments in one payment work on the server (payQuote above, api/_lib/pay.js shop.paid): the cart may mix them
 module.exports.CARD_MIX = true;

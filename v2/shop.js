@@ -152,7 +152,8 @@
     var pay = t === 9900 && CS && CS.online && Number(CS.online[9900]) ? Number(CS.online[9900]) : t;
     return { id: 'card-' + t, card: t, name: t === 9900 ? 'Cardul VIP Transformarea 360' : 'Cardul de Sărbători ' + lei(t), need: 'card', zones: [], cities: ['Timișoara', 'Arad'], full: pay, price: pay, minutes: 0, pairs: [], get: cardGet(t) };
   }
-  var byId = function (id) { if (!D) return null; var ct = cardTier(id); if (ct) return cardProd(ct); var f = function (p) { return p.id === id; }; return D.products.filter(f)[0] || (D.packs || []).filter(f)[0]; };
+  // (held: a package no longer offered, 30.11, still known for a cart that has it)
+  var byId = function (id) { if (!D) return null; var ct = cardTier(id); if (ct) return cardProd(ct); var f = function (p) { return p.id === id; }; return D.products.filter(f)[0] || (D.packs || []).filter(f)[0] || (D.held || []).filter(f)[0]; };
   // the price list's packages of a treatment (api/_lib/shop.js: <id>-x<N>, pack N), smallest first
   var packsOf = function (p) { return p ? (D.packs || []).filter(function (k) { return k.base === p.id; }).sort(function (a, b) { return a.pack - b.pack; }) : []; };
   // a package's price for one session

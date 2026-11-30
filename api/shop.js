@@ -71,8 +71,10 @@ module.exports = async (req, res) => {
       const city = cityOf(q.city);
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
       const all = S.catalog(city);
-      // the packages apart: the shop's grids show the sessions, the cart offers the packages
-      res.status(200).json({ ok: true, city, terms: await S.terms(), products: all.filter((p) => !p.pack && !p.bundle), packs: all.filter((p) => p.pack || p.bundle), cardMix: !!S.CARD_MIX });
+      // the packages apart: the shop's grids show the sessions, the cart offers the packages: only those with a result in them
+      // (S.offered, the owner 30.11); the others come as `held`, for a cart or a link that already has one (priced, never offered)
+      const packs = all.filter((p) => p.pack || p.bundle);
+      res.status(200).json({ ok: true, city, terms: await S.terms(), products: all.filter((p) => !p.pack && !p.bundle), packs: packs.filter(S.offered), held: packs.filter((p) => !S.offered(p)), cardMix: !!S.CARD_MIX });
       return;
     }
     if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
