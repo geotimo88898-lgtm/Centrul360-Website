@@ -267,15 +267,21 @@ async function cardsales(days) {
   const C = require('./_lib/card-sarbatori');
   const [orders, sales, po] = await Promise.all([store.readJSON(C.KEY || 'data/card-sarbatori.json', []), store.readJSON('data/sales.json', []), require('./_lib/pay-orders').list({ days }).catch(() => ({ rows: [] }))]);
   const since = Date.now() - days * 864e5;
-  const all = (Array.isArray(orders) ? orders : []).filter((r) => r && Date.parse(r.paidAt || r.createdAt || 0) >= since).map((r) => {
+  const all = (Array.isArray(orders) ? orders : []).filter((r) => r && (Date.parse(r.paidAt || r.created || r.createdAt || '') || 0) >= since).map((r) => {
     const x = C.saleOf(sales, r.id);
-    return { id: r.id, status: r.status || '', createdAt: r.createdAt || '', paidAt: r.paidAt || '', amount: Number(r.paidAmount) || Number(r.amount) || 0, tier: Number(r.tier) || 0, city: r.city || '', via: r.paidVia || '', method: r.payMethod || '', cards: (r.cards || []).length, who: whoOf(r.name),
+    return { id: r.id, status: r.status || '', createdAt: r.created || r.createdAt || '', paidAt: r.paidAt || '', pay: r.pay || '', cancelledBy: r.cancelledBy || '', amount: Number(r.paidAmount) || Number(r.amount) || 0, tier: Number(r.tier) || 0, city: r.city || '', via: r.paidVia || '', method: r.payMethod || '', cards: (r.cards || []).length, who: whoOf(r.name),
       sale: x ? { date: x.date || '', amount: Number(x.amount) || 0, method: x.method || '', location: x.location || '', label: x.label || '', status: x.status || '', online: !!x.online } : null };
   }).sort((a, b) => ((a.paidAt || a.createdAt) < (b.paidAt || b.createdAt) ? 1 : -1));
   const rows = all.filter((r) => r.status === 'platit');
   // every payment of the site's list too (a link of payment, a cart), with its print: a card paid some other way shows here
   const payments = (po.rows || []).map((x) => ({ id: x.id, at: x.at, kind: x.kind, title: String(x.title || '').slice(0, 60), amount: x.amount, city: x.city || '', state: x.state, paidAt: x.paidAt || '', src: x.src || '', who: whoOf(x.name) }));
-  return { days, rows, withoutSale: rows.filter((r) => !r.sale).length, orders: all, payments };
+  // the payments myPOS showed that no order took by itself („De verificat”, api/_lib/card-sarbatori.js CHECK): the sum, when,
+  // its state, the orders it could be (their prints); and what the last read of myPOS's transactions saw
+  const checks = ((await store.readJSON('data/card-sarbatori-check.json', []).catch(() => [])) || []).filter((c) => c && (Date.parse(c.at || '') || 0) >= since)
+    .map((c) => ({ id: c.id, amount: c.amount, at: c.at, src: c.src || '', state: c.state || '', found: c.found || '', doneAt: c.doneAt || '', order: c.order || '',
+      cands: (c.cands || []).map((oid) => { const o = (orders || []).find((x) => x && x.id === oid); return { id: oid, status: (o && o.status) || '', who: o ? whoOf(o.name) : '' }; }) }));
+  const probe = await store.readJSON('data/card-sarbatori-probe.json', null).catch(() => null);
+  return { days, rows, withoutSale: rows.filter((r) => !r.sale).length, orders: all, payments, checks, probe: probe ? { at: probe.at, days: probe.days, read: probe.read, online: probe.online, groups: probe.groups } : null };
 }
 
 async function pay(days) {
