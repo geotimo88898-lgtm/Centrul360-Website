@@ -789,7 +789,17 @@ const B3_DUP_STOP = { id: 'leads-b3-dup-stop-2026-11-30', act: 'act_450249452340
 const SITE_AR_GUSA_STOP = { id: 'site-ar-gusa-stop-2026-11-30', act: 'act_4502494523405059', why: 'Video-ul HIFU gușă de pe site, Arad: 27 lei pe un singur clic', actions: [
   { campaignId: '120252186730860103', name: 'C360 · AR · VSL HIFU G · site (reclama)', status: 'PAUSED', why: '27 lei, un singur clic pe link (CTR 0,2%)' },
 ] };
+// 30.11 ~11:15, George: „foarte foarte rău merg reclamele pe lead”. The 4 VSL videos on the form: 52 lei, 27 forms opened,
+// not one sent (the forms are whole: what=form, active, with leads until last night). Stopped now, not at 25 lei each; the
+// form keeps only the two proven pictures started this morning (B2 Arad, B3 Timișoara) as today's last test of the form
+const LEADS_VSL_STOP = { id: 'leads-vsl-stop-2026-11-30', act: 'act_4502494523405059', why: 'George: reclamele pe formular merg foarte rău; video-urile VSL: 27 de formulare deschise, niciun lead', actions: [
+  { campaignId: '120252187328190103', name: 'C360 · TM · HIFU G · VSL A Liposucție (reclama)', status: 'PAUSED', why: 'niciun lead' },
+  { campaignId: '120252187334830103', name: 'C360 · TM · HIFU G · VSL B Căutăm (reclama)', status: 'PAUSED', why: 'niciun lead' },
+  { campaignId: '120252187572660103', name: 'C360 · AR · HIFU G · VSL A Liposucție (reclama)', status: 'PAUSED', why: 'niciun lead' },
+  { campaignId: '120252187723820103', name: 'C360 · AR · HIFU G · VSL B Căutăm (reclama)', status: 'PAUSED', why: 'niciun lead' },
+] };
 const JOBS = [
+  LEADS_VSL_STOP,
   SITE_AR_GUSA_STOP,
   B3_DUP_STOP,
   LEADS_B3_TM,
