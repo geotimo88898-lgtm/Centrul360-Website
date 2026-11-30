@@ -13,6 +13,8 @@
 //                                                                         the taps, the myPOS page, myPOS's errors; no who)
 //   GET /api/claude-report?what=funnel&period=today|yesterday|7d        (each ad of ours as women saw it: impressions,
 //                                                                         clicks, the video watched, the site's steps)
+//   GET /api/claude-report?what=form&ad=<formId>                         (a lead form of our page as Meta keeps it: its state,
+//                                                                         its questions, how many leads it has had; no lead)
 //   GET /api/claude-report?what=store                                    (the online store as the admin sees it, its last
 //                                                                         notification, the 1 leu tests and myPOS's whole word
 //                                                                         on each; kept 1 minute)
@@ -238,6 +240,21 @@ async function funnel(period) {
   return { ok: true, period, range, rows };
 }
 
+// a lead form of the page as Meta keeps it (30.11: a form opened by 27 women and no lead sent; is the form whole?): its
+// state, the questions (labels only), the privacy link, how many leads it has had in all; never a lead or an answer
+async function form(formId) {
+  const AM = require('./ads-manager'), A = require('./_lib/meta-ads');
+  const { conn, problem } = await AM.connection();
+  if (problem) return { ok: false, reason: problem };
+  const tok = conn.pageAccessToken || conn.userToken;
+  const r = await A.call('GET', '/' + formId, tok, { fields: 'id,name,status,locale,created_time,leads_count,expired_leads_count,is_optimized_for_quality,block_display_for_non_targeted_viewer,privacy_policy_url,follow_up_action_url,questions{key,type,label},page{id,name}' });
+  if (!r.ok) return { ok: false, error: (r.j && r.j.error && r.j.error.message) || 'meta' };
+  const j = r.j || {};
+  return { ok: true, id: j.id, name: j.name || '', status: j.status || '', locale: j.locale || '', created: j.created_time || '', leads: Number(j.leads_count) || 0, expired: Number(j.expired_leads_count) || 0,
+    quality: !!j.is_optimized_for_quality, onlyTargeted: !!j.block_display_for_non_targeted_viewer, privacy: j.privacy_policy_url || '', followUp: j.follow_up_action_url || '',
+    page: (j.page && j.page.name) || '', questions: ((j.questions && j.questions.data) || j.questions || []).map((q) => ({ type: q.type, label: q.label || '', key: q.key || '' })) };
+}
+
 async function pay(days) {
   const r = await require('./_lib/pay-orders').list({ days });
   const rows = (r.rows || []).map(({ name, phone, msg, lead, ...x }) => Object.assign(x, { messaged: !!msg }));
@@ -248,19 +265,19 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'method' }); return; }
   const q = req.query || {};
-  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
   const job = String(q.job || '').replace(/[^\w-]/g, '').slice(0, 80);
   if (what === 'once' && !job) { res.status(400).json({ error: 'job' }); return; }
   const adId = String(q.ad || '').replace(/\D/g, '').slice(0, 24);
-  if (what === 'creative' && !adId) { res.status(400).json({ error: 'ad' }); return; }
-  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' ? '' : '-' + (what === 'ads' || what === 'funnel' ? period : what === 'once' ? job : what === 'creative' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
+  if ((what === 'creative' || what === 'form') && !adId) { res.status(400).json({ error: 'ad' }); return; }
+  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' ? '' : '-' + (what === 'ads' || what === 'funnel' ? period : what === 'once' ? job : what === 'creative' || what === 'form' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
-    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : await pay(days);
+    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
+    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : await pay(days);
     const sealed = await seal({ what, period: what === 'ads' || what === 'funnel' ? period : undefined, days: what === 'pay' || what === 'paydiag' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);
