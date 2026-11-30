@@ -755,6 +755,7 @@ const LEADS_VSL_AR = { id: 'leads-vsl-ar-2026-11-30', why: 'George 30.11: video-
     vslLead('C360 · AR · HIFU G · VSL B Căutăm', 'Arad', 40, '2726705401061098', 'vsl29-b-ar', LEAD_VSL_B('ARAD', 8), ['CĂUTĂM 8 DOAMNE DIN ARAD 👉', 'DOAR 8 LOCURI LA 190 LEI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
   ] } };
 const JOBS = [
+  LEADS_VSL_AR,
   LEADS_VSL_TM,
   SITE_VSL_STOP,
   SITE_VSL,
