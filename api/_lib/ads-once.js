@@ -724,7 +724,39 @@ const SITE_VSL = { id: 'site-vsl-2026-11-30', why: 'George 30.11: două campanii
   pixelId: '2276074362800484', goal: 'purchase', cta: 'BOOK_NOW', ages: [28, 64], placements: ['fb_feed', 'ig_feed'], urlTags: 'c360_ad={{ad.id}}',
   campaigns: [siteVsl('ar', 'ARAD', 'Arad', 'arad'), siteVsl('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara')],
 } };
+// the site's videos say 145 lei and -50% („mai sunt doar 2 zile”): they stop with the offer, Tuesday 1.12 at the run after
+// 23:00 Romania (the same as the Black Friday stop of 29.11, George's decision of 27.11). If George extends it, move this.
+const SITE_VSL_STOP = { id: 'site-vsl-stop-2026-12-01', act: 'act_4502494523405059', notBefore: '2026-12-01T21:00:00Z', why: 'Reducerea de pe site se termină marți 1.12 la 23:59', actions: [
+  { campaignId: '120252186728840103', name: 'C360 · AR · VSL · site', status: 'PAUSED', why: 'video-urile spun 145 lei și -50%, oferta se termină marți la 23:59' },
+  { campaignId: '120252186989550103', name: 'C360 · TM · VSL · site', status: 'PAUSED', why: 'video-urile spun 145 lei și -50%, oferta se termină marți la 23:59' },
+] };
+// 29.11 seara, George: „hai să facem niște reclame cu potențial real… video tip VSL 4:5, voce faină de femeie serioasă,
+// rapidă, cu animații clean… hook insane… simplu, ca pentru un copil de 5 ani”. Two VSLs per city, made by Claude (voice
+// Gemini TTS, every line heard back for exact words; frames rendered; only the approved real cases 16, 02, 24 as they are):
+// A „Liposucție pe gușă?” (the G6 hook, the cheapest leads of 29.11) and B „Atenție, <oraș>! Căutăm N doamne…” (the formula
+// of the best ads in the history), video lead ads into the city's simple form, 4:5 in the feeds only, women 28-64, 7 km.
+// 30.11 noaptea, George: „cât despre leaduri… poate videourile alea cu lead form, dacă nu ai destule mai faci și monitorizează
+// tot, dacă ceva nu merge bine stinge și fă altceva”. 40 lei a day each (the plan of 30.11: Creier, Centrul360 Plan reclame).
+const VSL29 = 'https://www.centrul360.com/brand_asset/ads/';
+const vslLead = (name, city, budget, formId, file, text, headlines, description) => ({ name, city, radiusKm: 7, budget, formId, adsetName: name,
+  ads: [{ name, video: { url: VSL29 + file + '.mp4', thumb: VSL29 + file + '.jpg' }, text, headlines, description }] });
+const LEAD_VSL_A = (up, n) => up + '! 📍 Bărbie și gât mai definite, fără bisturiu: o singură ședință de HIFU.\n\n✅ Fără ace și fără operație\n✅ 190 lei în loc de 290, pentru primele ' + n + ' programări\n✅ 5,0 pe Google, peste 300 de recenzii\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.';
+const LEAD_VSL_B = (up, n) => up + '! 📍 Căutăm ' + n + ' doamne care vor o bărbie mai definită până la sărbători.\n\n✅ HIFU gușă: o singură ședință, fără ace și fără operație\n✅ 190 lei în loc de 290, doar pentru primele ' + n + '\n✅ În video: clienta noastră, înainte și după o ședință\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.';
+const LEADS_VSL_TM = { id: 'leads-vsl-tm-2026-11-30', why: 'George 30.11: video-urile VSL pe formular; TM: A „Liposucție pe gușă?” și B „Atenție, Timișoara!”', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    vslLead('C360 · TM · HIFU G · VSL A Liposucție', 'Timișoara', 40, '1649159630586598', 'vsl29-a-tm', LEAD_VSL_A('TIMIȘOARA', 10), ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'PRIMELE 10 PROGRAMĂRI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
+    vslLead('C360 · TM · HIFU G · VSL B Căutăm', 'Timișoara', 40, '1649159630586598', 'vsl29-b-tm', LEAD_VSL_B('TIMIȘOARA', 10), ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'DOAR 10 LOCURI LA 190 LEI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
+  ] } };
+const LEADS_VSL_AR = { id: 'leads-vsl-ar-2026-11-30', why: 'George 30.11: video-urile VSL pe formular; AR: A „Liposucție pe gușă?” și B „Atenție, Arad!”', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    vslLead('C360 · AR · HIFU G · VSL A Liposucție', 'Arad', 40, '2726705401061098', 'vsl29-a-ar', LEAD_VSL_A('ARAD', 8), ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'PRIMELE 8 PROGRAMĂRI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
+    vslLead('C360 · AR · HIFU G · VSL B Căutăm', 'Arad', 40, '2726705401061098', 'vsl29-b-ar', LEAD_VSL_B('ARAD', 8), ['CĂUTĂM 8 DOAMNE DIN ARAD 👉', 'DOAR 8 LOCURI LA 190 LEI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], 'O singură ședință'),
+  ] } };
 const JOBS = [
+  LEADS_VSL_TM,
+  SITE_VSL_STOP,
   SITE_VSL,
   LEADS_ALL_STOP,
   LEADS_AR_W2_STOP,
