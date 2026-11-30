@@ -260,16 +260,22 @@ async function form(formId) {
 // the Card de Sărbători paid in the last days and its payment in Încasări (30.11, the desk: „a plătit cardul în 24 noiembrie,
 // prin link… nu găsesc la încasări”): each paid card order (when, how much, the city, online or at the clinic, how many
 // cards) and the line in Încasări tied to it (its day, sum, method, place), or none. Never a name or a phone.
+// who: a one way print of the name (its words without diacritics, sorted, SHA-256, 16 characters), so a name the desk
+// asks about can be matched where it is asked, never sent or shown here
+const whoOf = (name) => { const w = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' '); return w ? require('crypto').createHash('sha256').update(w).digest('hex').slice(0, 16) : ''; };
 async function cardsales(days) {
   const C = require('./_lib/card-sarbatori');
-  const [orders, sales] = await Promise.all([store.readJSON(C.KEY || 'data/card-sarbatori.json', []), store.readJSON('data/sales.json', [])]);
+  const [orders, sales, po] = await Promise.all([store.readJSON(C.KEY || 'data/card-sarbatori.json', []), store.readJSON('data/sales.json', []), require('./_lib/pay-orders').list({ days }).catch(() => ({ rows: [] }))]);
   const since = Date.now() - days * 864e5;
-  const rows = (Array.isArray(orders) ? orders : []).filter((r) => r && r.status === 'platit' && Date.parse(r.paidAt || r.createdAt || 0) >= since).map((r) => {
+  const all = (Array.isArray(orders) ? orders : []).filter((r) => r && Date.parse(r.paidAt || r.createdAt || 0) >= since).map((r) => {
     const x = C.saleOf(sales, r.id);
-    return { id: r.id, paidAt: r.paidAt || '', amount: Number(r.paidAmount) || Number(r.amount) || 0, tier: Number(r.tier) || 0, city: r.city || '', via: r.paidVia || '', method: r.payMethod || '', cards: (r.cards || []).length,
+    return { id: r.id, status: r.status || '', createdAt: r.createdAt || '', paidAt: r.paidAt || '', amount: Number(r.paidAmount) || Number(r.amount) || 0, tier: Number(r.tier) || 0, city: r.city || '', via: r.paidVia || '', method: r.payMethod || '', cards: (r.cards || []).length, who: whoOf(r.name),
       sale: x ? { date: x.date || '', amount: Number(x.amount) || 0, method: x.method || '', location: x.location || '', label: x.label || '', status: x.status || '', online: !!x.online } : null };
-  }).sort((a, b) => (a.paidAt < b.paidAt ? 1 : -1));
-  return { days, rows, withoutSale: rows.filter((r) => !r.sale).length };
+  }).sort((a, b) => ((a.paidAt || a.createdAt) < (b.paidAt || b.createdAt) ? 1 : -1));
+  const rows = all.filter((r) => r.status === 'platit');
+  // every payment of the site's list too (a link of payment, a cart), with its print: a card paid some other way shows here
+  const payments = (po.rows || []).map((x) => ({ id: x.id, at: x.at, kind: x.kind, title: String(x.title || '').slice(0, 60), amount: x.amount, city: x.city || '', state: x.state, paidAt: x.paidAt || '', src: x.src || '', who: whoOf(x.name) }));
+  return { days, rows, withoutSale: rows.filter((r) => !r.sale).length, orders: all, payments };
 }
 
 async function pay(days) {
