@@ -811,7 +811,13 @@ const SITE_WARM = { id: 'site-warm-2026-11-30', why: 'George 30.11: reclamele pe
   // George, 30.11 ~11:45: „încearcă doar o reclamă de retargeting, să testăm”: only Timișoara (the city where the site sold)
   campaigns: [siteWarm('tm', 'TIMIȘOARA', 'timisoara', 'Timișoara', 40)],
 } };
+// the retargeting ad says -50% and „mai sunt doar 2 zile”: it stops with Black Friday, like the other site videos (moved
+// with site-vsl-stop if George extends the offer)
+const SITE_WARM_STOP = { id: 'site-warm-stop-2026-12-01', act: 'act_4502494523405059', notBefore: '2026-12-01T21:00:00Z', why: 'Reducerea de pe site se termină marți 1.12 la 23:59', actions: [
+  { campaignId: '120252191820220103', name: 'C360 · TM · Cald -50% · site', status: 'PAUSED', why: 'Black Friday se termină' },
+] };
 const JOBS = [
+  SITE_WARM_STOP,
   AUD_WARM,
   SITE_WARM,
   LEADS_VSL_STOP,
