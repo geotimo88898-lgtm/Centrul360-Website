@@ -11,6 +11,8 @@
 //                                                                         review, approved, refused and why; kept 1 minute)
 //   GET /api/claude-report?what=paydiag&days=1..14                       (each site order's way to the payment: her device,
 //                                                                         the taps, the myPOS page, myPOS's errors; no who)
+//   GET /api/claude-report?what=funnel&period=today|yesterday|7d        (each ad of ours as women saw it: impressions,
+//                                                                         clicks, the video watched, the site's steps)
 //   GET /api/claude-report?what=store                                    (the online store as the admin sees it, its last
 //                                                                         notification, the 1 leu tests and myPOS's whole word
 //                                                                         on each; kept 1 minute)
@@ -208,6 +210,34 @@ async function creative(adId) {
   return { ok: true, name: r.j.name, campaign: camp, title: cr.title || vd.title || '', body: cr.body || vd.message || (oss.link_data || {}).message || '', image: cr.image_url || '', thumb: cr.thumbnail_url || vd.image_url || '', videos };
 }
 
+// each ad of ours as women saw it and what they did after (30.11: the video ads are judged in their first hours, before
+// the leads and the orders come): impressions, reach, frequency, the price of a thousand views, link clicks and their
+// share, the video watched (3 seconds, a quarter to the whole, the average seconds) and Meta's actions (the form's leads,
+// the site's pixel: page viewed, added to cart, checkout started, paid). Numbers only, no person.
+async function funnel(period) {
+  const AM = require('./ads-manager'), A = require('./_lib/meta-ads');
+  const { conn, problem } = await AM.connection();
+  if (problem) return { ok: false, reason: problem };
+  const today = require('./_lib/booking').roNow().date;
+  const day = (n) => { const t = new Date(today + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const range = period === 'yesterday' ? { since: day(-1), until: day(-1) } : period === '7d' ? { since: day(-6), until: today } : { since: today, until: today };
+  const r = await A.call('GET', '/' + conn.adAccountId + '/insights', conn.userToken, { level: 'ad', limit: '200', time_range: JSON.stringify(range),
+    fields: 'ad_id,ad_name,campaign_id,campaign_name,spend,impressions,reach,frequency,cpm,inline_link_clicks,inline_link_click_ctr,actions,video_thruplay_watched_actions,video_p25_watched_actions,video_p50_watched_actions,video_p75_watched_actions,video_p100_watched_actions,video_avg_time_watched_actions' });
+  if (!r.ok) return { ok: false, error: (r.j && r.j.error && r.j.error.message) || 'meta' };
+  const first = (l) => Number(((l || [])[0] || {}).value) || 0;
+  const keep = /video_view|link_click|landing_page_view|lead|view_content|add_to_cart|initiate_checkout|add_payment_info|purchase|post_engagement/;
+  const rows = (r.j.data || []).filter((x) => A.ours(conn, x.campaign_name)).map((x) => {
+    const actions = {};
+    (x.actions || []).forEach((a) => { if (keep.test(a.action_type)) actions[a.action_type] = Number(a.value) || 0; });
+    return { adId: String(x.ad_id || ''), ad: x.ad_name || '', campaignId: String(x.campaign_id || ''), campaign: x.campaign_name || '',
+      spend: A.inLei(conn, x.spend), impressions: Number(x.impressions) || 0, reach: Number(x.reach) || 0, frequency: Number(x.frequency) || 0,
+      cpm: A.inLei(conn, x.cpm), linkClicks: Number(x.inline_link_clicks) || 0, linkCtr: Number(x.inline_link_click_ctr) || 0,
+      video: { p25: first(x.video_p25_watched_actions), p50: first(x.video_p50_watched_actions), p75: first(x.video_p75_watched_actions), p100: first(x.video_p100_watched_actions), thruplay: first(x.video_thruplay_watched_actions), avgSec: first(x.video_avg_time_watched_actions) },
+      actions };
+  });
+  return { ok: true, period, range, rows };
+}
+
 async function pay(days) {
   const r = await require('./_lib/pay-orders').list({ days });
   const rows = (r.rows || []).map(({ name, phone, msg, lead, ...x }) => Object.assign(x, { messaged: !!msg }));
@@ -218,7 +248,7 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'method' }); return; }
   const q = req.query || {};
-  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar', 'creative'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
@@ -226,12 +256,12 @@ module.exports = async (req, res) => {
   if (what === 'once' && !job) { res.status(400).json({ error: 'job' }); return; }
   const adId = String(q.ad || '').replace(/\D/g, '').slice(0, 24);
   if (what === 'creative' && !adId) { res.status(400).json({ error: 'ad' }); return; }
-  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' ? '' : '-' + (what === 'ads' ? period : what === 'once' ? job : what === 'creative' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
+  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' ? '' : '-' + (what === 'ads' || what === 'funnel' ? period : what === 'once' ? job : what === 'creative' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
     if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'ads' ? await ads(period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : await pay(days);
-    const sealed = await seal({ what, period: what === 'ads' ? period : undefined, days: what === 'pay' || what === 'paydiag' ? days : undefined, job: what === 'once' ? job : undefined, answer });
+    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : await pay(days);
+    const sealed = await seal({ what, period: what === 'ads' || what === 'funnel' ? period : undefined, days: what === 'pay' || what === 'paydiag' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);
   } catch (e) {
