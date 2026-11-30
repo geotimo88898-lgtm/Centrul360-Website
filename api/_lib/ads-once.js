@@ -783,7 +783,14 @@ const LEADS_B3_TM = { id: 'leads-b3-ipad-tm-2026-11-30', why: 'Planul B: video-u
 const B3_DUP_STOP = { id: 'leads-b3-dup-stop-2026-11-30', act: 'act_4502494523405059', why: 'Dublura reclamei B3 iPad (aceeași reclamă de două ori)', actions: [
   { campaignId: '120252190498080103', name: 'C360 · TM · HIFU G · B3 iPad (dublura)', status: 'PAUSED', why: 'dublură, rulează cea înregistrată de job' },
 ] };
+// 30.11 10:55, the plan's site rule made sharper by the women's clicks (what=funnel): Arad's site video HIFU gușă spent
+// 27 lei on 1 link click (CTR 0,2%; Timișoara's: 8 lei a click and a paid order). The weaker video stops first; Arad's
+// -50% video keeps the ad set's budget until 30 lei, then the campaign stops if a click still costs more than 15 lei
+const SITE_AR_GUSA_STOP = { id: 'site-ar-gusa-stop-2026-11-30', act: 'act_4502494523405059', why: 'Video-ul HIFU gușă de pe site, Arad: 27 lei pe un singur clic', actions: [
+  { campaignId: '120252186730860103', name: 'C360 · AR · VSL HIFU G · site (reclama)', status: 'PAUSED', why: '27 lei, un singur clic pe link (CTR 0,2%)' },
+] };
 const JOBS = [
+  SITE_AR_GUSA_STOP,
   B3_DUP_STOP,
   LEADS_B3_TM,
   LEADS_B2_AR,
