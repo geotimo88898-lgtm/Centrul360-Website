@@ -823,7 +823,13 @@ const SITE_WARM_FIX = { id: 'site-warm-fix-2026-11-30', act: 'act_45024945234050
   { campaignId: '120252191820400103', name: 'C360 · TM · Cald -50% · site (setul)', targeting: { targeting_relaxation_types: { lookalike: 0, custom_audience: 0 } }, why: 'doar femeile care ne știu deja' },
   { campaignId: '120252191623190103', name: 'C360 · TM · Cald -50% · site (campania goală, prima încercare)', status: 'PAUSED', why: 'fără reclamă, rămasă din prima rulare' },
 ] };
+// 30.11 16:50, the plan's rule (under 13 lei a lead, with bookings: +20% a day): the iPad video in Timișoara (B3) brought
+// 3 leads and a booking on its first 15 lei; the best ad of the day, kept on by George when he paused the others at 16:27
+const B3_UP = { id: 'leads-b3-up-2026-11-30', act: 'act_4502494523405059', why: 'Video-ul iPad (TM): 3 leaduri și o programare la 15 lei, +20% după plan', actions: [
+  { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 48, why: '5 lei pe lead, o programare' },
+] };
 const JOBS = [
+  B3_UP,
   SITE_WARM_FIX,
   SITE_WARM_STOP,
   AUD_WARM,
