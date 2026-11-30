@@ -1832,17 +1832,34 @@ async function run() {
     };
     const logged = (j, a) => doc.log.some((e) => e.job === j.id && e.campaignId === a.campaignId && (e.status || 'budget') === (a.status || 'budget')); // a budget and a switch on the same campaign are two
     // Google Ads (30.11, api/_lib/google-ads.js): a list of changes on the clinic's account, all or nothing: a campaign with
-    // its budget, ad groups, keywords and ads in one go (temporary ids -1, -2...), a switch, a budget. Google checks the list
-    // first (validateOnly), then makes it; a refused one is told once a day and tried again next hour (3 days at most);
-    // what Google made is written down (its resource names), so the job is never made twice
+    // its budget, ad groups, keywords and ads in one go (temporary ids -1, -2...; customers/{cid}/… for the account), a
+    // switch, a budget. Through the API when Google lets the project in (checked first with validateOnly), otherwise the
+    // Google Ads script takes it on its next run (api/_lib/gads-bridge.js). Either way it is claimed once (a lock), so it is
+    // never made twice; what the script made is written down here when it reports
     for (const j of todo.filter((x) => x.gads)) {
-      const GA = require('./google-ads');
+      const GA = require('./google-ads'), BR = require('./gads-bridge');
+      const bj = await BR.jobsDoc();
+      if (bj.done[j.id]) {
+        const b = bj.done[j.id];
+        doc.done[j.id] = b.at;
+        doc.log.push({ job: j.id, at: b.at, gads: b.ok ? 'done' : 'refused', by: b.by, results: b.results, errors: b.errors, why: j.why });
+        await save();
+        if (b.ok) out.push(j.id);
+        await tell(b.ok ? { tone: 'good', tag: 'once-done-' + j.id, title: 'GOOGLE ADS ✅ - ' + j.why, text: (b.results || []).length + ' schimbări făcute în cont.' }
+          : { tone: 'bad', tag: 'once-gads-' + j.id, title: 'GOOGLE ADS ⚠️ - ' + j.why, text: String((b.errors || []).join(' | ') || 'refuzat').slice(0, 220) });
+        continue;
+      }
+      if (bj.claimed[j.id]) continue; // the script is on it
       let r;
       try {
         const st = await GA.summary();
-        if (!st.connected || !st.customerId) { problems.push(j.id + ': Google Ads nu e conectat'); continue; }
+        if (!(st.connected && st.customerId && st.check && st.check.ok)) continue; // the script in Google Ads takes it
         r = await GA.mutate(j.gads.ops, { validateOnly: true });
-        if (!r.error) r = await GA.mutate(j.gads.ops);
+        if (!r.error) {
+          if (!(await BR.claim(j.id, 'api'))) continue;
+          r = await GA.mutate(j.gads.ops);
+          await BR.finish(j.id, 'api', r.error ? { ok: false, errors: [r.error + ' ' + (r.message || '')] } : { ok: true, results: (r.results || []).map((x) => x.resourceName) });
+        }
       } catch (e) { r = { error: e.message }; }
       if (r.error) {
         problems.push(j.id + ': ' + r.error);

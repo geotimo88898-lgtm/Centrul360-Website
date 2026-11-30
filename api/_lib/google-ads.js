@@ -177,6 +177,7 @@ async function mutate(ops, opts) {
   const c = await connection();
   const cid = digits(opts.customerId || c.customerId);
   if (!cid) throw fail('gads_no_account', 409);
+  ops = JSON.parse(JSON.stringify(ops).split('{cid}').join(cid)); // the jobs write customers/{cid}/… (the script fills it the same way)
   const r = await call('POST', 'customers/' + cid + '/googleAds:mutate', { mutateOperations: ops, partialFailure: false, validateOnly: !!opts.validateOnly }, { c });
   if (!r.ok) return { error: r.code, message: r.message, hint: hint(r.code, r.message) };
   return { results: (r.j.mutateOperationResponses || []).map((x) => { const k = Object.keys(x)[0]; return k ? { kind: k, resourceName: (x[k] || {}).resourceName || '' } : {}; }) };

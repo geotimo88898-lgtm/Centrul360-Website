@@ -1003,6 +1003,10 @@
 .k-btn.is-fb{ background:#1877f2; color:#fff; border-color:#1877f2; }
 .k-btn.is-fb:hover{ background:#166fe5; }
 .st-fb-login{ display:flex; flex-direction:column; align-items:flex-start; gap:.5rem; }
+/* Google Ads: the script's steps and the script itself, to select by hand when the copy button can't */
+.st-ga-steps{ margin:.7rem 0 0; padding-left:1.2rem; display:flex; flex-direction:column; gap:.3rem; font-size:.84rem; line-height:1.45; }
+.st-ga-code{ display:block; width:100%; box-sizing:border-box; margin-top:.7rem; padding:.6rem; border-radius:10px; border:1px solid var(--line); background:var(--paper); color:var(--fg);
+  font:.72rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize:vertical; white-space:pre; overflow:auto; }
 .st-fb-login .k-muted{ font-size:.82rem; line-height:1.45; }
 .st-fb-manual{ margin-top:.8rem; font-size:.84rem; }
 .st-fb-manual summary{ cursor:pointer; color:var(--muted); }

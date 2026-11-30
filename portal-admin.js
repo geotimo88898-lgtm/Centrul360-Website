@@ -2271,16 +2271,34 @@
   function netTile(k, d) {
     const N = NETS[k];
     if (k === 'ga') {
-      if (!d.configured) return setTile(k, 'off', 'Clientul Google nesetat');
-      if (!d.connected) return setTile(k, d.lost ? 'warn' : 'off', d.lost ? 'S-a deconectat' : 'Contul neconectat');
-      if (d.check && d.check.ok === false) return setTile(k, 'warn', d.check.error === 'choose' ? 'Alege contul clinicii' : 'Google nu dă voie încă');
-      return setTile(k, 'ok', d.account || d.customerId || N.name);
+      const b = d.bridge || {}, fresh = b.seen && Date.now() - Date.parse(b.seen.at) < 2 * 3600e3;
+      if (fresh) return setTile(k, 'ok', (b.account && b.account.name) || 'Scriptul rulează', 'Conectat');
+      if (d.connected && d.check && d.check.ok) return setTile(k, 'ok', d.account || d.customerId || N.name);
+      if (b.seen) return setTile(k, 'warn', 'Scriptul n-a mai rulat de ' + K.ago(b.seen.at).replace(/^acum /, ''));
+      return setTile(k, 'off', 'Scriptul nelipit');
     }
     if (!d.configured) return setTile(k, 'off', N.app + ' nesetat' + (k === 'tt' ? 'ă' : ''));
     if (!d.connected) return setTile(k, d.lost ? 'warn' : 'off', d.lost ? 'S-a deconectat' : k === 'yt' ? 'Canalul neconectat' : 'Contul neconectat');
     if ((d.missing || []).length) return setTile(k, 'warn', 'Lipsește ' + d.missing.join(', '));
     if (d.note) return setTile(k, 'warn', d.note, 'Privat');
     setTile(k, 'ok', d[N.who] || N.name);
+  }
+  // Google Ads through the script (30.11, api/_lib/gads-bridge.js): pasted once in the account, it runs every hour; no
+  // Google Cloud. Its last run, the button that copies it, the steps; the script itself to select by hand if copying fails
+  function gaScript(d) {
+    const b = d.bridge || {};
+    if (!b.script) return '<div class="st-fb-status is-wait">' + icon('alert') + '<div><b>Scriptul nu se poate face</b><span>Lipsește cheia portalului.</span></div></div>';
+    const fresh = b.seen && Date.now() - Date.parse(b.seen.at) < 2 * 3600e3;
+    const who = b.account ? (b.account.name || 'contul') + ' · ' + b.account.id : '';
+    const head = b.seen
+      ? '<div class="st-fb-status ' + (fresh && !b.old ? 'is-ok' : 'is-wait') + '">' + icon(fresh && !b.old ? 'checkCircle' : 'alert') + '<div><b>' + esc(fresh ? 'Scriptul rulează' : 'Scriptul n-a mai rulat de ' + K.ago(b.seen.at).replace(/^acum /, '')) + '</b><span>' +
+        esc((who ? who + ' · ' : '') + 'ultima rulare ' + K.ago(b.seen.at) + (b.old ? ' · lipește scriptul nou de mai jos' : '')) + '</span></div></div>'
+      : '<div class="st-fb-status is-wait">' + icon('alert') + '<div><b>Scriptul nu e lipit încă</b><span>Lipit o dată în contul de Google Ads, aduce cifrele aici și face schimbările din oră în oră. Fără Google Cloud.</span></div></div>';
+    const steps = ['Deschide Google Ads, în contul clinicii.', 'Instrumente → Acțiuni în bloc → Scripturi → butonul +.', 'Șterge ce e scris acolo și lipește scriptul.',
+      'Apasă „Autorizează” și alege contul tău Google, apoi „Rulează”.', 'La „Frecvență” alege „Din oră în oră” și apasă „Salvează”.'];
+    return head + '<div class="st-int-row"><button type="button" class="k-btn is-primary is-sm" data-ga-copy>' + icon('copy') + 'Copiază scriptul</button></div>' +
+      '<ol class="st-ga-steps">' + steps.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>' +
+      '<details class="st-fb-app"><summary>' + icon('file') + '<b>Arată scriptul</b><span class="k-muted">dacă butonul nu copiază</span></summary><textarea class="st-ga-code" readonly rows="10" data-ga-code>' + esc(b.script) + '</textarea></details>';
   }
   // Google Ads: the accounts the login reaches (the site's own marked), Google's last answer and a new check
   function gaLines(d) {
@@ -2291,6 +2309,11 @@
     return pick;
   }
   function gaWire(box, d, fail) {
+    const cp = box.querySelector('[data-ga-copy]');
+    if (cp) cp.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText((d.bridge || {}).script || ''); K.ui().toast('Scriptul e copiat. Lipește-l în Google Ads → Scripturi.', 'success'); }
+      catch (x) { const t = box.querySelector('[data-ga-code]'); if (t) { t.closest('details').open = true; t.focus(); t.select(); } K.ui().toast('Selectează scriptul de mai jos și copiază-l de mână.', 'error'); }
+    });
     const sel = box.querySelector('[data-ga-acc]');
     if (sel) sel.addEventListener('change', async () => {
       if (!sel.value) return;
@@ -2328,7 +2351,12 @@
       box.innerHTML = '<div class="st-fb-login"><a class="k-btn is-primary" href="' + N.api + '?start=1">' + icon(N.ic) + esc(N.btn) + '</a>' +
         '<span class="k-muted">' + esc(d.lost ? 'S-a deconectat: ' + d.lost : k === 'ga' && d.shared ? 'Folosește clientul Google de la YouTube; adresa lui e deja înregistrată.' : N.steps) + '</span></div>' + app(!d.lost && !(k === 'ga' && d.shared));
     }
-    if (k === 'ga') gaWire(box, d, fail);
+    if (k === 'ga') {
+      // the script is the way in; the Google Cloud connection stays below, folded, for whoever has a project with access
+      const apiOk = d.connected && d.check && d.check.ok;
+      box.innerHTML = gaScript(d) + '<details class="st-fb-app"' + (apiOk ? ' open' : '') + '><summary>' + icon('key') + '<b>Prin Google Cloud</b><span class="k-muted">' + esc(apiOk ? 'conectat' : 'opțional') + '</span></summary>' + box.innerHTML + '</details>';
+      gaWire(box, d, fail);
+    }
     const f = box.querySelector('[data-net-app]');
     f.addEventListener('submit', (e) => {
       e.preventDefault();

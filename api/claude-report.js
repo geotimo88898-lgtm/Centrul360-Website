@@ -326,43 +326,59 @@ async function pay(days) {
   return { days: r.days, at: r.at, totals: r.totals, rows };
 }
 
-// Google Ads (30.11): the connection and, once Google lets the project in, the account as it is
+// Google Ads (30.11): the account through the API when Google lets the project in, otherwise as the Google Ads script in
+// the account last carried it (api/_lib/gads-bridge.js, every hour); the same questions either way (BR.REPORTS)
 async function gads() {
-  const GA = require('./_lib/google-ads');
-  const conn = await GA.summary();
-  if (!conn.connected || !conn.customerId) return { conn };
-  const q = async (query, max) => { try { const r = await GA.search(query, { max: max || 500 }); return r.error ? { error: r.error, message: r.message, hint: r.hint } : r.rows; } catch (e) { return { error: e.message }; } };
+  const GA = require('./_lib/google-ads'), BR = require('./_lib/gads-bridge');
+  const [conn, br] = await Promise.all([GA.summary(), BR.summary()]);
+  const apiOk = !!(conn.connected && conn.customerId && conn.check && conn.check.ok);
+  const bridge = { seen: br.seen, version: br.version, jobs: br.jobs, asksWaiting: br.asksWaiting };
+  const R = {};
+  let via = '', at = '';
+  if (apiOk) {
+    via = 'api'; at = new Date().toISOString();
+    await Promise.all(BR.REPORTS.map(async (x) => {
+      try { const r = await GA.search(x.query, { max: x.max }); R[x.id] = r.error ? { error: r.error, message: r.message, hint: r.hint } : r.rows; }
+      catch (e) { R[x.id] = { error: e.message }; }
+    }));
+  } else if (br.state) {
+    via = 'script'; at = br.state.at;
+    for (const [id, v] of Object.entries(br.state.reports || {})) R[id] = v && v.error ? { error: v.error } : (v && v.rows) || [];
+  }
+  if (!via) return { conn, bridge };
   const m = (x) => Math.round(Number(x || 0) / 1e4) / 100; // micros → lei, 2 decimals
   const met = (r) => ({ cost: m(r.metrics && r.metrics.costMicros), clicks: Number((r.metrics || {}).clicks || 0), impressions: Number((r.metrics || {}).impressions || 0),
     conversions: Number((r.metrics || {}).conversions || 0), value: Number((r.metrics || {}).conversionsValue || 0) });
-  const [camps, perf, days, convs, billing, budgets] = await Promise.all([
-    q("SELECT campaign.id, campaign.name, campaign.status, campaign.serving_status, campaign.advertising_channel_type, campaign.bidding_strategy_type, campaign_budget.amount_micros FROM campaign WHERE campaign.status != 'REMOVED'"),
-    q('SELECT campaign.id, metrics.cost_micros, metrics.clicks, metrics.impressions, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date DURING LAST_30_DAYS'),
-    q('SELECT segments.date, metrics.cost_micros, metrics.clicks, metrics.impressions, metrics.conversions, metrics.conversions_value FROM customer WHERE segments.date DURING LAST_14_DAYS'),
-    q("SELECT conversion_action.id, conversion_action.name, conversion_action.status, conversion_action.type, conversion_action.category, conversion_action.primary_for_goal, conversion_action.counting_type, conversion_action.tag_snippets FROM conversion_action WHERE conversion_action.status != 'REMOVED'"),
-    q('SELECT billing_setup.id, billing_setup.status FROM billing_setup'),
-    q('SELECT account_budget.id, account_budget.status, account_budget.approved_spending_limit_type FROM account_budget'),
-  ]);
-  const by = new Map(Array.isArray(perf) ? perf.map((r) => [String((r.campaign || {}).id), met(r)]) : []);
+  const list = (x, f) => (Array.isArray(x) ? x.map(f) : x || null);
+  const byId = (x) => new Map(Array.isArray(x) ? x.map((r) => [String((r.campaign || {}).id), met(r)]) : []);
+  const p30 = byId(R.perf30), today = byId(R.today);
   // a conversion's tag: the send_to of its web snippet (AW-…/label), not the whole snippet
   const sendTo = (c) => { const t = (c.tagSnippets || []).map((x) => x.eventSnippet || '').join(' '); const mm = t.match(/send_to['"]?\s*:\s*['"](AW-[\w/-]+)['"]/); return mm ? mm[1] : ''; };
+  const cu = Array.isArray(R.customer) && R.customer[0] ? R.customer[0].customer || {} : null;
   return {
-    conn,
-    campaigns: Array.isArray(camps) ? camps.map((r) => Object.assign({ id: String(r.campaign.id), name: r.campaign.name, status: r.campaign.status, serving: r.campaign.servingStatus, type: r.campaign.advertisingChannelType,
-      bidding: r.campaign.biddingStrategyType, daily: m((r.campaignBudget || {}).amountMicros) }, by.get(String(r.campaign.id)) || {})) : camps,
-    days: Array.isArray(days) ? days.map((r) => Object.assign({ date: r.segments.date }, met(r))) : days,
-    conversions: Array.isArray(convs) ? convs.map((r) => { const c = r.conversionAction; return { id: String(c.id), name: c.name, status: c.status, type: c.type, category: c.category, primary: !!c.primaryForGoal, counting: c.countingType, sendTo: sendTo(c) }; }) : convs,
-    billing: Array.isArray(billing) ? billing.map((r) => ({ id: String(r.billingSetup.id), status: r.billingSetup.status })) : billing,
-    budgets: Array.isArray(budgets) ? budgets.map((r) => ({ id: String(r.accountBudget.id), status: r.accountBudget.status, limit: r.accountBudget.approvedSpendingLimitType || '' })) : budgets,
+    conn, bridge, via, at,
+    customer: cu ? { id: String(cu.id || ''), name: cu.descriptiveName || '', currency: cu.currencyCode || '', timeZone: cu.timeZone || '', autoTagging: !!cu.autoTaggingEnabled, status: cu.status || '',
+      tag: String((cu.conversionTrackingSetting || {}).conversionTrackingId || '') } : R.customer || null,
+    campaigns: list(R.campaigns, (r) => ({ id: String(r.campaign.id), name: r.campaign.name, status: r.campaign.status, serving: r.campaign.servingStatus, type: r.campaign.advertisingChannelType,
+      bidding: r.campaign.biddingStrategyType, daily: m((r.campaignBudget || {}).amountMicros), d30: p30.get(String(r.campaign.id)) || null, today: today.get(String(r.campaign.id)) || null })),
+    days: list(R.days, (r) => Object.assign({ date: r.segments.date }, met(r))),
+    conversions: list(R.conversions, (r) => { const c = r.conversionAction; return { id: String(c.id), name: c.name, status: c.status, type: c.type, category: c.category, primary: !!c.primaryForGoal, counting: c.countingType, sendTo: sendTo(c) }; }),
+    billing: list(R.billing, (r) => ({ id: String(r.billingSetup.id), status: r.billingSetup.status })),
+    terms: list(R.terms, (r) => Object.assign({ term: (r.searchTermView || {}).searchTerm || '', campaign: (r.campaign || {}).name || '' }, met(r))),
   };
 }
-// any read-only question in GAQL (a search can't change anything), for what the views above don't show
+// any read-only question in GAQL (a search can't change anything): through the API at once, or queued for the script's next
+// run (its last answer to the same question comes back meanwhile, with its time)
 async function gaql(query) {
-  const GA = require('./_lib/google-ads');
+  const GA = require('./_lib/google-ads'), BR = require('./_lib/gads-bridge');
   const conn = await GA.summary();
-  if (!conn.connected || !conn.customerId) return { conn };
-  const r = await GA.search(query, { max: 500 });
-  return { query, error: r.error || undefined, message: r.message || undefined, hint: r.hint || undefined, rows: r.rows };
+  if (conn.connected && conn.customerId && conn.check && conn.check.ok) {
+    const r = await GA.search(query, { max: 500 });
+    return { via: 'api', query, error: r.error || undefined, message: r.message || undefined, hint: r.hint || undefined, rows: r.rows };
+  }
+  const id = await BR.ask(query);
+  const br = await BR.summary();
+  return { via: 'script', query, id, queued: true, answer: (br.state && br.state.asks && br.state.asks[id]) || null, seen: br.seen };
 }
 
 module.exports = async (req, res) => {

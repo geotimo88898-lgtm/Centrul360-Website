@@ -10,9 +10,13 @@
 //   POST { action: 'choose', customerId }            the clinic's account, if it wasn't picked on its own
 //   POST { action: 'check' }                         ask Google again (after Explorer access, the API switched on...)
 //   POST { action: 'disconnect' }                    the connection dropped (revoked at Google for an own client)
+// Each answer also carries `bridge`: the Google Ads script to paste (no Google Cloud needed) and its last run.
 
 const { requireAdmin } = require('./_lib/auth');
 const GA = require('./_lib/google-ads');
+const B = require('./_lib/gads-bridge');
+// the card: the API connection and the script (api/_lib/gads-bridge.js: its text with the key, its last run)
+const card = async () => Object.assign(await GA.status(), { bridge: await B.card() });
 
 const back = (res, flag) => { res.setHeader('Cache-Control', 'no-store'); res.writeHead(302, { Location: '/?ga=' + flag + '#integrari' }); res.end(); };
 // Google's answer to the login, through either address (here for an own client, /api/yt-oauth for YouTube's)
@@ -40,7 +44,7 @@ async function handler(req, res) {
         return;
       }
       res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json(await GA.status());
+      res.status(200).json(await card());
       return;
     }
     if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
@@ -51,7 +55,7 @@ async function handler(req, res) {
     else if (b.action === 'check') await GA.check();
     else if (b.action === 'disconnect') await GA.disconnect();
     else { res.status(400).json({ error: 'invalid_action' }); return; }
-    res.status(200).json(await GA.status());
+    res.status(200).json(await card());
   } catch (err) {
     if (err && err.status) { res.status(err.status).json({ error: err.message }); return; }
     console.error('gads-oauth:', err && err.message);
