@@ -808,7 +808,8 @@ const siteWarm = (k, up, slug, city, budget) => ({ name: 'C360 · ' + k.toUpperC
 ] });
 const SITE_WARM = { id: 'site-warm-2026-11-30', why: 'George 30.11: reclamele pe site au potențial; -50% arătat femeilor care ne știu deja, în fiecare oraș', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'BOOK_NOW', ages: [28, 64], placements: ['fb_feed', 'ig_feed'], urlTags: 'c360_ad={{ad.id}}',
-  campaigns: [siteWarm('tm', 'TIMIȘOARA', 'timisoara', 'Timișoara', 40), siteWarm('ar', 'ARAD', 'arad', 'Arad', 30)],
+  // George, 30.11 ~11:45: „încearcă doar o reclamă de retargeting, să testăm”: only Timișoara (the city where the site sold)
+  campaigns: [siteWarm('tm', 'TIMIȘOARA', 'timisoara', 'Timișoara', 40)],
 } };
 const JOBS = [
   AUD_WARM,
