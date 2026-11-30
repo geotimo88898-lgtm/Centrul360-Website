@@ -816,7 +816,15 @@ const SITE_WARM = { id: 'site-warm-2026-11-30', why: 'George 30.11: reclamele pe
 const SITE_WARM_STOP = { id: 'site-warm-stop-2026-12-01', act: 'act_4502494523405059', notBefore: '2026-12-01T21:00:00Z', why: 'Reducerea de pe site se termină marți 1.12 la 23:59', actions: [
   { campaignId: '120252191820220103', name: 'C360 · TM · Cald -50% · site', status: 'PAUSED', why: 'Black Friday se termină' },
 ] };
+// 30.11 ~13:00: the retargeting ad set came out with Meta's „Advantage custom audience” on (targeting_relaxation_types
+// custom_audience 1: Meta may show it beyond the warm women), and the first run of its job left an empty campaign (no
+// ad, its ad set off). George asked for a retargeting test: only the warm women; the empty campaign off
+const SITE_WARM_FIX = { id: 'site-warm-fix-2026-11-30', act: 'act_4502494523405059', why: 'Retargetingul doar pe publicul cald (fără lărgirea Meta) și campania goală oprită', actions: [
+  { campaignId: '120252191820400103', name: 'C360 · TM · Cald -50% · site (setul)', targeting: { targeting_relaxation_types: { lookalike: 0, custom_audience: 0 } }, why: 'doar femeile care ne știu deja' },
+  { campaignId: '120252191623190103', name: 'C360 · TM · Cald -50% · site (campania goală, prima încercare)', status: 'PAUSED', why: 'fără reclamă, rămasă din prima rulare' },
+] };
 const JOBS = [
+  SITE_WARM_FIX,
   SITE_WARM_STOP,
   AUD_WARM,
   SITE_WARM,
@@ -1825,6 +1833,17 @@ async function run() {
           if (r.error) { failed.push(short(a.name) + ': ' + r.error); console.error('ads-once:', a.campaignId, r.error); continue; }
           await AC.switched(a.campaignId, a.status).catch(() => {});
           doc.log.push(Object.assign(base, { status: a.status }));
+          out.push(a.campaignId);
+        } else if (a.targeting) {
+          // a change to an ad set's audience (30.11: Meta's own widening of a retargeting switched off): the ad set's
+          // audience as Meta keeps it, the given keys set on it, written back whole; only an ad set of ours
+          const g = await ads.call('GET', '/' + a.campaignId, cn.userToken, { fields: 'account_id,targeting,campaign{name}' });
+          if (!g.ok || !g.j || !g.j.targeting) { failed.push(short(a.name) + ': setul nu se citește'); continue; }
+          if ('act_' + g.j.account_id !== cn.adAccountId || !ads.ours(cn, (g.j.campaign && g.j.campaign.name) || '')) { failed.push(short(a.name) + ': setul nu e al nostru'); continue; }
+          const t = Object.assign({}, g.j.targeting, a.targeting);
+          const r = await ads.call('POST', '/' + a.campaignId, cn.userToken, { targeting: JSON.stringify(t) });
+          if (!r.ok) { const e = (r.j && r.j.error) || {}; failed.push(short(a.name) + ': ' + (e.error_user_msg || e.message || 'Meta')); continue; }
+          doc.log.push(Object.assign(base, { targeting: a.targeting }));
           out.push(a.campaignId);
         } else {
           const b = await ads.budgetOf(cn, a.campaignId);

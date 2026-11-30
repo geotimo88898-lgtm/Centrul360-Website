@@ -233,7 +233,8 @@ function targeting(s) {
   if (s.women && !s.employment) t.genders = [2];
   // a job ad: Meta's rules for employment (everyone 18-65, at least 15 miles / 25 km around, no detailed targeting)
   if (s.employment) { t.age_min = 18; t.age_max = 65; t.geo_locations.custom_locations.forEach((g) => { g.radius = Math.max(25, s.radiusKm); }); delete t.targeting_automation; }
-  if (s.audiences && s.audiences.length) t.custom_audiences = s.audiences.map((id) => ({ id }));
+  // custom audiences (retargeting): only them, without Meta's own widening to lookalikes or beyond (30.11)
+  if (s.audiences && s.audiences.length) { t.custom_audiences = s.audiences.map((id) => ({ id })); t.targeting_relaxation_types = { lookalike: 0, custom_audience: 0 }; }
   if (s.excludeAudiences && s.excludeAudiences.length) t.excluded_custom_audiences = s.excludeAudiences.map((id) => ({ id }));
   if (fb.length) t.facebook_positions = fb;
   if (ig.length) t.instagram_positions = ig;
