@@ -798,7 +798,21 @@ const LEADS_VSL_STOP = { id: 'leads-vsl-stop-2026-11-30', act: 'act_450249452340
   { campaignId: '120252187572660103', name: 'C360 · AR · HIFU G · VSL A Liposucție (reclama)', status: 'PAUSED', why: 'niciun lead' },
   { campaignId: '120252187723820103', name: 'C360 · AR · HIFU G · VSL B Căutăm (reclama)', status: 'PAUSED', why: 'niciun lead' },
 ] };
+// 30.11 ~11:30, George: „foarte foarte rău merg reclamele pe lead, astea pe site să zicem că încă are potențial dar nici
+// alea nu mă dau pe spate”. The last days of Black Friday on the site, shown to the women who already know us: opened a
+// form and didn't send it (90 days), engaged with the Page or Instagram (a year), visited the site (60 days); in each
+// city, women 28-64 within 15 km, the -50% video („Ai ratat Black Friday-ul? Nu l-ai ratat.”), on its own budget
+const AUD_WARM = { id: 'aud-warm-2026-11-30', why: 'Publicurile calde: formular deschis și netrimis, pagina, Instagramul, vizitatorii site-ului', audience: { kinds: [['form_open', 90], ['page_engaged', 365], ['ig_engaged', 365], ['site_visitors', 60]] } };
+const siteWarm = (k, up, slug, city, budget) => ({ name: 'C360 · ' + k.toUpperCase() + ' · Cald -50% · site', utm: 'c360-' + k + '-cald-site', city, budget, radiusKm: 15, adsetName: 'C360 · ' + k.toUpperCase() + ' · Cald -50% · site', audJob: 'aud-warm-2026-11-30', ads: [
+  vslAd('C360 · ' + k.toUpperCase() + ' · Cald -50% · site', 'vsl30-bf-' + k, 'oferte?oras=' + slug, 'cald-bf', SITE_G(up), H_BF, 'Doar la plata online'),
+] });
+const SITE_WARM = { id: 'site-warm-2026-11-30', why: 'George 30.11: reclamele pe site au potențial; -50% arătat femeilor care ne știu deja, în fiecare oraș', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'BOOK_NOW', ages: [28, 64], placements: ['fb_feed', 'ig_feed'], urlTags: 'c360_ad={{ad.id}}',
+  campaigns: [siteWarm('tm', 'TIMIȘOARA', 'timisoara', 'Timișoara', 40), siteWarm('ar', 'ARAD', 'arad', 'Arad', 30)],
+} };
 const JOBS = [
+  AUD_WARM,
+  SITE_WARM,
   LEADS_VSL_STOP,
   SITE_AR_GUSA_STOP,
   B3_DUP_STOP,
@@ -1861,6 +1875,41 @@ async function run() {
         await save();
       } else { st.error = failed; await save(); problems.push(failed); console.error('ads-once lookalike:', failed); }
     }
+    // retargeting audiences (30.11, the last days of Black Friday: the offer shown to the women who already know us): each
+    // kind made once (api/_lib/meta-ads.js audienceCreate), one of the same name already in the account taken; their ids
+    // written down for the site campaigns that name this job (c.audJob). Instagram's needs the profile's id (accountInfo);
+    // a kind that can't be made is left out and written down, the others are used
+    const AUD_NAMES = { form_open: 'formular deschis, netrimis', page_engaged: 'a interacționat cu pagina', ig_engaged: 'a interacționat pe Instagram', site_visitors: 'vizitatori site' };
+    for (const j of todo.filter((x) => x.audience)) {
+      doc.aud = doc.aud || {};
+      const st = doc.aud[j.id] = doc.aud[j.id] || { ids: {}, skipped: {} };
+      const have = await ads.audienceList(conn);
+      let failed = have.error ? 'publicurile: ' + have.error : '';
+      let igId = '';
+      if (!failed && j.audience.kinds.some((k) => k[0] === 'ig_engaged')) {
+        const info = await ads.accountInfo(conn).catch(() => null);
+        igId = (info && info.instagram && info.instagram.id) || '';
+      }
+      for (const [kind, days] of failed ? [] : j.audience.kinds) {
+        const key = kind + '-' + days;
+        if (st.ids[key] || st.skipped[key]) continue;
+        if (kind === 'ig_engaged' && !igId) { st.skipped[key] = 'profilul de Instagram nu e legat'; await save(); continue; }
+        const name = 'Retargeting · ' + AUD_NAMES[kind] + ' · ' + days + 'z';
+        const ex = (have.audiences || []).find((a) => a.name === name);
+        if (ex) { st.ids[key] = String(ex.id); await save(); continue; }
+        const r = await ads.audienceCreate(conn, kind, days, igId);
+        if (r.error) { st.skipped[key] = r.error; doc.log.push({ job: j.id, at: new Date().toISOString(), why: 'publicul ' + name + ': ' + r.error }); await save(); continue; }
+        st.ids[key] = String(r.id); st.madeAt = st.madeAt || new Date().toISOString();
+        doc.log.push({ job: j.id, at: new Date().toISOString(), audienceId: r.id, why: 'public cald ' + name });
+        await save();
+      }
+      st.tries = (st.tries || 0) + (failed ? 1 : 0);
+      if (!failed || expired(j) || st.tries >= 3) {
+        if (failed) { st.error = failed; doc.log.push({ job: j.id, at: new Date().toISOString(), expired: true, why: failed }); }
+        doc.done[j.id] = new Date().toISOString();
+        await save();
+      } else { st.error = failed; await save(); problems.push(failed); console.error('ads-once audiences:', failed); }
+    }
     // a form's ending changed (23.11): the form copied with the new ending, registered like the old one (its leads come in
     // the same way), the offer's form for that city moved to it, then the ad switched to it (same texts and picture)
     for (const j of todo.filter((x) => x.formSite)) {
@@ -2038,6 +2087,10 @@ async function run() {
           doc.log.push({ job: j.id, at: new Date().toISOString(), campaignName: c.name, why: 'publicul copiat din ' + c.like + ', asemănător: ' + sc.lal });
           await save();
         }
+        // warm women only (c.audJob, 30.11): the retargeting audiences an audience job made; that job not done yet: wait
+        const warm = c.audJob ? Object.values((((doc.aud || {})[c.audJob]) || {}).ids || {}) : [];
+        if (c.audJob && !doc.done[c.audJob]) { failed = c.name + ': publicurile calde nu sunt gata încă'; break; }
+        if (c.audJob && !warm.length) { failed = c.name + ': niciun public cald făcut'; break; }
         for (const a of c.ads) {
           if (sc.ads[a.name]) continue;
           if (sc.making && Date.now() - Date.parse(sc.making) < 10 * 60e3) { failed = c.name + ': se face deja'; break; }
@@ -2072,7 +2125,7 @@ async function run() {
             adsetId: sc.adsetId || '', campaignName: c.name, adsetName: c.adsetName || (c.city + ' ' + (c.radiusKm || d.radiusKm) + ' km · ' + (c.everyone ? 'femei și bărbați ' : 'femei ') + j.site.ages.join('-')), adName: a.name,
             city: c.city, radiusKm: c.radiusKm || d.radiusKm, women: !c.everyone, ageMin: j.site.ages[0], ageMax: j.site.ages[1], placements: j.site.placements || d.placements, budget: c.budget,
             link: adLink, formId, goal: formId ? '' : (j.site.goal || 'purchase'), pixelId: j.site.pixelId, urlTags: j.site.urlTags || '', primaryText: a.text, headline: a.headlines[0], headline2: a.headlines[1], headline3: a.headlines[2],
-            description: a.description, cta: a.cta || j.site.cta, startNow: true, endTime: j.site.endTime || '',
+            description: a.description, cta: a.cta || j.site.cta, startNow: true, endTime: j.site.endTime || '', audiences: warm,
           });
           if (v.error) { failed = a.name + ': ' + v.error; break; }
           if (sc.targeting && !sc.adsetId) v.s.rawTargeting = sc.targeting;
