@@ -778,7 +778,13 @@ const LEADS_B3_TM = { id: 'leads-b3-ipad-tm-2026-11-30', why: 'Planul B: video-u
   cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
   campaigns: [vslLead('C360 · TM · HIFU G · B3 iPad', 'Timișoara', 40, '1649159630586598', 'b3-ipad-gusa-tm', B3_TEXT, ['CĂUTĂM 5 DOAMNE DIN TIMIȘOARA 👉', 'DOAR 5 LOCURI LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], 'O singură ședință')],
 } };
+// 30.11 ~10:20: the B3 job's first run made its campaign before its run was cut, unrecorded; the retry made it again. The
+// copy the job did not record (campaign 120252190498080103, ad 120252190499120103) is paused; the recorded one runs
+const B3_DUP_STOP = { id: 'leads-b3-dup-stop-2026-11-30', act: 'act_4502494523405059', why: 'Dublura reclamei B3 iPad (aceeași reclamă de două ori)', actions: [
+  { campaignId: '120252190498080103', name: 'C360 · TM · HIFU G · B3 iPad (dublura)', status: 'PAUSED', why: 'dublură, rulează cea înregistrată de job' },
+] };
 const JOBS = [
+  B3_DUP_STOP,
   LEADS_B3_TM,
   LEADS_B2_AR,
   SITE_VSL_TM_UP,
