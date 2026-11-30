@@ -833,7 +833,13 @@ const B3_UP = { id: 'leads-b3-up-2026-11-30', act: 'act_4502494523405059', why: 
 const SITE_TM_50_STOP = { id: 'site-tm-50-stop-2026-11-30', act: 'act_4502494523405059', why: 'Video-ul -50% de pe site (TM): 22 lei pe un clic', actions: [
   { campaignId: '120252187059920103', name: 'C360 · TM · VSL -50% · site', status: 'PAUSED', why: '22,4 lei, un clic, CPM 69' },
 ] };
+// 30.11, seara (George: „Oprește reclama pe site, lasă doar aia de lead la gușă”): the TM site campaign off; only the iPad
+// video on the form runs (B3)
+const SITE_TM_STOP = { id: 'site-tm-stop-2026-11-30', act: 'act_4502494523405059', why: 'George: oprește reclama pe site, rămâne doar cea de lead la gușă', actions: [
+  { campaignId: '120252186989550103', name: 'C360 · TM · VSL · site', status: 'PAUSED', why: 'cerut de George' },
+] };
 const JOBS = [
+  SITE_TM_STOP,
   SITE_TM_50_STOP,
   B3_UP,
   SITE_WARM_FIX,
