@@ -779,6 +779,7 @@ const LEADS_B3_TM = { id: 'leads-b3-ipad-tm-2026-11-30', why: 'Planul B: video-u
   campaigns: [vslLead('C360 · TM · HIFU G · B3 iPad', 'Timișoara', 40, '1649159630586598', 'b3-ipad-gusa-tm', B3_TEXT, ['CĂUTĂM 5 DOAMNE DIN TIMIȘOARA 👉', 'DOAR 5 LOCURI LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], 'O singură ședință')],
 } };
 const JOBS = [
+  LEADS_B3_TM,
   LEADS_B2_AR,
   SITE_VSL_TM_UP,
   LEADS_VSL_AR,
