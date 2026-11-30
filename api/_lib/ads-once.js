@@ -690,7 +690,14 @@ const LEADS_TM_W2_STOP = { id: 'leads-tm-w2v2-stop-2026-11-29', act: 'act_450249
 const LEADS_AR_W2_STOP = { id: 'leads-ar-w2-stop-2026-11-29', act: 'act_4502494523405059', why: 'Regula lui George: peste 20 lei pe lead = oprită', actions: [
   { campaignId: '120252179954910103', name: 'C360 · AR · HIFU G · W2 Copertă', status: 'PAUSED', why: 'George 29.11: peste 20 lei pe lead se oprește (22,7 lei pe un lead)' },
 ] };
+// George 30.11 (noaptea): reclamele cu formular sunt scumpe; în locul lor, video-urile pentru site cu Black Friday
+const LEADS_ALL_STOP = { id: 'leads-stop-all-2026-11-30', act: 'act_4502494523405059', why: 'George 30.11: reclamele cu formular sunt scumpe, oprite; bugetul merge pe video-urile de site', actions: [
+  { campaignId: '120252179847750103', name: 'C360 · TM · HIFU G · W1 Sărbători', status: 'PAUSED', why: 'George 30.11: reclamele cu formular, scumpe' },
+  { campaignId: '120252172375690103', name: 'C360 · AR · HIFU G · G6 fără ofertă', status: 'PAUSED', why: 'George 30.11: reclamele cu formular, scumpe' },
+  { campaignId: '120252180954850103', name: 'C360 · AR · HIFU G · W1 Sărbători', status: 'PAUSED', why: 'George 30.11: reclamele cu formular, scumpe' },
+] };
 const JOBS = [
+  LEADS_ALL_STOP,
   LEADS_AR_W2_STOP,
   LEADS_TM_W2_STOP,
   LEADS_AR_SWAP_STOP,
