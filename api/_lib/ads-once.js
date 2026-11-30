@@ -696,7 +696,36 @@ const LEADS_ALL_STOP = { id: 'leads-stop-all-2026-11-30', act: 'act_450249452340
   { campaignId: '120252172375690103', name: 'C360 · AR · HIFU G · G6 fără ofertă', status: 'PAUSED', why: 'George 30.11: reclamele cu formular, scumpe' },
   { campaignId: '120252180954850103', name: 'C360 · AR · HIFU G · W1 Sărbători', status: 'PAUSED', why: 'George 30.11: reclamele cu formular, scumpe' },
 ] };
+// 30.11 noaptea, George: „fă reclamele astea noi pentru website, astea video, gen oferta cu HIFU gușă prețul de site… iar după
+// fă una cu oferta generală… despre campania care e pentru următoarele 2 zile, să nu dai dată fixă”; „black friday e bun, doar
+// prelungit nu e foarte bun… doar spune că mai e două zile și gata”; „pornește două campanii pe site, una la TM, una la AR,
+// 100 lei fiecare, ai grijă la audiență să fie corect totul, doar femei”. The VSL videos made by Claude (creative repo,
+// tools/vsl/site.cjs): „gusa” = HIFU gușă at the site's price (290 → 145, the hook „Liposucție pe gușă?”), „bf” = -50% at
+// every treatment („Ai ratat Black Friday-ul? Nu l-ai ratat. Mai sunt doar două zile.”); the phone in them is the real site.
+// One campaign per city, its two videos in one ad set (Meta gives the money to the better one); Purchase on the site's
+// pixel, women 28-64, 7 km, 4:5 in the feeds only. They stop with Black Friday (site-vsl-stop, made once they exist).
+const VSL30 = 'https://www.centrul360.com/brand_asset/ads/';
+const vslAd = (name, file, path, utmContent, text, headlines, description) => ({ name, video: { url: VSL30 + file + '.mp4', thumb: VSL30 + file + '.jpg' }, path, utmContent, text, headlines, description });
+const SITE_S = (up, name) => up + '! 📍 HIFU gușă la jumătate de preț: 145 lei în loc de 290.\n\n' +
+  '✅ O singură ședință, fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ 5,0 pe Google, din peste 300 de recenzii\n\n' +
+  '⏰ Black Friday: mai sunt doar 2 zile, doar la plata online.\n\n' +
+  '👉 Apasă pe „Rezervă”, alege ora la clinica din ' + name + ' și plătește cu cardul.\n\nRezultatele diferă de la o persoană la alta.';
+const SITE_G = (up) => up + '! 📍 Ai ratat Black Friday-ul? Nu l-ai ratat: -50% la toate tratamentele, mai sunt doar 2 zile.\n\n' +
+  '✅ Liposonix, HIFU, Red Sculpt, BioLifting și tratamente faciale\n✅ Rezultate reale, fotografiate la noi în clinică\n✅ 5,0 pe Google, din peste 300 de recenzii\n\n' +
+  '⏰ Doar la plata online, cu cardul.\n\n' +
+  '👉 Apasă pe „Rezervă”, alege tratamentul și ora, și plătește pe site.\n\nRezultatele diferă de la o persoană la alta.';
+const H_GUSA = ['HIFU GUȘĂ: 145 LEI ÎN LOC DE 290 👉', 'BLACK FRIDAY: MAI SUNT DOAR 2 ZILE ⏰💨', 'ÎȚI ALEGI ORA ONLINE 👉'];
+const H_BF = ['BLACK FRIDAY: -50% LA TOATE TRATAMENTELE 👉', 'MAI SUNT DOAR 2 ZILE ⏰💨', 'ÎȚI ALEGI ORA ONLINE 👉'];
+const siteVsl = (k, up, city, slug) => ({ name: 'C360 · ' + k.toUpperCase() + ' · VSL · site', utm: 'c360-' + k + '-vsl-site', city, budget: 100, radiusKm: 7, adsetName: 'C360 · ' + k.toUpperCase() + ' · VSL · site', ads: [
+  vslAd('C360 · ' + k.toUpperCase() + ' · VSL HIFU G · site', 'vsl30-gusa-' + k, 'tratament-hifu?zona=gusa&oras=' + slug, 'vsl-gusa', SITE_S(up, city), H_GUSA, 'Doar la plata online'),
+  vslAd('C360 · ' + k.toUpperCase() + ' · VSL -50% · site', 'vsl30-bf-' + k, 'oferte?oras=' + slug, 'vsl-bf', SITE_G(up), H_BF, 'Doar la plata online'),
+] });
+const SITE_VSL = { id: 'site-vsl-2026-11-30', why: 'George 30.11: două campanii pe site, una în Arad, una în Timișoara, 100 lei fiecare, doar femei; câte două video-uri (HIFU gușă și -50% la toate)', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'BOOK_NOW', ages: [28, 64], placements: ['fb_feed', 'ig_feed'], urlTags: 'c360_ad={{ad.id}}',
+  campaigns: [siteVsl('ar', 'ARAD', 'Arad', 'arad'), siteVsl('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara')],
+} };
 const JOBS = [
+  SITE_VSL,
   LEADS_ALL_STOP,
   LEADS_AR_W2_STOP,
   LEADS_TM_W2_STOP,
