@@ -759,7 +759,27 @@ const LEADS_VSL_AR = { id: 'leads-vsl-ar-2026-11-30', why: 'George 30.11: video-
 const SITE_VSL_TM_UP = { id: 'site-vsl-tm-up-2026-11-30', act: 'act_4502494523405059', why: 'Prima comandă plătită din video-ul de site (TM), sub 150 lei pe comandă: +30% după plan', actions: [
   { campaignId: '120252186989550103', name: 'C360 · TM · VSL · site', daily: 130, why: 'prima comandă plătită, sub 150 lei pe comandă' },
 ] };
+// 30.11, the plan's B (Creier, „Centrul360 Plan reclame 30.11-2.12”): a form ad that is stopped is replaced the same day
+// with what the data says works, each as a NEW campaign (the old ads stay off). 4:5 in the feeds, women 28-64, 7 km.
+// B2, Arad: the Liposonix magazine cover (Arad's best form ad of the last 7 days), on the „Lipo 640 · Arad” form
+const B2_TEXT = 'ARAD! 📍 Căutăm 10 doamne din Arad care doresc să dea jos din burtică, fără efort și fără diete stricte.\n\n' +
+  '✅ Liposonix: ultrasunete focalizate pe burtă și talie, fără operație\n✅ Fără ace, fără timp de recuperare\n✅ 2 zone la preț de una: 640 lei în loc de 1.280\n\n' +
+  '⏰ Prețul de 640 lei e doar pentru primele 10 programări.\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.';
+const LEADS_B2_AR = { id: 'leads-b2-lipo-ar-2026-11-30', why: 'Planul B: coperta Liposonix din Arad (cea mai bună reclamă din Arad în ultimele 7 zile), ca reclamă nouă', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [leadAd('C360 · AR · Liposonix · B2 Copertă', 'Arad', 40, '3263864960468346', 'b2-lipo-coperta-ar.jpg', B2_TEXT, ['CĂUTĂM 10 DOAMNE DIN ARAD 👉', '2 ZONE LA PREȚ DE UNA ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], '640 lei în loc de 1.280')],
+} };
+// B3, Timișoara: the iPad video with the real case (case 16 on the clinic's iPad, HIFU gușă 190; she says „hifu” and
+// „mai avem doar 5 locuri săptămâna aceasta”, so the text says 5), cut to 4:5, on the simple form
+const B3_TEXT = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
+  '✅ HIFU gușă: o singură ședință, fără ace\n✅ Te întorci la treabă în aceeași zi\n✅ 190 lei în loc de 290, doar 5 locuri săptămâna aceasta\n\n' +
+  '👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.';
+const LEADS_B3_TM = { id: 'leads-b3-ipad-tm-2026-11-30', why: 'Planul B: video-ul iPad cu cazul real (HIFU gușă Timișoara), ca reclamă nouă, 4:5', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [vslLead('C360 · TM · HIFU G · B3 iPad', 'Timișoara', 40, '1649159630586598', 'b3-ipad-gusa-tm', B3_TEXT, ['CĂUTĂM 5 DOAMNE DIN TIMIȘOARA 👉', 'DOAR 5 LOCURI LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], 'O singură ședință')],
+} };
 const JOBS = [
+  LEADS_B2_AR,
   SITE_VSL_TM_UP,
   LEADS_VSL_AR,
   LEADS_VSL_TM,
