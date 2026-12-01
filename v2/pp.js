@@ -43,6 +43,11 @@
   })();
 
   // ---- what she picked → the product, its name and price
+  // before /api/shop answers: the page's own estimate (v2/tratamente.py px_of: its price of its own, 2.12), else -pct%
+  function estF(id, full) { var o = CFG.px && CFG.px[id]; return o ? o[0] : full; }
+  function estP(id, full) { var o = CFG.px && CFG.px[id]; return o ? o[1] : Math.round(full * (100 - S.pct) / 100); }
+  // the discount a price really is, never rounded up (api/_lib/shop.js pctOf)
+  function pctOf(full, price) { return full > 0 && price < full ? Math.floor((full - price) * 100 / full + 1e-6) : 0; }
   function epiId(key, g) { return key === 'full-body' ? 'epilare-full-body' : 'epilare-' + key + (g === 'm' ? '-barbati' : ''); }
   function epiRow(key, g) { var id = epiId(key, g); return (EPI || []).filter(function (z) { return z.id === id; })[0]; }
   function cur() {
@@ -53,16 +58,16 @@
     }
     // „Toate zonele”: the twin product <id>-toate (one session on every zone)
     if (S.zone === ALLZ) {
-      var t = CAT && CAT[CFG.id + '-toate'], tf = t ? t.full : CFG.full * Math.max(1, (CFG.zones || []).length);
-      return { id: CFG.id + '-toate', zone: '', label: ALLZ, name: CFG.name + ' ' + ALLZ, full: tf, price: t ? t.price : Math.round(tf * (100 - S.pct) / 100), ok: !CAT || !!t };
+      var t = CAT && CAT[CFG.id + '-toate'], tf = t ? t.full : estF(CFG.id + '-toate', CFG.full * Math.max(1, (CFG.zones || []).length));
+      return { id: CFG.id + '-toate', zone: '', label: ALLZ, name: CFG.name + ' ' + ALLZ, full: tf, price: t ? t.price : estP(CFG.id + '-toate', tf), ok: !CAT || !!t };
     }
     if (S.zone === FF && FULLF[CFG.id]) {
       var ff = CAT && CAT[FULLF[CFG.id]];
-      return { id: FULLF[CFG.id], zone: '', label: FF, name: ff ? ff.name : CFG.name + ' ' + FF, full: ff ? ff.full : CFG.full, price: ff ? ff.price : Math.round(CFG.full * (100 - S.pct) / 100), ok: !CAT || !!ff };
+      return { id: FULLF[CFG.id], zone: '', label: FF, name: ff ? ff.name : CFG.name + ' ' + FF, full: ff ? ff.full : estF(FULLF[CFG.id], CFG.full), price: ff ? ff.price : estP(FULLF[CFG.id], CFG.full), ok: !CAT || !!ff };
     }
     var q = CAT && CAT[CFG.id];
     var full = q ? q.full : CFG.full;
-    return { id: CFG.id, zone: S.zone, label: S.zone, name: CFG.name + (S.zone ? ' ' + S.zone : ''), full: full, price: q ? q.price : Math.round(full * (100 - S.pct) / 100), ok: !CAT || !!q };
+    return { id: CFG.id, zone: S.zone, label: S.zone, name: CFG.name + (S.zone ? ' ' + S.zone : ''), full: full, price: q ? q.price : estP(CFG.id, full), ok: !CAT || !!q };
   }
   // ---- the zones as a checklist (the owner, 2.12: „check box, în care să poți alege mai multe, iar dacă apasă cineva pe Full
   // Face să se bifeze toate”; a client could not find the Full Face price): several zones at once, their prices added up; the
@@ -196,7 +201,7 @@
     $$('[data-tp-per]').forEach(function (el) { el.textContent = none ? 'bifează o zonă' : multi ? ls.length + ' zone · ' + (n > 1 ? n + ' ședințe pe zonă' : 'o ședință pe zonă') : n > 1 ? (pk ? 'pachet de ' : '') + n + ' ședințe · ' + lei(Math.round(tot / n)) + ' / ședință' : 'o ședință'; });
     var nm = none ? CFG.name : multi ? CFG.name + ' ' + andJoin(S.zones) : c.name;
     $$('[data-tp-name]').forEach(function (el) { setText(el, nm); });
-    $$('.tp-pct').forEach(function (el) { el.textContent = '-' + S.pct + '%'; });
+    $$('.tp-pct').forEach(function (el) { el.textContent = '-' + (totF > 0 ? pctOf(totF, tot) : S.pct) + '%'; });
     var zn = $('[data-tp-zn]'), zl = none ? '' : multi ? (ls.length > 2 ? ls.length + ' zone' : S.zones.join(' + ')) : c.label;
     if (zn && zn.textContent !== zl) {
       if (reduce) zn.textContent = zl;

@@ -182,6 +182,12 @@ const depositOf = (amount, withCard) => (DEPOSIT_ON && !withCard && Number(amoun
 // merge zicem să lase un avans de 990”), her page offers to reserve the hour with a 990 lei deposit, the rest at the clinic
 const BIG = 990;
 const priceOf = (full, at) => (bfOn(at) ? Math.round(full * (100 - BF.pct) / 100) : require('./pay').bonusPrice(full, require('./pay').BONUS_PCT));
+// a price of its own while Black Friday is on (the owner, 2.12: „la acesta nu o să mai fie 50% reducere”), shop-prices.json:
+// never above the list price; after Black Friday, the usual online price like every other
+const OWN = (() => { try { return require('./shop-prices.json').bf || {}; } catch (e) { return {}; } })();
+const ownPrice = (id, full, at) => (bfOn(at) && Number(OWN[id]) > 0 && Number(OWN[id]) < full ? Number(OWN[id]) : priceOf(full, at));
+// the discount a price really is, never rounded up (the badge on a card, the cart's line)
+const pctOf = (full, price) => (full > 0 && price < full ? Math.floor((full - price) * 100 / full + 1e-6) : 0);
 
 // the catalog of a city (or both), at this moment's prices: one session each
 function catalog(city, at) {
@@ -190,7 +196,9 @@ function catalog(city, at) {
     if (city && !t.cities.includes(city)) continue;
     const p = productOf(t);
     if (!p || out.has(p.id)) continue;
-    out.set(p.id, Object.assign(p, { ref: t.id, cities: t.cities.slice(), minutes: t.minutes, full: t.price, price: priceOf(t.price, at) }));
+    // half: what it counts for in a problem package while it has a price of its own (the packages keep their -50%)
+    const own = ownPrice(p.id, t.price, at), half = priceOf(t.price, at);
+    out.set(p.id, Object.assign(p, { ref: t.id, cities: t.cities.slice(), minutes: t.minutes, full: t.price, price: own }, own !== half ? { half } : {}));
   }
   const list = [];
   // „Toate zonele” (the owner, 25.11: „la Liposonix să avem și opțiunea toate zonele, lucruri mai costisitoare, mai simplu de ales”): a body
@@ -201,7 +209,7 @@ function catalog(city, at) {
     if (!ALLZ.has(p.id) || p.zones.length < 2) continue;
     const n = p.zones.length;
     list.push(Object.assign({}, p, { id: p.id + '-toate', base: p.id, name: p.name + ' ' + ALLZ_NAME, zones: [], allOf: p.zones.slice(), b: ['Toate cele ' + n + ' zone, o ședință', p.b[0]],
-      minutes: Math.min(p.minutes * n, 90), full: p.full * n, price: p.price * n }));
+      minutes: Math.min(p.minutes * n, 90), full: p.full * n, price: p.price * n, half: p.half ? p.half * n : undefined }));
   }
   // the price list's packages (the owner, 25.11: „-50% și la pachete”; in the cart „în ce pachet se regăsește ședința”, instead of
   // „merge super cu”): N sessions of a treatment, at the package's list price minus the same discount, as its own product
@@ -219,7 +227,7 @@ function catalog(city, at) {
     const full = bf ? m.full * n : t.price;
     const price = Math.max(priceOf(t.price, at), Math.round(m.full * n * (100 - BF.pct) / 100));
     list.push(Object.assign({}, m, { id: m.id + '-x' + n, base: m.id, pack: n, name: m.name + ' · ' + n + ' ședințe', ref: t.id, cities: t.cities.slice(),
-      minutes: t.minutes || m.minutes, full, price, b: [n + ' ședințe, ' + Math.round(price / n) + ' lei ședința', m.b[0]] }));
+      minutes: t.minutes || m.minutes, full, price, half: undefined, b: [n + ' ședințe, ' + Math.round(price / n) + ' lei ședința', m.b[0]] }));
   }
   // the problem packages, from the products above (a part missing in this city: no package)
   const byId = new Map(list.map((p) => [p.id, p]));
@@ -236,7 +244,7 @@ function catalog(city, at) {
     const first = parts[0].p, ses = parts.reduce((s, x) => s + x.n * (x.p.pack || 1), 0);
     const word = (x) => { const k = x.n * (x.p.pack || 1); return (x.p.base ? (out.get(x.p.base) || x.p).name : x.p.name) + ', ' + (k === 1 ? '1 ședință' : k + ' ședințe'); };
     list.push({ id: B.id, name: B.name, need: B.need, bundle: true, tier: B.tier || 2, niche: !!B.niche, home: first.base || first.id, for: forIds, zones, cities, ref: first.ref, minutes: first.minutes, ses,
-      inc: parts.map(word).join(' + '), parts: parts.map((x) => ({ id: x.p.id, n: x.n })), full: parts.reduce((s, x) => s + x.p.full * x.n, 0), price: parts.reduce((s, x) => s + x.p.price * x.n, 0),
+      inc: parts.map(word).join(' + '), parts: parts.map((x) => ({ id: x.p.id, n: x.n })), full: parts.reduce((s, x) => s + x.p.full * x.n, 0), price: parts.reduce((s, x) => s + (x.p.half || x.p.price) * x.n, 0),
       b: [B.b, ses + ' ședințe în total'], photo: first.photo, pairs: [] });
   }
   const ids = new Set(list.map((p) => p.id));
@@ -279,7 +287,8 @@ async function quote(city, items, at) {
   const reached = tl.filter((x) => amount >= x.at), next = tl.find((x) => amount < x.at) || null;
   // the visit she books: the main treatment (the dearest session) is her first session
   const main = lines.slice().sort((a, b) => b.unit - a.unit)[0];
-  return { city, lines, full, amount, saved: full - amount, bf: bfOn(now), pct: bfOn(now) ? BF.pct : require('./pay').BONUS_PCT, end: BF.end, reached, next: next ? Object.assign({ missing: next.at - amount }, next) : null, main: { id: main.ref, name: main.name, minutes: main.minutes } };
+  // the discount this cart really has (some sessions have a price of their own, 2.12): -50% only when it is
+  return { city, lines, full, amount, saved: full - amount, bf: bfOn(now), pct: bfOn(now) ? pctOf(full, amount) : require('./pay').BONUS_PCT, end: BF.end, reached, next: next ? Object.assign({ missing: next.at - amount }, next) : null, main: { id: main.ref, name: main.name, minutes: main.minutes } };
 }
 const summary = (q) => q.lines.map((l) => l.name + (l.qty > 1 ? ' × ' + l.qty : '')).join(' + ');
 const giftsOf = (q) => q.reached.map((x) => x.title + (x.sub ? ' ' + x.sub : '')).join('; ');
@@ -340,6 +349,6 @@ function offered(p) {
   return true;
 }
 
-module.exports = { DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf, REC_MIN, offered };
+module.exports = { DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf, ownPrice, pctOf, OWN, REC_MIN, offered };
 // the card and the treatments in one payment work on the server (payQuote above, api/_lib/pay.js shop.paid): the cart may mix them
 module.exports.CARD_MIX = true;

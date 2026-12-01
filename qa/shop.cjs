@@ -103,7 +103,13 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('pairs only of the same city', ar.every((p) => p.pairs.every((id) => ar.some((x) => x.id === id))));
   let q = await S.quote('Timișoara', [{ id: 'liposonix', zone: 'Abdomen inferior', qty: 2 }, { id: 'ems', zone: 'Coapse' }]);
   // 2 sessions of Liposonix are its 2-session package, at half of 2 sessions (640, full 1.280), never 490 (the owner, 26.11)
-  check('cart: Liposonix Abdomen × 2 is its 2-session package (640) + EMS Coapse (125) = 765, full 1.530', q.amount === 765 && q.full === 1530 && q.saved === 765, q);
+  check('cart: Liposonix Abdomen × 2 is its 2-session package (640) + EMS Coapse (170, its own price, 2.12) = 810, full 1.530, -47%', q.amount === 810 && q.full === 1530 && q.saved === 720 && q.pct === 47, q);
+  // prices of their own (the owner, 2.12: „la acesta nu o să mai fie 50% reducere”): the session, never its packages
+  const own = (id) => (tm.find((p) => p.id === id) || {});
+  check('own prices: BioLifting 119/170, hidratare 250/350, Restart 190/300, Sebum Off 350/420, antirid 270/370, EMS 170/250', own('biolifting').price === 119 && own('biolifting').full === 170 && own('hidratare').price === 250 && own('restart').price === 190 && own('sebum-off').price === 350 && own('antirid').price === 270 && own('ems').price === 170 && own('ems').full === 250);
+  check('own prices: the packages keep -50% (BioLifting × 4 = 340, EMS × 6 = 750), BioLifting Full Face stays 140, EMS Full Body = 3 × 170', own('biolifting-x4').price === 340 && own('ems-x6').price === 750 && own('biolifting-full-face').price === 140 && own('ems-toate').price === 510);
+  check('own prices: a problem package with one of them keeps -50% (Ten luminos din prima zi: Restart + masaj = 460 → 230)', own('pachet-ten-start').price === 230 && own('pachet-ten-start').full === 460, own('pachet-ten-start'));
+  check('own prices: a cart with only -50% says -50%', (await S.quote('Timișoara', [{ id: 'hifu', zone: 'Gușă' }])).pct === 50);
   check('the names carry the zone', q.lines[0].name === 'Liposonix Abdomen inferior · 2 ședințe' && q.lines[1].name === 'EMS Coapse' && S.summary(q) === 'Liposonix Abdomen inferior · 2 ședințe + EMS Coapse', S.summary(q));
   check('a zone that is not the product’s: its first zone', (await S.quote('Timișoara', [{ id: 'liposonix', zone: 'Nas' }])).lines[0].zone === 'Abdomen inferior');
   check('at most 10 sessions of one', (await S.quote('Timișoara', [{ id: 'liposonix', qty: 99 }])).lines[0].qty === 10);
@@ -116,6 +122,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   setNow('2026-12-04T22:00:01Z');
   q = await S.quote('Timișoara', [{ id: 'liposonix' }]);
   check('after 4.12 23:59:59 (prelungit de la 27.11, de la 29.11, apoi de la 1.12): 640 minus 10% = 576, not -50%', q.amount === 576 && !q.bf, q);
+  check('after Black Friday the prices of their own stop too: BioLifting 170 minus 10% = 153', (S.catalog('Arad').find((p) => p.id === 'biolifting') || {}).price === 153);
   setNow('2026-12-04T21:59:58Z');
   check('one second before the end: still -50%', (await S.quote('Timișoara', [{ id: 'liposonix' }])).amount === 320);
   setNow('2026-11-25T10:00:00Z');
@@ -123,23 +130,23 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('data/shop-bonus.json brings the steps back', (await S.tiers()).length === 1 && (await S.tiers())[0].at === 600);
   await store.writeJSON('data/shop-bonus.json', null);
   // ---- the payment's sum comes from the hold's cart, never the page
-  const h = await H.add({ key: 'k', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix Abdomen · 2 ședințe + EMS Coapse', price: 765, old: 1530, minutes: 45, cat: 'corporale', treatment: lipo.ref },
+  const h = await H.add({ key: 'k', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix Abdomen · 2 ședințe + EMS Coapse', price: 810, old: 1530, minutes: 45, cat: 'corporale', treatment: lipo.ref },
     cart: { items: [{ id: 'liposonix', zone: 'Abdomen', qty: 2 }, { id: 'ems', zone: 'Coapse' }], visit: 'first' }, date: '2026-11-26', time: '10:00', endTime: '10:45' });
   const pq = await P.KINDS.shop.quote({ ref: h.id, input: { amount: 1 } });
-  check('pay quote: 765 lei, full 1.530, -50% Black Friday', pq.amount === 765 && pq.full === 1530 && pq.bonus.type === 'pct' && pq.bonus.pct === 50, pq);
+  check('pay quote: 810 lei, full 1.530, -47% Black Friday (EMS has its own price)', pq.amount === 810 && pq.full === 1530 && pq.bonus.type === 'pct' && pq.bonus.pct === 47 && pq.bonus.line === '-47% Black Friday', pq);
   setNow('2026-11-25T10:20:00Z');
   check('the hold ran out (15 min): nothing to pay', (await P.KINDS.shop.quote({ ref: h.id })).error === 'expired');
   // ---- paid (myPOS's signed word, pay.js markPaid → the handler): the booking made from the hold, paid, in Încasări
   setNow('2026-11-25T10:05:00Z');
   await H.patch(h.id, (x) => { x.contact = { name: 'Proba Test', phone: '0700000123', consent: true }; });
-  const o = { id: 'C360-test1', kind: 'shop', ref: h.id, amount: 765, full: 1530, bonus: pq.bonus, title: pq.title, city: 'Timișoara', name: 'Proba Test', phone: '0700000123', mypos: { ref: 'R1', at: new RealDate(NOW).toISOString() }, paidAt: new RealDate(NOW).toISOString() };
+  const o = { id: 'C360-test1', kind: 'shop', ref: h.id, amount: 810, full: 1530, bonus: pq.bonus, title: pq.title, city: 'Timișoara', name: 'Proba Test', phone: '0700000123', mypos: { ref: 'R1', at: new RealDate(NOW).toISOString() }, paidAt: new RealDate(NOW).toISOString() };
   const r = await P.KINDS.shop.paid(o).catch((e) => ({ err: e.message, stack: e.stack }));
   const appts = await store.readJSON('data/appointments.json', []);
   const a = appts.find((x) => x.id === r.appt);
-  check('paid: the booking is made, confirmed and paid online (765 lei)', a && a.pay === 'online-paid' && a.paidOnline.amount === 765 && a.status === 'confirmata' && a.date === '2026-11-26' && a.time === '10:00', r);
-  check('the booking says what was bought', a && /comandă online/.test(a.treatment) && /Plată online 765 lei/.test(a.note), a && { t: a.treatment, n: a.note });
+  check('paid: the booking is made, confirmed and paid online (810 lei)', a && a.pay === 'online-paid' && a.paidOnline.amount === 810 && a.status === 'confirmata' && a.date === '2026-11-26' && a.time === '10:00', r);
+  check('the booking says what was bought', a && /comandă online/.test(a.treatment) && /Plată online 810 lei/.test(a.note), a && { t: a.treatment, n: a.note });
   const sale = (await store.readJSON('data/sales.json', [])).find((x) => x.id === r.sale);
-  check('a row in Încasări, 765 lei, card, online', sale && sale.amount === 765 && sale.method === 'card', sale);
+  check('a row in Încasări, 810 lei, card, online', sale && sale.amount === 810 && sale.method === 'card', sale);
   check('the hold knows its booking', (await H.get(h.id)).bookingId === a.id);
   const r2 = await P.KINDS.shop.paid(o);
   check('the handler twice: one booking, one sale', r2.appt === a.id && (await store.readJSON('data/appointments.json', [])).length === 1 && (await store.readJSON('data/sales.json', [])).length === 1, r2);

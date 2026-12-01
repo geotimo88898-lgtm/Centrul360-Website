@@ -256,6 +256,8 @@
     return true;
   }
   var pct = function () { return D ? D.terms.pct : 50; };
+  // the discount a price really is, never rounded up (the owner, 2.12: some sessions have a price of their own, not -50%)
+  var pctOf = function (full, price) { return full > 0 && price < full ? Math.floor((full - price) * 100 / full + 1e-6) : 0; };
   var bfOn = function () { return !!(D && D.terms && D.terms.bf); }; // Black Friday's words only while the server says it is on
 
   // a number that changes rolls in softly (only transform and opacity)
@@ -303,7 +305,7 @@
     o = o || {};
     return '<article class="slip has-pic bfc' + (mine ? ' in' : '') + '" data-p="' + esc(p.id) + '" data-href="' + u + '" data-w="1">' +
       '<span class="pic' + (fullOf(p) ? ' full' : '') + '" aria-hidden="true"><img ' + (o.wait ? 'data-src' : 'src') + '="' + esc(picOf(p)) + '" alt=""' + (o.first ? ' fetchpriority="high"' : ' decoding="async"') + posOf(p) + '></span>' +
-      '<span class="pct">-' + pct() + '%</span>' + onlyHtml(p, 'bfc-c') +
+      '<span class="pct">-' + pctOf(p.full, p.price) + '%</span>' + onlyHtml(p, 'bfc-c') +
       '<span class="k"><b>' + (bfOn() ? 'Black Friday' : 'Oferta online') + '</b> · ' + esc(NEED[p.need] || '') + '</span>' +
       '<h3><a href="' + u + '">' + esc(nameOf(p, z)) + '</a></h3>' +
       '<ul class="bfc-b">' + p.b.slice(0, 2).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
@@ -574,7 +576,7 @@
     var z = zoneOf(p), n = nOf(p), mine = has(p), u = urlOf(p);
     return '<article class="bfc bft' + (mine ? ' in' : '') + '" data-p="' + esc(p.id) + '" data-href="' + u + '" data-w="1">' +
       '<span class="pic" aria-hidden="true"><img ' + tileImg(p) + ' alt=""' + (k === 0 ? ' fetchpriority="high"' : k < 4 ? '' : ' loading="lazy"') + ' decoding="async"' + (PROB[p.id] ? '' : posOf(p)) + '></span>' +
-      '<span class="pct">-' + pct() + '%</span>' + onlyHtml(p, 'bft-c') +
+      '<span class="pct">-' + pctOf(p.full, p.price) + '%</span>' + onlyHtml(p, 'bft-c') +
       '<div class="bft-b"><h3><a href="' + u + '">' + esc(cardName(p)) + '</a></h3>' + why2Html(p) +
       '<div class="pr"><b data-pr>' + lei(p.price * n) + '</b><s data-full>' + lei(p.full * n) + '</s></div>' +
       '<button type="button" class="btn book gold bfc-cta" data-add>' + ctaHtml(mine) + '</button></div></article>';
@@ -855,7 +857,7 @@
   function popHtml(p, zone, qty) {
     return '<div class="sp-in">' +
       '<div class="sp-h"><span class="sp-ok">' + I.check + '</span><b>Adăugat în coș</b><button type="button" class="sh-ic" data-pop-x aria-label="Închide">' + I.x + '</button></div>' +
-      '<div class="sp-it"><span class="th"><img src="' + esc(picW(p, 300)) + '" alt=""' + posOf(p) + '></span><div><b data-sp-n>' + esc(popHead(p, zone).n) + '</b><small>' + (bfOn() ? 'Black Friday' : 'Online') + ' -' + pct() + '% · ' + p.minutes + ' min</small>' + onlyHtml(p, 'sp-c') + '</div>' +
+      '<div class="sp-it"><span class="th"><img src="' + esc(picW(p, 300)) + '" alt=""' + posOf(p) + '></span><div><b data-sp-n>' + esc(popHead(p, zone).n) + '</b><small>' + (bfOn() ? 'Black Friday' : 'Online') + ' -' + pctOf(p.full, p.price) + '% · ' + p.minutes + ' min</small>' + onlyHtml(p, 'sp-c') + '</div>' +
       '<div class="pz"><b data-sp-p>' + lei(popHead(p, zone).pr) + '</b><s data-sp-f>' + lei(popHead(p, zone).f) + '</s></div></div>' +
       '<div data-sp-zones>' + popZones(p, zone) + '</div>' +
       '<div class="sp-row"><span>Ședințe<small data-sp-u>' + popUnit(p, zone, qty) + '</small></span>' + stepHtml('pop', qty, 1) + '</div>' +
@@ -1233,7 +1235,7 @@
       (packs.length ? '<p class="sh-lab">' + (PLANS ? 'Sau un singur pachet' : 'Poți alege pachetul') + '</p><div class="sh-pks">' + packs.map(packHtml).join('') + '</div>' : '') +
       (false ? '<p class="sh-lab">Merge super în combinație cu</p><div class="sh-rail">' + pairs.map(function (y) { return miniHtml(y.q, y.why, y.zone); }).join('') + '</div>' : '') +
       (common.length ? '<p class="sh-lab">Cele mai întâlnite probleme</p><div class="sh-rail">' + common.map(function (y) { return miniHtml(y.q, nameOf(y.q, y.c[2]), y.c[2], y.c[0]); }).join('') + '</div><a class="sh-link" href="' + OFFERS + '">Vezi toate ofertele' + I.chev + '</a>' : '') +
-      (onlyCard ? '' : '<div class="sh-stack sh-card">' + (t.saved > 0 ? '<div><span>Preț normal</span><s data-t-full>' + lei(t.full) + '</s></div><div class="sv"><span>Black Friday -' + pct() + '%</span><span data-t-saved>-' + lei(t.saved) + '</span></div>' : '') + '<div class="tot"><span>Total</span><b data-t-amount>' + lei(t.amount) + '</b></div></div>') +
+      (onlyCard ? '' : '<div class="sh-stack sh-card">' + (t.saved > 0 ? '<div><span>Preț normal</span><s data-t-full>' + lei(t.full) + '</s></div><div class="sv"><span>Black Friday -' + pctOf(t.full, t.amount) + '%</span><span data-t-saved>-' + lei(t.saved) + '</span></div>' : '') + '<div class="tot"><span>Total</span><b data-t-amount>' + lei(t.amount) + '</b></div></div>') +
       (t.saved > 0 ? '<p class="sh-save">' + I.tag + '<span data-t-save>Economisești ' + lei(t.saved) + '</span></p>' : '') +
       '<p class="sh-fine">' + (onlyCard ? 'Plata online, cu cardul bancar. Cardul de Sărbători îți vine pe WhatsApp după plată.' : 'Plata doar online, cu cardul. Programarea se confirmă după plată.' + (t.cards.length && !mixOn() ? ' Cardul de Sărbători îl plătești imediat după.' : '')) + '</p>';
     if (window.C360Arrows) window.C360Arrows(el);
@@ -1415,7 +1417,7 @@
         P.open({
           kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el),
           preview: dep ? { amount: DEPOSIT, full: DEPOSIT, title: 'Avans · ' + t.lines.map(function (x) { return nameOf(x.p, x.zone) + (x.qty > 1 ? ' × ' + x.qty : ''); }).join(' + '), bonusText: 'Avans · restul de ' + lei(rest) + ' la clinică' }
-            : { amount: t.amount, full: t.full, title: t.lines.map(function (x) { return nameOf(x.p, x.zone) + (x.qty > 1 ? ' × ' + x.qty : ''); }).join(' + '), bonusText: '-' + pct() + '% Black Friday' },
+            : { amount: t.amount, full: t.full, title: t.lines.map(function (x) { return nameOf(x.p, x.zone) + (x.qty > 1 ? ' × ' + x.qty : ''); }).join(' + '), bonusText: '-' + pctOf(t.full, t.amount) + '% Black Friday' },
           contact: me && me.name ? { name: me.name, phone: me.phone } : undefined,
           onContact: function (c) { try { localStorage.setItem('c360-book-me', JSON.stringify({ name: c.name, phone: c.phone })); } catch (e) { /* private mode */ } },
           onError: function (code) {
@@ -1691,7 +1693,7 @@
     price: function (id, zone, qty) {
       var p = byId(id); if (!p) return null;
       var q = qOf(qty), z = p.zones.indexOf(zone) > -1 ? zone : zoneOf(p);
-      return { amount: p.price * q, full: p.full * q, saved: (p.full - p.price) * q, unit: p.price, unitFull: p.full, pct: pct(), qty: q, zone: z, name: nameOf(p, z) };
+      return { amount: p.price * q, full: p.full * q, saved: (p.full - p.price) * q, unit: p.price, unitFull: p.full, pct: pctOf(p.full, p.price), qty: q, zone: z, name: nameOf(p, z) };
     },
     catalog: function () { return CAT.then(function () { return D ? { terms: D.terms, products: D.products.map(function (p) { return Object.assign({}, p, { photo: picOf(p) }); }) } : null; }); },
     // the Card de Sărbători (its page, v2/cs-buy.js): tier 490 / 990 / 9900, her clinic when she chose it there; the cart opens

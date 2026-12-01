@@ -21,6 +21,15 @@ PRICES = json.load(open(os.path.join(ROOT, 'api', '_lib', 'price-list.gen.json')
 e = lambda s: html.escape(str(s if s is not None else ''), quote=True)
 lei = lambda n: '{:,}'.format(int(round(n))).replace(',', '.') + ' lei'
 PCT = 50
+# a price of its own while Black Friday is on (the owner, 2.12: BioLifting 119, hidratare 250, Restart 190, Sebum Off 350,
+# antirid 270, EMS 170: no longer -50%), the same file the server reads (api/_lib/shop.js ownPrice)
+OWN = json.load(open(os.path.join(ROOT, 'api', '_lib', 'shop-prices.json'), encoding='utf-8')).get('bf') or {}
+# the list price of each page: the price list's row of one session (api/_lib/shop.js P), never a copy that can go stale
+_SHOP = open(os.path.join(ROOT, 'api', '_lib', 'shop.js'), encoding='utf-8').read()
+ROW = {pid: row for row, pid in re.findall(r"'([a-z0-9-]+-1-sedinta)': \{ id: '([a-z0-9-]+)'", _SHOP)}
+for _x in ITEMS:
+    _t = [t for t in PRICES if t['id'] == ROW.get(_x['id'])]
+    if _t and _t[0].get('price'): _x['full'] = _t[0]['price']
 # the owner, 25.11: „nu vreau lucruri de genul copilărești, aș vrea să păstrăm doar lucrurile profesionale”: no generated 3D
 # loops and no drawn zone maps on the pages (the site's scientific explainers, the real photos and results stay)
 NO_3D = True
@@ -590,7 +599,16 @@ R_HERO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'brand_a
 def eyebrow(t, cls=''): return '<p class="tp-eye%s">%s</p>' % (cls, e(t))
 def head(eye, h2, lead='', cls=''):
     return '<header class="tp-head%s">%s<h2>%s</h2>%s</header>' % (cls, eyebrow(eye), h2, '<p class="tp-lead">%s</p>' % e(lead) if lead else '')
-def bf(full): return lei(full * (100 - PCT) / 100)
+def sale(pid, full):
+    """the online price of one session (one zone): its own price (shop-prices.json) or the list price -PCT%"""
+    o = OWN.get(pid)
+    return o if o and 0 < o < full else full * (100 - PCT) / 100
+def pct_of(pid, full):
+    """the discount it really is, never rounded up (the server's pctOf)"""
+    p = sale(pid, full)
+    return int((full - p) * 100 // full) if full and p < full else 0
+def bf(full, pid=None): return lei(sale(pid, full))
+def saved(full, pid=None): return lei(full - sale(pid, full))
 
 TM_CELLS = ''.join('<i><b data-u="%d">00</b><small data-uu="%d">%s</small></i>' % (k, k, u) for k, u in enumerate(('zile', 'ore', 'min', 'sec')))
 # what one zone is (the owner, 27.11: „la 320 nu e tot abdomenul”; only Liposonix and HIFU corporal)
@@ -616,8 +634,9 @@ def buybox(x, zones, sess, full, epi):
     if zones and not epi and x['id'] in ZONE_NOTE: out.append('<p class="tp-zdef">%s</p>' % e(ZONE_NOTE[x['id']]))
     out.append('<div class="tp-opt"><p class="tp-l">Câte ședințe</p><div class="tp-seg" role="group" aria-label="Câte ședințe">%s</div></div>' % ''.join(
         '<button type="button" data-tp-n="%d" aria-pressed="%s">%d×</button>' % (n, 'true' if n == 1 else 'false', n) for n in sess))
-    out.append('<div class="tp-pr"><b data-tp-price>%s</b><s data-tp-full>%s</s><span class="tp-pct">-%d%%</span></div>' % (bf(full), lei(full), PCT))
-    out.append('<p class="tp-save"><span data-tp-save>Economisești %s</span><span class="tp-per" data-tp-per>o ședință</span></p>' % bf(full))
+    pid = x.get('pp') or x['id']
+    out.append('<div class="tp-pr"><b data-tp-price>%s</b><s data-tp-full>%s</s><span class="tp-pct">-%d%%</span></div>' % (bf(full, pid), lei(full), pct_of(pid, full)))
+    out.append('<p class="tp-save"><span data-tp-save>Economisești %s</span><span class="tp-per" data-tp-per>o ședință</span></p>' % saved(full, pid))
     out.append('<button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button>' % ARROW)
     out.append('<p class="tp-fine">%s Plata doar online, cu cardul. Alegi ziua și ora după.</p></div>' % icon('lock'))
     return ''.join(out)
@@ -638,8 +657,8 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
         '<div class="tp-in">',
         '<div class="tp-top"><span class="tp-bf"><i></i>Black Friday · doar online</span><div class="tp-cells xs" data-tp-tm role="timer" aria-label="Oferta se încheie în">%s</div></div>' % TM_CELLS,
         '<p class="tp-eye" data-tp-eye>%s</p><h1>%s</h1>' % (e(x['kind']), name_h),
-        '<div class="tp-pr"><b data-tp-price>%s</b><s data-tp-full>%s</s><span class="tp-pct">-%d%%</span></div>' % (bf(full), lei(full), PCT),
-        '<p class="tp-save"><span data-tp-save>Economisești %s</span><span class="tp-per" data-tp-per>o ședință</span></p>' % bf(full),
+        '<div class="tp-pr"><b data-tp-price>%s</b><s data-tp-full>%s</s><span class="tp-pct">-%d%%</span></div>' % (bf(full, ppid), lei(full), pct_of(ppid, full)),
+        '<p class="tp-save"><span data-tp-save>Economisești %s</span><span class="tp-per" data-tp-per>o ședință</span></p>' % saved(full, ppid),
         rate,
         '<p class="tp-promise" data-tp-promise>%s</p>' % e(x['promise']),
         '<ul class="tp-bul" data-tp-bul>%s</ul>' % ''.join('<li>%s<span>%s</span></li>' % (icon('check'), e(t)) for t in x['bullets']),
@@ -647,7 +666,7 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
         ('<script type="application/json" data-tp-zc>%s</script>' % json.dumps(dict(x['zoneCopy'], _={'kind': x['kind'], 'promise': x['promise'], 'bullets': x['bullets']}), ensure_ascii=False).replace('</', '<\\/')) if x.get('zoneCopy') else '',
         opts,
         # the total right above the button (the owner, 2.12: everything „mură în gură”): what she ticked, added up
-        '<div class="tp-tot"><span>Total</span><span class="tp-tot-p"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>' % (bf(full), lei(full)),
+        '<div class="tp-tot"><span>Total</span><span class="tp-tot-p"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>' % (bf(full, ppid), lei(full)),
         '<button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button>' % ARROW,
         '<ul class="tp-mini"><li>%s<span>Plătești online, cu cardul, în siguranță</span></li><li>%s<span>Îți alegi ziua și ora imediat după plată</span></li><li>%s<span>%s</span></li></ul>'
         % (icon('lock'), icon('calendar'), icon('pin'), city),
@@ -667,7 +686,7 @@ def buybox_opts(x, zones, sess, epi, full=0):
         row = lambda z, on, cls, sub, price: '<button type="button" data-tp-zone="%s" aria-pressed="%s"%s>%s<span class="tp-zl">%s%s</span><span class="tp-zp" data-tp-zp>%s</span></button>' % (
             e(z), 'true' if on else 'false', cls, box, e(z), '<small>%s</small>' % e(sub) if sub else '', price)
         out.append('<div class="tp-opt"><p class="tp-l">Alege zonele <small>bifează una sau mai multe</small></p><div class="tp-chips tp-ck" role="group" aria-label="Zonele">%s</div></div>' % (''.join(
-            row(z, i == 0, '', '', bf(full)) for i, z in enumerate(zones))
+            row(z, i == 0, '', '', bf(full, x['id'])) for i, z in enumerate(zones))
             + (row('Full Body', False, ' class="all"', 'toate zonele de mai sus', '') if x['id'] in ('liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'ems') and len(zones) > 1 else '')
             + (row('Full Face', False, ' class="all"', 'toată fața, toate zonele de mai sus', '') if x['id'] in ('hifu', 'biolifting') else '')))
     if zones and not epi and x['id'] in ZONE_NOTE: out.append('<p class="tp-zdef">%s</p>' % e(ZONE_NOTE[x['id']]))
@@ -772,16 +791,26 @@ def proc_fig(x):
     return css, fig
 
 
+def px_of(x, zones):
+    """{product id: [list price, online price]} of the page's product and of its twins (Full Body, Full Face)"""
+    i = x.get('pp') or x['id']; full = x['full']
+    out = {i: [full, sale(i, full)]}
+    if x['id'] in ('liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'ems') and len(zones) > 1:
+        out[i + '-toate'] = [full * len(zones), sale(i, full) * len(zones)]
+    ff = {'hifu': 'hifu-full-face', 'biolifting': 'biolifting-full-face'}.get(x['id'])
+    if ff and BY.get(ff): out[ff] = [BY[ff]['full'], sale(ff, BY[ff]['full'])]
+    return {k: [int(round(a)), int(round(b))] for k, (a, b) in out.items()}
+
 def page(x):
     i = x['id']; ppid = x.get('pp') or i; epi = i == 'epilare'
     zones = x.get('zones') or []; sess = x.get('sess') or [1, 3, 6]; full = x['full']
     img, own = pic(x)
     hasz = bool(zones) or epi
     z0 = 'Full Body' if epi else (zones[0] if zones else '')
-    out = ['<!--meta\ntitle: %s -50%% · Black Friday · Centrul360\ndescription: %s\ndock: off\n-->' % (x['name'], x['promise'] + ' ' + ' '.join(b + '.' for b in x['bullets'])),
+    out = ['<!--meta\ntitle: %s -%d%% · Black Friday · Centrul360\ndescription: %s\ndock: off\n-->' % (x['name'], pct_of(ppid, full), x['promise'] + ' ' + ' '.join(b + '.' for b in x['bullets'])),
            '<link rel="stylesheet" href="/v2/shop.css"><link rel="stylesheet" href="/v2/pp.css">']
     data = {'id': ppid, 'page': i, 'name': x['name'], 'zones': zones, 'sess': sess, 'full': full, 'minutes': x.get('minutes'), 'cities': x['cities'], 'pct': PCT,
-            'pairs': [p['id'] for p in x.get('pairs', [])], 'epi': EPI if epi else None}
+            'pairs': [p['id'] for p in x.get('pairs', [])], 'epi': EPI if epi else None, 'px': px_of(x, zones)}
     out.append('<script type="application/json" id="tp-data">%s</script>' % json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
     out.append('<div class="tp" data-tp="%s">' % e(i))
 
@@ -854,7 +883,7 @@ def page(x):
                 side = '<ul class="tp-zlist">%s</ul>' % ''.join('<li>%s<span>%s</span></li>' % (icon('check'), e(z)) for z in mz)
                 h2, lead = 'Unde <em>lucrează.</em>', 'Zonele pe care le lucrăm într-o ședință.'
         readout = ('<div class="tp-pick"><div><small>Ai ales</small><b data-tp-name>%s</b><span class="pz"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div><button type="button" class="btn book gold tp-cta sm" data-tp-add>Rezervă%s</button></div>'
-                   % (e(x['name'] + ' ' + z0), bf(full), lei(full), ARROW)) if tap else ''
+                   % (e(x['name'] + ' ' + z0), bf(full, ppid), lei(full), ARROW)) if tap else ''
         out.append('<section class="tp-s tp-zones" id="zone"><div class="wrap">%s<div class="tp-map-g%s"><div class="tp-map%s%s">%s</div><div class="tp-map-side">%s%s</div></div></div></section>' % (
             head('Zone', h2, lead), ' tp-tapz' if tap else '', ' pick' if tap else '', ' tp-epi' if epi else '', svgm, side, readout))
 
@@ -903,7 +932,7 @@ def page(x):
         prs.append('<article class="tp-pair rv" data-tp-pair="%s"><a class="th" href="{{base}}tratament-%s" tabindex="-1" aria-hidden="true"><img src="%s" alt="" loading="lazy" decoding="async" style="object-position:%s"></a>'
                    '<div class="tx"><a href="{{base}}tratament-%s"><b>%s</b></a><p>%s</p><span class="pz"><b data-tp-pp>%s</b> <s data-tp-pf>%s</s></span></div>'
                    '<button type="button" class="tp-plus" data-tp-plus="%s" aria-label="Adaugă %s în coș">%s</button></article>' % (
-                       e(q['id']), q['id'], e(qi), (full_pos(q) if art(q).get('full') else 'center top') if qown else pic_pos(q), q['id'], e(q['name']), e(p['why']), bf(q['full']), lei(q['full']), e(q.get('pp') or q['id']), e(q['name']), icon('plus')))
+                       e(q['id']), q['id'], e(qi), (full_pos(q) if art(q).get('full') else 'center top') if qown else pic_pos(q), q['id'], e(q['name']), e(p['why']), bf(q['full'], q.get('pp') or q['id']), lei(q['full']), e(q.get('pp') or q['id']), e(q['name']), icon('plus')))
     # the laser: the other zones (the server's EPIL_PAIRS and the face, which Full Body leaves out); pp.js shows the ones that add
     # something to what she picked (with Full Body: only the face) and switches them to the men's rows
     for p in (x.get('epiPairs') or []):
@@ -915,7 +944,10 @@ def page(x):
                    '<button type="button" class="tp-plus" data-tp-plus="%s" aria-label="Adaugă Epilare %s în coș">%s</button></article>' % (
                        e(p['key']), e(qi), e(z['label']), e(p['why']), bf(z['full']), lei(z['full']), e(z['id']), e(z['label']), icon('plus')))
     if prs:
-        lead = 'Încă o zonă, în aceeași comandă, tot la -50%.' if x.get('epiPairs') else 'Procedurile se completează între ele. Le adaugi cu un tap, tot la -50%.'
+        # „tot la -50%” only when every one of them is (2.12: some have a price of their own)
+        half = all(pct_of(p['id'], (BY.get(p['id']) or {}).get('full', 0)) >= PCT for p in x.get('pairs', []) if BY.get(p['id']))
+        tot = 'tot la -%d%%.' % PCT if half else 'tot la preț de Black Friday.'
+        lead = 'Încă o zonă, în aceeași comandă, ' + tot if x.get('epiPairs') else 'Procedurile se completează între ele. Le adaugi cu un tap, ' + tot
         out.append('<section class="tp-s tp-pairs-s"><div class="wrap">%s<div class="tp-pairs">%s</div></div></section>' % (
             head('Merge super în combinație cu', 'Mai bine <em>împreună.</em>', lead), ''.join(prs)))
 
@@ -928,16 +960,18 @@ def page(x):
     # ---- 10. the reviews (only the real ones) and the last call
     out.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><b>5,0</b><span class="st">%s</span><p>300+ recenzii Google · Timișoara și Arad</p></div><div class="tp-revs">%s</div></div></section>' % (
         GLOGO, STAR * 5, ''.join('<figure class="rv"><span class="st">%s</span><blockquote>„%s”</blockquote><figcaption><b>%s</b> · %s</figcaption></figure>' % (STAR * 5, e(t), e(n), e(c)) for n, c, t in REVIEWS)))
-    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>la jumătate de preț.</em></h2><p>Doar la plata online, cu cardul, până vineri 4.12, la 23:59. Alegi ziua și ora după.</p>'
+    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Doar la plata online, cu cardul, până vineri 4.12, la 23:59. Alegi ziua și ora după.</p>'
                '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button></div></div></section>' % (
-                   eyebrow('Black Friday · -50%', ' dk'), e(x['name']), TM_CELLS, bf(full), lei(full), ARROW))
+                   eyebrow('Black Friday · -%d%%' % pct_of(ppid, full), ' dk'), e(x['name']),
+                   # „la jumătate de preț” only when it is (2.12: some sessions have a price of their own)
+                   'la jumătate de preț.' if pct_of(ppid, full) >= PCT else 'la preț de Black Friday.', TM_CELLS, bf(full, ppid), lei(full), ARROW))
 
     # ---- the phone's buy bar
     # (with something in the cart, its bag and count sit in the bar: the shop's own cart bar stays away on the phone)
     bag = ('<button type="button" class="tp-bag" data-tp-bag data-cart hidden tabindex="-1" aria-label="Coșul tău"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
            '<path d="M5.2 8.5h13.6l-.9 10.6a2 2 0 0 1-2 1.9H8.1a2 2 0 0 1-2-1.9z"/><path d="M8.8 10.5V7.2a3.2 3.2 0 0 1 6.4 0v3.3"/></svg><i></i></button>')
     out.append('<div class="tp-bar" data-tp-bar aria-hidden="true"><div class="tx"><b data-tp-name>%s</b><span><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>%s<button type="button" class="btn book gold" data-tp-add tabindex="-1">Rezervă%s</button></div>' % (
-        e(x['name'] + (' ' + z0 if hasz else '')), bf(full), lei(full), bag, ARROW))
+        e(x['name'] + (' ' + z0 if hasz else '')), bf(full, ppid), lei(full), bag, ARROW))
 
     out.append('</div><script src="/v2/shop.js" defer></script><script src="/v2/pp.js" defer></script>')
     return '\n'.join(out) + '\n'

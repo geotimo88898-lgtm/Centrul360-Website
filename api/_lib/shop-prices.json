@@ -1,0 +1,4 @@
+{
+  "_": "Black Friday prices of their own (the owner, 2.12: „creștem prețul la BioLifting de la 85 la 119 lei, la acesta nu o să mai fie 50% reducere”; hidratare 250 din 350, Restart 190 din 300, Sebum Off 350 din 420, antirid 270 din 370, EMS 170 din 250). Product id (api/_lib/shop.js) → the price of one session on one zone while Black Friday is on. The crossed price stays the price list's; the price list's packages stay at half of their sessions one by one (the package is the better deal). Read by api/_lib/shop.js and v2/tratamente.py.",
+  "bf": { "biolifting": 119, "hidratare": 250, "restart": 190, "sebum-off": 350, "antirid": 270, "ems": 170 }
+}
