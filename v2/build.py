@@ -65,6 +65,10 @@ def asks(meta):
     return ('<details class="prevq"><summary>De confirmat: ' + ', '.join(qs) + '</summary><ol>' +
             ''.join('<li><b>' + q + '.</b> ' + QUESTIONS[q] + '</li>' for q in qs) + '</ol></details>')
 
+# search (the owner, 2.12): each live page's title and description, on the problem, in the words people search (v2/seo.json)
+try: SEO = json.load(open(os.path.join(HERE, 'seo.json'), encoding='utf-8'))
+except (OSError, ValueError): SEO = {}
+
 def build(name):
     raw = open(os.path.join(SRC, name + '.html'), encoding='utf-8').read()
     m = re.match(r'\s*<!--meta\n(.*?)-->\n', raw, re.S)
@@ -80,6 +84,10 @@ def build(name):
         '<div class="dock"><div class="t"><b>-50%% la plata online</b>până vineri, 4 decembrie</div>'
         '<a class="btn book gold" href="%soferte">Vezi ofertele</a></div>' % BASE)
     path = meta.get('path', name)
+    s = SEO.get(path)
+    if isinstance(s, dict):
+        if s.get('title'): meta['title'] = s['title']
+        if s.get('description'): meta['description'] = s['description']
     url = '' if path == 'index' else path
     og = path if os.path.exists(os.path.join(HERE, '..', 'brand_asset', 'og', path + '.jpg')) else 'index'
     title = meta.get('title', 'Centrul360')

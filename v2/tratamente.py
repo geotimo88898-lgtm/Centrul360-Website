@@ -819,6 +819,23 @@ def slides(x):
     have = {r['case'] for r in own}
     return own + [CASES[c] for c in FILL[kind] if c in CASES and c not in have]
 
+# search (the owner, 2.12): what Google reads besides the words: the procedure, where it is done, the way to it from the home
+try: SEO = json.load(open(os.path.join(HERE, 'seo.json'), encoding='utf-8'))
+except (OSError, ValueError): SEO = {}
+CLINIC = {'Timișoara': ('Str. Bucegi 7', '+40750452002'), 'Arad': ('Str. Ioan Alexandru 16-18', '+40750277394')}
+def ld_of(x, zones):
+    site = 'https://www.centrul360.com/'; url = site + 'tratament-' + x['id']
+    s = SEO.get('tratament-' + x['id']) or {}
+    proc = {'@type': 'MedicalProcedure', 'name': x['name'], 'url': url, 'description': s.get('description') or x.get('promise', ''),
+            'procedureType': 'https://schema.org/NoninvasiveProcedure', 'image': site + 'brand_asset/og/tratament-' + x['id'] + '.jpg',
+            'provider': [{'@type': 'MedicalBusiness', 'name': 'Centrul360 ' + c, 'url': site + ('timisoara' if c == 'Timișoara' else 'arad'),
+                          'telephone': CLINIC[c][1], 'address': {'@type': 'PostalAddress', 'streetAddress': CLINIC[c][0], 'addressLocality': c, 'addressCountry': 'RO'}}
+                         for c in x['cities'] if c in CLINIC]}
+    if zones: proc['bodyLocation'] = ', '.join(zones)
+    crumbs = {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': k + 1, 'name': n, 'item': u} for k, (n, u) in
+              enumerate([('Acasă', site), ('Oferte', site + 'oferte'), (x['name'], url)])]}
+    return '<script type="application/ld+json">%s</script>' % json.dumps({'@context': 'https://schema.org', '@graph': [proc, crumbs]}, ensure_ascii=False, separators=(',', ':'))
+
 def page(x):
     i = x['id']; ppid = x.get('pp') or i; epi = i == 'epilare'
     zones = x.get('zones') or []; sess = x.get('sess') or [1, 3, 6]; full = x['full']
@@ -830,6 +847,7 @@ def page(x):
     data = {'id': ppid, 'page': i, 'name': x['name'], 'zones': zones, 'sess': sess, 'full': full, 'minutes': x.get('minutes'), 'cities': x['cities'], 'pct': PCT,
             'pairs': [p['id'] for p in x.get('pairs', [])], 'epi': EPI if epi else None, 'px': px_of(x, zones)}
     out.append('<script type="application/json" id="tp-data">%s</script>' % json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
+    out.append(ld_of(x, zones))
     out.append('<div class="tp" data-tp="%s">' % e(i))
 
     # ---- 1. the hero, one black card (the owner, 25.11: „bagă totul în cardul negru: numele, bullet-urile, descrierea, prețul;
