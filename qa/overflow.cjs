@@ -250,7 +250,8 @@ async function sweepRole(browser, role, results, shotDir, tabsIn) {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const shotDir = path.join(OUT, 'shots'); fs.mkdirSync(shotDir, { recursive: true });
-  const browser = await chromium.launch();
+  // the portal's WebGL scene crashes a headless Chromium without a GPU (2.12): software WebGL (QA_CHROME_ARGS to change)
+  const browser = await chromium.launch({ args: (process.env.QA_CHROME_ARGS || '--disable-dev-shm-usage --use-gl=swiftshader --enable-unsafe-swiftshader').split(' ').filter(Boolean) });
   const results = [];
   for (const role of ROLES) {
     let tabs = null;

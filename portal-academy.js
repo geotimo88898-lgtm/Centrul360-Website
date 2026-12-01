@@ -1645,7 +1645,7 @@
           html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'], avoid: ['li', 'blockquote', '.ac-rule', 'h5', '.pdf-sum'] },
-        }).from(host.firstChild).save();
+        }).from(host.firstChild).outputPdf('blob').then((blob) => { if (window.C360Pdf && window.C360Pdf.saveBlob) return window.C360Pdf.saveBlob(blob, name, m.title); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return null; });
       } catch (err) {
         K.ui().toast('Nu am putut face PDF-ul. Verifică internetul și reîncearcă.', 'error');
       } finally { host.remove(); }
