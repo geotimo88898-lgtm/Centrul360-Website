@@ -331,6 +331,9 @@
 .cal-client-who:hover b, .cal-client-who:focus-visible b{ text-decoration:underline; text-underline-offset:3px; }
 .cal-client-top b{ font-size:.95rem; }
 .cal-client-top span{ font-size:.82rem; color:var(--muted); overflow-wrap:anywhere; }
+/* her name opens her card (K.person, 2.12): it keeps the name's look, not the small grey line's */
+.cal-client-top .k-person > span{ font-size:inherit; color:inherit; }
+.cal-client-top .k-person:hover > span{ color:var(--accent); }
 .cal-client-tags{ display:flex; gap:.25rem; flex-wrap:wrap; }
 .cal-client-stats{ display:grid; grid-template-columns:repeat(auto-fit, minmax(90px, 1fr)); gap:.4rem; margin:.7rem 0 .2rem; }
 .cal-client-stats span{ display:flex; flex-direction:column; padding:.5rem .6rem; border-radius:10px; background:var(--glass); border:1px solid var(--line); font-size:.74rem; color:var(--muted); }

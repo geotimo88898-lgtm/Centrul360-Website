@@ -225,6 +225,24 @@
   }
   const wa = (phone, text) => 'https://wa.me/' + intlPhone(phone) + (text ? '?text=' + encodeURIComponent(text) : '');
   const tel = (phone) => 'tel:' + String(phone || '').replace(/[^\d+]/g, '');
+  // A client's name that takes you to her contact card, on her history (the owner, 2.12: „când apăs pe un client, să merg pe
+  // contactul lui”): one tap anywhere in the admin, the card grows out of the name and goes back into it (portal-contacts.js
+  // opens it). p: { name, id (her card in Contacte), phone, city, tab }. With neither her card nor a phone: her name, plain.
+  function person(p, o) {
+    p = p || {}; o = o || {};
+    const name = String(p.name || '').trim() || o.empty || 'Fără nume';
+    const at = personAttrs(p);
+    if (!at) return esc(name);
+    return '<button type="button" class="k-person' + (o.cls ? ' ' + o.cls : '') + '"' + at + ' title="Deschide contactul"><span>' + esc(name) + '</span></button>';
+  }
+  // the same on any button (a „Contactul ei” next to Sună): its data-ct-* attributes, or '' without her card and her phone
+  // (data-ct-…: Traininguri has its own data-person, for the team)
+  function personAttrs(p) {
+    p = p || {};
+    if (!p.id && String(p.phone || '').replace(/\D/g, '').length < 9) return '';
+    const at = (k, v) => (v ? ' data-ct-' + k + '="' + esc(v) + '"' : '');
+    return ' data-ct-person' + at('id', p.id) + at('phone', p.phone) + at('name', p.name) + at('city', p.city) + at('tab', p.tab);
+  }
 
   // ------------------------------------------------------------------ icons (Lucide geometry)
   const P = {
@@ -459,16 +477,21 @@
 
   // ------------------------------------------------------------------ drawer
   let drawerRoot = null, current = null, openRaf = 0, pushed = false;
+  // „Înapoi” between drawers (2.12): a drawer says how to come back to it (opts.here: { label, go }); one opened from inside it
+  // with opts.back true gets a ‹ in its header that goes back there (go opens that drawer again), and so does the phone's
+  // Back. The X, the backdrop and Esc still close everything.
   function drawer(opts) {
     if (opts.from && window.C360Motion) window.C360Motion.from(opts.from); // grows out of (and goes back into) that card (portal-motion.js)
+    if (opts.back === true) opts.back = (current && current.here) || null;
     if (!drawerRoot) {
       drawerRoot = document.createElement('div');
       drawerRoot.className = 'k-drawer-root';
       drawerRoot.innerHTML = '<div class="k-drawer-backdrop"></div><aside class="k-drawer" role="dialog" aria-modal="true"></aside>';
       document.body.appendChild(drawerRoot);
       drawerRoot.querySelector('.k-drawer-backdrop').addEventListener('click', () => current && current.close());
-      // on a phone the drawer fills the screen: the phone's Back button closes it (one history entry while it is open)
-      window.addEventListener('popstate', () => { if (pushed) { pushed = false; K.drawerPopped = Date.now(); if (current) current.close(); } });
+      // on a phone the drawer fills the screen: the phone's Back button closes it (one history entry while it is open), or takes
+      // it back to the drawer it was opened from
+      window.addEventListener('popstate', () => { if (pushed) { pushed = false; K.drawerPopped = Date.now(); if (current) { if (current.canBack()) current.back(); else current.close(); } } });
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || !current) return;
         if (document.querySelector('.c360-dialog-root, .c360-palette-root, .c360-select.is-open')) return;
@@ -484,14 +507,28 @@
     aside.style.setProperty('--w', (opts.width || 520) + 'px');
     const handle = {
       el: aside,
+      here: opts.here || null,
+      canBack: () => !!(opts.back && typeof opts.back.go === 'function'),
+      backTo: () => opts.back || null,
+      // back to the drawer this one came from: it opens again in this one's place (that one gone meanwhile: this one closes)
+      back() {
+        if (current !== handle || !handle.canBack()) return;
+        try { opts.back.go(); } catch (e) { console.error(e); }
+        if (current === handle) handle.close();
+      },
       set(o) {
         Object.assign(opts, o);
+        handle.here = opts.here || null;
+        const backTo = handle.canBack() ? 'Înapoi' + (opts.back.label ? ' la ' + opts.back.label : '') : '';
         aside.innerHTML =
-          '<header class="k-dhead">' + (opts.lead || (opts.icon ? '<span class="k-dicon">' + icon(opts.icon) + '</span>' : '')) +
+          '<header class="k-dhead">' + (backTo ? '<button type="button" class="k-icon-btn k-dback" data-k-back aria-label="' + esc(backTo) + '" title="' + esc(backTo) + '">' + icon('left') + '</button>' : '') +
+          (opts.lead || (opts.icon ? '<span class="k-dicon">' + icon(opts.icon) + '</span>' : '')) +
           '<div class="k-dtitle"><h3>' + esc(opts.title || '') + '</h3>' + (opts.subtitle ? '<p>' + opts.subtitle + '</p>' : '') + '</div>' +
           (opts.actions || '') + '<button type="button" class="k-icon-btn" data-k-close aria-label="Închide">' + icon('x') + '</button></header>' +
           '<div class="k-dbody">' + (opts.body || '') + '</div>' + (opts.footer ? '<footer class="k-dfoot">' + opts.footer + '</footer>' : '');
         aside.querySelector('[data-k-close]').addEventListener('click', () => handle.close());
+        const bk = aside.querySelector('[data-k-back]');
+        if (bk) bk.addEventListener('click', () => handle.back());
         handle.body = aside.querySelector('.k-dbody');
         if (opts.onMount) opts.onMount(aside, handle);
         return handle;
@@ -774,7 +811,7 @@
     roHour, salut, lockScroll: scrollLock.lock, unlockScroll: scrollLock.unlock,
     on, emit, api, errText, ui, esc, dedash, norm, phoneHit, reduceMotion,
     lei, num, pad, iso, today, parse, addDays, monthOf, thisMonth, addMonths, daysIn, mondayOf, DOW, DOW_S, MON, MON_S,
-    dateShort, dateLong, monthLabel, relDay, ago, plural, initials, colorFor, avatar, wa, tel, intlPhone,
+    dateShort, dateLong, monthLabel, relDay, ago, plural, initials, colorFor, avatar, person, personAttrs, wa, tel, intlPhone,
     icon, P, tween, countUp, countAll, everySecond, spark, ring, donut, chart, patch,
     drawer, field, formValues, busy, options, seg, empty, toggle, clientPicker,
     section, show, setData, badge, go, isActive, csv, copy, typing, leads, pageNav, pageWait,

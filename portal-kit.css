@@ -167,6 +167,19 @@ button.k-stat:hover{ transform:translateY(-2px); box-shadow:var(--shadow); }
 /* ---------------- avatar / lists ---------------- */
 .k-avatar{ --c:var(--accent); --s:36px; width:var(--s); height:var(--s); border-radius:calc(var(--s) * .32); display:inline-grid; place-items:center; flex:none;
   font-weight:700; font-size:calc(var(--s) * .36); color:#fff; letter-spacing:.02em; background:linear-gradient(135deg, color-mix(in srgb, var(--c) 76%, #000), color-mix(in srgb, var(--c) 54%, #000)); }
+/* a client's name that opens her contact card (K.person, 2.12): the name as it was, lightly underlined; the tap area reaches a
+   little around it (a finger, not a cursor), without moving anything. It wraps where its line wraps and cuts itself with „…”
+   where its line keeps to one row (a list's title), never wider than its box. */
+.k-person{ position:relative; display:inline-flex; align-items:baseline; max-width:100%; min-width:0; margin:0; padding:0; border:0; border-radius:6px; background:none;
+  color:inherit; font:inherit; letter-spacing:inherit; line-height:inherit; text-align:left; vertical-align:baseline; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.k-person > span{ min-width:0; overflow:hidden; text-overflow:ellipsis; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.22em;
+  text-decoration-color:color-mix(in srgb, currentColor 35%, transparent); transition:color .15s ease, text-decoration-color .15s ease; }
+.k-person::after{ content:""; position:absolute; inset:-8px -4px; }
+.k-person:hover > span{ color:var(--accent); text-decoration-color:currentColor; }
+.k-person:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+.k-person:active > span{ opacity:.7; }
+/* a line that cuts its text with „…” and holds only the name: the name cuts itself, the line lets the tap area out */
+.k-row-title:has(> .k-person:only-child){ overflow:visible; }
 .k-list{ display:flex; flex-direction:column; }
 .k-row{ display:flex; align-items:center; gap:.8rem; padding:.7rem .4rem; border-radius:12px; transition:background .15s ease; min-width:0; }
 .k-row + .k-row{ border-top:1px solid var(--line); }
@@ -236,6 +249,8 @@ rect.k-col{ transform-box:fill-box; transform-origin:bottom; animation:k-bar .7s
 .k-drawer-root.is-open .k-drawer{ transform:none; }
 .k-drawer.is-swap > *{ animation:k-swap .32s var(--ease) both; }
 .k-dhead{ display:flex; align-items:center; gap:.7rem; padding:1rem 1rem .95rem 1.25rem; border-bottom:1px solid var(--line); }
+/* back to the drawer this one was opened from (K.drawer({ back }), 2.12) */
+.k-dback{ flex:none; margin-left:-.55rem; margin-right:-.25rem; }
 .k-dicon{ width:40px; height:40px; border-radius:12px; display:grid; place-items:center; background:var(--grad); color:var(--accent-fg); flex:none; box-shadow:var(--glow); }
 .k-dicon .k-ic{ width:19px; height:19px; }
 .k-dtitle{ flex:1; min-width:0; }

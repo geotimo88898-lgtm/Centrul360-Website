@@ -40,6 +40,8 @@
   const api = (action, body) => K.api(API, Object.assign({ action }, body || {}));
   const skel = (h) => '<div class="k-skel" style="height:' + (h || 160) + 'px"></div>';
   const tag = (kind) => { const k = KIND[kind] || KIND.client; return '<span class="k-tag ' + k[1] + '">' + esc(k[0]) + '</span>'; };
+  // her name: her contact card, on her history (2.12); its ‹ comes back to this list
+  const who = (x) => K.person({ name: x.name, id: x.clientId, phone: x.phone, city: x.location });
   const callBtns = (x) => (x.phone ? '<a class="k-icon-btn fu-ic" href="' + esc(K.tel(x.phone)) + '" title="Sună" aria-label="Sună">' + icon('phone') + '</a>' +
     '<a class="k-icon-btn fu-ic is-wa" href="' + esc(K.wa(x.phone)) + '" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp">' + icon('chat') + '</a>'
     : '');
@@ -66,6 +68,7 @@
     if (!S.city || (S.city !== 'all' && !CL().includes(S.city))) S.city = CL().includes(K.data && K.data.me && K.data.me.location) ? K.data.me.location : CL()[0];
     S.d = K.drawer({
       title: 'Ore libere', icon: 'sunrise', width: 860, subtitle: esc(CL().join(' și ')),
+      here: { label: 'listă', go: () => open(S.tab) },
       body: '<div class="fu" data-fu></div>',
       onMount(el) { el.addEventListener('click', onClick); },
       onClose() { S.d = null; },
@@ -129,7 +132,7 @@
     const ans = where === 'resunat' && !x.stopped ? '<button type="button" class="k-btn is-sm is-ghost" data-fu-try="raspuns" data-fu-key="' + esc(x.key) + '">' + icon('check') + 'A răspuns</button>' : '';
     const res = where === 'pachete' ? '<button type="button" class="k-btn is-sm is-outline" data-fu-resolve="' + esc(x.key) + '">' + icon('checkCircle') + 'Rezolvat</button>' : '';
     return '<article class="fu-row' + (x.stopped ? ' is-stop' : '') + '">' + K.avatar(x.name, 36) +
-      '<div class="fu-main"><div class="fu-top"><b>' + esc(x.name) + '</b>' + tag(x.kind) + (S.city === 'all' ? '<span class="k-tag">' + short(x.location) + '</span>' : '') + (x.phone ? '' : '<span class="k-tag">fără telefon</span>') + '</div>' +
+      '<div class="fu-main"><div class="fu-top"><b>' + who(x) + '</b>' + tag(x.kind) + (S.city === 'all' ? '<span class="k-tag">' + short(x.location) + '</span>' : '') + (x.phone ? '' : '<span class="k-tag">fără telefon</span>') + '</div>' +
         '<div class="fu-why">' + why(x) + '</div>' + tries(x) + (x.snoozedUntil ? '<span class="fu-try">' + icon('clock') + 'Amânat până ' + esc(K.dateShort(x.snoozedUntil)) + '</span>' : '') + '</div>' +
       '<div class="fu-acts">' + callBtns(x) + (x.stopped && where !== 'resunat' ? '' : no) + ans + (x.stopped && where === 'resunat' ? '' : book) + res + '</div></article>';
   }
@@ -140,7 +143,7 @@
     return '<p class="fu-sum">' + icon('gift') + '<span>Clientele care au început un pachet (sau au plătit ședințe pentru altă dată) și nu au nimic în calendar. O programare nouă le scoate singură de aici.</span></p>' +
       (items.length ? '<div class="fu-list">' + items.map((x) => row(x, 'pachete')).join('') + '</div>' : K.empty('checkCircle', 'Toate sunt programate', 'Nicio clientă cu ședințe rămase fără o programare.')) +
       (done.length ? '<button type="button" class="fu-more" data-fu-showres>' + icon(S.showResolved ? 'up' : 'down') + 'Rezolvate (' + done.length + ')</button>' +
-        (S.showResolved ? '<div class="fu-list is-done">' + done.map((x) => '<article class="fu-row is-done">' + K.avatar(x.name, 32) + '<div class="fu-main"><div class="fu-top"><b>' + esc(x.name) + '</b><span class="k-tag">' + esc(x.resolved.label) +
+        (S.showResolved ? '<div class="fu-list is-done">' + done.map((x) => '<article class="fu-row is-done">' + K.avatar(x.name, 32) + '<div class="fu-main"><div class="fu-top"><b>' + who(x) + '</b><span class="k-tag">' + esc(x.resolved.label) +
           (x.resolved.until ? ' până ' + esc(K.dateShort(x.resolved.until)) : '') + '</span>' + (S.city === 'all' ? '<span class="k-tag">' + short(x.location) + '</span>' : '') + '</div><div class="fu-why">' + esc(x.what) + (x.resolved.note ? ' · „' + esc(x.resolved.note) + '”' : '') + '</div>' +
           '<span class="fu-try">' + esc(x.resolved.byName || '') + ', ' + esc(K.ago(x.resolved.at)) + '</span></div><div class="fu-acts"><button type="button" class="k-btn is-sm is-ghost" data-fu-undo="' + esc(x.key) + '">' + icon('undo') + 'Anulează</button></div></article>').join('') + '</div>' : '') : '');
   }

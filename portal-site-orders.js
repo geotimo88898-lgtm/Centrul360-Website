@@ -138,13 +138,17 @@
       // a sum over 990 lei paid in parts (28.11): how much of it came in
       var meta = [when(r.at), r.city, r.src, r.tries > 1 ? r.tries + ' încercări' : '', r.parts ? 'în ' + r.parts.count + ' tranșe: ' + r.parts.paid + (r.parts.paid === 1 ? ' plătită, ' : ' plătite, ') + lei(r.parts.paidLei) : ''].filter(Boolean).map(esc).join(' · ');
       var msg = r.msg ? '<span class="so-msg">' + ic('chat') + 'Mesaj ' + esc(when(r.msg.at)) + '</span>' : '';
+      // her name: her contact card, on her history (2.12); the rest of the row: the order
       return '<li class="so-r" data-so-id="' + esc(r.id) + '" tabindex="0" role="button" aria-label="' + esc((r.name || 'Comandă') + ', ' + r.stateLabel) + '">' +
-        '<div class="so-r-a"><b>' + esc(r.name || 'Fără nume') + '</b><span class="so-r-w">' + esc(String(r.title || '').toLowerCase().indexOf(String(r.kindLabel).toLowerCase()) > -1 ? r.title : r.kindLabel + ': ' + (r.title || '')) + '</span><small>' + meta + '</small></div>' +
+        '<div class="so-r-a"><b>' + who(r) + '</b><span class="so-r-w">' + esc(String(r.title || '').toLowerCase().indexOf(String(r.kindLabel).toLowerCase()) > -1 ? r.title : r.kindLabel + ': ' + (r.title || '')) + '</span><small>' + meta + '</small></div>' +
         '<div class="so-r-b"><span class="so-sum"><b>' + lei(r.amount) + '</b>' + (r.full > r.amount ? '<s>' + lei(r.full) + '</s>' : '') + '</span>' +
           '<span class="k-tag ' + (TONE[r.state] || '') + '">' + esc(r.stateLabel) + '</span>' + (r.gift ? '<span class="k-tag is-good">' + ic('gift') + 'Cadou</span>' : '') + msg +
           (r.canMsg ? '<button type="button" class="k-btn is-sm is-accent so-send" data-so-send="' + esc(r.id) + '">' + ic('chat') + 'Trimite mesaj</button>' : '') + '</div></li>';
     }).join('') + '</ul>';
   }
+
+  // her name, a tap from her contact card (K.person; an order without a phone: the name only)
+  var who = function (r) { return K().person ? K().person({ name: r.name, phone: r.phone, city: r.city }, { empty: 'Fără nume' }) : esc(r.name || 'Fără nume'); };
 
   // ------------------------------------------------------------------ one order, all of it
   function kv(rows) {
@@ -152,9 +156,12 @@
     return rows.length ? '<dl class="so-kv">' + rows.map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + x[1] + '</dd>'; }).join('') + '</dl>' : '';
   }
   function sec(title, icn, inner) { return inner ? '<section class="so-sec"><h4>' + ic(icn) + esc(title) + '</h4>' + inner + '</section>' : ''; }
-  function open(id, from) {
+  // o: { back } (true: opened from her contact card, its ‹ goes back there; portal-contacts.js)
+  function open(id, from, o) {
     var row = S.d && S.d.rows.filter(function (r) { return r.id === id; })[0];
-    var h = K().drawer({ title: row ? row.name || 'Comandă' : 'Comandă', subtitle: row ? esc(row.stateLabel) + ' · ' + lei(row.amount) : '', icon: 'card', width: 560, from: from,
+    var h = K().drawer({ title: row ? row.name || 'Comandă' : 'Comandă', subtitle: row ? esc(row.stateLabel) + ' · ' + lei(row.amount) : '', icon: 'card', width: 560, from: from, back: o && o.back,
+      // her card opened from here (her name) comes back to this order with its ‹ (and this order keeps its own ‹)
+      here: { label: 'comandă', go: function () { open(id, null, { back: h.backTo() }); } },
       body: '<div class="k-skel" style="height:220px;border-radius:16px"></div><div class="k-skel" style="height:160px;margin-top:1rem;border-radius:16px"></div>' });
     K().api('/api/portal-orders?id=' + encodeURIComponent(id)).then(function (d) { fill(h, d); }, function (e) { h.set({ body: K().empty('alert', 'Nu am putut citi comanda', esc(K().errText ? K().errText(e) : '')) }); });
   }
@@ -162,13 +169,18 @@
     var r = d.row, s = d.source || {}, b = d.booking;
     var lines = (d.lines || []).map(function (l) { return '<li><span>' + esc(l.name) + '</span><span>' + (l.full && l.full > l.price ? '<s>' + lei(l.full) + '</s>' : '') + '<b>' + lei(l.price) + '</b></span></li>'; }).join('');
     var steps = (d.steps || []).map(function (x) { return '<li class="' + (x.tone ? 'is-' + x.tone : '') + '"><time>' + esc(when(x.at)) + '</time><span>' + esc(x.t) + (x.d ? '<small>' + esc(x.d) + '</small>' : '') + '</span></li>'; }).join('');
-    var others = (d.others || []).map(function (x) { return '<li><span>' + esc(when(x.at)) + ' · ' + esc(x.title) + '</span><span>' + lei(x.amount) + ' · ' + esc(x.state) + '</span></li>'; }).join('');
+    // her contact card, on her history (2.12), next to Sună (her name above opens it too)
+    var card = r.phone && K().personAttrs ? K().personAttrs({ name: r.name, phone: r.phone, city: r.city }) : '';
+    // her other orders: each opens in this one's place
+    var others = (d.others || []).map(function (x) { return '<li data-so-other="' + esc(x.id) + '" role="button" tabindex="0"><span>' + esc(when(x.at)) + ' · ' + esc(x.title) + '</span><span>' + lei(x.amount) + ' · ' + esc(x.state) + '</span></li>'; }).join('');
     var body =
       sec('Ce a ales', 'card', (lines ? '<ul class="so-lines">' + lines + '</ul>' : '') + kv([
         ['Total', '<b>' + lei(r.amount) + '</b>' + (r.full > r.amount ? ' <s>' + lei(r.full) + '</s>' : '')], ['Clinica', esc(r.city)], ['Ora ținută', esc(d.hour)],
         ['Felul', esc(r.kindLabel)], ['Reducerea', esc(d.pay.bonus)]])) +
-      sec('Clienta', 'users', kv([['Nume', esc(r.name)], ['Telefon', r.phone ? '<a href="' + K().tel(r.phone) + '">' + esc(r.phone) + '</a>' : '']]) +
-        (r.phone ? '<div class="so-acts"><a class="k-btn is-outline is-sm" href="' + K().tel(r.phone) + '">' + ic('phone') + 'Sună</a><a class="k-btn is-outline is-sm" href="' + K().wa(r.phone) + '" target="_blank" rel="noopener">' + ic('chat') + 'WhatsApp</a>' +
+      // her name: her contact card on her history (appointments, payments, orders), the ‹ there comes back here (2.12)
+      sec('Clienta', 'users', kv([['Nume', r.name ? who(r) : ''], ['Telefon', r.phone ? '<a href="' + K().tel(r.phone) + '">' + esc(r.phone) + '</a>' : '']]) +
+        (r.phone ? '<div class="so-acts">' + (card ? '<button type="button" class="k-btn is-outline is-sm"' + card + '>' + ic('user') + 'Contactul ei</button>' : '') +
+          '<a class="k-btn is-outline is-sm" href="' + K().tel(r.phone) + '">' + ic('phone') + 'Sună</a><a class="k-btn is-outline is-sm" href="' + K().wa(r.phone) + '" target="_blank" rel="noopener">' + ic('chat') + 'WhatsApp</a>' +
           (r.lead ? '<button type="button" class="k-btn is-outline is-sm" data-so-lead="' + esc(r.lead) + '">' + ic('users') + 'Deschide în Pipeline</button>' : '') + '</div>' : '')) +
       sec('De unde a venit', 'link', kv([['Sursa', esc(s.from)], ['Campania', esc(s.campaign)], ['Reclama', esc(s.content || (s.ad ? 'id ' + s.ad : ''))], ['Prima pagină', esc(s.land)],
         ['Venită de pe', esc(s.ref)], ['Aplicația', esc(s.app)], ['Prima vizită', esc(when(s.at))]])) +
@@ -187,6 +199,11 @@
           var m = e.target.closest('[data-so-send]'); if (m) send(m.getAttribute('data-so-send'), m, h);
           var ld = e.target.closest('[data-so-lead]');
           if (ld) { var lid = ld.getAttribute('data-so-lead'); h.close(); K().go('pipeline'); setTimeout(function () { if (window.C360Pipeline) window.C360Pipeline.openLead(lid); }, 400); }
+          var ot = e.target.closest('[data-so-other]');
+          if (ot) open(ot.getAttribute('data-so-other'), ot, { back: true });
+        });
+        el.addEventListener('keydown', function (e) {
+          if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-so-other]')) { e.preventDefault(); e.target.click(); }
         });
       } });
   }
@@ -238,5 +255,6 @@
     e.preventDefault(); open(e.target.getAttribute('data-so-id'), e.target);
   });
 
-  window.C360SiteOrders = { attach: attach, shown: shown };
+  // open: one order's drawer from elsewhere (her contact card's Istoric, 2.12)
+  window.C360SiteOrders = { attach: attach, shown: shown, open: open };
 })();

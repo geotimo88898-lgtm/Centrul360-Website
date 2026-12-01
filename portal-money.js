@@ -37,6 +37,8 @@
   const cosmeticians = (loc) => ((K.data && K.data.activeEmployees) || []).filter((e) => e.role === 'cosmetician' && (!loc || e.location === loc));
   // who can be named as the upsell's seller (20.11): the clinic's cosmeticians and the manager(s) of that clinic
   const sellers = (loc) => cosmeticians(loc).concat(((K.data && K.data.activeEmployees) || []).filter((e) => e.role === 'manager' && (!loc || !e.manages || e.manages.includes(loc))));
+  // her name: her contact card, on her history (2.12, K.person); a payment without her card and her phone: the name only
+  const who = (s) => K.person({ name: s.client, id: s.clientId, phone: s.clientPhone, city: s.location }, { empty: '-' });
 
   // =====================================================================================
   // ÎNCASĂRI
@@ -265,7 +267,7 @@
     const can = K.canManage() && !(K.data && K.data.impersonating); // Rambursare on a package (the owner, the manager)
     const desk = K.frontDesk && K.frontDesk() && !(K.data && K.data.impersonating); // „Încasează” the rest, with no visit (16.11)
     return '<div class="mo-total">' + K.plural(list.length, 'pachet', 'pachete') + ' · de încasat <b>' + K.lei(tot, 2) + '</b></div><div class="k-list">' + list.map((dd) =>
-      '<div class="k-row"><span class="k-icon-chip is-warn">' + icon('wallet') + '</span><div class="k-row-main"><div class="k-row-title">' + esc(dd.client || '-') + '</div>' +
+      '<div class="k-row"><span class="k-icon-chip is-warn">' + icon('wallet') + '</span><div class="k-row-main"><div class="k-row-title">' + who(dd) + '</div>' +
         '<div class="k-row-sub">' + esc(dd.what || 'Pachet') + ' · plătit ' + K.lei(dd.paid, 2) + ' din ' + K.lei(dd.total, 2) + (dd.location && S.loc === 'all' ? ' · ' + esc(dd.location) : '') + ' · din ' + esc(K.dateShort(String(dd.createdAt).slice(0, 10))) + '</div></div>' +
         '<div class="k-row-end">' + (desk ? '<button type="button" class="k-btn is-outline is-sm" data-due-pay="' + esc(dd.id) + '">' + icon('wallet') + 'Încasează</button>' : '') + (can && dd.saleId ? '<button type="button" class="k-btn is-ghost is-sm" data-due-refund="' + esc(dd.id) + '" data-due-sale="' + esc(dd.saleId) + '">' + icon('undo') + 'Rambursare</button>' : '') + '<span class="k-tag is-warn">rest</span><span class="k-amount">' + K.lei(dd.rest, 2) + '</span></div></div>').join('') + '</div>';
   }
@@ -457,7 +459,7 @@
           if (K.isRefund(s)) return refundRow(s);
           const mm = METHODS[s.method] || METHODS.card;
           return '<div class="k-row is-click" data-pay="' + esc(s.id) + '"><span class="k-icon-chip" style="color:' + mm.color + '">' + icon(mm.ic) + '</span>' +
-            '<div class="k-row-main"><div class="k-row-title">' + esc(s.client || '-') + '</div><div class="k-row-sub">' + esc(s.treatment) + (K.catLabel(s) ? ' · ' + esc(K.catLabel(s)) : '') +
+            '<div class="k-row-main"><div class="k-row-title">' + who(s) + '</div><div class="k-row-sub">' + esc(s.treatment) + (K.catLabel(s) ? ' · ' + esc(K.catLabel(s)) : '') +
             (s.performedByName && s.performedByName !== '-' ? ' · ' + esc(s.performedByName) : '') + (S.loc === 'all' && s.location ? ' · ' + esc(s.location) : '') + '</div></div>' +
             '<div class="k-row-end">' + (s.crossSell ? '<span class="k-tag is-info" title="A venit pentru ' + esc(s.crossSell.from) + '">cross-sell</span>' : '') +
               (s.upsell ? '<span class="k-tag is-good">+' + K.lei(s.upsell) + ' upsell' + (s.parts && s.parts.upsell < s.upsell ? ', avans ' + K.lei(s.parts.upsell) : '') + '</span>' : '') +
@@ -470,7 +472,7 @@
   // a refund: money out, its own row in its day
   function refundRow(s) {
     return '<div class="k-row is-click mo-refund" data-pay="' + esc(s.id) + '"><span class="k-icon-chip" style="color:var(--bad)">' + icon('refresh') + '</span>' +
-      '<div class="k-row-main"><div class="k-row-title">' + esc(s.client || '-') + '</div><div class="k-row-sub">' + esc(s.treatment) + (s.reason ? ' · ' + esc(s.reason) : '') +
+      '<div class="k-row-main"><div class="k-row-title">' + who(s) + '</div><div class="k-row-sub">' + esc(s.treatment) + (s.reason ? ' · ' + esc(s.reason) : '') +
       (S.loc === 'all' && s.location ? ' · ' + esc(s.location) : '') + '</div></div>' +
       '<div class="k-row-end"><span class="k-tag is-bad">rambursare</span><span class="k-tag">' + (METHODS[s.method] || METHODS.card).label + '</span><span class="k-amount is-neg">' + K.lei(s.amount, 2) + '</span></div></div>';
   }
@@ -874,8 +876,9 @@
     const closedTxt = (m) => 'Luna ' + K.monthLabel(m).split(' ')[0].toLowerCase() + ' e deja închisă: schimbarea modifică salariile și bonusul lunii.';
     const d = K.drawer({
       title: K.lei(s.amount, 2), lead: '<span class="k-dicon" style="background:' + m.color + '">' + icon(m.ic) + '</span>', from,
+      here: { label: 'încasare', go: () => openPayment(id) }, // her card (her name) comes back here with its ‹
       subtitle: esc(s.client) + ' · ' + esc(K.dateLong(s.date)) + (s.location ? ' · ' + esc(s.location) : ''),
-      body: '<dl class="k-kv"><dt>Clientă</dt><dd>' + esc(s.client) + '</dd><dt>Tratament</dt><dd>' + esc(s.treatment) + '</dd><dt>Categorie</dt><dd>' + esc(K.catLabel(s) || '-') + '</dd>' +
+      body: '<dl class="k-kv"><dt>Clientă</dt><dd>' + who(s) + '</dd><dt>Tratament</dt><dd>' + esc(s.treatment) + '</dd><dt>Categorie</dt><dd>' + esc(K.catLabel(s) || '-') + '</dd>' +
           '<dt>Plată</dt><dd>' + esc(methodText(s)) + '</dd>' + (s.bookedAmount ? '<dt>Programat</dt><dd>' + K.lei(s.bookedAmount) + '</dd>' : '') +
           (s.parts ? '<dt>Ședința</dt><dd>' + K.lei(s.parts.session, 2) + '</dd>' : '') +
           (s.crossSell ? '<dt>Cross-sell</dt><dd>' + esc(s.crossSell.to) + ' în loc de ' + esc(s.crossSell.from) + (s.crossSell.fromAmount ? ' (' + K.lei(s.crossSell.fromAmount) + ')' : '') + '</dd>' : '') +
@@ -1069,8 +1072,9 @@
     const canUndo = K.canManage() && !(K.data && K.data.impersonating);
     const d = K.drawer({
       title: K.lei(s.amount, 2), icon: 'undo', width: 480, from, focus: false,
+      here: { label: 'rambursare', go: () => openRefundRow(s) },
       subtitle: esc(s.client || 'Clientă') + ' · rambursare · ' + esc(K.dateLong(s.date)),
-      body: '<dl class="k-kv"><dt>Ce</dt><dd>' + esc(String(s.treatment || '').replace(/^Rambursare · /, '')) + '</dd><dt>Motiv</dt><dd>' + esc(s.reason || '-') + '</dd>' +
+      body: '<dl class="k-kv"><dt>Clientă</dt><dd>' + who(s) + '</dd><dt>Ce</dt><dd>' + esc(String(s.treatment || '').replace(/^Rambursare · /, '')) + '</dd><dt>Motiv</dt><dd>' + esc(s.reason || '-') + '</dd>' +
         '<dt>Cum</dt><dd>' + esc((METHODS[s.method] || METHODS.card).label) + '</dd>' + (s.scope === 'package' ? '<dt>Pachet</dt><dd>' + (s.whole ? 'tot pachetul' : 'o parte') + '</dd>' : '') +
         ((s.restCut || []).length ? '<dt>Rest anulat</dt><dd>' + K.lei(s.restCut.reduce((a, x) => a + Number(x.lei || 0), 0), 2) + '</dd>' : '') +
         '<dt>A făcut-o</dt><dd>' + esc(s.employeeName || '-') + (s.createdAt ? ' · ' + esc(K.ago(s.createdAt)) : '') + '</dd></dl>',

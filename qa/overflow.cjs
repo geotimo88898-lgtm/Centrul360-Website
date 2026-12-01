@@ -27,7 +27,8 @@ const MAX_STATES = Number(arg('max-states', 40));
 const IDS = Object.assign({ admin: 'e-adm', manager: 'e-mgr', receptie: 'e-rec', cosmetician: 'e-c1' },
   Object.fromEntries((arg('ids', '') || '').split(',').filter(Boolean).map((p) => p.split('='))));
 // things that open a drawer or a dialog without changing data
-const OPENERS = ['[data-emp]', '[data-lead]', '[data-appt]', '.k-table tbody tr[data-id]', '[data-client]', '[data-new]', '.pf-row [data-pf-open]', '[data-pf-costs]', '[data-so-id]'];
+// (a client's name, [data-ct-person]: her contact card on Istoric, 2.12)
+const OPENERS = ['[data-emp]', '[data-lead]', '[data-appt]', '.k-table tbody tr[data-id]', '[data-client]', '[data-new]', '.pf-row [data-pf-open]', '[data-pf-costs]', '[data-so-id]', '[data-ct-person]'];
 
 process.env.PORTAL_SECRET = process.env.PORTAL_SECRET || 'dev-secret-only-local';
 const auth = require('../api/_lib/auth.js');
@@ -250,8 +251,9 @@ async function sweepRole(browser, role, results, shotDir, tabsIn) {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const shotDir = path.join(OUT, 'shots'); fs.mkdirSync(shotDir, { recursive: true });
-  // the portal's WebGL scene crashes a headless Chromium without a GPU (2.12): software WebGL (QA_CHROME_ARGS to change)
-  const browser = await chromium.launch({ args: (process.env.QA_CHROME_ARGS || '--disable-dev-shm-usage --use-gl=swiftshader --enable-unsafe-swiftshader').split(' ').filter(Boolean) });
+  // the portal's WebGL scene crashes a headless Chromium without a GPU ("Target crashed" on the logged-in pages): WebGL on the
+  // software renderer through ANGLE (this Chromium refuses --use-gl=swiftshader), and no /dev/shm limits (QA_CHROME_ARGS to change)
+  const browser = await chromium.launch({ args: (process.env.QA_CHROME_ARGS || '--disable-dev-shm-usage --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader').split(' ').filter(Boolean) });
   const results = [];
   for (const role of ROLES) {
     let tabs = null;

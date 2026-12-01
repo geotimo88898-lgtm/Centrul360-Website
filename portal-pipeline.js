@@ -1152,7 +1152,9 @@
     if (!drawerRoot.classList.contains('is-open')) {
       document.documentElement.classList.add('c360-noscroll');
       requestAnimationFrame(() => drawerRoot.classList.add('is-open'));
-      if (!plPushed && onPhone()) { try { history.pushState({ pld: 1 }, '', location.href); plPushed = true; } catch (e) { /* no history */ } }
+      // (a drawer that just closed for this sheet, her contact card going back to her lead: its step becomes this sheet's, as
+      // K.drawer does for the sheet; the phone's Back then closes the sheet, never a step left behind)
+      if (!plPushed && onPhone()) { try { if (history.state && history.state.kd) history.replaceState({ pld: 1 }, '', location.href); else history.pushState({ pld: 1 }, '', location.href); plPushed = true; } catch (e) { /* no history */ } }
     }
   }
   function closeDrawer(fromBack) {
@@ -1305,7 +1307,8 @@
 
     return '<header class="pl-dhead">' +
         '<div class="pl-dtitle"><span class="pl-avatar" style="--c:' + avatarColor(l.name) + '">' + esc(initials(l.name)) + '</span>' +
-        '<div><h3>' + esc(l.name) + '</h3><p><span class="pl-src-inline is-' + l.source + '">' + ic(src.icon) + src.label + '</span> · ' + esc(cityName(l.location)) + ' · creat ' + agoLong(l.createdAt) + '</p></div></div>' +
+        // her name: her contact card, on her history (2.12); its ‹ comes back to this sheet
+        '<div><h3>' + (l.phone && K.openPerson ? '<button type="button" class="k-person" data-pl-person title="Deschide contactul"><span>' + esc(l.name) + '</span></button>' : esc(l.name)) + '</h3><p><span class="pl-src-inline is-' + l.source + '">' + ic(src.icon) + src.label + '</span> · ' + esc(cityName(l.location)) + ' · creat ' + agoLong(l.createdAt) + '</p></div></div>' +
         nav + '<button type="button" class="pl-icon-btn" data-close aria-label="Închide (Esc)">' + ic('x') + '</button>' +
       '</header>' +
       '<div class="pl-dbody">' +
@@ -1416,6 +1419,7 @@
     if (d.mode !== 'lead') return;
     const l = leadById(d.id);
     if (!l) return;
+    if (t.closest('[data-pl-person]')) return personOf(l);
     const stagePick = t.closest('[data-stage-pick]');
     if (stagePick) return stageMenu(stagePick);
     const gr = t.closest('[data-grade]');
@@ -1623,6 +1627,12 @@
         ui().toast('Am scos revenirea.', 'success');
       } catch (e) { ui().toast(errText(e), 'error'); }
     });
+  }
+  // her contact card (her name in the sheet): the sheet closes for it, as for „Programează”; the card's ‹ opens the sheet again
+  function personOf(l) {
+    const id = l.id;
+    closeDrawer();
+    K.openPerson({ phone: l.phone, name: l.name, city: l.location, tab: 'istoric', back: { label: 'lead', go: () => { K.closeDrawer(); openLead(id); } } });
   }
   // "Programează": the Calendar's own form (cosmetician, end, price, a package, a note, the checks for a blocked time and
   // for a second booking that day); the booking links and moves her lead on the server (api/portal-appointments.js)

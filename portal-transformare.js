@@ -197,13 +197,16 @@
   }
 
   // ---------------------------------------------------------------- sheets
+  // her contact card, on her history (2.12): everything she did with the clinic, one tap from her sheet
+  const contactBtn = (p) => { const at = K.personAttrs ? K.personAttrs({ phone: p.phone, name: p.name, city: p.city }) : ''; return at ? '<button type="button" class="k-btn is-outline"' + at + '>' + icon('user') + 'Contactul ei</button>' : ''; };
   function personSheet(p, from) {
     const dt = p.consultAt ? (p.consultAt.length > 10 ? p.consultAt : p.consultAt + 'T09:00') : '';
     const replies = (p.replies || []).slice().reverse().map((r) => '<li><span class="k-muted">' + esc(dayHour(r.at)) + (r.step ? ' · ' + esc(stepLabel(r.step)) : '') + '</span>„' + esc(r.text || KIND[r.kind] || '') + '”</li>').join('');
     K.drawer({
       from, focus: false, icon: 'user', title: p.name || p.phone, subtitle: esc((p.city || '') + ' · ' + (p.phone || '')), width: 480,
+      here: { label: 'fișa ei', go: () => personSheet(p) }, // her contact card comes back here with its ‹
       body: '<div class="tf-sheet"><div class="tf-sheet-go"><a class="k-btn is-outline" href="' + esc(K.tel(p.phone)) + '">' + icon('phone') + 'Sună</a>' +
-        '<a class="k-btn is-outline" href="#mesaje" data-tfchat>' + icon('chat') + 'Mesaje</a></div>' +
+        '<a class="k-btn is-outline" href="#mesaje" data-tfchat>' + icon('chat') + 'Mesaje</a>' + contactBtn(p) + '</div>' +
         '<div class="k-form">' + K.field('Stare', K.seg('status', STATUS.map(([v, l]) => [v, l]), p.status || 'call', 'is-big'), 'k-span2') +
         K.field('Plata', K.seg('plan', [['full', 'Integral 9.900'], ['monthly', 'Lunar 1.500']], p.plan || 'full', 'is-big'), 'k-span2') +
         K.field('Consultația', '<input type="datetime-local" name="consultAt" value="' + esc(dt) + '">', 'k-span2') +
@@ -576,8 +579,9 @@
     const ans = p.answers.slice().reverse().map((a) => '<li><span class="k-muted">' + esc(dayHour(a.at)) + ' · ' + esc((AKIND[a.kind] || ['', ''])[1]) + '</span>„' + esc(a.text || '') + '”</li>').join('');
     K.drawer({
       from, focus: false, icon: 'user', title: p.name || p.phone, subtitle: esc((p.city || '') + ' · ' + p.phone), width: 480,
+      here: { label: 'pașii ei', go: () => cardPerson(p) }, // her contact card comes back here with its ‹
       body: '<div class="tf-sheet"><div class="tf-sheet-go"><a class="k-btn is-outline" href="' + esc(K.tel(p.phone)) + '">' + icon('phone') + 'Sună</a>' +
-        '<a class="k-btn is-outline" href="#mesaje" data-cpchat>' + icon('chat') + 'Mesaje</a>' +
+        '<a class="k-btn is-outline" href="#mesaje" data-cpchat>' + icon('chat') + 'Mesaje</a>' + contactBtn(p) +
         (window.C360SendCardLink && window.C360SendCardLink.can() ? '<button type="button" class="k-btn is-outline"' + window.C360SendCardLink.attrs({ phone: p.phone, name: p.name, city: p.city }) + '>' + icon('link') + '<span data-cl-at>Link de plată</span></button>' : '') + '</div>' +
         '<h4 class="tf-sheet-h">Pașii ei</h4><ul class="tf-log cp-tlist">' + st + '</ul>' +
         (ans ? '<h4 class="tf-sheet-h">Ce a scris</h4><ul class="tf-log">' + ans + '</ul>' : '') + '</div>',

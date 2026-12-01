@@ -40,8 +40,9 @@
 .tf-log{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.45rem; font-size:.82rem; }
 .tf-log li{ display:flex; flex-direction:column; gap:.1rem; min-width:0; overflow-wrap:anywhere; }
 .tf-log li .k-muted{ font-size:.72rem; }
-.tf-sheet-go{ display:flex; gap:.5rem; margin-bottom:1rem; }
-.tf-sheet-go .k-btn{ flex:1; }
+/* (2.12: „Contactul ei” too) the buttons go on two rows on a phone instead of out of the sheet */
+.tf-sheet-go{ display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+.tf-sheet-go .k-btn{ flex:1 1 auto; justify-content:center; }
 .tf-sheet-h{ margin:1.1rem 0 .6rem; font-size:.85rem; }
 @media (max-width:900px){ .tf .tf-nums{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media (max-width:720px){

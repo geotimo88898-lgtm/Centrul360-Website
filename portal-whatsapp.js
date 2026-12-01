@@ -359,7 +359,7 @@
   const telOf = (p) => { const d = String(p || '').replace(/[^\d+]/g, ''); return /^\+/.test(d) || /^0/.test(d) ? d : d.length >= 11 ? '+' + d : d; };
   function headHtml(t) {
     return '<header class="mx-thead"><button type="button" class="k-icon-btn mx-back" data-act="back" aria-label="Înapoi">' + icon('left') + '</button>' +
-      '<button type="button" class="mx-thead-who" data-act="contact" title="' + (isIg(t) ? CHAN[chanOf(t)] : 'Deschide profilul ei') + '">' + face(t, 40) + '<div class="mx-thead-main"><b>' + esc(nameOf(t)) + '</b><small>' +
+      '<button type="button" class="mx-thead-who" data-act="contact" title="' + (isIg(t) ? CHAN[chanOf(t)] : 'Deschide contactul') + '">' + face(t, 40) + '<div class="mx-thead-main"><b>' + esc(nameOf(t)) + '</b><small>' +
       esc((isIg(t) ? [CHAN[chanOf(t)], t.username && '@' + t.username !== nameOf(t) ? '@' + t.username : ''] : [named(t) ? pretty(t.phone) : '', t.location || '', t.appointment ? 'programare ' + K.dateShort(t.appointment.date) + (t.appointment.time ? ' ' + t.appointment.time : '') : '']).filter(Boolean).join(' · ')) + '</small></div></button>' +
       (isIg(t) ? '' : '<a class="k-icon-btn" href="tel:' + esc(telOf(t.phone)) + '" title="Sună" data-act="call">' + icon('phone') + '</a>') +
       (isIg(t) || !(window.C360SendCardLink && window.C360SendCardLink.can()) ? '' : '<button type="button" class="k-icon-btn" title="Trimite linkul de plată"' + window.C360SendCardLink.attrs({ phone: t.phone, name: named(t) ? nameOf(t) : '', city: t.location }) + '>' + icon('link') + '</button>') +
@@ -519,7 +519,12 @@
       if (a === 'transcribe') return transcribe(act);
       if (a === 'snip') return toggleSnips(act);
       if (a === 'catalog' && C.selectedPhone) return catalog(C.selectedPhone);
-      if (a === 'contact') return isIg({ phone: C.selectedPhone }) ? undefined : K.emit('contacts:open-phone', C.thread ? C.thread.phone : C.selectedPhone);
+      // her name on top of the chat: her contact card, on her history, out of the name (2.12, as everywhere in the admin)
+      if (a === 'contact') {
+        if (isIg({ phone: C.selectedPhone })) return undefined;
+        const t = C.thread || {};
+        return K.emit('contacts:open-phone', { phone: telOf(t.phone || C.selectedPhone), name: named(t) ? t.clientName : '', city: t.location || '', tab: 'istoric', from: act });
+      }
       if (a === 'snips') return manageSnips();
     }
     if (e.target.closest('[data-slot-book]')) return slotBook();

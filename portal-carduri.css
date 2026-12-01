@@ -191,6 +191,9 @@ section:has(.cd-mw.open), .k-card:has(.cd-mw.open){ position:relative; z-index:4
 
 /* „Despre ea”: who she is, for the call (the owner, 24.11) */
 .cd-who{ margin:.15rem 0 .7rem; padding:.7rem .8rem; border-radius:12px; background:var(--glass); font-size:.86rem; line-height:1.45; overflow-wrap:anywhere; }
+/* her contact card, under „Despre ea” (2.12) */
+.cd-who-go{ margin:0 0 .7rem; }
+.cd-who-go[hidden]{ display:none !important; }
 .cd-who-h{ display:flex; gap:.5rem; align-items:flex-start; margin:0; }
 .cd-who-h svg,.cd-who-l svg,.cd-who-t svg{ flex:none; width:15px; height:15px; margin-top:.18rem; color:var(--accent); }
 .cd-who-h span,.cd-who-l span,.cd-who-t span{ min-width:0; }

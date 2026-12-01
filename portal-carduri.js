@@ -134,7 +134,12 @@
     return (ref && d(t) === d(Date.parse(ref)) ? '' : new Date(t).toLocaleDateString('ro-RO', { timeZone: 'Europe/Bucharest', day: 'numeric', month: 'short' }) + ', ') + new Date(t).toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' }); };
   // „Despre ea” (the owner, 24.11): who she is, for reception's call, loaded when her row opens (api/_lib/card-who.js)
   const dayTxt = (d) => { const t = Date.parse(String(d || '').slice(0, 10) + 'T12:00:00Z'); return Number.isFinite(t) ? new Date(t).toLocaleDateString('ro-RO', { timeZone: 'Europe/Bucharest', day: 'numeric', month: 'short', year: String(d).slice(0, 4) === String(new Date().getFullYear()) ? undefined : 'numeric' }) : ''; };
-  const whoBox = (phone) => (phone ? '<div class="cd-who' + (S.who && S.who[phone] ? ' is-ok' : '') + '" data-who="' + esc(phone) + '">' + (S.who && S.who[phone] ? whoHtml(S.who[phone]) : '<div class="k-skel" style="height:64px;border-radius:12px"></div>') + '</div>' : '');
+  // and under it her contact card, on her history (2.12: everything she did with the clinic, one tap; her name on the row opens
+  // and closes the row, so the card has its own button here)
+  const whoBox = (phone, x) => (phone ? '<div class="cd-who' + (S.who && S.who[phone] ? ' is-ok' : '') + '" data-who="' + esc(phone) + '">' + (S.who && S.who[phone] ? whoHtml(S.who[phone]) : '<div class="k-skel" style="height:64px;border-radius:12px"></div>') + '</div>' + cardBtn(phone, x) : '');
+  // (shown once „Despre ea” says she is in Contacte: a client, a lead, an old contact; a new number has no card to open)
+  const inCards = (w) => !!(w && !w.error && ['client', 'lead', 'fisa'].includes(w.kind));
+  const cardBtn = (phone, x) => { const at = K.personAttrs ? K.personAttrs({ phone, name: x && !noName(x.name) ? x.name : '', city: x && x.city }) : ''; return at ? '<button type="button" class="k-btn is-outline is-sm cd-who-go"' + at + (inCards(S.who && S.who[phone]) ? '' : ' hidden') + '>' + icon('user') + 'Contactul ei</button>' : ''; };
   function whoHtml(w) {
     if (!w || w.error) return '<p class="cd-who-h">' + icon('info') + '<span>Nu am găsit detalii despre ea.</span></p>';
     const li = (ic, t) => '<li>' + icon(ic) + '<span>' + t + '</span></li>';
@@ -163,7 +168,11 @@
     if (!phone || el.classList.contains('is-ok') || el.dataset.busy) return;
     S.who = S.who || {};
     if (!S.who[phone]) { el.dataset.busy = '1'; try { S.who[phone] = await api({ action: 'who', phone }); } catch (err) { S.who[phone] = { error: K.errText(err) }; } delete el.dataset.busy; }
-    S.box.querySelectorAll('.cd-who[data-who="' + CSS.escape(phone) + '"]').forEach((x) => { x.innerHTML = whoHtml(S.who[phone]); x.classList.add('is-ok'); });
+    S.box.querySelectorAll('.cd-who[data-who="' + CSS.escape(phone) + '"]').forEach((x) => {
+      x.innerHTML = whoHtml(S.who[phone]); x.classList.add('is-ok');
+      const go = x.nextElementSibling;
+      if (go && go.classList.contains('cd-who-go')) go.hidden = !inCards(S.who[phone]);
+    });
   }
   const fillOpen = () => S.box && S.box.querySelectorAll('.cd-o.open .cd-who:not(.is-ok)').forEach(fillWho);
   const trailHtml = (o) => { const rows = (o.trail || []).map((e) => [e, trailLine(e, o)]).filter((x) => x[1]); return rows.length ? '<ol class="cd-trail">' + rows.map(([e, t]) => '<li><time>' + esc(hm(e.at, o.created)) + '</time>' + esc(t) + '</li>').join('') + '</ol>' : ''; };
@@ -243,7 +252,7 @@
         '<span class="cd-lg">' + (o.pay === 'online' ? 'Confirmă (e în myPOS)' : 'Confirmă plata') + '</span><span class="cd-sm">Confirmă</span></button>') +
         (menu ? '<span class="cd-mw"><button type="button" class="k-btn is-ghost is-sm cd-dots" data-cd-menu aria-haspopup="true" aria-expanded="false" aria-label="Mai mult">' + icon('more') + '</button><span class="cd-menu" role="menu">' + menu + '</span></span>' : '') + '</div></div>' +
       '<div class="cd-o-more"><div><p class="cd-o-sub">' + esc(what) + ' · ' + esc(when(o.created)) + (o.names.some(Boolean) ? ' · pe numele: ' + esc(o.names.map((n) => n || 'ea').join(', ')) : '') +
-        (NAMEFROM[o.nameFrom] && o.via !== 'portal' ? ' · numele ' + NAMEFROM[o.nameFrom] : '') + (o.note ? ' · ' + esc(o.note) : '') + '</p>' + whoBox(o.phone) + trailHtml(o) + '</div></div></div>';
+        (NAMEFROM[o.nameFrom] && o.via !== 'portal' ? ' · numele ' + NAMEFROM[o.nameFrom] : '') + (o.note ? ' · ' + esc(o.note) : '') + '</p>' + whoBox(o.phone, o) + trailHtml(o) + '</div></div></div>';
   }
   // the two lists side by side, as tabs: „De confirmat” (the requests) and „Interesate” (the owner, 22.11)
   const ints = () => ((S.int && S.int.people) || []).filter((x) => !x.hidden && (S.intCalled ? !!x.called : !x.called));
@@ -281,7 +290,7 @@
       '<div class="cd-o-act"><a class="k-btn is-outline is-sm cd-i-chat" href="#mesaje" data-chat="' + esc(o.phone) + '" data-chat-name="' + esc(o.name || '') + '" data-chat-city="' + esc(o.city || '') + '" aria-label="Mesaje">' + icon('chat') + '<span class="cd-lg">Mesaje</span></a>' +
         '<button type="button" class="k-btn is-outline is-sm" data-cd-called="' + esc(o.phone) + '" data-on="1" aria-label="Am vorbit cu ea">' + icon('check') + '<span class="cd-lg">Am vorbit</span></button>' +
         linkBtn(o, 'is-primary', 'Trimite linkul') + '</div></div>' +
-      '<div class="cd-o-more"><div>' + whoBox(o.phone) + '<p class="cd-script">' + icon('phone') + '<span>' + esc(script(o)) + '</span></p></div></div></div>';
+      '<div class="cd-o-more"><div>' + whoBox(o.phone, o) + '<p class="cd-script">' + icon('phone') + '<span>' + esc(script(o)) + '</span></p></div></div></div>';
   }
   function paintResv() {
     const box = S.box.querySelector('[data-cd-resv]');
@@ -327,7 +336,7 @@
         '<span class="cd-mw"><button type="button" class="k-btn is-ghost is-sm cd-dots" data-cd-menu aria-haspopup="true" aria-expanded="false" aria-label="Mai mult">' + icon('more') + '</button><span class="cd-menu" role="menu">' +
         calledBtn(x.phone, x.called) + '<button type="button" data-cd-iedit="' + esc(k) + '">' + icon('pen') + 'Editează</button><button type="button" data-cd-inote="' + esc(k) + '">' + icon('chat') + 'Notă</button>' +
         '<button type="button" class="is-bad" data-cd-ihide="' + esc(k) + '">' + icon('ban') + 'Nu e interesată</button></span></span></div></div>' +
-      '<div class="cd-o-more"><div><p class="cd-o-sub">' + esc([x.said && x.n > 1 ? x.n + ' mesaje de la ea' : '', x.note ? 'Notă de ' + (x.note.byName || 'echipă') + ', ' + hm(x.note.at) : ''].filter(Boolean).join(' · ') || '') + '</p>' + whoBox(x.phone) + '</div></div></div>';
+      '<div class="cd-o-more"><div><p class="cd-o-sub">' + esc([x.said && x.n > 1 ? x.n + ' mesaje de la ea' : '', x.note ? 'Notă de ' + (x.note.byName || 'echipă') + ', ' + hm(x.note.at) : ''].filter(Boolean).join(' · ') || '') + '</p>' + whoBox(x.phone, x) + '</div></div></div>';
   }
   function paintInt(nReq) {
     const I = S.int, list = ints(), p = (I && I.potential) || {};
@@ -677,13 +686,14 @@
       '<span class="cd-amt">' + (x.applied ? '−' + lei(x.applied) : '0 lei') + '</span>' + (admin && x.id === lastId ? '<button type="button" class="k-btn is-ghost is-sm" data-undo>Anulează</button>' : '') + '</li>').join('') + '</ol>' : '<p class="k-muted">Nefolosit încă.</p>';
     const dr = K.drawer({
       from, title: c.recipient || c.buyer || 'Fără nume', icon: 'gift', width: 560,
+      here: { label: 'card', go: () => cardDrawer(code) }, // her contact card (who bought it) comes back here with its ‹
       subtitle: esc(c.code) + ' · ' + tag(c.state),
       body: '<figure class="cd-img"><img src="' + img(c.code) + '" alt="Cardul de Sărbători ' + esc(c.code) + '" loading="lazy"></figure>' +
         '<div class="cd-acts"><a class="k-btn is-outline is-sm" href="' + img(c.code, 1) + '" download="Card-' + esc(c.code) + '.png">' + icon('download') + 'Descarcă</a>' +
         '<button type="button" class="k-btn is-outline is-sm" data-resend>' + icon('chat') + 'Trimite pe WhatsApp</button>' +
         '<a class="k-btn is-ghost is-sm" href="' + K.wa(c.phone, msg) + '" target="_blank" rel="noopener">' + icon('link') + 'Scrie din WhatsApp</a></div>' + sentLine +
         '<div class="cd-kv"><div><small>Credit</small><b>' + lei(c.value) + '</b></div><div><small>Folosit</small><b>' + lei(c.used) + '</b></div><div><small>Rămas</small><b class="cd-big">' + lei(c.left) + '</b></div></div>' +
-        '<p class="k-muted cd-meta">Cumpărat de ' + esc(c.buyer) + ' · <a href="' + K.tel(c.phone) + '">' + esc(c.phone) + '</a> · ' + esc(c.city) + ' · ' + tierTxt(c.tier) + ' ' + (c.paidVia === 'online' ? 'online' : 'în clinică') + ', ' + esc(dayOf(c.paidAt)) +
+        '<p class="k-muted cd-meta">Cumpărat de ' + K.person({ name: c.buyer, phone: c.phone, city: c.city }, { empty: '-' }) + ' · <a href="' + K.tel(c.phone) + '">' + esc(c.phone) + '</a> · ' + esc(c.city) + ' · ' + tierTxt(c.tier) + ' ' + (c.paidVia === 'online' ? 'online' : 'în clinică') + ', ' + esc(dayOf(c.paidAt)) +
         (c.paidByName ? ' (' + esc(c.paidByName) + ')' : '') + (NAMEFROM[c.nameFrom] ? ' · Numele ' + NAMEFROM[c.nameFrom] : '') + (c.gift ? ' · Cadou: ' + esc(c.gift.what) + (c.gift.state === 'open' ? '' : ', folosit') : '') + (c.club ? ' · Clubul 360' : '') + '</p>' +
         (isVip(c) && c.review ? '<p class="cd-sent' + (c.review.state === 'booked' ? ' ok' : '') + '">' + icon('calendar') + '<span>' + (c.review.state === 'booked' ? '<b>Revizia completă e programată</b> pe ' + esc(K.dateShort(c.review.date)) + (c.review.time ? ', ' + esc(c.review.time) : '') + '.' : '<b>Revizia completă: de programat.</b> Sun-o să stabiliți revizia și planul ei personal.') + '</span></p>' : '') +
         (canUse ? '<form class="k-form cd-use" data-use><h4>Folosește creditul</h4>' +

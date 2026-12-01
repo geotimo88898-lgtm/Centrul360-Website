@@ -27,6 +27,8 @@ html.ui-nou .so-r + .so-r{ box-shadow:0 -1px 0 var(--line); }
 html.ui-nou .so-r:hover,html.ui-nou .so-r:focus-visible{ background:var(--glass); outline:0; }
 html.ui-nou .so-r-a{ min-width:0; display:grid; gap:2px; }
 html.ui-nou .so-r-a b{ font-size:.95rem; font-weight:650; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* her name opens her contact card (K.person, 2.12): the name cuts itself with „…”, its tap area may reach out of the line */
+html.ui-nou .so-r-a b:has(> .k-person){ overflow:visible; }
 html.ui-nou .so-r-w{ font-size:.86rem; color:var(--fg); opacity:.86; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html.ui-nou .so-r-a small{ font-size:.76rem; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html.ui-nou .so-r-b{ display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
@@ -52,6 +54,9 @@ html.ui-nou .so-lines li span:first-child,html.ui-nou .so-others li span:first-c
 html.ui-nou .so-lines li span:last-child,html.ui-nou .so-others li span:last-child{ flex:none; white-space:nowrap; font-variant-numeric:tabular-nums; }
 html.ui-nou .so-lines s{ margin-right:6px; color:var(--muted); font-size:.8rem; }
 html.ui-nou .so-others li{ font-size:.84rem; color:var(--muted); }
+/* her other orders: each opens in this one's place */
+html.ui-nou .so-others li[data-so-other]{ cursor:pointer; border-radius:6px; transition:background-color .2s, box-shadow .2s, color .2s; }
+html.ui-nou .so-others li[data-so-other]:hover,html.ui-nou .so-others li[data-so-other]:focus-visible{ background:var(--glass); box-shadow:0 0 0 5px var(--glass); color:var(--fg); outline:0; }
 html.ui-nou .so-acts{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
 html.ui-nou .so-acts .k-ic{ width:15px; height:15px; }
 html.ui-nou .so-steps{ list-style:none; margin:0; padding:0 0 0 14px; display:grid; gap:10px; border-left:2px solid var(--line); }

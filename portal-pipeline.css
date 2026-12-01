@@ -209,6 +209,8 @@ html.pl-grabbing, html.pl-grabbing *{ cursor:grabbing !important; }
 .pl-dtitle{ display:flex; align-items:center; gap:.75rem; flex:1; min-width:0; }
 .pl-dtitle > div{ min-width:0; flex:1; } /* a long name ellipsizes instead of pushing the buttons out (360) */
 .pl-dtitle h3{ margin:0; font-size:1.08rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* her name opens her contact card (K.person, 2.12): the name cuts itself with „…” */
+.pl-dtitle h3:has(> .k-person:only-child){ overflow:visible; }
 .pl-dtitle p{ margin:.15rem 0 0; font-size:.76rem; color:var(--muted); display:flex; align-items:center; gap:.3rem; flex-wrap:wrap; }
 .pl-avatar{
   --c:var(--accent); width:42px; height:42px; border-radius:13px; display:grid; place-items:center; flex:none; font-weight:700; font-size:.92rem;

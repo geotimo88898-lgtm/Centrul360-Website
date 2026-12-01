@@ -710,7 +710,7 @@
       return;
     }
     const ct = e.target.closest('[data-rl-contact]');
-    if (ct) return K.emit('contacts:open', { id: ct.dataset.rlContact, tab: ct.dataset.tab || 'fise' });
+    if (ct) return K.emit('contacts:open', { id: ct.dataset.rlContact, tab: ct.dataset.tab || 'fise', from: ct }); // her card grows out of the line
     const go = e.target.closest('[data-go]');
     if (go) return K.go(go.dataset.go);
     const t = (sel, fn) => { const x = e.target.closest(sel); if (x) { fn(x); return true; } return false; };

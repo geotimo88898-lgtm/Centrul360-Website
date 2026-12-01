@@ -21,6 +21,8 @@
     pachet: { label: 'Ședința următoare', ic: 'gift', tone: 'accent', msg: '' },
   };
   const T = { tasks: [], done: [], filter: '', calls: [] };
+  // her name: her contact card, on her history (2.12, K.person); a task with nobody on it keeps its own title
+  const who = (name, id, phone, city, none) => (name && (id || phone) ? K.person({ name, id, phone, city }) : esc(name || none));
   let tpanel;
 
   function waText(a, kind) {
@@ -102,7 +104,7 @@
       const late = new Date(l.followUpAt).getTime() < now;
       const at = new Date(l.followUpAt);
       return '<article class="wk-task"><span class="k-icon-chip is-' + (late ? 'warn' : 'accent') + '">' + icon('phone') + '</span>' +
-        '<div class="wk-task-main"><div class="wk-task-top"><b>' + esc(l.name) + '</b><span class="k-tag is-' + (late ? 'warn' : 'accent') + '">' + icon('clock') + (late ? 'întârziat, ' : '') + (K.iso(at) !== K.today() ? K.relDay(K.iso(at)).toLowerCase() + ' ' : '') + K.pad(at.getHours()) + ':' + K.pad(at.getMinutes()) + '</span>' +
+        '<div class="wk-task-main"><div class="wk-task-top"><b>' + who(l.name, '', l.phone, l.location, 'Lead') + '</b><span class="k-tag is-' + (late ? 'warn' : 'accent') + '">' + icon('clock') + (late ? 'întârziat, ' : '') + (K.iso(at) !== K.today() ? K.relDay(K.iso(at)).toLowerCase() + ' ' : '') + K.pad(at.getHours()) + ':' + K.pad(at.getMinutes()) + '</span>' +
           (l.location ? '<span class="k-tag">' + icon('pin') + esc(l.location) + '</span>' : '') + '</div>' +
           '<div class="wk-task-sub">' + esc([l.interest, l.nextAction].filter(Boolean).join(' · ') || 'Revin la ea, din Pipeline') + '</div></div>' +
         '<div class="wk-task-actions">' +
@@ -117,7 +119,7 @@
     const a = t.appointment;
     const phone = a && a.clientPhone;
     return '<article class="wk-task" data-task="' + esc(t.id) + '"><span class="k-icon-chip is-' + ty.tone + '">' + icon(ty.ic) + '</span>' +
-      '<div class="wk-task-main"><div class="wk-task-top"><b>' + esc(a ? a.clientName : ty.label) + '</b><span class="k-tag is-' + ty.tone + '">' + ty.label + '</span>' + (t.location ? '<span class="k-tag">' + icon('pin') + esc(t.location) + '</span>' : '') +
+      '<div class="wk-task-main"><div class="wk-task-top"><b>' + (a ? who(a.clientName, a.clientId, a.clientPhone, a.location, ty.label) : esc(ty.label)) + '</b><span class="k-tag is-' + ty.tone + '">' + ty.label + '</span>' + (t.location ? '<span class="k-tag">' + icon('pin') + esc(t.location) + '</span>' : '') +
       (a && !phone ? '<span class="k-tag is-warn" title="Adaugă telefonul în programare ca să poți trimite din aplicație">' + icon('alert') + 'fără telefon</span>' : '') + '</div>' +
       '<div class="wk-task-sub">' + (a ? esc(K.relDay(a.date) + ' · ' + (a.time || 'fără oră') + ' · ' + (a.treatment || '') + (a.cosmeticianName ? ' · cu ' + a.cosmeticianName : '')) : esc(t.text)) + '</div>' +
       (a && ty.msg ? '<div class="wk-msg">' + esc(waText(a, ty.msg)) + '</div>' : '') + '</div>' +
@@ -134,7 +136,7 @@
     const phone = t.phone || (a && a.clientPhone) || '';
     const msg = t.message || '';
     return '<article class="wk-task" data-task="' + esc(t.id) + '"><span class="k-icon-chip is-' + ty.tone + '">' + icon(ty.ic) + '</span>' +
-      '<div class="wk-task-main"><div class="wk-task-top"><b>' + esc(t.clientName || (a && a.clientName) || ty.label) + '</b><span class="k-tag is-' + ty.tone + '">' + icon(t.type === 'pachet' ? ty.ic : 'zap') + esc(t.type === 'pachet' ? ty.label : t.title || ty.label) + '</span>' +
+      '<div class="wk-task-main"><div class="wk-task-top"><b>' + who(t.clientName || (a && a.clientName), a && a.clientId, phone, t.location || (a && a.location), ty.label) + '</b><span class="k-tag is-' + ty.tone + '">' + icon(t.type === 'pachet' ? ty.ic : 'zap') + esc(t.type === 'pachet' ? ty.label : t.title || ty.label) + '</span>' +
         (t.location ? '<span class="k-tag">' + icon('pin') + esc(t.location) + '</span>' : '') +
         (!phone && msg ? '<span class="k-tag is-warn">' + icon('alert') + 'fără telefon</span>' : '') + '</div>' +
       '<div class="wk-task-sub">' + (a ? esc(K.relDay(a.date) + ' · ' + (a.time || 'fără oră') + ' · ' + (a.treatment || '')) : msg ? '' : esc(t.text)) + '</div>' +

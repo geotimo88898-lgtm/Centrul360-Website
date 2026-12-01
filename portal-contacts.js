@@ -5,7 +5,8 @@
 //                     per session. The side-by-side image is generated automatically for every
 //                     session, plus the overall one (BEFORE of session 1 + AFTER of the latest);
 //                     each can be downloaded. Plus the client's consent to publish her photos.
-//   Istoric, her appointments and payments.
+//   Istoric, her appointments, her payments (by her card or her phone) and, for the owner, her orders on the site.
+// Her name anywhere else in the admin (K.person, portal-kit.js) opens her card here, on Istoric (2.12, openPerson below).
 // The owner imports the existing contacts once from HighLevel (CSV export). Talks to
 // /api/portal-contacts; files are served privately by /api/portal-file.
 (function () {
@@ -331,13 +332,25 @@
   // =====================================================================================
   // ONE CONTACT
   // =====================================================================================
-  function openContact(id, tab, from) {
-    const st = { id, tab: tab || 'fise', c: null, detail: null, appts: [], pays: [], busy: '' };
+  // her card by its id (a client's, or 'lead:…'). o (2.12, from a name elsewhere in the admin): { back (true: its ‹ goes back
+  // to the drawer it was opened from), phone (finds her card when there is no id or an old one), name, city (her name while
+  // it loads; nobody with that phone: a short word and „Adaugă în Contacte”) }
+  const digits9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
+  async function findByPhone(phone) {
+    const k = digits9(phone);
+    if (k.length < 9) return null;
+    const j = await api('list', { q: k, limit: 20 });
+    return (j.contacts || []).find((x) => digits9(x.phone) === k) || null;
+  }
+  function openContact(id, tab, from, o) {
+    o = o || {};
+    const st = { id: id || '', tab: tab || 'fise', c: null, detail: null, appts: [], pays: [], busy: '', orders: null };
     const d = K.drawer({
-      title: 'Contact', icon: 'user', width: 820, focus: false, from,
+      title: o.name || 'Contact', icon: 'user', width: 820, focus: false, from, back: o.back,
       body: '<div class="k-skel" style="height:320px"></div>',
       onClose() { if (S.dirty) { S.dirty = false; if (panel && K.isActive('contacte')) load(); } },
     });
+    const backTo = st.backTo = d.backTo ? d.backTo() : null; // kept when she opens again (Editează, „Încasează restul”, back from an order of hers)
     const me = K.data.me, admin = K.data.isAdmin;
     const canRemove = (x) => admin || (x && x.authorId === me.id);
     // Publishing on the site: the owner and reception (never without the client's consent).
@@ -353,15 +366,37 @@
     }
     (async () => {
       try {
-        const j = await api('get', { id });
+        // her card; an id that is not there any more (an old link) or none: found by her phone
+        const asked = !!(o.phone || o.name); // opened from her name somewhere else (not from the list here)
+        let j = st.id ? await api('get', { id: st.id }).catch((e) => { if (asked && e && e.status === 404) return null; throw e; }) : null;
+        if (!j && o.phone) {
+          const hit = await findByPhone(o.phone);
+          if (hit) { st.id = hit.id; j = await api('get', { id: st.id }); }
+        }
+        if (!j) { missing(); return; }
         Object.assign(st, { c: j.contact, detail: j.detail, appts: j.appointments || [], pays: j.payments || [], forms: j.forms || [], dues: j.dues || [], lastCame: j.lastCame || '', leadId: j.leadId || '' });
         paintAll();
       } catch (e) { d.set({ body: K.empty('alert', 'Nu am putut deschide contactul', errText(e)) }); }
     })();
+    // nobody in Contacte with her phone: said in the card itself, with „Adaugă în Contacte” (her name and phone filled in)
+    function missing() {
+      const nm = String(o.name || '').trim(), ph = String(o.phone || '').trim();
+      d.set({
+        title: nm || ph || 'Contact', lead: K.avatar(nm || '?', 46), icon: '', subtitle: esc(nm ? ph : ''),
+        body: K.empty('user', 'Nu e încă în Contacte', '',
+          ph ? '<button type="button" class="k-btn is-accent" data-add-person>' + icon('userPlus') + 'Adaugă în Contacte</button>' : ''),
+        onMount(el) {
+          const b = el.querySelector('[data-add-person]');
+          if (b) b.addEventListener('click', () => newContact({ name: nm, phone: ph, location: o.city }, { tab: st.tab, back: backTo }));
+        },
+      });
+    }
 
     function paintAll() {
       const c = st.c;
       d.set({
+        // a drawer opened from her card (an order of hers) comes back to it with its ‹
+        here: { label: String(c.name || '').trim().split(/\s+/)[0] || 'contact', go: () => openContact(st.id, st.tab, null, { back: backTo }) },
         title: c.name || '(fără nume)', lead: K.avatar(c.name || '?', 46), icon: '',
         subtitle: (c.isClient ? '<span class="k-tag is-accent">Clientă</span>' : '<span class="k-tag is-info">Lead</span>') + esc(c.phone || '') + (c.location ? ' · ' + esc(c.location) : '') + (c.source ? ' · ' + esc(SOURCES[c.source] || c.source) : ''),
         body: '<div class="ct-quick">' + (c.phone ? '<a class="k-btn is-outline" href="' + K.tel(c.phone) + '">' + icon('phone') + 'Sună</a><a class="k-btn is-outline" href="#mesaje" data-chat="' + esc(c.phone) + '" data-chat-name="' + esc(c.name || '') + '" data-chat-city="' + esc(c.location || '') + '">' + icon('chat') + 'Mesaje</a>' : '') +
@@ -404,11 +439,13 @@
             paintPane();
           });
           body.addEventListener('click', onPaneClick);
+          // a booking or an order of hers opens with Enter too (they are rows, not buttons)
+          body.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-appt], [data-order]')) { e.preventDefault(); e.target.click(); } });
           body.addEventListener('click', (e) => {
             const r = e.target.closest('[data-rest]');
             if (r) {
               const x = (st.dues || []).find((y) => y.id === r.dataset.rest);
-              if (x) K.payRest({ id: x.id, client: st.c.name, what: x.name, rest: x.rest, total: x.total, paid: Math.max(0, x.total - x.rest) }, { from: r, done: () => openContact(st.id, 'istoric') });
+              if (x) K.payRest({ id: x.id, client: st.c.name, what: x.name, rest: x.rest, total: x.total, paid: Math.max(0, x.total - x.rest) }, { from: r, done: () => openContact(st.id, 'istoric', null, { back: backTo }) });
               return;
             }
             if (e.target.closest('[data-lead-open]')) {
@@ -445,7 +482,15 @@
     function paintPane() {
       if (st.tab === 'fise') pane().innerHTML = fiseHtml();
       else if (st.tab === 'poze') { pane().innerHTML = pozeHtml(); fillComposites(); }
-      else pane().innerHTML = istoricHtml();
+      else { pane().innerHTML = istoricHtml(); loadOrders(); }
+    }
+    // her orders on the site, paid or not (the owner only, as Admin → Site → Comenzi și plăți): asked once, when Istoric shows
+    const seesOrders = () => !!(admin && !(K.data && K.data.impersonating) && st.c && st.c.phone);
+    function loadOrders() {
+      if (!seesOrders() || st.orders) return;
+      st.orders = { loading: true };
+      api('orders', { id: st.id }).then((j) => { st.orders = { list: j.orders || [] }; }, () => { st.orders = { error: true }; })
+        .then(() => { if (st.tab === 'istoric' && d.el.isConnected && pane()) { const box = pane().querySelector('[data-orders]'); if (box) box.outerHTML = ordersHtml(); } });
     }
 
     // ---------------- Fișe & mențiuni
@@ -597,9 +642,30 @@
         '<div class="k-stat"><div class="k-stat-top">' + icon('clock') + 'Ultima vizită</div><div class="k-stat-value">' + (st.lastCame ? esc(K.dateShort(st.lastCame)) : '-') + '</div>' + (st.lastCame ? '<div class="k-stat-sub">' + esc(K.relDay(st.lastCame)) + '</div>' : '<div class="k-stat-sub">n-a venit încă</div>') + '</div>' +
         '<div class="k-stat"><div class="k-stat-top">' + icon('calendar') + 'Programări</div><div class="k-stat-value">' + st.appts.length + '</div></div>' +
         '<div class="k-stat is-good"><div class="k-stat-top">' + icon('wallet') + 'Total plătit</div><div class="k-stat-value">' + K.lei(paid) + '</div><div class="k-stat-sub">' + K.plural(K.pays ? K.pays(st.pays).length : st.pays.length, 'încasare', 'încasări') + '</div></div></div>' +
+        // her bookings, her payments, her orders on the site, then what she wrote: each under its own title (2.12)
+        '<section class="ct-sec ct-appts"><h4>' + icon('calendar') + 'Programări' + (st.appts.length ? ' <span class="k-muted">' + st.appts.length + '</span>' : '') + '</h4>' +
         (st.appts.length ? '<div class="k-list">' + st.appts.map((a) => '<div class="k-row ct-appt" data-appt="' + esc(a.id) + '" data-appt-date="' + esc(a.date || '') + '" role="button" tabindex="0" title="Deschide programarea"><div class="k-row-main"><div class="k-row-title">' + esc(a.treatment || '-') + '</div><div class="k-row-sub">' + esc(K.dateShort(a.date)) + ' ' + esc(a.time || '') + ' · ' + esc(a.location || '') + (a.cosmeticianName ? ' · ' + esc(a.cosmeticianName) : '') + '</div></div>' +
           '<div class="k-row-end">' + (a.amount ? '<span class="k-amount">' + K.lei(a.amount) + '</span>' : '') + '<span class="k-tag">' + esc(ST[a.status] || a.status) + '</span></div></div>').join('') + '</div>'
-          : K.empty('calendar', 'Nicio programare încă', '')) + paysHtml() + ghlHistoryHtml();
+          : '<p class="k-muted ct-none">Nicio programare încă.</p>') + '</section>' +
+        paysHtml() + ordersHtml() + ghlHistoryHtml();
+    }
+    // her orders on the site's checkout (the owner only): what she chose, the sum, where it stands; a tap opens the order
+    const OTONE = { paid: 'is-good', partial: 'is-warn', checking: 'is-warn', refused: 'is-bad', unfinished: 'is-bad', open: 'is-accent' };
+    function ordersHtml() {
+      if (!seesOrders()) return '';
+      const o = st.orders || { loading: true };
+      const head = (n) => '<h4>' + icon('card') + 'Comenzi pe site' + (n ? ' <span class="k-muted">' + n + '</span>' : '') + '</h4>';
+      if (o.loading) return '<section class="ct-sec ct-orders" data-orders>' + head() + '<div class="k-skel" style="height:58px;border-radius:12px"></div></section>';
+      if (o.error) return '<section class="ct-sec ct-orders" data-orders>' + head() + '<p class="k-muted ct-none">Nu am putut citi comenzile ei acum.</p></section>';
+      if (!o.list.length) return '';
+      // its day and hour in Romania, as Admin → Site shows them
+      const hm = (iso) => { const t = new Date(iso); if (!Number.isFinite(t.getTime())) return ''; try { return K.dateShort(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(t)) + ', ' + new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' }).format(t); } catch (e) { return ''; } };
+      return '<section class="ct-sec ct-orders" data-orders>' + head(o.list.length) + '<div class="k-list">' + o.list.map((x) => {
+        const sub = [hm(x.at), x.city, x.kindLabel, x.parts ? 'în ' + x.parts.count + ' tranșe, ' + K.lei(x.parts.paidLei) + ' plătit' : ''].filter(Boolean).join(' · ');
+        return '<div class="k-row is-click ct-order" data-order="' + esc(x.id) + '" role="button" tabindex="0" title="Deschide comanda"><span class="k-icon-chip' + (x.state === 'paid' ? ' is-good' : '') + '">' + icon('card') + '</span>' +
+          '<div class="k-row-main"><div class="k-row-title">' + esc(x.title || x.kindLabel || 'Comandă') + '</div><div class="k-row-sub">' + esc(sub) + '</div></div>' +
+          '<div class="k-row-end"><span class="k-tag ' + (OTONE[x.state] || '') + '">' + esc(x.stateLabel || '') + '</span><span class="k-amount">' + K.lei(x.amount, x.amount % 1 ? 2 : 0) + '</span></div></div>';
+      }).join('') + '</div></section>';
     }
     // her payments and refunds (Încasări), newest first (16.11)
     function paysHtml() {
@@ -700,6 +766,9 @@
       // an appointment in her history: opens in the Calendar (to change it, or to see it)
       const ap = t.closest('[data-appt]');
       if (ap && K.openAppointment) { d.close(); K.openAppointment(ap.dataset.appt, ap.dataset.apptDate); return; }
+      // one of her orders on the site: the order, all of it, in her card's place (its ‹ comes back here)
+      const or = t.closest('[data-order]');
+      if (or && window.C360SiteOrders && window.C360SiteOrders.open) { window.C360SiteOrders.open(or.dataset.order, or, { back: true }); return; }
       if (t.closest('[data-ghl-all]')) { st.allHist = !st.allHist; paintPane(); return; }
       if (t.closest('[data-add-note]')) {
         const ta = d.el.querySelector('[data-note]');
@@ -847,7 +916,7 @@
   // ---------------- edit / new contact
   function editContact(st, done) {
     const c = st.c;
-    const back = () => openContact(st.id, st.tab);
+    const back = () => openContact(st.id, st.tab, null, { back: st.backTo });
     K.drawer({
       title: 'Editează contactul', icon: 'pen', width: 520,
       body: '<form class="k-form" data-form>' + K.field('Nume', '<input name="name" required maxlength="150" value="' + esc(c.name) + '">', 'full') +
@@ -859,26 +928,29 @@
         el.querySelector('[data-save]').addEventListener('click', (e) => K.busy(e.currentTarget, async () => {
           const v = K.formValues(el.querySelector('[data-form]'));
           if (!v.name) { K.ui().toast('Completează numele.', 'error'); return; }
-          try { const j = await api('update', Object.assign({ id: st.id }, v)); S.dirty = true; K.ui().toast(j.moved ? 'Contact salvat. ' + K.plural(j.moved, 'programarea ei viitoare folosește', 'programările ei viitoare folosesc') + ' noile date.' : 'Contact salvat.', 'success'); openContact(j.id || st.id, st.tab); }
+          try { const j = await api('update', Object.assign({ id: st.id }, v)); S.dirty = true; K.ui().toast(j.moved ? 'Contact salvat. ' + K.plural(j.moved, 'programarea ei viitoare folosește', 'programările ei viitoare folosesc') + ' noile date.' : 'Contact salvat.', 'success'); openContact(j.id || st.id, st.tab, null, { back: st.backTo }); }
           catch (err) { K.ui().toast(errText(err), 'error'); }
         }));
       },
     });
     void done;
   }
-  function newContact() {
+  // pre: { name, phone, location } filled in (a name from an order or a booking, 2.12); then: { tab, back } of the card it opens
+  function newContact(pre, then) {
+    pre = pre || {}; then = then || {};
+    const city = ['Timișoara', 'Arad'].includes(pre.location) ? pre.location : (K.data.me.location === 'Arad' ? 'Arad' : 'Timișoara');
     const d = K.drawer({
-      title: 'Contact nou', icon: 'userPlus', width: 520,
-      body: '<form class="k-form" data-form>' + K.field('Nume', '<input name="name" required maxlength="150" autofocus placeholder="Prenume și nume">', 'full') +
-        K.field('Telefon', '<input name="phone" type="tel" required maxlength="30" placeholder="07xx xxx xxx">') + K.field('Email (opțional)', '<input name="email" type="email" maxlength="150">') +
-        K.field('Oraș', K.seg('location', [['Timișoara', 'Timișoara'], ['Arad', 'Arad']], (K.data.me.location === 'Arad' ? 'Arad' : 'Timișoara'), 'is-big'), 'full') + '</form>',
+      title: 'Contact nou', icon: 'userPlus', width: 520, back: then.back,
+      body: '<form class="k-form" data-form>' + K.field('Nume', '<input name="name" required maxlength="150"' + (pre.name ? '' : ' autofocus') + ' placeholder="Prenume și nume" value="' + esc(pre.name || '') + '">', 'full') +
+        K.field('Telefon', '<input name="phone" type="tel" required maxlength="30" placeholder="07xx xxx xxx" value="' + esc(pre.phone || '') + '">') + K.field('Email (opțional)', '<input name="email" type="email" maxlength="150">') +
+        K.field('Oraș', K.seg('location', [['Timișoara', 'Timișoara'], ['Arad', 'Arad']], city, 'is-big'), 'full') + '</form>',
       footer: '<span class="k-grow"></span><button type="button" class="k-btn" data-cancel>Renunță</button><button type="button" class="k-btn is-accent" data-save>' + icon('check') + 'Creează</button>',
       onMount(el) {
         el.querySelector('[data-cancel]').addEventListener('click', () => d.close());
         el.querySelector('[data-save]').addEventListener('click', (e) => K.busy(e.currentTarget, async () => {
           const v = K.formValues(el.querySelector('[data-form]'));
           if (!v.name || !v.phone) { K.ui().toast('Completează numele și telefonul.', 'error'); return; }
-          try { const j = await api('create', v); S.dirty = true; load(); if (j.existed) K.ui().toast('Numărul e deja la ' + (j.name || 'un contact') + '. Am deschis fișa ei.', 'info'); openContact(j.id); }
+          try { const j = await api('create', v); S.dirty = true; if (panel) load(); if (j.existed) K.ui().toast('Numărul e deja la ' + (j.name || 'un contact') + '. Am deschis fișa ei.', 'info'); openContact(j.id, then.tab, null, { back: then.back }); }
           catch (err) { K.ui().toast(errText(err), 'error'); }
         }));
       },
@@ -965,18 +1037,38 @@
   }
 
   K.section('contacte', { mount, show() { load(); } });
-  // from elsewhere (Calendar, Încasări …): an id (her photos) or { id, tab }
-  K.on('contacts:open', (x) => { const id = x && x.id ? x.id : x; if (id) openContact(id, (x && x.tab) || 'poze'); });
-  // from a conversation (Mesaje): her profile, found by her phone
-  K.on('contacts:open-phone', async (phone) => {
-    const digits = String(phone || '').replace(/\D/g, '').slice(-9);
-    if (digits.length < 9) return;
-    try {
-      const j = await api('list', { q: digits, limit: 20 });
-      const c = (j.contacts || []).find((x) => String(x.phone || '').replace(/\D/g, '').slice(-9) === digits);
-      if (c) openContact(c.id, 'fise');
-      else K.ui().toast('Nu e încă în Contacte (apare după prima programare sau formular).', 'info');
-    } catch (err) { K.ui().toast(errText(err), 'error'); }
+
+  // =====================================================================================
+  // HER CARD FROM ANYWHERE (the owner, 2.12: „când apăs pe un client, să merg pe contactul lui… să văd tot istoricul”)
+  // =====================================================================================
+  // o: { id (her card), phone (finds it when there is no id or an old one), name, city, tab ('istoric' unless said), from (the
+  // element tapped: the card grows out of it), back (true: its ‹ goes back to the drawer it was opened from; or { label, go }) }
+  function openPerson(o) {
+    o = o || {};
+    const ph = digits9(o.phone).length === 9 ? String(o.phone) : '';
+    if (!o.id && !ph) { K.ui().toast('Nu are telefon salvat.', 'info'); return null; }
+    return openContact(o.id || '', o.tab || 'istoric', o.from || null, { back: o.back, phone: ph, name: o.name, city: o.city });
+  }
+  K.openPerson = openPerson;
+  // a client's name anywhere in the admin (K.person): a tap opens her card on her history, before the row's own action; inside
+  // a drawer, the card's ‹ goes back to it
+  document.addEventListener('click', (e) => {
+    const p = e.target && e.target.closest ? e.target.closest('[data-ct-person]') : null;
+    if (!p || p.disabled || !K.data) return;
+    e.preventDefault(); e.stopPropagation();
+    const x = p.dataset;
+    openPerson({ id: x.ctId, phone: x.ctPhone, name: x.ctName, city: x.ctCity, tab: x.ctTab, from: p, back: !!p.closest('.k-drawer') });
+  }, true);
+  // from elsewhere: an id (her photos, as before), or { id, phone, name, city, tab, from, back }
+  K.on('contacts:open', (x) => {
+    if (x && typeof x === 'object') { if (x.id || x.phone) openPerson(Object.assign({}, x, { tab: x.tab || 'poze' })); return; }
+    if (x) openContact(x, 'poze');
+  });
+  // by her phone (Mesaje, an old link): the phone, or { phone, name, city, tab, from, back }; her sheet unless a tab is said
+  K.on('contacts:open-phone', (x) => {
+    const o = x && typeof x === 'object' ? x : { phone: x };
+    if (digits9(o.phone).length < 9) return;
+    openPerson(Object.assign({}, o, { id: '', tab: o.tab || 'fise' }));
   });
   K.on('remote', () => { if (panel && K.isActive('contacte') && !K.drawerOpen) load(); });
 })();

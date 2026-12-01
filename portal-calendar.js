@@ -997,7 +997,7 @@
       if (!box.isConnected) return;
       if (!a.clientPhone) { box.remove(); return; }
       box.innerHTML = '<h4>' + icon('user') + 'Clienta</h4><button type="button" class="k-btn is-outline cal-client-open" data-open-phone>' + icon('user') + 'Deschide fișa clientei' + icon('arrow') + '</button>';
-      box.querySelector('[data-open-phone]').addEventListener('click', () => K.emit('contacts:open-phone', a.clientPhone));
+      box.querySelector('[data-open-phone]').addEventListener('click', (e) => K.emit('contacts:open-phone', { phone: a.clientPhone, name: a.clientName, city: a.location, from: e.currentTarget, back: true }));
       return;
     }
     if (!box.isConnected) return;
@@ -1011,7 +1011,8 @@
     // what she still owes for a package (16.11): seen before the visit, paid from the same sheet („Încasează restul”)
     const dues = j.dues || [], owed = dues.reduce((x, d) => x + Number(d.rest || 0), 0);
     box.innerHTML = '<h4>' + icon('user') + 'Clienta</h4>' +
-      '<div class="cal-client-top">' + (a.clientPhone ? '<a href="#mesaje" class="cal-client-who" data-chat="' + esc(a.clientPhone) + '" data-chat-name="' + esc(a.clientName || '') + '" data-chat-city="' + esc(a.location || '') + '" title="Deschide conversația">' : '<div>') + '<b>' + esc(c.name || a.clientName) + '</b><span>' + esc([c.phone, c.email].filter(Boolean).join(' · ')) + '</span>' + (a.clientPhone ? '</a>' : '</div>') +
+      // her name: her card on her history (2.12; her conversation is the „Mesaje” button above)
+      '<div class="cal-client-top"><div class="cal-client-who"><b>' + K.person({ name: c.name || a.clientName, id: c.id || a.clientId, phone: c.phone || a.clientPhone, city: a.location }) + '</b><span>' + esc([c.phone, c.email].filter(Boolean).join(' · ')) + '</span></div>' +
         ((c.tags || []).length ? '<div class="cal-client-tags">' + c.tags.slice(0, 4).map((t) => '<span class="k-tag">' + esc(t) + '</span>').join('') + '</div>' : '') + '</div>' +
       '<div class="cal-client-stats"><span><b>' + appts.length + '</b>' + (appts.length === 1 ? 'programare' : 'programări') + '</span>' +
         '<span><b>' + (last ? esc(K.dateShort(last)) : '-') + '</b>ultima vizită</span>' +
@@ -1019,12 +1020,12 @@
       (owed > 0 ? '<button type="button" class="cal-rest" data-rest-pay title="' + esc(dues.map((d) => d.name + ': ' + K.lei(d.rest)).join(' · ')) + '">' + icon('wallet') + '<span>Rest <b>' + K.lei(owed) + '</b></span>' + (K.payRest && dues.length === 1 ? '<em>Încasează</em>' : '') + '</button>' : '') +
       (notes.length ? '<div class="cal-client-notes">' + notes.map((n) => '<p>' + esc(String(n.text || '').slice(0, 160)) + (String(n.text || '').length > 160 ? '…' : '') + '<small>' + esc(n.author || '') + (n.at ? ' · ' + esc(K.ago(n.at)) : '') + '</small></p>').join('') + '</div>' : '') +
       '<button type="button" class="k-btn is-outline cal-client-open" data-open-client>' + icon('user') + 'Deschide fișa clientei' + icon('arrow') + '</button>';
-    box.querySelector('[data-open-client]').addEventListener('click', () => K.emit('contacts:open', { id: a.clientId, tab: 'fise' }));
+    box.querySelector('[data-open-client]').addEventListener('click', (e) => K.emit('contacts:open', { id: c.id || a.clientId, phone: c.phone || a.clientPhone, name: c.name || a.clientName, tab: 'fise', from: e.currentTarget, back: true }));
     const rp = box.querySelector('[data-rest-pay]');
     if (rp) rp.addEventListener('click', () => {
       // one package: its rest is paid right here; several: her sheet, where each has its line
       if (K.payRest && dues.length === 1) K.payRest({ id: dues[0].id, client: c.name || a.clientName, what: dues[0].name, rest: dues[0].rest, total: dues[0].total, paid: Math.max(0, dues[0].total - dues[0].rest) }, { from: rp });
-      else K.emit('contacts:open', { id: a.clientId, tab: 'istoric' });
+      else K.emit('contacts:open', { id: c.id || a.clientId, phone: c.phone || a.clientPhone, name: c.name || a.clientName, tab: 'istoric', from: rp, back: true });
     });
   }
   // her client, in short, for the cosmetician (16.11): when she last came, what she did, what is left of a package. The
@@ -1948,6 +1949,7 @@
     }
     const d = K.drawer({
       title: a.clientName || 'Programare', lead: K.avatar(a.clientName, 42),
+      here: { label: 'programare', go: () => openAppt(a.id) }, // her card (her name) comes back here with its ‹
       subtitle: '<span class="k-tag is-' + st.tone + '">' + st.label + '</span> ' + (a.online ? '<span class="k-tag is-info" title="Clienta s-a programat singură pe site">' + icon('globe') + 'Online</span> ' : '') + esc(K.relDay(a.date)) + ' · ' + esc(span(a) || 'fără oră') + ' · ' + esc(a.location),
       body:
         (a.paidSaleId ? '<div class="mo-note is-good">' + icon('checkCircle') + 'Plătită, apare în Încasări.</div>' : '') +

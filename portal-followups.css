@@ -54,6 +54,8 @@
 .fu-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:.18rem; }
 .fu-top{ display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; min-width:0; }
 .fu-top b{ font-size:.92rem; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+/* her name opens her contact card (K.person, 2.12): the name cuts itself with „…” */
+.fu-top b:has(> .k-person){ overflow:visible; }
 .fu-why{ font-size:.8rem; color:var(--muted); line-height:1.4; overflow-wrap:anywhere; }
 .fu-hot{ color:var(--bad); font-weight:650; }
 .fu-try{ display:inline-flex; align-items:center; gap:.3rem; font-size:.75rem; color:var(--warn); font-weight:600; }
