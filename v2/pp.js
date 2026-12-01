@@ -24,7 +24,9 @@
   var lei = function (n) { return Math.round(Number(n) || 0).toLocaleString('ro-RO') + ' lei'; };
   var EPI = CFG.epi || null;
   var END = Date.parse('2026-12-04T21:59:59.000Z'), offset = 0;
-  var S = { zone: (CFG.zones && CFG.zones[0]) || '', key: 'full-body', g: 'f', n: 1, pct: CFG.pct || 50, inCart: {} };
+  // zones: the zones she ticked (several at once, the owner 2.12), all: the all-zones option (Full Face / Full Body) ticked;
+  // zone: the one in focus (the last ticked: its photo, its words, its packages)
+  var S = { zone: (CFG.zones && CFG.zones[0]) || '', zones: CFG.zones && CFG.zones.length ? [CFG.zones[0]] : [], all: false, key: 'full-body', g: 'f', n: 1, pct: CFG.pct || 50, inCart: {} };
   var CAT = null; // the server's products by id
   var ALLZ = 'Full Body'; // the twin <id>-toate (the owner, 25.11: „Full Body”, not „Toate zonele”)
   // „Full Face” on the face's zones (the owner, 25.11): HIFU Full Face, BioLifting Full Face
@@ -36,7 +38,7 @@
       var f = function (t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
       var all = (CFG.zones || []).concat([ALLZ, FF]);
       var m = all.filter(function (x) { return f(x) === f(z); })[0] || all.filter(function (x) { return f(x).indexOf(f(z) + '-') === 0; })[0];
-      if (m) S.zone = m;
+      if (m) { S.zone = m; if (m === ALLZ || m === FF) S.all = true; else S.zones = [m]; }
     } catch (e) { /* the first zone */ }
   })();
 
@@ -61,6 +63,37 @@
     var q = CAT && CAT[CFG.id];
     var full = q ? q.full : CFG.full;
     return { id: CFG.id, zone: S.zone, label: S.zone, name: CFG.name + (S.zone ? ' ' + S.zone : ''), full: full, price: q ? q.price : Math.round(full * (100 - S.pct) / 100), ok: !CAT || !!q };
+  }
+  // ---- the zones as a checklist (the owner, 2.12: „check box, în care să poți alege mai multe, iar dacă apasă cineva pe Full
+  // Face să se bifeze toate”; a client could not find the Full Face price): several zones at once, their prices added up; the
+  // all-zones option (Full Face / Full Body) ticks every zone at its own price; every zone ticked one by one becomes that option
+  function allName() { var b = $('[data-tp-zone].all'); return b && !b.hidden ? b.getAttribute('data-tp-zone') : ''; }
+  function zonesNow() { return $$('.tp-chips [data-tp-zone]:not(.all)').filter(function (b) { return !b.hidden; }).map(function (b) { return b.getAttribute('data-tp-zone'); }); }
+  function lineFor(z) { var keep = S.zone; S.zone = z; var c = cur(); S.zone = keep; return c; }
+  function lines() {
+    if (EPI || !(CFG.zones && CFG.zones.length)) return [cur()];
+    if (S.all && allName()) return [lineFor(allName())];
+    return S.zones.map(lineFor);
+  }
+  function totals(ls, n) {
+    var t = 0, f = 0;
+    ls.forEach(function (c) { var pk = packFor(c, n); t += pk ? pk.price : c.price * n; f += pk ? pk.full : c.full * n; });
+    return { tot: t, full: f };
+  }
+  var andJoin = function (a) { return a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' și ' + a[a.length - 1]; };
+  function toggleZone(v) {
+    var A = allName(), zs = zonesNow();
+    if (A && v === A) {
+      S.all = !S.all;
+      if (!S.all && !S.zones.length) S.zones = zs.slice(0, 1);
+    } else {
+      if (S.all) { S.all = false; S.zones = zs.filter(function (z) { return z !== v; }); }
+      else { var i = S.zones.indexOf(v); if (i > -1) S.zones.splice(i, 1); else S.zones.push(v); }
+      if (A && zs.length > 1 && zs.every(function (z) { return S.zones.indexOf(z) > -1; })) S.all = true;
+    }
+    S.zones = zs.filter(function (z) { return S.zones.indexOf(z) > -1; });
+    S.zone = S.all ? A : (S.zones.indexOf(v) > -1 ? v : (S.zones[S.zones.length - 1] || ''));
+    paint();
   }
   var keyOf = function (id, zone) { return id + '|' + (zone || ''); };
   // N sessions that are a package of the price list (<id>-x<N>, 25.11, the audit): the package's price, never the single × N
@@ -154,41 +187,52 @@
     if (ul) [].forEach.call(ul.querySelectorAll('li > span'), function (sp, i) { if (c.bullets[i]) sp.textContent = c.bullets[i]; });
   }
   function paint() {
-    var c = cur(), n = S.n, pk = packFor(c, n);
-    var tot = pk ? pk.price : c.price * n, totF = pk ? pk.full : c.full * n;
+    var ls = lines(), n = S.n, c = ls[0] || cur(), multi = ls.length > 1, pk = multi ? null : packFor(c, n), T = totals(ls, n);
+    var tot = T.tot, totF = T.full, none = !ls.length;
     pkSec(); heroPaint(); copyPaint();
     $$('[data-tp-price]').forEach(function (el) { setText(el, lei(tot)); });
     $$('[data-tp-full]').forEach(function (el) { setText(el, lei(totF)); });
     $$('[data-tp-save]').forEach(function (el) { setText(el, 'Economisești ' + lei(totF - tot)); });
-    $$('[data-tp-per]').forEach(function (el) { el.textContent = n > 1 ? (pk ? 'pachet de ' : '') + n + ' ședințe · ' + lei(Math.round(tot / n)) + ' / ședință' : 'o ședință'; });
-    $$('[data-tp-name]').forEach(function (el) { setText(el, c.name); });
+    $$('[data-tp-per]').forEach(function (el) { el.textContent = none ? 'bifează o zonă' : multi ? ls.length + ' zone · ' + (n > 1 ? n + ' ședințe pe zonă' : 'o ședință pe zonă') : n > 1 ? (pk ? 'pachet de ' : '') + n + ' ședințe · ' + lei(Math.round(tot / n)) + ' / ședință' : 'o ședință'; });
+    var nm = none ? CFG.name : multi ? CFG.name + ' ' + andJoin(S.zones) : c.name;
+    $$('[data-tp-name]').forEach(function (el) { setText(el, nm); });
     $$('.tp-pct').forEach(function (el) { el.textContent = '-' + S.pct + '%'; });
-    var zn = $('[data-tp-zn]');
-    if (zn && zn.textContent !== c.label) {
-      if (reduce) zn.textContent = c.label;
-      else { zn.classList.add('sw'); setTimeout(function () { zn.textContent = c.label; zn.classList.remove('sw'); }, 220); }
+    var zn = $('[data-tp-zn]'), zl = none ? '' : multi ? (ls.length > 2 ? ls.length + ' zone' : S.zones.join(' + ')) : c.label;
+    if (zn && zn.textContent !== zl) {
+      if (reduce) zn.textContent = zl;
+      else { zn.classList.add('sw'); setTimeout(function () { zn.textContent = zl; zn.classList.remove('sw'); }, 220); }
     }
     // the zone everywhere: chips, map dots, map regions
     var picked = EPI ? S.key : S.zone;
+    var A = allName();
     $$('[data-tp-zone]').forEach(function (b) {
-      var on = b.getAttribute('data-tp-zone') === picked;
+      var bz = b.getAttribute('data-tp-zone');
+      var on = EPI ? bz === picked : bz === A ? S.all : (S.all || S.zones.indexOf(bz) > -1);
       if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(on)); else b.classList.toggle('on', on);
       if (EPI) { var gx = b.getAttribute('data-gx') || 'fm'; var show = gx.indexOf(S.g) > -1 && (!CAT || !!CAT[epiId(b.getAttribute('data-tp-zone'), S.g)]); if (b.tagName === 'BUTTON') b.hidden = !show; else b.style.display = show ? '' : 'none'; }
     });
-    $$('.tp-map.pick [data-tp-region]').forEach(function (r) { r.classList.toggle('on', r.getAttribute('data-tp-region') === picked); });
+    $$('.tp-map.pick [data-tp-region]').forEach(function (r) { var rz = r.getAttribute('data-tp-region'); r.classList.toggle('on', EPI ? rz === picked : S.all || S.zones.indexOf(rz) > -1); });
+    // each zone's own price on its row, the all-zones option's price on its row; „mai avantajos” on it when the zones ticked cost
+    // as much or more
+    if (!EPI) {
+      $$('.tp-chips [data-tp-zone]').forEach(function (b) { var el = $('[data-tp-zp]', b); if (!el) return; var lz = lineFor(b.getAttribute('data-tp-zone')); var t = lz && lz.ok !== false && lz.price ? lei(lz.price) : ''; if (el.textContent !== t) el.textContent = t; });
+      var ab = A && $('[data-tp-zone].all');
+      if (ab) { var sum = S.zones.reduce(function (t, z) { return t + lineFor(z).price; }, 0); ab.classList.toggle('deal', !S.all && S.zones.length > 1 && sum >= lineFor(A).price); }
+    }
     $$('[data-tp-g]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tp-g') === S.g)); });
     $$('.tp-map.tp-epi').forEach(function (m) { m.classList.toggle('m', S.g === 'm'); });
     $$('[data-tp-n]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-tp-n') === n)); });
     if (EPI) epiPairs();
     pairsPaint();
     // the buttons: in the cart already → finish
-    var mine = !!S.inCart[keyOf(pk ? pk.id : c.id, c.zone)];
+    var mine = !none && ls.every(function (l) { var p2 = packFor(l, n); return !!S.inCart[keyOf(p2 ? p2.id : l.id, l.zone)]; });
     $$('[data-tp-add]').forEach(function (b) {
       var bar = !!b.closest('[data-tp-bar]'), sm = b.classList.contains('sm');
       b.classList.toggle('in', mine);
       var st = (mine ? 'in' : 'out') + (bar || sm ? 's' : '');
-      if (b.getAttribute('data-st') !== st) { b.setAttribute('data-st', st); b.innerHTML = mine ? (bar || sm ? 'Finalizează' : '&#10003; În coș · Finalizează') + ARROW : (bar || sm ? 'Rezervă' : 'Rezervă oferta') + ARROW; }
-      b.disabled = !c.ok;
+      if (none) st = 'none';
+      if (b.getAttribute('data-st') !== st) { b.setAttribute('data-st', st); b.innerHTML = none ? 'Bifează o zonă' : mine ? (bar || sm ? 'Finalizează' : '&#10003; În coș · Finalizează') + ARROW : (bar || sm ? 'Rezervă' : 'Rezervă oferta') + ARROW; }
+      b.disabled = !none && ls.some(function (l) { return !l.ok; });
     });
   }
   // the laser's other zones: the ones that add something to what she picked (Full Body already has these four), at most three
@@ -271,9 +315,16 @@
     if (nb) { S.n = +nb.getAttribute('data-tp-n') || 1; paint(); return; }
     var a = t.closest('[data-tp-add]');
     if (a) {
-      var c = cur(), pk = packFor(c, S.n);
-      if (S.inCart[keyOf(pk ? pk.id : c.id, c.zone)]) { openCart(); return; }
-      if (addToCart(pk ? pk.id : c.id, c.zone, pk ? 1 : S.n, a)) paint();
+      var ls = lines();
+      if (!ls.length) { var ck = $('.tp-ck'); if (ck) ck.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); return; }
+      var items = ls.map(function (c) { var pk = packFor(c, S.n); return { id: pk ? pk.id : c.id, zone: c.zone, qty: pk ? 1 : S.n }; });
+      var todo = items.filter(function (x) { return !S.inCart[keyOf(x.id, x.zone)]; });
+      if (!todo.length) { openCart(); return; }
+      if (todo.length === 1) { if (addToCart(todo[0].id, todo[0].zone, todo[0].qty, a)) paint(); return; }
+      var sh = shop();
+      if (sh && typeof sh.addMany === 'function') { sh.addMany(todo, a); todo.forEach(function (x) { S.inCart[keyOf(x.id, x.zone)] = 1; }); paint(); return; }
+      todo.forEach(function (x, i) { addToCart(x.id, x.zone, x.qty, i === todo.length - 1 ? a : null, i < todo.length - 1); });
+      paint();
       return;
     }
     var pk = t.closest('[data-tp-pk]');
@@ -295,8 +346,7 @@
     if (pv) { var fig = pv.closest('.tp-vid'), v = fig && $('video', fig); if (v) { v.controls = true; fig.classList.add('playing'); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } return; }
   }
   function pickZone(v, from) {
-    if (EPI) { if (!epiRow(v, S.g)) return; S.key = v; } else S.zone = v;
-    paint();
+    if (EPI) { if (!epiRow(v, S.g)) return; S.key = v; paint(); } else toggleZone(v);
     // a tap on the map: the chip of that zone comes into view in the buy box's row (laser zones scroll sideways)
     var chip = $('.tp-chips [data-tp-zone="' + v.replace(/"/g, '') + '"]');
     if (chip && chip.parentNode.classList.contains('sc')) { var row = chip.parentNode; row.scrollLeft = chip.offsetLeft - row.clientWidth / 2 + chip.offsetWidth / 2; }
@@ -318,6 +368,9 @@
       if (!EPI && q && q.zones && q.zones.length) {
         $$('[data-tp-zone]').forEach(function (b) { var z = b.getAttribute('data-tp-zone'), ok = q.zones.indexOf(z) > -1 || (z === ALLZ && !!CAT[CFG.id + '-toate']) || (z === FF && !!(FULLF[CFG.id] && CAT[FULLF[CFG.id]])); if (b.tagName === 'BUTTON') b.hidden = !ok; else b.style.display = ok ? '' : 'none'; });
         if (q.zones.indexOf(S.zone) < 0 && !(S.zone === ALLZ && CAT[CFG.id + '-toate']) && !(S.zone === FF && FULLF[CFG.id] && CAT[FULLF[CFG.id]])) S.zone = q.zones[0];
+        S.zones = S.zones.filter(function (z) { return q.zones.indexOf(z) > -1; });
+        if (S.all && !allName()) S.all = false;
+        if (!S.all && !S.zones.length) S.zones = [q.zones[0]];
       }
       // what goes well with it: the server's prices; a treatment it does not sell keeps only its link
       $$('[data-tp-pair]').forEach(function (el) {

@@ -629,7 +629,7 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
     pos = '50% 45%' if src != img else (full_pos(x) if art(x).get('full') else pic_pos(x) if not own else 'center bottom')
     name_h = e(x['name']) + (' <em class="tp-zn" data-tp-zn>%s</em>' % e(z0) if hasz else '')
     rate = '<a class="tp-rate" href="#recenzii"><span class="st" aria-hidden="true">%s</span><b>5,0</b><span>· 300+ recenzii Google</span></a>' % (STAR * 5)
-    opts = buybox_opts(x, zones, sess, epi)
+    opts = buybox_opts(x, zones, sess, epi, full)
     city = 'Doar în Timișoara' if x['cities'] == ['Timișoara'] else 'Timișoara și Arad'
     return ''.join([
         '<section class="tp-hero tp-h2"><div class="wrap"><div class="tp-card" data-tp-buy id="cumpara">',
@@ -646,25 +646,33 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
         # the words of the zone she chose (25.11, the ads per zone: HIFU Gât lands on a page that speaks of the neck), v2/pp.js
         ('<script type="application/json" data-tp-zc>%s</script>' % json.dumps(dict(x['zoneCopy'], _={'kind': x['kind'], 'promise': x['promise'], 'bullets': x['bullets']}), ensure_ascii=False).replace('</', '<\\/')) if x.get('zoneCopy') else '',
         opts,
+        # the total right above the button (the owner, 2.12: everything „mură în gură”): what she ticked, added up
+        '<div class="tp-tot"><span>Total</span><span class="tp-tot-p"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>' % (bf(full), lei(full)),
         '<button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button>' % ARROW,
         '<ul class="tp-mini"><li>%s<span>Plătești online, cu cardul, în siguranță</span></li><li>%s<span>Îți alegi ziua și ora imediat după plată</span></li><li>%s<span>%s</span></li></ul>'
         % (icon('lock'), icon('calendar'), icon('pin'), city),
         '</div></div></div></section>'])
 
-def buybox_opts(x, zones, sess, epi):
+def buybox_opts(x, zones, sess, epi, full=0):
     out = []
     if epi:
         out.append('<div class="tp-opt"><p class="tp-l">Pentru</p><div class="tp-seg" role="group" aria-label="Pentru"><button type="button" data-tp-g="f" aria-pressed="true">Femei</button><button type="button" data-tp-g="m" aria-pressed="false">Bărbați</button></div></div>')
         out.append('<div class="tp-opt"><p class="tp-l">Alege zona</p><div class="tp-chips sc" role="group" aria-label="Zona">%s</div></div>' % ''.join(
             '<button type="button" data-tp-zone="%s" data-gx="%s" aria-pressed="%s"%s>%s</button>' % (k, g, 'true' if k == 'full-body' else 'false', '' if 'f' in g else ' hidden', e(lab)) for k, lab, g in epi_keys()))
     elif zones:
-        out.append('<div class="tp-opt"><p class="tp-l">Alege zona</p><div class="tp-chips" role="group" aria-label="Zona">%s</div></div>' % (''.join(
-            '<button type="button" data-tp-zone="%s" aria-pressed="%s">%s</button>' % (e(z), 'true' if i == 0 else 'false', e(z)) for i, z in enumerate(zones))
-            + ('<button type="button" data-tp-zone="Full Body" aria-pressed="false" class="all">Full Body</button>' if x['id'] in ('liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'ems') and len(zones) > 1 else '')
-            + ('<button type="button" data-tp-zone="Full Face" aria-pressed="false" class="all">Full Face</button>' if x['id'] in ('hifu', 'biolifting') else '')))
+        # the zones as a checklist (the owner, 2.12: „vreau check box, în care să poți alege mai multe, iar dacă apasă cineva pe
+        # Full Face să se bifeze toate”; a client could not find the Full Face price): a big row for each zone, its box, its name,
+        # its price; Full Face / Full Body last, with what it covers. v2/pp.js adds up the zones picked.
+        box = '<i class="tp-box" aria-hidden="true"></i>'
+        row = lambda z, on, cls, sub, price: '<button type="button" data-tp-zone="%s" aria-pressed="%s"%s>%s<span class="tp-zl">%s%s</span><span class="tp-zp" data-tp-zp>%s</span></button>' % (
+            e(z), 'true' if on else 'false', cls, box, e(z), '<small>%s</small>' % e(sub) if sub else '', price)
+        out.append('<div class="tp-opt"><p class="tp-l">Alege zonele <small>bifează una sau mai multe</small></p><div class="tp-chips tp-ck" role="group" aria-label="Zonele">%s</div></div>' % (''.join(
+            row(z, i == 0, '', '', bf(full)) for i, z in enumerate(zones))
+            + (row('Full Body', False, ' class="all"', 'toate zonele de mai sus', '') if x['id'] in ('liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'ems') and len(zones) > 1 else '')
+            + (row('Full Face', False, ' class="all"', 'toată fața, toate zonele de mai sus', '') if x['id'] in ('hifu', 'biolifting') else '')))
     if zones and not epi and x['id'] in ZONE_NOTE: out.append('<p class="tp-zdef">%s</p>' % e(ZONE_NOTE[x['id']]))
     out.append('<div class="tp-opt"><p class="tp-l">Câte ședințe</p><div class="tp-seg" role="group" aria-label="Câte ședințe">%s</div></div>' % ''.join(
-        '<button type="button" data-tp-n="%d" aria-pressed="%s">%d×</button>' % (n, 'true' if n == 1 else 'false', n) for n in sess))
+        '<button type="button" data-tp-n="%d" aria-pressed="%s">%d %s</button>' % (n, 'true' if n == 1 else 'false', n, 'ședință' if n == 1 else 'ședințe') for n in sess))
     return '<div class="tp-opts">%s</div>' % ''.join(out)
 
 

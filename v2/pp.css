@@ -635,3 +635,34 @@ body.tp-buy-on .sh-bar{ transform:translateY(calc(100% + 40px)) !important; visi
   .tp-in{ margin-top:0; padding:34px 34px 30px 10px; align-content:center; }
   .tp-h2 h1{ font-size:clamp(2.6rem,3.6vw,3.6rem); }
 }
+
+/* the zones as a checklist (the owner, 2.12: „check box, în care să poți alege mai multe”; „să fie foarte friendly și easy to use
+   pentru toată lumea, sunt și doamne în vârstă”): a big row for each zone, its box, its name, its price; Full Face / Full Body
+   last, set apart, with what it covers; „Mai avantajos acum” on it when the zones ticked cost as much or more */
+.tp-l small{ display:block; margin-top:3px; font-size:13.5px; font-weight:500; letter-spacing:0; color:rgba(245,245,247,.55); }
+.tp-chips.tp-ck{ display:grid; grid-template-columns:1fr; gap:8px; }
+.tp-chips.tp-ck button{ display:flex; align-items:center; gap:12px; width:100%; height:auto; min-height:56px; padding:10px 14px 10px 12px; border-radius:16px; text-align:left;
+  white-space:normal; font-size:17px; font-weight:600; line-height:1.2; color:#f5f5f7 !important; background:rgba(255,255,255,.06); box-shadow:0 0 0 1px rgba(255,255,255,.16) inset;
+  transition:background .25s, box-shadow .25s; -webkit-tap-highlight-color:transparent; }
+.tp-chips.tp-ck button[aria-pressed="true"]{ color:#fff !important; background:rgba(255,255,255,.13); box-shadow:0 0 0 2px #f5f5f7 inset; }
+.tp-ck .tp-box{ position:relative; flex:none; width:26px; height:26px; border-radius:8px; box-shadow:0 0 0 2px rgba(245,245,247,.6) inset; transition:background .2s, box-shadow .2s; }
+.tp-ck [aria-pressed="true"] .tp-box{ background:#f5f5f7; box-shadow:none; }
+.tp-ck [aria-pressed="true"] .tp-box::after{ content:''; position:absolute; left:9px; top:4px; width:7px; height:13px; border:solid #0b0b0d; border-width:0 3px 3px 0; transform:rotate(45deg); }
+.tp-ck .tp-zl{ flex:1; min-width:0; }
+.tp-ck .tp-zl small{ display:block; margin-top:3px; font-size:13.5px; font-weight:500; color:rgba(245,245,247,.62); }
+.tp-ck .tp-zp{ flex:none; font-size:17px; font-weight:800; letter-spacing:-.02em; }
+.tp-ck .all{ margin-top:4px; background:linear-gradient(125deg,rgba(231,179,163,.18),rgba(248,220,207,.08) 50%,rgba(217,157,140,.18)) !important;
+  box-shadow:0 0 0 1.5px rgba(231,179,163,.55) inset !important; }
+.tp-ck .all[aria-pressed="true"]{ box-shadow:0 0 0 2.5px #e7b3a3 inset !important; }
+.tp-ck .all[aria-pressed="true"] .tp-box{ background:#e7b3a3; }
+.tp-ck .all.deal .tp-zl::after{ content:'Mai avantajos acum'; display:inline-block; margin-top:7px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:700; color:#3b1c14;
+  background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); }
+@media (min-width:700px){ .tp-chips.tp-ck{ grid-template-columns:1fr 1fr; } .tp-chips.tp-ck .all{ grid-column:1 / -1; } }
+/* the sessions in words („1 ședință”, not „1×”), as wide as the box, bigger */
+.tp-opts .tp-seg{ display:grid; grid-auto-flow:column; grid-auto-columns:1fr; width:100%; }
+.tp-opts .tp-seg button{ min-width:0; height:auto; min-height:46px; padding:0 8px; font-size:15.5px; white-space:nowrap; }
+/* the total right above the button: what she ticked, added up (2.12) */
+.tp-tot{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:14px 2px 10px; font-size:17px; font-weight:600; color:rgba(245,245,247,.8); }
+.tp-tot-p{ display:flex; align-items:baseline; gap:8px; }
+.tp-tot-p b{ font-size:26px; font-weight:800; letter-spacing:-.03em; color:#fff; }
+.tp-tot-p s{ font-size:15px; color:rgba(245,245,247,.45); }

@@ -1678,6 +1678,15 @@
         return true;
       });
     },
+    // several lines at once (a product page's zones ticked together, 2.12): all of them in the cart, then the cart opens once
+    addMany: function (list, from) {
+      return CAT.then(function () {
+        var n = 0;
+        (list || []).forEach(function (o) { var p = o && byId(o.id); if (!p) return; var z = p.zones.indexOf(o.zone) > -1 ? o.zone : zoneOf(p); add(p.id, z, qOf(o.qty)); n++; });
+        if (n && D) openSheet('cart', from);
+        return n > 0;
+      });
+    },
     open: function (from) { return CAT.then(function () { if (D) openSheet('cart', from); }); },
     price: function (id, zone, qty) {
       var p = byId(id); if (!p) return null;
