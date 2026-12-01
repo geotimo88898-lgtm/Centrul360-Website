@@ -548,5 +548,83 @@
   setTimeout(vc, 1200);
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-ck="y"]')) setTimeout(vc, 300); });
 
+  // ---- the real results, a slow slider (the owner, 2.12: „slider cu rezultatele, care se învârte încet, cu săgeți și puncte jos”):
+  //      every 5 seconds the next case comes in from the right, slowly; the arrows, the dots and a swipe move it too; it waits while
+  //      the mouse is on it, a little after a tap, while it is out of sight and with reduced motion; endless (copies at both ends,
+  //      so after the last case comes the first, carried, never rewound). All the cases fit: it stands still, without arrows.
+  function slider(root) {
+    var vp = root.querySelector('.tp-cases'), tr = root.querySelector('.tp-sl-tr'), nav = root.querySelector('.tp-sl-nav'), dots = root.querySelector('.tp-sl-dots');
+    if (!vp || !tr || !nav || !dots) return;
+    var real = [].slice.call(tr.children), n = real.length;
+    if (n < 2) return;
+    var C = Math.min(3, n);
+    var copy = function (el) { var k = el.cloneNode(true); k.setAttribute('aria-hidden', 'true'); k.classList.add('cp'); return k; };
+    var pre = document.createDocumentFragment();
+    real.slice(n - C).forEach(function (el) { pre.appendChild(copy(el)); });
+    tr.insertBefore(pre, tr.firstChild);
+    real.slice(0, C).forEach(function (el) { tr.appendChild(copy(el)); });
+    dots.innerHTML = real.map(function (el, k) { return '<button type="button" aria-label="Cazul ' + (k + 1) + ' din ' + n + '"></button>'; }).join('');
+    var ds = [].slice.call(dots.children);
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var i = 0, P = 1, fit = false, seen = false, hold = false, timer = 0, lastW = 0;
+    var per = function () { return Math.max(1, parseInt(getComputedStyle(root).getPropertyValue('--per'), 10) || 1); };
+    var place = function (anim, px) {
+      tr.style.transition = anim ? '' : 'none';
+      tr.style.transform = 'translate3d(' + (px ? 'calc(' + (-(i + C) * 100 / P) + '% + ' + px + 'px)' : (-(i + C) * 100 / P) + '%') + ',0,0)';
+      if (!anim) void tr.offsetWidth;
+      var on = ((i % n) + n) % n;
+      ds.forEach(function (d, k) { if (k === on) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+    };
+    // back inside the real cases (after a turn through the copies), without a move
+    var norm = function () { if (i >= n || i < 0) { i = ((i % n) + n) % n; place(false); } };
+    var step = function (d) { if (fit) return; norm(); i += d; place(true); };
+    var stop = function () { clearTimeout(timer); timer = 0; };
+    var go = function (ms) { stop(); if (still || fit || hold || !seen || document.hidden) return; timer = setTimeout(function () { step(1); go(); }, ms || 5000); };
+    tr.addEventListener('transitionend', function (e) { if (e.target === tr && e.propertyName === 'transform') norm(); });
+    var layout = function () {
+      var w = root.clientWidth; if (w === lastW) return; lastW = w;
+      P = per(); fit = n <= P;
+      root.classList.toggle('sl-fit', fit); nav.hidden = fit;
+      if (fit) { stop(); i = 0; tr.style.transition = 'none'; tr.style.transform = ''; return; }
+      norm(); place(false); go();
+    };
+    root.classList.add('sl-on');
+    layout();
+    nav.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-tp-sl-go')) step(Number(b.getAttribute('data-tp-sl-go')));
+      else { var k = ds.indexOf(b); if (k >= 0 && !fit) { norm(); i = k; place(true); } }
+      go(9000);
+    });
+    // a swipe (or the mouse, dragged): the row follows the finger, then goes on to the next case or back
+    var pid = null, sx = 0, sy = 0, dx = 0, drag = 0;
+    vp.addEventListener('pointerdown', function (e) {
+      if (fit || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      norm(); pid = e.pointerId; sx = e.clientX; sy = e.clientY; dx = 0; drag = 0; stop();
+    });
+    vp.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== pid) return;
+      var mx = e.clientX - sx, my = e.clientY - sy;
+      if (!drag) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; drag = Math.abs(mx) > Math.abs(my) ? 1 : -1; if (drag > 0) { try { vp.setPointerCapture(pid); } catch (er) { /* fine */ } } }
+      if (drag < 0) return;
+      dx = mx; place(false, dx);
+    });
+    var up = function (e) {
+      if (e.pointerId !== pid) return; pid = null;
+      if (drag > 0) { if (Math.abs(dx) > Math.min(70, vp.clientWidth / P / 5)) step(dx < 0 ? 1 : -1); else place(true); }
+      drag = 0; go(9000);
+    };
+    vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
+    if (matchMedia('(hover: hover)').matches) {
+      root.addEventListener('mouseenter', function () { hold = true; stop(); });
+      root.addEventListener('mouseleave', function () { hold = false; go(); });
+    }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; if (seen) go(); else stop(); }, { threshold: .35 }).observe(root);
+    else { seen = true; go(); }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else go(); });
+    var rz = 0; addEventListener('resize', function () { cancelAnimationFrame(rz); rz = requestAnimationFrame(layout); });
+  }
+  [].forEach.call(document.querySelectorAll('[data-tp-sl]'), slider);
+
   paint(); barCheck(); load();
 })();

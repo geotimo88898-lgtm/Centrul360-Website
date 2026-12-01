@@ -373,11 +373,11 @@ var v=get();if(v==='y')yes();else if(!v)show();
 b.addEventListener('click',function(e){var t=e.target.closest('[data-ck]');if(!t)return;var y=t.getAttribute('data-ck')==='y';try{localStorage.setItem(K,JSON.stringify({v:y?'y':'n',at:Date.now()}))}catch(x){}b.classList.remove('in');document.body.classList.remove('ck-open');setTimeout(function(){b.hidden=true},600);if(y)yes();else{window.C360_CONSENT=false;c('denied')}});
 document.addEventListener('click',function(e){if(e.target.closest('[data-cookies]')){e.preventDefault();show()}})})();</script>
 <script src="/v2/kit.js" defer></script>
-<script>/* the rows that slide sideways (reviews, results, offers, the cart's rails) get two round arrows on their sides (the owner,
-   25.11: „fă niște săgeți, doamnele nu o să știe să dea slide”); an arrow shows only where there is more to see. The cart calls
-   C360Arrows(itself) after it draws its rails. */
+<script>/* the rows that slide sideways (reviews, offers, the cart's rails) get two round arrows on their sides (the owner, 25.11: „fă
+   niște săgeți, doamnele nu o să știe să dea slide”); an arrow shows only where there is more to see. The cart calls C360Arrows(itself)
+   after it draws its rails. The product pages' results have their own arrows and dots under them (v2/pp.js, 2.12). */
 (function () {
-  var SEL = ".revs, .tp-cases, .shop-ng, .sh-rail, .ech-gal";
+  var SEL = ".revs, .shop-ng, .sh-rail, .ech-gal";
   var ic = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
   function one(row) {
     if (row.__hs || !row.parentNode) return;

@@ -803,6 +803,22 @@ def px_of(x, zones):
     if ff and BY.get(ff): out[ff] = [BY[ff]['full'], sale(ff, BY[ff]['full'])]
     return {k: [int(round(a)), int(round(b))] for k, (a, b) in out.items()}
 
+# the approved cases (the owner, 8.11: 02, 05, 08, 11, 16, 23, 24, 35, 37, 39), as the products carry them, and the order the other
+# cases come in after a page's own: the body's for the body, the skin's for the skin treatments, the lifting's for the lifting ones
+CASES = {}
+for _x in ITEMS:
+    for _r in _x.get('results') or []:
+        CASES.setdefault(_r['case'], _r)
+BODY_IDS = ('liposonix', 'cavitatie', 'ems', 'radiofrecventa', 'hifu-corp', 'impachetare')
+SKIN_IDS = ('restart', 'hidratare', 'antirid', 'redness', 'sebum-off', 'masaj-facial')
+FILL = {'body': ['05', '08', '39'], 'skin': ['11', '35', '37', '23', '02', '16', '24'], 'lift': ['02', '16', '24', '23', '35', '37', '11']}
+def slides(x):
+    if x['id'] == 'epilare': return []
+    own = list(x.get('results') or [])
+    kind = 'body' if x['id'] in BODY_IDS else 'skin' if x['id'] in SKIN_IDS else 'lift'
+    have = {r['case'] for r in own}
+    return own + [CASES[c] for c in FILL[kind] if c in CASES and c not in have]
+
 def page(x):
     i = x['id']; ppid = x.get('pp') or i; epi = i == 'epilare'
     zones = x.get('zones') or []; sess = x.get('sess') or [1, 3, 6]; full = x['full']
@@ -827,15 +843,18 @@ def page(x):
         head('Ce face, pe scurt', 'Trei lucruri, <em>spuse simplu.</em>'),
         ''.join('<article class="tp-tile rv"><span class="tp-ico">%s</span><h3>%s</h3><p>%s</p></article>' % (icon(t['icon']), e(t['t']), e(t['s'])) for t in x['tiles'])))
 
-    # ---- 3. the real results: only the approved set, only this treatment
-    if x.get('results'):
-        rs = x['results']
+    # ---- 3. the real results, a slow slider with arrows and dots (the owner, 2.12: „în product pages slider cu rezultatele, care se
+    #      învârte încet, cu săgeți și puncte jos”; v2/pp.js moves it): this treatment's own cases first, then the clinic's other
+    #      approved cases of the same kind (face or body), each with its own treatment under the photo; only the approved set (8.11)
+    rs = slides(x)
+    if rs:
         # the pictures wait in data-src: the shell puts them in after the page has loaded, when the row comes near (speed, 25.11)
-        figs = ''.join('<figure class="tp-case rv" style="--ar:%.4f"><img data-src="%s" alt="Înainte și după: %s, %s" width="%d" height="%d" loading="lazy" decoding="async"><figcaption><small>Cazul %s</small><b>%s</b><span>%s</span></figcaption></figure>' % (
-            r['w'] / r['h'], e(r['src']), e(r['title']), e(r['sub']), r['w'], r['h'], e(r['case']), e(r['title']), e(r['sub'])) for r in rs)
-        out.append('<section class="tp-s tp-res" id="rezultate"><div class="wrap">%s<div class="tp-cases n%d">%s</div><p class="tp-note">%s</p></div></section>' % (
+        figs = ''.join('<figure class="tp-case" style="--ar:%.4f"><div class="tp-cf"><img data-src="%s" alt="Înainte și după: %s, %s" width="%d" height="%d" loading="lazy" decoding="async" draggable="false"></div><figcaption><b>%s</b><span>%s</span></figcaption></figure>' % (
+            r['w'] / r['h'], e(r['src']), e(r['title']), e(r['sub']), r['w'], r['h'], e(r['title']), e(r['sub'])) for r in rs)
+        chev = lambda d: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="%s"/></svg>' % d
+        out.append('<section class="tp-s tp-res" id="rezultate"><div class="wrap">%s<div class="tp-sl rv" data-tp-sl role="region" aria-roledescription="carusel" aria-label="Rezultate reale, înainte și după"><div class="tp-cases"><div class="tp-sl-tr">%s</div></div><div class="tp-sl-nav" hidden><button type="button" class="tp-sl-b" data-tp-sl-go="-1" aria-label="Cazul de dinainte">%s</button><div class="tp-sl-dots"></div><button type="button" class="tp-sl-b" data-tp-sl-go="1" aria-label="Cazul următor">%s</button></div></div><p class="tp-note">%s</p></div></section>' % (
             head('Rezultate reale', x.get('resultsH') or 'Nu promitem. <em>Îți arătăm.</em>', x.get('resultsLead') or 'Clientele noastre, fotografiate la noi, înainte și după.'),
-            len(rs), figs, e(x.get('resultsNote') or 'Rezultatele diferă de la o persoană la alta.')))
+            figs, chev('M15 5l-7 7 7 7'), chev('M9 5l7 7-7 7'), e(x.get('resultsNote') or 'Rezultatele diferă de la o persoană la alta.')))
 
     # ---- 4. how it works: the explainer, step by step, and the video
     a, svg, leg = scene(x)
