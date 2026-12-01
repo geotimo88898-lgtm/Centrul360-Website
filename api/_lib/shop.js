@@ -139,6 +139,25 @@ const BUNDLES = [
   { id: 'pachet-epil-vara', tier: 3, name: 'Epilare COMPLET · Picioare, bikini, axile · rezultat garantat', need: 'epilare', b: 'Picior lung, inghinal total, axile, 6 ședințe, cu garanția scrisă', parts: [['epilare-picior-lung', 6], ['epilare-inghinal-total', 6], ['epilare-axile', 6]] },
   { id: 'pachet-epil-total', tier: 3, name: 'Epilare COMPLET · Full Body și față · rezultat garantat', need: 'epilare', b: 'Tot corpul și fața, 6 ședințe, cu garanția scrisă', parts: [['epilare-full-body-x6', 1], ['epilare-fata-complet', 6]] },
 ];
+// ---- the three packages of every page and every cart (the owner, 2.12: „să le facem tip bannere… o siluetă diferită la fiecare
+// pachet… cel pe care îl recomandăm mai evidențiat… primul 550, următorul 990, ultimul 5500 (în range-ul ăla)… tot timpul
+// recomandat cel de 990… ancora de preț logică”; „la pachete nu trebuie să fie 50% reducere fix… să împingem spre cel de 990”).
+// One ladder per area (gușă, față, corp), each package its own price; the crossed price is its sessions one by one at the
+// price list (real). Only treatments of both clinics; the zone she picked goes with it, the desk plans the rest. pic: the
+// poster's figure (v3/img/cut). The older problem packages stay priced for a cart that has one, never offered again.
+const BODYZ = [...new Set(ZB.concat(ZHB))];
+const LADDER = [
+  { id: 'scara-gusa-1', area: 'gusa', tier: 1, price: 550, name: 'Primul contur în 30 de zile', b: 'HIFU și fermitate, pe zona ta', parts: [['hifu', 1], ['biolifting', 4]], zones: ZF, pic: 'hifu--gusa' },
+  { id: 'scara-gusa-2', area: 'gusa', tier: 2, price: 990, name: 'Bărbie definită în 45 de zile', b: 'Programul complet pe gușă și contur', parts: [['hifu', 3], ['biolifting', 5], ['restart', 1]], zones: ZF, pic: 'biolifting--contur-mandibular' },
+  { id: 'scara-gusa-3', area: 'gusa', tier: 3, price: 4990, name: 'Contur nou în 90 de zile', b: 'Gușa, conturul și toată fața', parts: [['hifu', 3], ['biolifting', 12], ['hifu-full-face', 2], ['biolifting-full-face', 12], ['restart', 3]], zones: ZF, pic: 'home-hifu-full-face' },
+  { id: 'scara-fata-1', area: 'fata', zones: [], tier: 1, price: 550, name: 'Ten luminos din prima lună', b: 'Strălucire și fermitate', parts: [['restart', 1], ['biolifting-full-face', 2]], pic: 'home-restart' },
+  { id: 'scara-fata-2', area: 'fata', zones: [], tier: 2, price: 990, name: 'Ten luminos și ferm în 4 săptămâni', b: 'Lifting, strălucire și hidratare', parts: [['hifu-full-face', 1], ['restart', 2], ['biolifting-full-face', 2], ['hidratare', 1]], pic: 'home-biolifting-full-face' },
+  { id: 'scara-fata-3', area: 'fata', zones: [], tier: 3, price: 4990, name: 'Față mai fermă în 90 de zile', b: 'Lifting, riduri, strălucire și gușă', parts: [['hifu-full-face', 3], ['biolifting-full-face', 6], ['restart', 6], ['hidratare', 4], ['antirid', 4], ['hifu', 2]], pic: 'home-antirid' },
+  { id: 'scara-corp-1', area: 'corp', tier: 1, price: 550, name: 'Primul pas spre o zonă mai suplă', b: 'Liposonix și 40K Slim, pe zona ta', parts: [['liposonix', 1], ['cavitatie', 1]], zones: BODYZ, pic: 'radiofrecventa--abdomen' },
+  { id: 'scara-corp-2', area: 'corp', tier: 2, price: 990, name: 'Zonă mai suplă în 4 săptămâni', b: 'Liposonix și 40K Slim, o lună, pe aceeași zonă', parts: [['liposonix', 2], ['cavitatie', 4]], zones: BODYZ, pic: 'hifu-corp--abdomen' },
+  { id: 'scara-corp-3', area: 'corp', tier: 3, price: 4990, name: 'Corpul tău nou în 90 de zile', b: 'Grăsime, celulită și piele lăsată', parts: [['liposonix', 6], ['cavitatie', 12], ['radiofrecventa', 12], ['hifu-corp', 2]], zones: BODYZ, pic: 'impachetare' },
+];
+for (const L of LADDER) BUNDLES.push(Object.assign({ need: L.area, ladder: L.area }, L));
 // laser epilation is not sold for now (the owner, 25.11: „probabil o să vând aparatul, nu vreau să mai programez, mai ales cu
 // plata în avans”): no product, no package, no booking; its page (/epilare-laser) stays, only to read about it. true sells it again
 const EPI_SALE = false;
@@ -236,15 +255,19 @@ function catalog(city, at) {
     if (parts.some((x) => !x.p)) continue;
     // its zones: the finest list of its parts (Liposonix's halves), each one every part can do (by the whole zone, famOf)
     const zoned = parts.filter((x) => x.p.zones.length), fine = zoned.slice().sort((a, b) => b.p.zones.length - a.p.zones.length)[0];
-    const zones = (fine ? fine.p.zones.filter((z) => zoned.every((x) => zoneIn(x.p.zones, z))) : []).filter((z) => !B.only || B.only.includes(z) || B.only.includes(famOf(z)));
-    if (zoned.length && !zones.length) continue;
+    const zones = B.zones ? B.zones.slice() : (fine ? fine.p.zones.filter((z) => zoned.every((x) => zoneIn(x.p.zones, z))) : []).filter((z) => !B.only || B.only.includes(z) || B.only.includes(famOf(z)));
+    if (!B.zones && zoned.length && !zones.length) continue;
     const forIds = [...new Set(parts.map((x) => (x.p.base || x.p.id).replace(/-toate$/, '')))];
     const cities = parts.reduce((c, x) => c.filter((y) => x.p.cities.includes(y)), parts[0].p.cities.slice());
     if (!cities.length) continue;
     const first = parts[0].p, ses = parts.reduce((s, x) => s + x.n * (x.p.pack || 1), 0);
     const word = (x) => { const k = x.n * (x.p.pack || 1); return (x.p.base ? (out.get(x.p.base) || x.p).name : x.p.name) + ', ' + (k === 1 ? '1 ședință' : k + ' ședințe'); };
+    // a ladder package: its own price, never above its sessions one by one
+    const fullB = parts.reduce((t, x) => t + x.p.full * x.n, 0);
+    if (B.price && !(B.price < fullB)) continue;
     list.push({ id: B.id, name: B.name, need: B.need, bundle: true, tier: B.tier || 2, niche: !!B.niche, home: first.base || first.id, for: forIds, zones, cities, ref: first.ref, minutes: first.minutes, ses,
-      inc: parts.map(word).join(' + '), parts: parts.map((x) => ({ id: x.p.id, n: x.n })), full: parts.reduce((s, x) => s + x.p.full * x.n, 0), price: parts.reduce((s, x) => s + (x.p.half || x.p.price) * x.n, 0),
+      ...(B.ladder ? { ladder: B.ladder, pic: B.pic || '' } : {}),
+      inc: parts.map(word).join(' + '), parts: parts.map((x) => ({ id: x.p.id, n: x.n })), full: parts.reduce((s, x) => s + x.p.full * x.n, 0), price: B.price || parts.reduce((s, x) => s + (x.p.half || x.p.price) * x.n, 0),
       b: [B.b, ses + ' ședințe în total'], photo: first.photo, pairs: [] });
   }
   const ids = new Set(list.map((p) => p.id));
@@ -344,7 +367,8 @@ const REC_MIN = { liposonix: 2, cavitatie: 6, ems: 6, radiofrecventa: 6, biolift
 // with fewer sessions than its treatment needs for a result (Restart, Redness, Sebum Off, Antirid, Hidratare ×2, Red Sculpt ×4).
 // They stay in the catalog, so a cart or a link made before still prices; the cart only stops offering them (api/shop.js `held`)
 function offered(p) {
-  if (p.bundle) return (p.tier || 2) > 1;
+  // the packages offered are the three posters of each area (2.12); the older ones only priced for a cart that has one
+  if (p.bundle) return !!p.ladder;
   if (p.pack) { const need = REC_MIN[String(p.base || '').replace(/-toate$/, '')]; return !need || p.pack >= need; }
   return true;
 }

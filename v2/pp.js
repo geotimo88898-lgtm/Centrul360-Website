@@ -118,6 +118,20 @@
   function pkSec() {
     var sec = $('.tp-pairs-s');
     if (!sec || !PK || EPI) return;
+    // the three posters of the page's area (the owner, 2.12), drawn by v2/shop.js, the same as in the cart
+    var sh = window.C360Shop, q0 = CAT && CAT[CFG.id];
+    if (sh && typeof sh.posters === 'function' && q0) {
+      var zz = S.zone && S.zone !== ALLZ && S.zone !== FF ? S.zone : '';
+      var ph = sh.posters(q0.need, zz);
+      if (ph) {
+        var pkey = 'pst|' + zz + '|' + Object.keys(S.inCart).join();
+        if (pkey === pkKey) return;
+        pkKey = pkey;
+        $('.wrap', sec).innerHTML = '<header class="tp-head"><h2>Mai avantajos <em>în pachet.</em></h2></header>' + ph;
+        sec.hidden = false;
+        return;
+      }
+    }
     var z = S.zone && S.zone !== ALLZ && S.zone !== FF ? S.zone : '';
     // only what her clinic does (25.11, the audit: EMS packages offered in Arad): the clinic she chose (?oras=, the cart's), else
     // the packages done in both clinics

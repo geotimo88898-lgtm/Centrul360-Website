@@ -1163,6 +1163,37 @@
       '<div class="pz"><b>' + lei(k.price) + '</b><s>' + lei(k.full) + '</s></div>' +
       '<button type="button" class="sh-pk-go" data-pack="' + esc(k.id) + '" data-pk-from="' + esc(o.x.key) + '">' + (k.bundle ? 'Aleg pachetul' : 'Trec la pachet') + I.arrow + '</button></div>';
   }
+  // ================= the three packages as posters (the owner, 2.12: „tip bannere… o siluetă diferită la fiecare pachet… cel
+  // recomandat mai evidențiat… sale argumenturi foarte puternice”): Complet (the anchor), Recomandat (990, lit), Start; each its
+  // own figure; „Plătești X. Primești Y.” (his order: what she pays, then what she gets), what is in it, a session's price
+  var TIER_W = { 1: 'Start', 2: 'Recomandat', 3: 'Complet' };
+  var PART_W = { hifu: 'HIFU', 'hifu-corp': 'HIFU corporal', 'hifu-full-face': 'HIFU Full Face', biolifting: 'BioLifting', 'biolifting-full-face': 'BioLifting Full Face', restart: 'Restart', hidratare: 'hidratare', antirid: 'antirid', liposonix: 'Liposonix', cavitatie: '40K Slim', radiofrecventa: 'Red Sculpt' };
+  function postersOf(area) { return ((D && D.packs) || []).filter(function (k) { return k.ladder === area; }).sort(function (a, b) { return b.price - a.price; }); }
+  function posterHtml(k, zone, from) {
+    var z = k.zones.length ? (k.zones.indexOf(zone) > -1 ? zone : k.zones[0]) : '', on = !!lineOf(k.id, z);
+    var inc = (k.parts || []).map(function (x) { var q = byId(x.id), n = x.n * ((q && q.pack) || 1); return q ? n + ' ' + (PART_W[q.base || q.id] || q.name) : ''; }).filter(Boolean).join(' · ');
+    return '<article class="pst t' + k.tier + '">' +
+      '<img class="pst-fig" src="/v3/img/cut/' + esc(k.pic) + '-700.webp" alt="" loading="lazy" decoding="async">' +
+      '<p class="pst-tag">' + (k.tier === 2 ? I.star : '') + TIER_W[k.tier] + '</p>' +
+      '<h3>' + esc(k.name) + '</h3>' +
+      '<p class="pst-pay">Plătești <b>' + lei(k.price) + '</b></p>' +
+      '<p class="pst-get">Primești <b>' + lei(k.full) + '</b> în tratamente</p>' +
+      '<p class="pst-inc">' + esc(inc) + '</p>' +
+      '<p class="pst-ses">' + k.ses + ' ședințe, ' + lei(Math.round(k.price / k.ses)) + ' ședința</p>' +
+      '<button type="button" class="pst-go' + (on ? ' in' : '') + '" data-poster="' + esc(k.id) + '" data-poster-z="' + esc(z) + '"' + (from ? ' data-poster-from="' + esc(from) + '"' : '') + '>' +
+      (on ? I.check + 'În coș' : 'Aleg pachetul' + I.arrow) + '</button></article>';
+  }
+  function postersHtml(area, zone, from) { var ks = postersOf(area); return ks.length > 1 ? '<div class="pst-row">' + ks.map(function (k) { return posterHtml(k, zone, from); }).join('') + '</div>' : ''; }
+  // a poster's button: the package in place of her session when it holds it (one line less), else next to it; then the cart
+  function posterPick(b) {
+    var id = b.getAttribute('data-poster'), z = b.getAttribute('data-poster-z') || '', from = b.getAttribute('data-poster-from'), k = byId(id);
+    if (!k) return;
+    if (lineOf(id, z)) { openSheet('cart', b); return; }
+    var l = from && lineByKey(from), lp = l && byId(l.id), base = lp && (lp.base || lp.id).replace(/-toate$/, '');
+    if (l && (k.parts || []).some(function (x) { var q = byId(x.id); return q && (q.base || q.id) === base; })) { toPack(from, id); return; }
+    add(id, z, 1); changed(true); repaintAll();
+    if (sheetOn && S.step === 'cart') paneCart(); else openSheet('cart', b);
+  }
   // the line becomes the package, on the same zone (one package; one already in the cart gets one more)
   function toPack(key, packId, n) {
     var l = lineByKey(key), k = byId(packId);
@@ -1226,9 +1257,10 @@
         if ((!k.zones.length || k.zones.indexOf(x.zone) > -1) && here(k) && !lineOf(k.id, z) && !packs.some(function (y) { return y.k === k; })) packs.push({ x: x, k: k });
       });
     });
-    packs = ladder(packs, t);
-    PLANS = t.lines.some(function (x) { return x.p.bundle; }) ? null : plansOf(t);
-    if (PLANS) packs = packs.map(function (y) { y.rec = false; return y; }).slice(0, 3);
+    // the posters (2.12) in place of the plans and the packages: the area of her dearest treatment, until she takes a package
+    packs = []; PLANS = null;
+    var main = t.lines.filter(function (x) { return !x.p.card && !x.p.bundle; }).sort(function (a, b) { return b.p.price - a.p.price; })[0];
+    var posters = main && !t.lines.some(function (x) { return x.p.ladder; }) ? postersHtml(main.p.need, main.zone, main.key) : '';
     var common = COMMON.map(function (c) { var q = byId(c[1]); return q && here(q) && !S.cart.some(function (l) { var lp = byId(l.id); return l.id === q.id || (lp && (lp.base === q.id || (lp.bundle && lp.for.indexOf(q.id) > -1))); }) ? { c: c, q: q } : null; }).filter(Boolean).slice(0, 6);
     var rest = D.terms.show.map(byId).filter(function (p) { return p && here(p) && !pairs.some(function (y) { return y.q === p; }) && !S.cart.some(function (l) { return (l.id === p.id || l.id.indexOf(p.id + '-x') === 0) && !S.keep[keyOf(l.id, l.zone)]; }); }).slice(0, 5);
     el.innerHTML = '<div class="sh-tmw">' + tmHtml('s') + '</div>' +
@@ -1238,6 +1270,7 @@
         '<p class="sh-note" data-cd-c hidden>Alege clinica, apoi plata.</p>' : '') +
       (PLANS ? '<p class="sh-lab">Planul tău, din ce ai ales</p><div class="sh-pks">' + planHtml(PLANS.rec, 'rec') + (PLANS.all ? planHtml(PLANS.all, 'all') : '') + '</div>' : '') +
       (packs.length ? '<p class="sh-lab">' + (PLANS ? 'Sau un singur pachet' : 'Poți alege pachetul') + '</p><div class="sh-pks">' + packs.map(packHtml).join('') + '</div>' : '') +
+      (posters ? '<p class="sh-lab">Mai avantajos în pachet</p>' + posters : '') +
       (false ? '<p class="sh-lab">Merge super în combinație cu</p><div class="sh-rail">' + pairs.map(function (y) { return miniHtml(y.q, y.why, y.zone); }).join('') + '</div>' : '') +
       (common.length ? '<p class="sh-lab">Cele mai întâlnite probleme</p><div class="sh-rail">' + common.map(function (y) { return miniHtml(y.q, nameOf(y.q, y.c[2]), y.c[2], y.c[0]); }).join('') + '</div><a class="sh-link" href="' + OFFERS + '">Vezi toate ofertele' + I.chev + '</a>' : '') +
       (onlyCard ? '' : '<div class="sh-stack sh-card">' + (t.saved > 0 ? '<div><span>Preț normal</span><s data-t-full>' + lei(t.full) + '</s></div><div class="sv"><span>Black Friday -' + pctOf(t.full, t.amount) + '%</span><span data-t-saved>-' + lei(t.saved) + '</span></div>' : '') + '<div class="tot"><span>Total</span><b data-t-amount>' + lei(t.amount) + '</b></div></div>') +
@@ -1571,6 +1604,7 @@
     var co = t.closest('[data-checkout]'); if (co) { var from = co; closePop(function () { openSheet('cart', from); }); return; }
     if (t.closest('[data-pop-x]')) { closePop(); return; }
     var op = t.closest('[data-opt]'); if (op) { optimal(op.getAttribute('data-opt')); return; }
+    var po = t.closest('[data-poster]'); if (po) { posterPick(po); return; }
     var pk = t.closest('[data-pack]'); if (pk) { toPack(pk.getAttribute('data-pk-from'), pk.getAttribute('data-pack')); return; }
     var pln = t.closest('[data-plan]'); if (pln) { choosePlan(pln.getAttribute('data-plan')); return; }
     var pm = t.closest('[data-paymode]'); if (pm) { var full = pm.getAttribute('data-paymode') === 'full'; if (full !== (S.payFull === true) && S.step === 'pay' && S.hold) { S.payFull = full; panePay(); } return; }
@@ -1695,6 +1729,7 @@
       });
     },
     open: function (from) { return CAT.then(function () { if (D) openSheet('cart', from); }); },
+    posters: function (area, zone) { return D ? postersHtml(area, zone, '') : ''; },
     price: function (id, zone, qty) {
       var p = byId(id); if (!p) return null;
       var q = qOf(qty), z = p.zones.indexOf(zone) > -1 ? zone : zoneOf(p);

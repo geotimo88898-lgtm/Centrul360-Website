@@ -83,13 +83,18 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   // package costs at least half of its sessions one by one at the full price
   const ALL = tm.concat(ar), base = (id) => ALL.find((x) => x.id === id);
   const listOf = (p) => (p.bundle ? p.parts.reduce((s, x) => { const q = base(x.id); return s + (q ? listOf(q) * x.n : 1e9); }, 0) : p.pack ? (base(p.base) || { full: 1e9 }).full * p.pack : p.full);
-  const deep = ALL.filter((p) => p.price * 2 < listOf(p) - 1);
-  check('no price anywhere is more than 50% off its sessions one by one (packages and problem packages included)', !deep.length, deep.map((p) => p.id + ' ' + p.price + '/' + listOf(p)));
+  // the posters' packages (the owner, 2.12: „la pachete nu trebuie să fie 50% reducere fix… să împingem spre cel de 990”) have
+  // their own price: never above their sessions one by one; everything else never more than 50% off
+  const deep = ALL.filter((p) => !p.ladder && p.price * 2 < listOf(p) - 1);
+  check('no session or price list package is more than 50% off its sessions one by one', !deep.length, deep.map((p) => p.id + ' ' + p.price + '/' + listOf(p)));
+  const lad = ALL.filter((p) => p.ladder);
+  check('the posters: three per area (gușă, față, corp) in each clinic, 550 / 990 / 4.990, each under its sessions one by one', ['gusa', 'fata', 'corp'].every((a) => ['Timișoara', 'Arad'].every((c) => S.catalog(c).filter((p) => p.ladder === a).map((p) => p.price).sort((x, y) => x - y).join() === '550,990,4990')) && lad.every((p) => p.price < listOf(p)), lad.map((p) => p.id + ' ' + p.price + '/' + listOf(p)));
+  check('only the posters are offered (the older problem packages stay priced for a cart that has one)', ALL.filter((p) => p.bundle && S.offered(p)).every((p) => p.ladder) && ALL.some((p) => p.bundle && !p.ladder && !S.offered(p)));
   check('the full price shown is the sessions one by one, so the crossed price is real', ALL.every((p) => p.full === listOf(p)), ALL.filter((p) => p.full !== listOf(p)).map((p) => p.id + ' ' + p.full + '/' + listOf(p)));
   const after = S.catalog('Timișoara', Date.parse('2026-12-05T10:00:00Z')).concat(S.catalog('Arad', Date.parse('2026-12-05T10:00:00Z')));
   const aBy = (id) => after.find((x) => x.id === id);
   const aList = (p) => (p.bundle ? p.parts.reduce((s, x) => { const q = aBy(x.id); return s + (q ? aList(q) * x.n : 1e9); }, 0) : p.pack ? (aBy(p.base) || { full: 1e9 }).full * p.pack : p.full);
-  const aDeep = after.filter((p) => p.price * 2 < aList(p) - 1);
+  const aDeep = after.filter((p) => !p.ladder && p.price * 2 < aList(p) - 1);
   check('after Black Friday too, no price is more than 50% off its sessions one by one', !aDeep.length, aDeep.map((p) => p.id + ' ' + p.price + '/' + aList(p)));
   check('after Black Friday every package costs less than its sessions one by one', after.filter((p) => p.pack).every((p) => { const b = after.find((x) => x.id === p.base); return b && p.price < b.price * p.pack; }));
   // the problem packages (the owner, 25.11): their treatments at the price list (its packages), the sum at -50%
