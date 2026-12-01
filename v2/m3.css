@@ -96,3 +96,6 @@ body:not(:has([data-cs-v])) .eye:not(.menu .eye, .cty-grp .eye, .home-lb .eye, .
   .bfo-f.two{ justify-content:center; width:max-content; margin-inline:auto; }
   .bfo-f.two .bfo-tools{ flex:none; width:520px; }
 }
+
+/* the city pill under the discount badge, not touching it (the badge grew, 1.12) */
+.bft > .bft-c{ top:50px; }

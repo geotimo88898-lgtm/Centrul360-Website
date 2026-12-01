@@ -47,8 +47,8 @@
   var MO = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
   var MOS = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'];
   var NEED = { corp: 'Corp', gusa: 'Gușă', fata: 'Față', epilare: 'Epilare' };
-  var FILTERS = [['all', 'Toate'], ['top', 'Cele mai cerute'], ['corp', 'Corp'], ['gusa', 'Gușă'], ['fata', 'Față'], ['epilare', 'Epilare']];
-  var FILTER_T = { all: 'Toate tratamentele', top: 'Cele mai cerute', corp: 'Corp', gusa: 'Gușă și contur', fata: 'Față', epilare: 'Epilare laser' };
+  var FILTERS = [['all', 'Toate'], ['pachete', 'Pachete'], ['top', 'Cele mai cerute'], ['corp', 'Corp'], ['gusa', 'Gușă'], ['fata', 'Față'], ['epilare', 'Epilare']];
+  var FILTER_T = { all: 'Toate ofertele', pachete: 'Pachete', top: 'Cele mai cerute', corp: 'Corp', gusa: 'Gușă și contur', fata: 'Față', epilare: 'Epilare laser' };
   var SORTS = [['rec', 'Recomandate'], ['asc', 'Preț crescător'], ['desc', 'Preț descrescător'], ['az', 'Nume, A la Z']];
   var svg = function (d, w) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
   var I = {
@@ -494,7 +494,8 @@
     el.innerHTML = '<div class="bfo-f two"><div class="bfo-tools">' +
       ddHtml('cat', 'Categoria', FILTERS, F.k, 'l') + ddHtml('city', 'Clinica', CITIES_F, F.city, 'r') +
       '</div></div>' +
-      '<div class="bfo-head"><h2 data-fh></h2><p class="bfo-trust"><span class="st" aria-hidden="true">★★★★★</span><b>5,0</b> pe Google · 300+ recenzii</p></div><div class="bfo-g tiles" data-grid></div>';
+      '<div class="bfo-head"><h2 data-fh></h2><p class="bfo-trust"><span class="st" aria-hidden="true">★★★★★</span><b>5,0</b> pe Google · 300+ recenzii</p></div><div class="bfo-pk" data-pk></div><div class="bfo-g tiles" data-grid></div>';
+    csLoad().then(function () { var pk = $('[data-pk]'); if (pk) pk.innerHTML = packsBlock(F.k); });
     el.style.minHeight = '';
     grid(false);
     // back from a treatment (not from the browser's page cache): where she was in the list
@@ -539,6 +540,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ddClose(); });
   function listFor(k) {
     var list;
+    if (k === 'pachete') return [];
     if (k === 'top') list = D.terms.show.map(byId).filter(function (p) { return p && !OPT_ONLY[p.id]; });
     else list = D.products.filter(function (p) { return !p.allOf && !OPT_ONLY[p.id] && (k === 'all' || p.need === k) && (p.need !== 'epilare' || EPI_CARDS[p.id]); });
     if (F.city) list = list.filter(function (p) { return p.cities.indexOf(F.city) > -1; });
@@ -592,8 +594,9 @@
     var list = listFor(F.k), epi = F.k === 'epilare' && F.city !== 'Arad';
     var zones = epi ? D.products.filter(function (p) { return p.need === 'epilare' && p.id !== 'epilare-full-body'; }).length : 0;
     $('[data-fh]').textContent = FILTER_T[F.k];
+    var pkb = $('[data-pk]'); if (pkb) pkb.innerHTML = packsBlock(F.k);
     // no count of the treatments (the owner, 25.11: „nu scrie câte sunt”)
-    g.innerHTML = (list.length ? list.map(tileHtml).join('') : '<p class="bfo-none">Nu e niciun tratament aici' + (F.city ? ' în ' + esc(F.city) : '') + '.</p>') +
+    g.innerHTML = (list.length ? list.map(tileHtml).join('') : F.k === 'pachete' ? '' : '<p class="bfo-none">Nu e niciun tratament aici' + (F.city ? ' în ' + esc(F.city) : '') + '.</p>') +
       (epi ? '<div class="epi"><div class="epi-h"><b>Pe zone</b><div class="seg" role="radiogroup" aria-label="Pentru"><i class="sg-i" aria-hidden="true"></i><button type="button" role="radio" data-g="f" aria-checked="' + (EPI.g === 'f') + '">Femei</button><button type="button" role="radio" data-g="m" aria-checked="' + (EPI.g === 'm') + '">Bărbați</button></div></div><ul data-epi aria-label="' + zones + ' zone"></ul>' +
       '<a class="epi-more" href="' + BASE + 'tratament-epilare">Tot despre epilarea laser' + I.chev + '</a></div>' : '');
     if (anim && !reduce) $$('.bfc, .epi', g).forEach(function (c, k) { c.style.setProperty('--k', Math.min(k, 8)); c.classList.add('enter'); c.addEventListener('animationend', function () { c.classList.remove('enter'); }, { once: true }); });
@@ -1169,21 +1172,50 @@
   var TIER_W = { 1: 'Start', 2: 'Recomandat', 3: 'Complet' };
   var PART_W = { hifu: 'HIFU', 'hifu-corp': 'HIFU corporal', 'hifu-full-face': 'HIFU Full Face', biolifting: 'BioLifting', 'biolifting-full-face': 'BioLifting Full Face', restart: 'Restart', hidratare: 'hidratare', antirid: 'antirid', liposonix: 'Liposonix', cavitatie: '40K Slim', radiofrecventa: 'Red Sculpt' };
   function postersOf(area) { return ((D && D.packs) || []).filter(function (k) { return k.ladder === area; }).sort(function (a, b) { return b.price - a.price; }); }
-  function posterHtml(k, zone, from) {
-    var z = k.zones.length ? (k.zones.indexOf(zone) > -1 ? zone : k.zones[0]) : '', on = !!lineOf(k.id, z);
-    var inc = (k.parts || []).map(function (x) { var q = byId(x.id), n = x.n * ((q && q.pack) || 1); return q ? n + ' ' + (PART_W[q.base || q.id] || q.name) : ''; }).filter(Boolean).join(' · ');
+  function posterHtml(k, zone, from, big) {
+    var z = k.zones.length ? (k.zones.indexOf(zone) > -1 ? zone : k.zones[0]) : '', on = !!lineOf(k.id, z), rec = k.tier === 2;
+    var items = (k.parts || []).map(function (x) { var q = byId(x.id), n = x.n * ((q && q.pack) || 1); return q ? { n: n, w: PART_W[q.base || q.id] || q.name, v: q.full * x.n } : null; }).filter(Boolean);
+    // what is in it: the value stack (Hormozi: every item and what it is worth) on the offers page, one short line elsewhere
+    var inc = big ? '<ul class="pst-vs">' + items.map(function (it) { return '<li>' + TICK + '<span>' + it.n + ' ' + esc(it.w) + '</span><em>' + lei(it.v) + '</em></li>'; }).join('') + '</ul>'
+      : '<p class="pst-inc">' + esc(items.map(function (it) { return it.n + ' ' + it.w; }).join(' · ')) + '</p>';
     return '<article class="pst t' + k.tier + '">' +
-      '<img class="pst-fig" src="/v3/img/cut/' + esc(k.pic) + '-700.webp" alt="" loading="lazy" decoding="async">' +
-      '<p class="pst-tag">' + (k.tier === 2 ? I.star : '') + TIER_W[k.tier] + '</p>' +
+      '<div class="pst-ph" aria-hidden="true"><img src="/v3/img/cut/' + esc(k.pic) + '-700.webp" alt="" loading="lazy" decoding="async"></div>' +
+      '<div class="pst-b"><p class="pst-tag">' + (rec ? I.star : '') + TIER_W[k.tier] + '</p>' +
       '<h3>' + esc(k.name) + '</h3>' +
-      '<p class="pst-pay">Plătești <b>' + lei(k.price) + '</b></p>' +
+      '<div class="pst-pr"><span>Plătești</span><b>' + lei(k.price) + '</b></div>' +
       '<p class="pst-get">Primești <b>' + lei(k.full) + '</b> în tratamente</p>' +
-      '<p class="pst-inc">' + esc(inc) + '</p>' +
+      '<p class="pst-save">Economisești ' + lei(k.full - k.price) + '</p>' + inc +
       '<p class="pst-ses">' + k.ses + ' ședințe, ' + lei(Math.round(k.price / k.ses)) + ' ședința</p>' +
-      '<button type="button" class="pst-go' + (on ? ' in' : '') + '" data-poster="' + esc(k.id) + '" data-poster-z="' + esc(z) + '"' + (from ? ' data-poster-from="' + esc(from) + '"' : '') + '>' +
-      (on ? I.check + 'În coș' : 'Aleg pachetul' + I.arrow) + '</button></article>';
+      '<button type="button" class="pst-go' + (rec && !on ? ' btn book gold' : '') + (on ? ' in' : '') + '" data-poster="' + esc(k.id) + '" data-poster-z="' + esc(z) + '"' + (from ? ' data-poster-from="' + esc(from) + '"' : '') + '>' +
+      (on ? I.check + 'În coș' : 'Aleg pachetul' + I.arrow) + '</button></div></article>';
   }
-  function postersHtml(area, zone, from) { var ks = postersOf(area); return ks.length > 1 ? '<div class="pst-row">' + ks.map(function (k) { return posterHtml(k, zone, from); }).join('') + '</div>' : ''; }
+  function postersHtml(area, zone, from, big) { var ks = postersOf(area); return ks.length > 1 ? '<div class="pst-row' + (big ? ' big' : '') + '">' + ks.map(function (k) { return posterHtml(k, zone, from, big); }).join('') + '</div>' : ''; }
+  // the offers page's packages: all of them under „Pachete”, an area's under its own filter, the recommended one of each area
+  // under „Toate”; the card's banner with the packages
+  var AREA_T = { gusa: 'Gușă și contur', fata: 'Față', corp: 'Corp' };
+  function packsBlock(k) {
+    if (!D || k === 'top' || k === 'epilare') return '';
+    var html = '';
+    if (k === 'all') {
+      var rec = ['gusa', 'fata', 'corp'].map(function (a) { return postersOf(a).filter(function (x) { return x.tier === 2; })[0]; }).filter(Boolean);
+      if (rec.length) html += '<h3 class="bfo-sub">Pachetele recomandate</h3><div class="pst-row big">' + rec.map(function (x) { return posterHtml(x, '', '', true); }).join('') + '</div>' +
+        '<button type="button" class="bfo-allpk" data-ddgo="pachete">Vezi toate pachetele' + I.chev + '</button>';
+    } else {
+      (k === 'pachete' ? ['gusa', 'fata', 'corp'] : [k]).forEach(function (a) { var ps = postersHtml(a, '', '', true); if (ps) html += '<h3 class="bfo-sub">' + (k === 'pachete' ? AREA_T[a] : 'Pachete') + '</h3>' + ps; });
+    }
+    if (k === 'all' || k === 'pachete') html += cardBanner();
+    return html ? html + (k === 'pachete' ? '' : '<h3 class="bfo-sub">Tratamente</h3>') : '';
+  }
+  // the Card de Sărbători, while it is sold: what she pays, what she gets (its own page sells it)
+  function cardBanner() {
+    if (!CS || !CS.open) return '';
+    var get = cardGet(990);
+    return '<a class="bfo-card" href="' + BASE + 'card-sarbatori">' +
+      '<span class="bfo-card-v" aria-hidden="true"><span class="bfo-card-c"><small>Card de Sărbători</small><b>' + esc(lei(get)) + '</b><i>Centrul360</i></span></span>' +
+      '<span class="bfo-card-b"><span class="bfo-card-k">Cardul de Sărbători</span>' +
+      '<b>Plătești 990 lei. Primești ' + lei(get) + ' în tratamente.</b><span class="bfo-card-s">Pentru tine sau cadou. ' + esc(cardUntil()) + '.</span>' +
+      '<span class="bfo-card-go">Vezi cardul' + I.arrow + '</span></span></a>';
+  }
   // a poster's button: the package in place of her session when it holds it (one line less), else next to it; then the cart
   function posterPick(b) {
     var id = b.getAttribute('data-poster'), z = b.getAttribute('data-poster-z') || '', from = b.getAttribute('data-poster-from'), k = byId(id);
@@ -1605,6 +1637,9 @@
     if (t.closest('[data-pop-x]')) { closePop(); return; }
     var op = t.closest('[data-opt]'); if (op) { optimal(op.getAttribute('data-opt')); return; }
     var po = t.closest('[data-poster]'); if (po) { posterPick(po); return; }
+    var dg = t.closest('[data-ddgo]');
+    if (dg) { var dd0 = $('[data-dd="cat"]'); F.k = dg.getAttribute('data-ddgo'); if (dd0) ddSet(dd0, F.k); try { history.replaceState(null, '', '#' + F.k); } catch (x) { /* fine */ } grid(true);
+      var top0 = $('[data-bfo]'); if (top0) scrollTo({ top: top0.getBoundingClientRect().top + scrollY - 90, behavior: reduce ? 'auto' : 'smooth' }); return; }
     var pk = t.closest('[data-pack]'); if (pk) { toPack(pk.getAttribute('data-pk-from'), pk.getAttribute('data-pack')); return; }
     var pln = t.closest('[data-plan]'); if (pln) { choosePlan(pln.getAttribute('data-plan')); return; }
     var pm = t.closest('[data-paymode]'); if (pm) { var full = pm.getAttribute('data-paymode') === 'full'; if (full !== (S.payFull === true) && S.step === 'pay' && S.hold) { S.payFull = full; panePay(); } return; }
