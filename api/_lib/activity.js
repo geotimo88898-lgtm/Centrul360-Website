@@ -65,6 +65,7 @@ const READS_IN = {
   'portal-schedule': ['break_info', 'preview_weeks'],
   'portal-employees': ['manual_list'],
   'portal-incasari': ['dues', 'refund_preview'],
+  'portal-contacts': ['orders'],
   'portal-content': ['results', 'gallery'],
   'portal-nuki': ['chat', 'reply', 'slot'],
 };

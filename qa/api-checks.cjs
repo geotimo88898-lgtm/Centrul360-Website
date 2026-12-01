@@ -1995,6 +1995,30 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     check('lh', 'lead-health ?verify=1 agree', lh.agree === true, { agree: lh.agree, tm: lh.cities && lh.cities['Timișoara'] && [lh.cities['Timișoara'].visits60.agree, lh.cities['Timișoara'].month.consults.agree, lh.cities['Timișoara'].month.cosmeticians.agreePay], ar: lh.cities && lh.cities.Arad && [lh.cities.Arad.visits60.agree, lh.cities.Arad.month.consults.agree, lh.cities.Arad.month.cosmeticians.agreePay] });
   }
 
+  // 26. her card from anywhere (the owner, 2.12): „Contact nou” saves; her history has her online payment (kept by phone only)
+  // and, for the owner only, her orders on the site (the seeded paid order po1); reading them is not a change in Activitate
+  {
+    const cl = rd('data/clients.json', []);
+    cl.push({ id: 'cl-ct1', name: 'Clientă Site Proba', phone: '0722000901', location: 'Timișoara', createdAt: day(-3), lastVisit: day(-3) });
+    wr('data/clients.json', cl);
+    const sl = rd('data/sales.json', []);
+    sl.push({ id: 's-ct1', source: 'incasare', onlinePay: true, payOrderId: 'C360-qapo1x0', employeeId: 'site-pay', performedBy: '', clientId: '', client: 'Clientă Site Proba', clientPhone: '0722000901', date: day(-1), location: 'Timișoara', treatment: 'Comandă online · plătit online', amount: 100, upsell: 0, method: 'card', status: 'recorded', createdAt: at(day(-1), '10:00') });
+    wr('data/sales.json', sl);
+    const c1 = await api('admin', 'portal-contacts', { action: 'create', name: 'Contact Nou Proba', phone: '0766111222', location: 'Arad' });
+    const c2 = await api('admin', 'portal-contacts', { action: 'create', name: 'Contact Nou Proba', phone: '0766 111 222' });
+    check(26, 'Contact nou: saved once, the same number again opens hers', c1.ok && c1.id && c2.ok && c2.existed && c2.id === c1.id, { c1, c2 });
+    const g = await api('admin', 'portal-contacts', { action: 'get', id: 'cl-ct1' });
+    check(26, 'her history: the online payment found by her phone', g.ok && (g.payments || []).some((p) => p.id === 's-ct1'), g.payments);
+    const oa = await api('admin', 'portal-contacts', { action: 'orders', id: 'cl-ct1' });
+    const orr = await api('receptie', 'portal-contacts', { action: 'orders', id: 'cl-ct1' });
+    const om = await api('manager', 'portal-contacts', { action: 'orders', id: 'cl-ct1' });
+    check(26, 'her orders on the site: the owner sees them, reception and the manager get 403', oa.ok && (oa.orders || []).some((o) => o.id === 'C360-qapo1x0' && o.state === 'paid') && !(oa.orders || []).some((o) => o.id === 'C360-qapo2x0') && orr._status === 403 && om._status === 403, { oa: (oa.orders || []).map((o) => o.id), orr: orr._status, om: om._status });
+    const lines = (await api('admin', 'portal-activity', null, 'days=1')).lines || [];
+    check(26, 'reading her orders is no line in Activitate', !lines.some((l) => l.path === 'portal-contacts' && l.action === 'orders'), lines.filter((l) => l.path === 'portal-contacts').map((l) => l.action));
+    wr('data/clients.json', rd('data/clients.json', []).filter((c) => c.id !== 'cl-ct1' && c.id !== c1.id));
+    wr('data/sales.json', rd('data/sales.json', []).filter((x) => x.id !== 's-ct1'));
+  }
+
   const failed = results.filter((r) => !r.ok);
   console.log('\n' + (results.length - failed.length) + '/' + results.length + ' ok' + (failed.length ? ', failed: ' + failed.map((r) => r.item + ' ' + r.name).join('; ') : ''));
   if (OWN && !process.env.DATA_KEEP) fs.rmSync(DATA, { recursive: true, force: true });

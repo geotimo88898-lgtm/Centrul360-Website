@@ -1,9 +1,11 @@
 // Admin → Site → Comenzi și plăți (the owner, 27.11: „fiecare plată încercată / reușită, de unde a venit, cât a plătit, orice
 // detaliu important, iar la cele nereușite un buton Trimite mesaj”): every order of the site's checkout (api/_lib/pay.js), read
-// from the orders themselves, newest first. Only api/portal-orders.js (admin) calls this: the names and phones stay in the admin.
+// from the orders themselves, newest first. Only the admin's calls reach this (api/portal-orders.js, and api/portal-contacts.js
+// action orders checks the admin too): the names and phones stay in the admin.
 //   list({ days })   the rows and the totals of those days (Romania)
 //   detail(id)       one order, all of it: her checkout's lines, the steps, the messages, the booking, where she came from
 //   check(id)        myPOS asked now: its word, and a payment it confirms is marked paid (api/_lib/pay.js check)
+//   forPhone(phone)  her orders (the same phone), for her card in Contacte → Istoric
 const { readJSON } = require('./store');
 const P = require('./pay');
 const B = require('./booking');
@@ -189,4 +191,18 @@ async function check(id) {
   return { ok: true, state: o2 && o2.status === 'paid' ? 'paid' : 'open', said: said ? said.split(', ').map((x) => WORD[x] || x).join(', ') : (r && r.status) || '', error: r && r.error };
 }
 
-module.exports = { list, detail, check, KIND, STATE };
+// her orders, newest first (the owner, 2.12: from an order to her card, „să văd tot istoricul”): the orders the list reads (the
+// newest 500 of 120 days, the owner's own out) that have her phone, each as its row in the list says it
+async function forPhone(phone) {
+  const k = p9(phone);
+  if (k.length !== 9) return [];
+  const mine = withoutOwner(await readAll(120)).filter((o) => p9(o.phone) === k);
+  if (!mine.length) return [];
+  const ctx = await ctxOf(mine);
+  return mine.slice(0, 30).map((o) => {
+    const r = rowOf(o, ctx);
+    return { id: r.id, at: r.at, title: r.title, kindLabel: r.kindLabel, amount: r.amount, full: r.full, city: r.city, state: r.state, stateLabel: r.stateLabel, parts: r.parts };
+  });
+}
+
+module.exports = { list, detail, check, forPhone, KIND, STATE };

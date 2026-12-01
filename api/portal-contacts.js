@@ -19,7 +19,7 @@
 // Leads that aren't clients yet (data/leads.json) show up too, as "lead:<id>"; the first time
 // someone adds a sheet, a note or a photo to one, it becomes a client record.
 //
-// Actions: list · get · create · update · note_add · note_delete · file_add · file_delete ·
+// Actions: list · get · orders (admin: her orders on the site) · create · update · note_add · note_delete · file_add · file_delete ·
 //          session_add · session_update · session_delete · photo_set · photo_delete · consent ·
 //          frames_set · publish · unpublish · import (admin: contacts exported from HighLevel) · delete (admin)
 
@@ -199,7 +199,8 @@ module.exports = async (req, res) => {
       if (!name || !phone) return fail(400, 'invalid_client');
       if (!goodPhone(phone)) return fail(400, 'invalid_phone');
       if (body.email && !goodEmail(body.email)) return fail(400, 'invalid_email');
-      const known = clients.find((y) => normalizePhone(y.phone) && normalizePhone(y.phone) === normalizePhone(phone));
+      // (read here: the list below is declared later in this block, reading it here threw and „Contact nou” never saved)
+      const known = (await readJSON('data/clients.json', [])).find((y) => normalizePhone(y.phone) && normalizePhone(y.phone) === normalizePhone(phone));
       if (known) { res.status(200).json({ ok: true, id: known.id, existed: true, name: known.name }); return; }
       const c = await upsertClient({ name, phone }, { readJSON, writeJSON });
       if (body.email || body.location) {
@@ -230,27 +231,40 @@ module.exports = async (req, res) => {
     }
 
     // ---------------------------------------------------------------- get
+    // Her history (2.12, „să văd tot istoricul”): her bookings and her payments, matched as everywhere else, by her card or
+    // by her phone (an online payment of the site keeps only her phone); a lead has no card yet: the same, by her phone.
     if (action === 'get') {
-      if (lead) {
-        res.status(200).json({ ok: true, contact: leadRow(lead), detail: emptyDetail(), appointments: [], payments: [], forms: formsOf([lead]), leadId: lead.id });
-        return;
-      }
-      const [detail, appointments, sales] = await Promise.all([readDetail(client.id), readJSON('data/appointments.json', []), readJSON('data/sales.json', [])]);
-      const phone = normalizePhone(client.phone);
-      const appts = appointments.filter((a) => a.clientId === client.id || (phone && normalizePhone(a.clientPhone) === phone))
+      const phone = normalizePhone((client || lead).phone);
+      const hers = (id, p) => (!!client && id === client.id) || (!!phone && normalizePhone(p) === phone);
+      const [detail, appointments, sales] = await Promise.all([client ? readDetail(client.id) : emptyDetail(), readJSON('data/appointments.json', []), readJSON('data/sales.json', [])]);
+      const appts = appointments.filter((a) => a && hers(a.clientId, a.clientPhone))
         .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 60)
         .map((a) => ({ id: a.id, date: a.date, time: a.time, treatment: a.treatment, status: a.status, location: a.location, cosmeticianName: a.cosmeticianName || '', amount: a.amount || 0 }));
-      const payments = sales.filter((s) => s.source === 'incasare' && s.clientId === client.id).sort((a, b) => (a.date < b.date ? 1 : -1))
+      const payments = sales.filter((s) => s && s.source === 'incasare' && hers(s.clientId, s.clientPhone)).sort((a, b) => (a.date < b.date ? 1 : -1))
         .map((s) => ({ id: s.id, date: s.date, amount: s.amount, treatment: s.treatment, method: s.method, ...(s.kind === 'refund' ? { kind: 'refund' } : {}) })); // a refund: counted apart from the payments
-      // what she still owes for a package, and her last visit
+      const lastCame = appts.filter((a) => a.status === 'finalizata').map((a) => a.date).sort().pop() || '';
+      if (lead) {
+        res.status(200).json({ ok: true, contact: leadRow(lead), detail, appointments: appts, payments, forms: formsOf([lead]), lastCame, leadId: lead.id });
+        return;
+      }
+      // what she still owes for a package
       const D = require('./_lib/dues');
       const dues = ((await D.openFor({ readJSON, writeJSON }, [client.id]).catch(() => ({})))[client.id] || []).map((d) => ({ id: d.id, name: d.what || 'pachet', total: d.total, rest: d.rest }));
-      const lastCame = appts.filter((a) => a.status === 'finalizata').map((a) => a.date).sort().pop() || '';
       // what she answered in the Facebook forms (kept on her leads, matched by phone)
       const leads = phone ? (await readJSON('data/leads.json', [])).filter((l) => normalizePhone(l.phone) === phone) : [];
       // her lead (the newest with her phone): „Vezi leadul” in her sheet
       const newest = leads.slice().sort((x, y) => String(y.updatedAt || y.createdAt).localeCompare(String(x.updatedAt || x.createdAt)))[0];
       res.status(200).json({ ok: true, contact: contactRow(client), detail, appointments: appts, payments, forms: formsOf(leads), dues, lastCame, leadId: newest ? newest.id : '' });
+      return;
+    }
+
+    // ---------------------------------------------------------------- orders: her orders of the site's checkout, paid or not
+    // (2.12) The orders stay with the owner, as in Admin → Site → Comenzi și plăți (api/portal-orders.js): everyone else 403.
+    // Asked after her sheet is open (they are read from the orders themselves, api/_lib/pay-orders.js forPhone).
+    if (action === 'orders') {
+      if (session.role !== 'admin') return fail(403, 'forbidden');
+      const orders = await require('./_lib/pay-orders').forPhone((client || lead).phone);
+      res.status(200).json({ ok: true, orders });
       return;
     }
 
