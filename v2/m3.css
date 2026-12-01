@@ -76,3 +76,23 @@
 @media (max-width:640px){ body:has(.sh-bar.on) .dock.in{ transform:translateY(170%); pointer-events:none; } }
 @media (min-width:641px) and (max-width:920px){ body:has(.sh-bar.on) .dock.in{ transform:translate(-50%,170%); pointer-events:none; } }
 @media (max-width:920px){ body:has(.dock.in) .sh-bar{ bottom:calc(12px + env(safe-area-inset-bottom)); } }
+
+/* ---- 4. no sub-headlines (the owner, 2.12: „scoate toate subheadline-urile de peste tot din site… alea cu liniuță nu-mi plac,
+   doar scoate-le, mai bine doar un titlu și atât”): the small words above a title go, on every page. Stay, as plain words,
+   the ones that name what follows: the menu's columns, a city page's groups, a clinic's name over its address, the photo
+   viewer's label. The Card de Sărbători's page keeps its own (the card's numbers are in them) */
+body:not(:has([data-cs-v])) .eye:not(.menu .eye, .cty-grp .eye, .home-lb .eye, .ctl-lb-info .eye, .rez-lb-info .eye),
+.tp-eye, .bfc > .k{ display:none !important; }
+/* no little line or dot before a word (the owner, 2.12: „ăla cu liniuță Black Friday… lasă Black Friday-ul, dar șterge liniuța
+   aia… poți să scoți de peste tot”) */
+.eye::before, .eyb::before, .sh-lab::before{ content:none !important; display:none !important; }
+.eye, .eyb, .sh-lab{ gap:0 !important; }
+
+/* ---- 5. the offers: two drop-downs, side by side, the whole width on the phone, a short centered bar on a computer */
+.bfo-f.two .bfo-tools{ padding:0 16px; gap:10px; }
+.bfo-f.two .bfo-ddb{ font-weight:650; }
+@media (min-width:700px){ .bfo-f.two .bfo-tools{ max-width:560px; margin-inline:auto; padding:0; } }
+@media (min-width:1024px){
+  .bfo-f.two{ justify-content:center; width:max-content; margin-inline:auto; }
+  .bfo-f.two .bfo-tools{ flex:none; width:520px; }
+}

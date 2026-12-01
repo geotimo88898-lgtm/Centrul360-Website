@@ -638,7 +638,7 @@ def buybox(x, zones, sess, full, epi):
     out.append('<div class="tp-pr"><b data-tp-price>%s</b><s data-tp-full>%s</s><span class="tp-pct">-%d%%</span></div>' % (bf(full, pid), lei(full), pct_of(pid, full)))
     out.append('<p class="tp-save"><span data-tp-save>Economisești %s</span><span class="tp-per" data-tp-per>o ședință</span></p>' % saved(full, pid))
     out.append('<button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button>' % ARROW)
-    out.append('<p class="tp-fine">%s Plata doar online, cu cardul. Alegi ziua și ora după.</p></div>' % icon('lock'))
+    out.append('<p class="tp-fine">%s Alegi ziua și ora, apoi plătești online, cu cardul.</p></div>' % icon('lock'))
     return ''.join(out)
 
 def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
@@ -655,21 +655,23 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
         '<div class="tp-ph"><img src="%s" alt="%s" decoding="async" fetchpriority="high" data-tp-img style="view-transition-name:pic-%s;object-position:%s"></div>'
         % (e(src), e(x['name']), re.sub(r'[^a-z0-9-]', '', ppid), pos),
         '<div class="tp-in">',
-        '<div class="tp-top"><span class="tp-bf"><i></i>Black Friday · doar online</span><div class="tp-cells xs" data-tp-tm role="timer" aria-label="Oferta se încheie în">%s</div></div>' % TM_CELLS,
-        '<p class="tp-eye" data-tp-eye>%s</p><h1>%s</h1>' % (e(x['kind']), name_h),
+        # Black Friday and the time left, big (the owner, 2.12: „timerul e bun, poți să-l faci mai mare, să se vadă”)
+        '<div class="tp-top"><span class="tp-bf"><i></i>Black Friday · doar online</span></div>',
+        '<div class="tp-cells md" data-tp-tm role="timer" aria-label="Oferta se încheie în">%s</div>' % TM_CELLS,
+        # the name, the price, the rating, three short reasons; no kicker, no promise, no second price line (2.12)
+        '<h1>%s</h1>' % name_h,
         '<div class="tp-pr"><b data-tp-price>%s</b><s data-tp-full>%s</s><span class="tp-pct">-%d%%</span></div>' % (bf(full, ppid), lei(full), pct_of(ppid, full)),
-        '<p class="tp-save"><span data-tp-save>Economisești %s</span><span class="tp-per" data-tp-per>o ședință</span></p>' % saved(full, ppid),
         rate,
-        '<p class="tp-promise" data-tp-promise>%s</p>' % e(x['promise']),
         '<ul class="tp-bul" data-tp-bul>%s</ul>' % ''.join('<li>%s<span>%s</span></li>' % (icon('check'), e(t)) for t in x['bullets']),
         # the words of the zone she chose (25.11, the ads per zone: HIFU Gât lands on a page that speaks of the neck), v2/pp.js
         ('<script type="application/json" data-tp-zc>%s</script>' % json.dumps(dict(x['zoneCopy'], _={'kind': x['kind'], 'promise': x['promise'], 'bullets': x['bullets']}), ensure_ascii=False).replace('</', '<\\/')) if x.get('zoneCopy') else '',
         opts,
         # the total right above the button (the owner, 2.12: everything „mură în gură”): what she ticked, added up
-        '<div class="tp-tot"><span>Total</span><span class="tp-tot-p"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>' % (bf(full, ppid), lei(full)),
+        '<div class="tp-tot"><span>Total<small class="tp-per" data-tp-per>o ședință</small></span><span class="tp-tot-p"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>' % (bf(full, ppid), lei(full)),
         '<button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button>' % ARROW,
-        '<ul class="tp-mini"><li>%s<span>Plătești online, cu cardul, în siguranță</span></li><li>%s<span>Îți alegi ziua și ora imediat după plată</span></li><li>%s<span>%s</span></li></ul>'
-        % (icon('lock'), icon('calendar'), icon('pin'), city),
+        # one line of trust, true to the flow (the cart: the day and the hour, then the payment)
+        '<p class="tp-trust1">%s<span>Alegi ziua și ora, apoi plătești online, în siguranță.%s</span></p>'
+        % (icon('lock'), ' <b>Doar în Timișoara.</b>' if x['cities'] == ['Timișoara'] else ''),
         '</div></div></div></section>'])
 
 def buybox_opts(x, zones, sess, epi, full=0):
@@ -960,7 +962,7 @@ def page(x):
     # ---- 10. the reviews (only the real ones) and the last call
     out.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><b>5,0</b><span class="st">%s</span><p>300+ recenzii Google · Timișoara și Arad</p></div><div class="tp-revs">%s</div></div></section>' % (
         GLOGO, STAR * 5, ''.join('<figure class="rv"><span class="st">%s</span><blockquote>„%s”</blockquote><figcaption><b>%s</b> · %s</figcaption></figure>' % (STAR * 5, e(t), e(n), e(c)) for n, c, t in REVIEWS)))
-    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Doar la plata online, cu cardul, până vineri 4.12, la 23:59. Alegi ziua și ora după.</p>'
+    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Doar la plata online, cu cardul, până vineri 4.12, la 23:59. Alegi ziua și ora, apoi plătești.</p>'
                '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button></div></div></section>' % (
                    eyebrow('Black Friday · -%d%%' % pct_of(ppid, full), ' dk'), e(x['name']),
                    # „la jumătate de preț” only when it is (2.12: some sessions have a price of their own)

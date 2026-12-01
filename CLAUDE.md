@@ -7,6 +7,7 @@
 - Ceasul automatizărilor e Cron-ul Workerului (`"17 * * * *"`, `cf/worker.js` scheduled): automatizările în fiecare oră, creativele la 05 UTC, raportul la 19 UTC. Ultima rulare: https://admin.centrul360.com/api/clock-status . Workflow-ul de pe GitHub rămâne doar pentru pornire manuală.
 
 ## Reguli
+- **Simplu, mai presus de orice (George, 2.12):** „faci lucrurile mult mai complicate decât sunt; totul poate fi mult mai simplu și mult mai ușor de navigat peste tot”. Pe site, în admin (Content inclus), oriunde: doar elementele cu un scop clar, un singur drum evident, un titlu și atât; dintr-o listă se ajunge dintr-o atingere unde trebuie (o persoană → contactul ei cu tot istoricul); acțiunile pe mai multe deodată la îndemână. Între deștept și simplu, simplu.
 - Proprietarul scrie în română: răspunsuri în română, scurt, fără liniuțe lungi (em sau en dash), nicăieri.
 - Fără formalități în admin (regula lui, 16.11): textele pe care le citește echipa nu spun „proprietarul”, „managerul”, „de manager” sau alte titluri țepene. Scurt și firesc: „Bonus”, „Trimite”, „Cere corectarea”, „Se aprobă din Condică”, „după ce se trec costurile lunii”. Nici „George” sau alt nume nu se folosește ca să spui cui să se adreseze cineva (a repetat-o pe 16.11); un prenume apare doar ca fapt, de ex. „corectat de Ana”.
 - Înainte de fiecare publicare cu schimbări de interfață: `node qa/overflow.cjs --quick` (vezi `qa/README.md`) trebuie să iasă curat; nimic nu iese din chenar, pe niciun ecran (cererea lui, 16.11).

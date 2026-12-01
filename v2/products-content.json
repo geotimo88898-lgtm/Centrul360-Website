@@ -26,9 +26,9 @@
   "full": 640,
   "promise": "Pentru grăsimea care nu cedează la dietă și sport.",
   "bullets": [
-   "Distruge celulele de grăsime din zona tratată",
-   "Fără ace, fără operație, fără recuperare",
-   "O ședință de 45 de minute"
+   "Distruge celulele de grăsime",
+   "Fără ace, fără operație",
+   "45 de minute, fără recuperare"
   ],
   "tiles": [
    {
@@ -164,9 +164,9 @@
     "kind": "Corp · grăsime localizată",
     "promise": "Pentru grăsimea care nu cedează la dietă și sport.",
     "bullets": [
-     "Distruge celulele de grăsime din zona tratată",
-     "Fără ace, fără operație, fără recuperare",
-     "Prima vizită de până la 90 de minute; restul zonelor le programăm împreună"
+     "Distruge celulele de grăsime",
+     "Fără ace, fără operație",
+     "Prima vizită: până la 90 de minute"
     ]
    }
   }
@@ -195,8 +195,8 @@
   "promise": "Remodelează silueta, fără durere și fără recuperare.",
   "bullets": [
    "Reduce grăsimea localizată",
-   "Fără durere, fără ace, fără recuperare",
-   "O ședință de 60 de minute"
+   "Fără durere, fără ace",
+   "60 de minute, fără recuperare"
   ],
   "tiles": [
    {
@@ -300,8 +300,8 @@
     "promise": "Remodelează silueta, fără durere și fără recuperare.",
     "bullets": [
      "Reduce grăsimea localizată",
-     "Fără durere, fără ace, fără recuperare",
-     "Prima vizită de până la 90 de minute; restul zonelor le programăm împreună"
+     "Fără durere, fără ace",
+     "Prima vizită: până la 90 de minute"
     ]
    }
   }
@@ -328,9 +328,9 @@
   "full": 250,
   "promise": "20.000 de contracții. Zero efort.",
   "bullets": [
-   "Până la 20.000 de contracții într-o ședință",
-   "Tonifiază mușchii fără efort și fără transpirație",
-   "30 de minute, stai întinsă și relaxată"
+   "20.000 de contracții pe ședință",
+   "Tonifiază fără efort",
+   "30 de minute, stai întinsă"
   ],
   "tiles": [
    {
@@ -454,9 +454,9 @@
     "kind": "Corp · tonifiere",
     "promise": "20.000 de contracții. Zero efort.",
     "bullets": [
-     "Până la 20.000 de contracții într-o ședință",
-     "Tonifiază mușchii fără efort și fără transpirație",
-     "Toate zonele într-o singură vizită, de 90 de minute"
+     "20.000 de contracții pe ședință",
+     "Tonifiază fără efort",
+     "Toate zonele, într-o vizită"
     ]
    }
   }
@@ -485,7 +485,7 @@
   "promise": "Piele netedă, nu coajă de portocală.",
   "bullets": [
    "Reduce aspectul de celulită",
-   "Stimulează colagenul și fermitatea",
+   "Stimulează colagenul",
    "Fără ace, fără recuperare"
   ],
   "tiles": [
@@ -598,7 +598,7 @@
     "promise": "Pentru un abdomen mai ferm și mai neted.",
     "bullets": [
      "Piele mai fermă pe abdomen",
-     "Stimulează colagenul și fermitatea",
+     "Stimulează colagenul",
      "Fără ace, fără recuperare"
     ]
    },
@@ -607,7 +607,7 @@
     "promise": "Coapse mai netede, nu coajă de portocală.",
     "bullets": [
      "Reduce aspectul de celulită",
-     "Stimulează colagenul și fermitatea",
+     "Stimulează colagenul",
      "Fără ace, fără recuperare"
     ]
    },
@@ -616,7 +616,7 @@
     "promise": "Pentru brațe mai ferme.",
     "bullets": [
      "Piele mai fermă pe brațe",
-     "Stimulează colagenul și fermitatea",
+     "Stimulează colagenul",
      "Fără ace, fără recuperare"
     ]
    },
@@ -625,8 +625,8 @@
     "promise": "Piele netedă, nu coajă de portocală.",
     "bullets": [
      "Reduce aspectul de celulită",
-     "Stimulează colagenul și fermitatea",
-     "Toate zonele într-o singură vizită, de 90 de minute"
+     "Stimulează colagenul",
+     "Toate zonele, într-o vizită"
     ]
    }
   }
@@ -659,8 +659,8 @@
   "promise": "Lifting fără operație, pe abdomen, brațe sau coapse.",
   "bullets": [
    "Strânge pielea lăsată",
-   "Distruge celulele de grăsime din zona tratată",
-   "O ședință de 50 de minute, fără recuperare"
+   "Distruge celulele de grăsime",
+   "50 de minute, fără recuperare"
   ],
   "tiles": [
    {
@@ -774,8 +774,8 @@
     "promise": "Lifting fără operație, pe abdomen, brațe sau coapse.",
     "bullets": [
      "Strânge pielea lăsată",
-     "Distruge celulele de grăsime din zona tratată",
-     "Prima vizită de până la 90 de minute; restul zonelor le programăm împreună"
+     "Distruge celulele de grăsime",
+     "Prima vizită: până la 90 de minute"
     ]
    }
   }
@@ -798,9 +798,9 @@
   "full": 190,
   "promise": "Căldură plăcută care pornește drenajul și detoxifierea.",
   "bullets": [
-   "Detoxifiere, circulație și drenaj",
+   "Detoxifiere și drenaj",
    "Piele mai netedă",
-   "50 de minute de căldură plăcută"
+   "50 de minute de căldură"
   ],
   "tiles": [
    {
@@ -931,8 +931,8 @@
   "promise": "Pentru bărbia dublă care apare și fără kilograme în plus.",
   "bullets": [
    "Strânge pielea de sub bărbie",
-   "Fără ace, fără operație, fără cicatrici",
-   "10-15 minute, apoi te întorci la ale tale"
+   "Fără ace, fără operație",
+   "10-15 minute, fără pauză"
   ],
   "tiles": [
    {
@@ -1080,18 +1080,18 @@
     "kind": "Gât · fermitate",
     "promise": "Pentru pielea gâtului care a început să se lase.",
     "bullets": [
-     "Strânge pielea lăsată a gâtului",
-     "Fără ace, fără operație, fără cicatrici",
-     "10-15 minute, apoi te întorci la ale tale"
+     "Strânge pielea gâtului",
+     "Fără ace, fără operație",
+     "10-15 minute, fără pauză"
     ]
    },
    "Contur mandibular": {
     "kind": "Contur · linia maxilarului",
     "promise": "Pentru o linie a maxilarului mai clară.",
     "bullets": [
-     "Conturul feței mai definit",
-     "Fără ace, fără operație, fără cicatrici",
-     "10-15 minute, apoi te întorci la ale tale"
+     "Contur mai definit",
+     "Fără ace, fără operație",
+     "10-15 minute, fără pauză"
     ]
    },
    "Pomeți": {
@@ -1099,8 +1099,8 @@
     "promise": "Pentru pomeți care și-au pierdut din fermitate.",
     "bullets": [
      "Aspect de lifting pe pomeți",
-     "Fără ace, fără operație, fără cicatrici",
-     "10-15 minute, apoi te întorci la ale tale"
+     "Fără ace, fără operație",
+     "10-15 minute, fără pauză"
     ]
    },
    "Frunte": {
@@ -1108,8 +1108,8 @@
     "promise": "Pentru o privire mai odihnită.",
     "bullets": [
      "Aspect de lifting pe frunte",
-     "Fără ace, fără operație, fără cicatrici",
-     "10-15 minute, apoi te întorci la ale tale"
+     "Fără ace, fără operație",
+     "10-15 minute, fără pauză"
     ]
    },
    "Full Face": {
@@ -1117,7 +1117,7 @@
     "promise": "Lifting pe toată fața, fără bisturiu.",
     "bullets": [
      "Strânge pielea lăsată a feței",
-     "Frunte, obraji, linia maxilarului și gât",
+     "Frunte, obraji, maxilar și gât",
      "Fără bisturiu, fără recuperare"
     ]
    }
@@ -1148,8 +1148,8 @@
   "full": 170,
   "promise": "Piele mai fermă, cu colagenul tău. Fără bisturiu.",
   "bullets": [
-   "Stimulează colagenul și elastina",
-   "Fermitate și riduri fine estompate treptat",
+   "Stimulează colagenul",
+   "Riduri fine estompate treptat",
    "15 minute, fără recuperare"
   ],
   "tiles": [
@@ -1272,7 +1272,7 @@
     "promise": "Fermitate pe toată fața, cu colagenul tău.",
     "bullets": [
      "Reduce ridurile fine",
-     "Stimulează colagenul și elastina",
+     "Stimulează colagenul",
      "30 de minute, fără recuperare"
     ]
    }
@@ -1304,7 +1304,7 @@
   "promise": "Lifting pe toată fața, fără bisturiu.",
   "bullets": [
    "Strânge pielea lăsată a feței",
-   "Frunte, obraji, linia maxilarului și gât",
+   "Frunte, obraji, maxilar și gât",
    "Fără bisturiu, fără recuperare"
   ],
   "tiles": [
@@ -1434,7 +1434,7 @@
   "promise": "Fermitate pe toată fața, cu colagenul tău.",
   "bullets": [
    "Reduce ridurile fine",
-   "Stimulează colagenul și elastina",
+   "Stimulează colagenul",
    "30 de minute, fără recuperare"
   ],
   "tiles": [
@@ -1551,8 +1551,8 @@
   "full": 300,
   "promise": "Ten luminos, de la prima ședință.",
   "bullets": [
-   "Strălucirea se vede de la prima ședință",
-   "Hidratare, exfoliere și stimularea colagenului",
+   "Strălucire de la prima ședință",
+   "Hidratare și exfoliere",
    "50 de minute, fără recuperare"
   ],
   "tiles": [
@@ -1697,7 +1697,7 @@
   "full": 120,
   "promise": "Relaxare profundă. Pielea arată odihnită și luminoasă.",
   "bullets": [
-   "Scalp, față, gușă, gât și decolteu",
+   "Față, gât, decolteu și scalp",
    "Relaxare profundă",
    "30 de minute doar pentru tine"
   ],
@@ -1920,9 +1920,9 @@
   "full": 370,
   "promise": "Diminuează ridurile și liniile fine.",
   "bullets": [
-   "Diminuează ridurile și liniile fine",
-   "Stimulează regenerarea pielii",
-   "60 de minute, în Timișoara și Arad"
+   "Diminuează ridurile fine",
+   "Regenerează pielea",
+   "60 de minute pe ședință"
   ],
   "tiles": [
    {
@@ -2026,8 +2026,8 @@
   "promise": "Calmează roșeața și reechilibrează pielea sensibilă.",
   "bullets": [
    "Calmează roșeața",
-   "Pentru pielea sensibilă, reactivă sau cuperozică",
-   "50 de minute"
+   "Pentru pielea sensibilă",
+   "50 de minute pe ședință"
   ],
   "tiles": [
    {
@@ -2129,7 +2129,7 @@
   "promise": "Pori curați, sebum echilibrat, mai puține imperfecțiuni.",
   "bullets": [
    "Curăță porii în profunzime",
-   "Reglează secreția de sebum",
+   "Reglează sebumul",
    "Reduce imperfecțiunile"
   ],
   "tiles": [

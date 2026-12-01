@@ -488,11 +488,11 @@
     if (FILTERS.some(function (f) { return f[0] === h; })) F.k = h;
     // the clinic is hers (kept, or ?oras=); the order is kept for this visit (back from a treatment, it is as she left it)
     F.city = S.city;
-    var so = ss.get('c360-bfo-sort'); if (SORTS.some(function (s) { return s[0] === so; })) F.sort = so;
-    el.innerHTML = '<div class="bfo-f"><div class="bfo-cats" role="tablist" aria-label="Categorie">' +
-      FILTERS.map(function (f) { return '<button type="button" role="tab" data-f="' + f[0] + '" aria-selected="' + (f[0] === F.k) + '">' + f[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="bfo-tools">' +
-      ddHtml('city', 'Clinica', CITIES_F, F.city, 'l') + ddHtml('sort', 'Sortează', SORTS, F.sort, 'r') +
+    // two drop-downs and nothing else (the owner, 2.12: „toate, cele mai căutate, corp, gușă sau față, să le pui tot cu drop
+    // down. Și să avem doar 2 drop-down-uri și e mult mai liberă toată pagina”): the category, the clinic; the order is ours
+    F.sort = 'rec';
+    el.innerHTML = '<div class="bfo-f two"><div class="bfo-tools">' +
+      ddHtml('cat', 'Categoria', FILTERS, F.k, 'l') + ddHtml('city', 'Clinica', CITIES_F, F.city, 'r') +
       '</div></div>' +
       '<div class="bfo-head"><h2 data-fh></h2><p class="bfo-trust"><span class="st" aria-hidden="true">★★★★★</span><b>5,0</b> pe Google · 300+ recenzii</p></div><div class="bfo-g tiles" data-grid></div>';
     el.style.minHeight = '';
@@ -507,7 +507,7 @@
     if (!o) return;
     $$('[data-ddo]', dd).forEach(function (x) { x.setAttribute('aria-selected', String(x === o)); });
     $('[data-ddv]', dd).textContent = $('span', o).textContent;
-    $('.bfo-ddb', dd).setAttribute('aria-label', (dd.getAttribute('data-dd') === 'sort' ? 'Sortează' : 'Clinica') + ': ' + $('span', o).textContent);
+    $('.bfo-ddb', dd).setAttribute('aria-label', ({ sort: 'Sortează', cat: 'Categoria' }[dd.getAttribute('data-dd')] || 'Clinica') + ': ' + $('span', o).textContent);
   }
   var CITIES_F = [['', 'Ambele clinici'], ['Timișoara', 'Timișoara'], ['Arad', 'Arad']];
   function ddHtml(key, label, opts, val, side) {
@@ -525,9 +525,14 @@
     if (o) {
       var dd = o.closest('.bfo-dd'), key = dd.getAttribute('data-dd'), v = o.getAttribute('data-ddo');
       // the clinic picked here is the checkout's clinic too
-      if (key === 'sort') { F.sort = v; ss.set('c360-bfo-sort', v); } else { F.city = v; S.city = v; save(); }
+      if (key === 'sort') { F.sort = v; ss.set('c360-bfo-sort', v); }
+      else if (key === 'cat') { F.k = v; try { history.replaceState(null, '', '#' + v); } catch (x) { /* fine */ } }
+      else { F.city = v; S.city = v; save(); }
       ddSet(dd, v);
-      ddClose(); grid(true); return;
+      ddClose(); grid(true);
+      // the bar stuck on top: the list from its start
+      var bf0 = $('.bfo-f'); if (key === 'cat' && bf0 && bf0.getBoundingClientRect().top < 90) scrollTo({ top: $('[data-bfo]').getBoundingClientRect().top + scrollY - 90, behavior: reduce ? 'auto' : 'smooth' });
+      return;
     }
     if (!t.closest('.bfo-dd')) ddClose();
   });

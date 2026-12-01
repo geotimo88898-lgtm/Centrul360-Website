@@ -666,3 +666,16 @@ body.tp-buy-on .sh-bar{ transform:translateY(calc(100% + 40px)) !important; visi
 .tp-tot-p{ display:flex; align-items:baseline; gap:8px; }
 .tp-tot-p b{ font-size:26px; font-weight:800; letter-spacing:-.03em; color:#fff; }
 .tp-tot-p s{ font-size:15px; color:rgba(245,245,247,.45); }
+
+/* ---- the first card, clean (the owner, 2.12): the time left big, across the card; the total says what it covers; one line
+   of trust */
+.tp .tp-cells.md{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:-4px 0 4px; }
+.tp .tp-cells.md i{ width:auto; padding:12px 0 10px; border-radius:16px; }
+.tp .tp-cells.md b{ font-size:clamp(26px,7.4vw,32px); }
+.tp .tp-cells.md small{ font-size:11px; }
+@media (min-width:960px){ .tp .tp-cells.md{ max-width:380px; } .tp .tp-cells.md b{ font-size:28px; } }
+.tp-tot > span:first-child{ display:grid; gap:2px; }
+.tp-tot .tp-per{ font-size:13px; font-weight:500; color:rgba(245,245,247,.55); }
+.tp-trust1{ display:flex; align-items:flex-start; gap:10px; margin:4px 2px 0; font-size:14px; line-height:1.4; color:rgba(245,245,247,.7); }
+.tp-trust1 .ic{ flex:none; width:18px; height:18px; margin-top:1px; color:var(--acc); }
+.tp-trust1 b{ font-weight:600; color:rgba(245,245,247,.92); }
