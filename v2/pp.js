@@ -336,6 +336,8 @@
     var v = [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60];
     $$('[data-tp-tm] [data-u]').forEach(function (b) { var x = v[+b.getAttribute('data-u')]; b.textContent = (x < 10 ? '0' : '') + x; });
     $$('[data-tp-tm] [data-uu]').forEach(function (el) { var k = +el.getAttribute('data-uu'), one = v[k] === 1; el.textContent = k === 0 ? (one ? 'zi' : 'zile') : k === 1 ? (one ? 'oră' : 'ore') : k === 2 ? 'min' : 'sec'; });
+    // the time is up (the offer ended): no countdown stuck at 00
+    $$('[data-tp-tm]').forEach(function (el) { var d = ms > 0 ? '' : 'none'; if (el.style.display !== d) el.style.display = d; });
   }
   tick(); setInterval(tick, 1000);
 

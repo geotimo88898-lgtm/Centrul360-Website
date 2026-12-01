@@ -256,6 +256,7 @@
     return true;
   }
   var pct = function () { return D ? D.terms.pct : 50; };
+  var bfOn = function () { return !!(D && D.terms && D.terms.bf); }; // Black Friday's words only while the server says it is on
 
   // a number that changes rolls in softly (only transform and opacity)
   function roll(el, text) {
@@ -284,6 +285,8 @@
     $$('[data-tm]').forEach(function (el) { if (!el.hasAttribute('data-tmx')) el.outerHTML = tmHtml(el.getAttribute('data-tm')); });
     $$('[data-tmv]').forEach(function (b) { var i = +b.getAttribute('data-tmv'), t = p ? two(p[i]) : '00'; if (b.textContent !== t) { b.textContent = t; if (!reduce) { b.classList.remove('tk'); void b.offsetWidth; b.classList.add('tk'); } } });
     $$('[data-tmu]').forEach(function (u) { var i = +u.getAttribute('data-tmu'); u.textContent = p && p[i] === 1 ? UNITS[i][0] : UNITS[i][1]; });
+    // the time is up (the offer ended): no countdown stuck at 00
+    $$('[data-tmx]').forEach(function (el) { var d = p ? '' : 'none'; if (el.style.display !== d) el.style.display = d; });
     if (D && D.terms.bf && !p && !ended) { ended = true; load(true); }
   }
 
@@ -301,7 +304,7 @@
     return '<article class="slip has-pic bfc' + (mine ? ' in' : '') + '" data-p="' + esc(p.id) + '" data-href="' + u + '" data-w="1">' +
       '<span class="pic' + (fullOf(p) ? ' full' : '') + '" aria-hidden="true"><img ' + (o.wait ? 'data-src' : 'src') + '="' + esc(picOf(p)) + '" alt=""' + (o.first ? ' fetchpriority="high"' : ' decoding="async"') + posOf(p) + '></span>' +
       '<span class="pct">-' + pct() + '%</span>' + onlyHtml(p, 'bfc-c') +
-      '<span class="k"><b>Black Friday</b> · ' + esc(NEED[p.need] || '') + '</span>' +
+      '<span class="k"><b>' + (bfOn() ? 'Black Friday' : 'Oferta online') + '</b> · ' + esc(NEED[p.need] || '') + '</span>' +
       '<h3><a href="' + u + '">' + esc(nameOf(p, z)) + '</a></h3>' +
       '<ul class="bfc-b">' + p.b.slice(0, 2).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
       sesHtml(p) +
@@ -852,7 +855,7 @@
   function popHtml(p, zone, qty) {
     return '<div class="sp-in">' +
       '<div class="sp-h"><span class="sp-ok">' + I.check + '</span><b>Adăugat în coș</b><button type="button" class="sh-ic" data-pop-x aria-label="Închide">' + I.x + '</button></div>' +
-      '<div class="sp-it"><span class="th"><img src="' + esc(picW(p, 300)) + '" alt=""' + posOf(p) + '></span><div><b data-sp-n>' + esc(popHead(p, zone).n) + '</b><small>Black Friday -' + pct() + '% · ' + p.minutes + ' min</small>' + onlyHtml(p, 'sp-c') + '</div>' +
+      '<div class="sp-it"><span class="th"><img src="' + esc(picW(p, 300)) + '" alt=""' + posOf(p) + '></span><div><b data-sp-n>' + esc(popHead(p, zone).n) + '</b><small>' + (bfOn() ? 'Black Friday' : 'Online') + ' -' + pct() + '% · ' + p.minutes + ' min</small>' + onlyHtml(p, 'sp-c') + '</div>' +
       '<div class="pz"><b data-sp-p>' + lei(popHead(p, zone).pr) + '</b><s data-sp-f>' + lei(popHead(p, zone).f) + '</s></div></div>' +
       '<div data-sp-zones>' + popZones(p, zone) + '</div>' +
       '<div class="sp-row"><span>Ședințe<small data-sp-u>' + popUnit(p, zone, qty) + '</small></span>' + stepHtml('pop', qty, 1) + '</div>' +
