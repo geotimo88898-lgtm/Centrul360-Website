@@ -845,7 +845,13 @@ const GP = require('./gads-plan');
 const GADS_CONV = { id: 'gads-conv-2026-12-01', why: 'Google Ads: conversiile (cumpărare online, programare)', gads: { ops: GP.conversions() } };
 const GADS_TM = { id: 'gads-search-tm-2026-12-01', why: 'Google Ads: campania de căutare din Timișoara (oprită până la „da”)', gads: { ops: GP.gsearch('tm') } };
 const GADS_AR = { id: 'gads-search-ar-2026-12-01', why: 'Google Ads: campania de căutare din Arad (oprită până la „da”)', gads: { ops: GP.gsearch('ar') } };
+// 1.12, dimineața (the rule: under 13 lei a lead, with bookings = +20% a day): the iPad video (B3, TM), 30.11: 10 leads at 4,3 lei and
+// a booking, 43 of its 48 lei spent
+const B3_UP2 = { id: 'leads-b3-up-2026-12-01', act: 'act_4502494523405059', why: 'Video-ul iPad (TM): 10 leaduri la 4,3 lei și o programare, +20% după plan', actions: [
+  { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 58, why: '4,3 lei pe lead, o programare' },
+] };
 const JOBS = [
+  B3_UP2,
   GADS_CONV,
   GADS_TM,
   GADS_AR,
