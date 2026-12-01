@@ -36,6 +36,18 @@
 //   { action: 'app_link', id, net, link }     „Adaugă linkul” on a post made from the app (its numbers follow it)
 //   { action: 'app_snooze', id, net }         „Nu pot acum”: back later today → { result: { until } }
 //   { action: 'app_skip', id, net, reason }   „Sari peste” → { result: { moved: at } | { skipped: true } }
+//   Transit, „Selectează” (the owner, 2.12): { action: 'approve_all', ids } approves the ones he picked;
+//   { action: 'drop', ids }                   „Șterge (N)”: the ones he picked never post → { dropped }
+//   „Cere content” (content-requests.js; the page's `requests`, with their state: cerut, lucru, transit, gata):
+//   { action: 'ask', kind: reel|video|poze, count: 1-10, about? }   a request for the producer
+//   { action: 'ask_cancel', id }              taken back, while nobody started it
+//   „Filmări” (content-shoots.js; the page's `shoots`, made by the producer, with their shots and uploads):
+//   POST ?upload=1                            a clip from the phone to content/shoots/<id>/<shot>-<random>.<ext>, in parts
+//                                             (at most 500 MB), then { action: 'shoot_file', id, shot, path, name }
+//   { action: 'shoot_link', id, shot, link }  a file too big for the phone's upload, by link (Drive, WeTransfer, iCloud)
+//   { action: 'shoot_rm', id, shot, n }       a wrong upload (or link) taken off
+// The page's `access` has each network's connection (Facebook's, and tt / yt: connected, missing, lost, note: the
+// posts go private until TikTok / Google approve the app).
 // Admin only.
 
 const { requireAdmin } = require('./_lib/auth');
@@ -90,17 +102,37 @@ async function payload() {
   const ins = I.itemInsights(list, now);
   // the ideas: the new ones, then the last ones made
   const fresh = ideas.filter((d) => d.state !== 'used'), used = ideas.filter((d) => d.state === 'used').sort((a, b) => String(b.usedAt || '').localeCompare(String(a.usedAt || ''))).slice(0, 6);
-  // YouTube and TikTok have their own connections (Integrări): connected, lost, what they miss
-  const net = (x, name) => (x ? { connected: !!x.connected, configured: !!x.configured, [name]: x[name] || '', missing: x.missing || [], lost: x.lost || '' } : { connected: false, configured: false, [name]: '', missing: [], lost: '' });
-  return { settings: st, status, access: { connected: !!access.connected, igUser: access.igUser || '', missing: access.missing || [], yt: net(access.yt, 'channel'), tt: net(access.tt, 'name') },
+  // YouTube and TikTok have their own connections (Integrări): connected, lost, what they miss, the note while their
+  // posts go private (until TikTok / Google approve the app)
+  const net = (x, name) => (x ? { connected: !!x.connected, configured: !!x.configured, [name]: x[name] || '', missing: x.missing || [], lost: x.lost || '', note: x.note || '' } : { connected: false, configured: false, [name]: '', missing: [], lost: '', note: '' });
+  // „Cere content” and „Filmări”: their state follows the items made for them
+  const R = require('./_lib/content-requests'), SH = require('./_lib/content-shoots');
+  const [reqs, shoots] = await Promise.all([R.list().catch(() => []), SH.list().catch(() => [])]);
+  // each network as it posts now: 'app' (from the phone, De postat) or 'auto' (the API: its switch, and what stops it,
+  // the poster's own check), so the page never shows as going out a post that can't
+  const posting = {};
+  P.NETS.forEach((n) => {
+    const app = P.isApp(st, n);
+    posting[n] = { mode: app ? 'app' : 'auto', api: !!st.nets[n], why: app || !st.nets[n] ? '' : POST.blocked(access, n), note: (n === 'tt' || n === 'yt') && access[n] ? access[n].note || '' : '' };
+  });
+  return { settings: st, status, posting, access: { connected: !!access.connected, igUser: access.igUser || '', missing: access.missing || [], yt: net(access.yt, 'channel'), tt: net(access.tt, 'name') },
     items: keep.slice(-400).map((it) => view(it, url, ins)), season: require('./_lib/content-learn').season(P.addDays(P.weekOf(now), 7)), goals: await I.goals().catch(() => ({ followers: {} })), top: require('./_lib/content-stats').top(list, now - 7 * 864e5, 3), today: P.roDay(now),
-    ideas: fresh.concat(used).map((d) => ({ id: d.id, text: d.text, rubric: d.rubric || '', state: d.state, at: d.at, itemId: d.itemId || '' })), rubrics: C.RUBRICS };
+    ideas: fresh.concat(used).map((d) => ({ id: d.id, text: d.text, rubric: d.rubric || '', state: d.state, at: d.at, itemId: d.itemId || '' })), rubrics: C.RUBRICS,
+    requests: R.view(reqs, list, shoots, now), shoots: SH.view(shoots, list, now) };
+}
+// who did it, as a plain fact on the page („urcat de Ana”): the first name of the account, nothing for the shared login
+async function whoName(session) {
+  const id = session && session.employeeId;
+  if (!id || id === 'admin') return '';
+  try { const e = (await require('./_lib/store').readJSON('data/employees.json', [])).find((x) => x && x.id === id); return e ? String(e.name || '').trim().split(/\s+/)[0].slice(0, 40) : ''; }
+  catch (err) { return ''; }
 }
 const isNet = (n) => P.NETS.includes(n);
 // content-boost.js, when it is there
 function booster() { try { const B = require('./_lib/content-boost'); return B && typeof B.boost === 'function' ? B : null; } catch (e) { return null; } }
 
-// a file of reference for a change request, uploaded in parts (the phone's videos are big): content/<id>/notes/<file>
+// a file of reference for a change request, uploaded in parts (the phone's videos are big): content/<id>/notes/<file>;
+// a clip of a filming request (Filmări): content/shoots/<id>/<shot>-<random>.<ext>, up to 500 MB
 const UP_TYPES = [...new Set(Object.values(C.ATT_TYPES))].concat(['audio/x-m4a', 'audio/x-wav', 'audio/webm', 'audio/mp3', 'video/3gpp', 'image/jpg']);
 async function upload(req, res) {
   const session = await requireAdmin(req, res);
@@ -111,6 +143,12 @@ async function upload(req, res) {
       body: req.body,
       request: req,
       onBeforeGenerateToken: async (pathname) => {
+        const SH = require('./_lib/content-shoots');
+        const s = /^content\/shoots\/([0-9a-f-]{36})\/([^/]+)$/.exec(String(pathname || ''));
+        if (s) {
+          if (!SH.isFile(s[2]) || !(await SH.exists(s[1]))) throw new Error('invalid_path');
+          return { allowedContentTypes: [...new Set(Object.values(SH.TYPES))], maximumSizeInBytes: SH.FILE_MAX, addRandomSuffix: false, allowOverwrite: false };
+        }
         const m = /^content\/([0-9a-f-]{36})\/notes\/([^/]+)$/.exec(String(pathname || ''));
         if (!m || !C.isId(m[1]) || !C.isAtt(m[2])) throw new Error('invalid_path');
         return { allowedContentTypes: UP_TYPES, maximumSizeInBytes: C.ATT_MAX, addRandomSuffix: false, allowOverwrite: false };
@@ -177,6 +215,26 @@ module.exports = async (req, res) => {
       await C.addIdea(b.text, b.rubric);
     } else if (b.action === 'idea_del') {
       await C.delIdea(String(b.id || ''));
+    } else if (b.action === 'drop') {
+      // Transit → Selectează → „Șterge (N)”: the ones he picked never post
+      const n = await C.dropAll(Array.isArray(b.ids) ? b.ids : []);
+      res.status(200).json(Object.assign(await payload(), { dropped: n }));
+      return;
+    } else if (b.action === 'ask') {
+      await require('./_lib/content-requests').add({ kind: b.kind, count: b.count, about: b.about }, await whoName(session));
+    } else if (b.action === 'ask_cancel') {
+      await require('./_lib/content-requests').cancel(String(b.id || ''), await C.items(), await require('./_lib/content-shoots').list());
+    } else if (b.action === 'shoot_file' || b.action === 'shoot_link' || b.action === 'shoot_rm') {
+      // Filmări: a clip uploaded (its size read in the store: only a file really there counts), a link, one taken off
+      const SH = require('./_lib/content-shoots'), id = String(b.id || ''), shot = String(b.shot || ''), by = await whoName(session);
+      if (b.action === 'shoot_file') {
+        const n = SH.fileOf(b.path, id, shot);
+        if (!n) { res.status(400).json({ error: 'invalid_path' }); return; }
+        let size = 0;
+        try { const h = await require('@vercel/blob').head(SH.pathOf(id, n)); size = (h && h.size) || 0; } catch (e) { size = 0; }
+        await SH.addFile(id, shot, b.path, b.name, size, by);
+      } else if (b.action === 'shoot_link') await SH.addLink(id, shot, b.link, by);
+      else await SH.removeFile(id, shot, String(b.n || ''));
     } else if (b.action === 'boost' || b.action === 'boost_start') {
       if (b.net !== 'ig' && b.net !== 'fb') { res.status(400).json({ error: 'invalid_net' }); return; }
       const id = String(b.id || '');

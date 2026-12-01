@@ -1,0 +1,271 @@
+// Centrul360 portal, Content: „Filmări” and „Cere content” (the owner, 2.12), drawn inside portal-continut.js.
+//  - „Cere content” (the big button in Content's header, and in an empty Transit): what (Reel-uri, Video, Poze), how
+//    many, about what (optional) → a request for the producer (api/_lib/content-requests.js). Under Transit, „Cerute”:
+//    each request with its state (Cerut, În lucru, În Transit, Gata); one nobody started yet can be taken back.
+//  - „Filmări” (#continut/filmari; the push of a new one opens #continut/filmari~<id>): a card per filming request Claude
+//    made: the idea in one line, the tip, the shots as a checklist (what to film, how long, vertical or horizontal, what
+//    is said, the reference picture: a tap makes it big in place), a big „Încarcă” under each shot (the phone's videos
+//    or photos, up to 500 MB each, in parts, straight to the store; a bigger one by link). Every shot uploaded: „Gata de
+//    montat”, the files wait there for the edit (api/_lib/content-shoots.js); then „Se montează”, „În Transit”, „Gata”.
+// An upload keeps going while the page changes tab or section; closing the page asks first.
+(function () {
+  'use strict';
+  const K = window.K;
+  if (!K) return;
+  const { esc, icon } = K;
+  let ctx = null;
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the marks the kit doesn't have
+  const IC = {
+    up: '<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/>',
+    reel: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 9.3v5.4l4.2-2.7z"/>',
+    cam: '<path d="m16 10.2 5-3v9.6l-5-3"/><rect x="2.5" y="6" width="13.5" height="12" rx="2.5"/>',
+    vert: '<rect x="7.5" y="2.5" width="9" height="19" rx="2.3"/>',
+    horz: '<rect x="2.5" y="7.5" width="19" height="9" rx="2.3"/>',
+  };
+  const ic = (n) => '<svg class="k-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[n] + '</svg>';
+  const pl = (n, one, many) => (n === 1 ? '1 ' + one : n + (n % 100 >= 20 ? ' de ' : ' ') + many);
+  const mb = (n) => (n >= 1e9 ? (Math.round(n / 1e8) / 10).toLocaleString('ro-RO') + ' GB' : n >= 1e6 ? Math.round(n / 1e6) + ' MB' : Math.max(1, Math.round((n || 0) / 1e3)) + ' KB');
+  // the server's links are absolute (the producer fetches them); the page asks its own origin
+  const rel = (u) => String(u || '').replace(/^https?:\/\/[^/]+/, '');
+  function ago(iso) {
+    const ms = Date.now() - (Date.parse(iso) || Date.now()), m = Math.round(ms / 60e3);
+    if (m < 60) return m <= 1 ? 'acum' : 'acum ' + m + ' min';
+    const h = Math.round(m / 60);
+    if (h < 24) return 'acum ' + pl(h, 'oră', 'ore');
+    const d = new Date(iso);
+    return d.getDate() + '.' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  // ------------------------------------------------------------------ Cere content
+  const ASK = { reel: ['reel', 'reel-uri', 'Reel-uri', 'reel'], video: ['video', 'video-uri', 'Video', 'cam'], poze: ['poză', 'poze', 'Poze', 'image'] };
+  const ASK_ST = { cerut: ['Cerut', ''], lucru: ['În lucru', 'is-info'], transit: ['În Transit', 'is-warn'], gata: ['Gata', 'is-good'] };
+  const kIc = (k) => (k === 'poze' ? icon('image') : ic((ASK[k] || ASK.reel)[3]));
+  const askButton = () => '<button type="button" class="k-btn is-primary cn-ask-b" data-ctask>' + icon('sparkles') + '<span>Cere content</span></button>';
+  function askRow(r) {
+    const k = ASK[r.kind] || ASK.reel, s = ASK_ST[r.state] || ASK_ST.cerut;
+    const more = r.state === 'transit' && r.waiting ? ' · ' + r.waiting : r.state === 'lucru' && r.made ? ' · ' + r.made + ' din ' + r.count : '';
+    return '<div class="cn-ask is-' + esc(r.state) + '"><span class="cn-ask-ic">' + kIc(r.kind) + '</span><span class="cn-main"><b>' + esc(pl(r.count, k[0], k[1])) + '</b>' +
+      (r.about ? '<small>' + esc(r.about) + '</small>' : '') + '</span><span class="k-tag ' + s[1] + '">' + (r.state === 'gata' ? icon('check') : '') + esc(s[0] + more) + '</span>' +
+      (r.state === 'cerut' ? '<button type="button" class="k-icon-btn cn-ask-x" data-ctask-x="' + esc(r.id) + '" aria-label="Anulează cererea">' + icon('x') + '</button>' : '') + '</div>';
+  }
+  // „Cerute”, under Transit: what he asked for and where it is
+  function asks() {
+    const list = (ctx && ctx.data() && ctx.data().requests) || [];
+    return '<div data-ctasks>' + (list.length ? '<section class="cn-sec cn-asks"><h3>Cerute</h3><div class="cn-list">' + list.map(askRow).join('') + '</div></section>' : '') + '</div>';
+  }
+  function paintAsks() { const h = ctx && ctx.panel.querySelector('[data-ctasks]'); if (h) h.outerHTML = asks(); }
+  function openAsk(from) {
+    const D = { kind: 'reel', count: 3, about: '' };
+    const body = '<div class="cn-askf">' +
+      '<div class="cn-askf-r"><small>Ce</small><div class="cn-askf-k" role="radiogroup" aria-label="Ce">' + ['reel', 'video', 'poze'].map((k) =>
+        '<button type="button" role="radio" aria-checked="' + (D.kind === k) + '" class="' + (D.kind === k ? 'is-on' : '') + '" data-askk="' + k + '">' + kIc(k) + '<span>' + ASK[k][2] + '</span></button>').join('') + '</div></div>' +
+      '<div class="cn-askf-r"><small>Câte</small><div class="cn-askf-n"><button type="button" class="k-icon-btn" data-askn="-1" aria-label="Mai puține">' + icon('minus') + '</button>' +
+      '<b data-askv aria-live="polite">' + D.count + '</b><button type="button" class="k-icon-btn" data-askn="1" aria-label="Mai multe">' + icon('plus') + '</button></div></div>' +
+      '<label class="cn-askf-r"><small>Despre ce <i>(opțional)</i></small><textarea data-aska rows="3" maxlength="300" placeholder="Ex.: HIFU pe gușă, înainte de sărbători"></textarea></label></div>';
+    const foot = '<button type="button" class="k-btn is-ghost" data-k-close2>Renunță</button><span class="k-grow"></span><button type="button" class="k-btn is-primary is-lg" data-asksend>' + icon('sparkles') + 'Cere</button>';
+    return K.drawer({
+      title: 'Cere content', icon: 'sparkles', width: 460, from, body, footer: foot, focus: false,
+      onMount(el, h) {
+        el.addEventListener('input', (e) => { if (e.target.matches('[data-aska]')) D.about = e.target.value; });
+        el.addEventListener('click', async (e) => {
+          if (e.target.closest('[data-k-close2]')) return h.close();
+          const kb = e.target.closest('[data-askk]');
+          if (kb) { D.kind = kb.dataset.askk; el.querySelectorAll('[data-askk]').forEach((b) => { const on = b === kb; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); }); return; }
+          const nb = e.target.closest('[data-askn]');
+          if (nb) {
+            D.count = Math.max(1, Math.min(10, D.count + Number(nb.dataset.askn)));
+            el.querySelector('[data-askv]').textContent = D.count;
+            el.querySelectorAll('[data-askn]').forEach((b) => { b.disabled = Number(b.dataset.askn) < 0 ? D.count <= 1 : D.count >= 10; });
+            return;
+          }
+          const s = e.target.closest('[data-asksend]'); if (!s) return;
+          s.disabled = true;
+          try {
+            const r = await ctx.api({ action: 'ask', kind: D.kind, count: D.count, about: D.about.trim() });
+            h.close();
+            ctx.apply(r);
+            K.ui().toast('Cerut. Îl urmărești în Transit, la „Cerute”.', 'success');
+          } catch (err) { K.ui().toast(K.errText(err, 'Nu am putut trimite cererea.'), 'error'); }
+          finally { if (s.isConnected) s.disabled = false; }
+        });
+        const first = el.querySelector('[data-askk].is-on'); if (first) setTimeout(() => first.focus({ preventScroll: true }), 300);
+      },
+    });
+  }
+  async function cancelAsk(btn, id) {
+    if (!(await K.ui().confirm({ title: 'Anulezi cererea?', message: 'Nu se mai face.', confirmText: 'Anulează cererea', danger: true }))) return;
+    btn.disabled = true;
+    try { ctx.apply(await ctx.api({ action: 'ask_cancel', id })); K.ui().toast('Cererea e anulată.', 'success'); }
+    catch (err) { K.ui().toast(err && err.code === 'already_started' ? 'Am început-o deja: o vezi în curând în Transit.' : K.errText(err, 'Nu am putut anula.'), 'error'); }
+    finally { if (btn.isConnected) btn.disabled = false; }
+  }
+
+  // ------------------------------------------------------------------ Filmări
+  const SH_ST = { filmare: ['De filmat', 'is-warn'], de_montat: ['Gata de montat', 'is-good'], montaj: ['Se montează', 'is-info'], transit: ['În Transit', 'is-accent'], gata: ['Gata', 'is-good'] };
+  const ORDER = ['filmare', 'de_montat', 'montaj', 'transit', 'gata'];
+  const toFilm = (d) => ((d && d.shoots) || []).filter((s) => s.state === 'filmare').length;
+  // the uploads in progress (per shot: shootId~shotId), the shots whose link field is open, the ones being saved
+  const UPS = new Map(), LINK = new Set();
+  let busy = 0;
+  const FILE_MAX = 500 * 1024 * 1024;
+  const TYPES = { mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/x-m4v', webm: 'video/webm', '3gp': 'video/3gpp', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', heic: 'image/heic', heif: 'image/heif', webp: 'image/webp' };
+  const EXT = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/x-m4v': 'm4v', 'video/webm': 'webm', 'video/3gpp': '3gp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'image/heif': 'heif', 'image/webp': 'webp' };
+  const extOf = (f) => { const e = (/\.([a-z0-9]{2,5})$/i.exec(f.name || '') || [])[1]; const x = e && TYPES[e.toLowerCase()] ? e.toLowerCase() : EXT[String(f.type || '').toLowerCase()] || ''; return x === 'jpeg' ? 'jpg' : x; };
+  const rid = () => { const a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a); return Array.from(a, (b) => (b % 36).toString(36)).join(''); };
+  let blobLib = null;
+  function uploader() {
+    if (window.C360BlobUpload) return Promise.resolve(window.C360BlobUpload);
+    if (!blobLib) blobLib = new Promise((ok, fail) => { const s = document.createElement('script'); s.src = '/vendor/blob-upload.js'; s.onload = () => ok(window.C360BlobUpload); s.onerror = () => { blobLib = null; fail(new Error('lib')); }; document.head.appendChild(s); });
+    return blobLib;
+  }
+  window.addEventListener('beforeunload', (e) => { if (busy > 0) { e.preventDefault(); e.returnValue = ''; } });
+
+  function shootsTab() {
+    const d = ctx && ctx.data();
+    const list = ((d && d.shoots) || []).slice().sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || String(b.at).localeCompare(String(a.at)));
+    if (!list.length) return '<div class="cn-fm0"><span class="cn-fm0-ic">' + ic('cam') + '</span><b>Nimic de filmat acum</b><p>Când ceva iese mai bine filmat de voi, primiți o notificare și apare aici: ce filmați și cum.</p></div>';
+    return '<div class="cn-fms">' + list.map(card).join('') + '</div>';
+  }
+  function card(s) {
+    const st = SH_ST[s.state] || SH_ST.filmare, open = s.state === 'filmare' || s.state === 'de_montat';
+    const head = '<header class="cn-fm-h"><span class="k-tag ' + st[1] + '">' + (s.state === 'de_montat' || s.state === 'gata' ? icon('check') : '') + esc(st[0]) + '</span>' +
+      (s.state === 'filmare' ? '<span class="cn-fm-n"><b>' + s.done + '</b> din ' + s.total + '</span>' : '') + '<small>' + esc(ago(s.at)) + '</small></header>' +
+      '<h3 class="cn-fm-t">' + esc(s.idea) + '</h3>' + (s.tip ? '<p class="cn-fm-tip">' + icon('info') + '<span>' + esc(s.tip) + '</span></p>' : '');
+    const foot = s.state === 'de_montat' ? '<p class="cn-fm-f">' + icon('checkCircle') + '<span>Gata de montat. Montajul vine în Transit.</span></p>'
+      : s.state === 'transit' ? '<button type="button" class="k-btn is-outline cn-fm-go" data-cttab-go="tr">' + icon('checkCircle') + 'Vezi în Transit' + icon('right') + '</button>' : '';
+    return '<article class="cn-fm is-' + esc(s.state) + '" data-shoot="' + esc(s.id) + '">' + head + '<ol class="cn-fm-l">' + s.shots.map((x, i) => shot(s, x, i, open)).join('') + '</ol>' + foot + '</article>';
+  }
+  function shot(s, x, i, open) {
+    const key = s.id + '~' + x.id, done = (x.files || []).length + (x.links || []).length > 0;
+    const meta = (x.secs ? '<span>~' + x.secs + ' s</span>' : '') + '<span>' + ic(x.orient === 'h' ? 'horz' : 'vert') + (x.orient === 'h' ? 'Orizontal' : 'Vertical') + '</span>';
+    return '<li class="cn-shot' + (done ? ' is-done' : '') + '" data-shot="' + esc(key) + '"><span class="cn-shot-n" aria-hidden="true">' + (done ? icon('check') : i + 1) + '</span>' +
+      '<div class="cn-shot-b"><div class="cn-shot-top"><div class="cn-shot-tx"><p class="cn-shot-w">' + esc(x.what) + '</p><p class="cn-shot-m">' + meta + '</p></div>' +
+      (x.ref ? '<button type="button" class="cn-shot-ref" data-shref aria-label="Poza de exemplu, mai mare" aria-expanded="false"><img src="' + esc(rel(x.ref)) + '" alt="Exemplu pentru cadrul ' + (i + 1) + '" loading="lazy"></button>' : '') + '</div>' +
+      (x.say ? '<p class="cn-shot-say">' + icon('mic') + '<span>„' + esc(x.say) + '”</span></p>' : '') +
+      '<ul class="cn-shfs" data-shups>' + filesHtml(s, x, key, open) + '</ul>' + (open ? upButton(key, done) + (done && !LINK.has(key) ? '' : linkPart(key)) : '') + '</div></li>';
+  }
+  // the big „Încarcă” while a shot has nothing; once it has a clip, a small „Încă un clip” (another take)
+  const upButton = (key, done) => '<label class="k-btn ' + (done ? 'is-ghost is-sm cn-shot-more' : 'is-primary is-lg cn-shot-up') + '">' + (done ? icon('plus') : ic('up')) + '<span>' + (done ? 'Încă un clip' : 'Încarcă') + '</span>' +
+    '<input type="file" accept="video/*,image/*" multiple data-shfile="' + esc(key) + '" hidden></label>';
+  const linkPart = (key) => (LINK.has(key)
+    ? '<form class="cn-shot-lk" data-shlink="' + esc(key) + '" autocomplete="off" novalidate><input type="url" name="link" inputmode="url" enterkeyhint="done" placeholder="Linkul (Drive, WeTransfer, iCloud)" aria-label="Linkul spre fișier"><button type="submit" class="k-btn is-outline">' + icon('plus') + 'Adaugă</button></form>'
+    : '<button type="button" class="cn-shot-lb" data-shlinkon="' + esc(key) + '">' + icon('link') + 'Fișier prea mare? Pune un link</button>');
+  function filesHtml(s, x, key, open) {
+    const rm = (v, what) => (open ? '<button type="button" class="k-icon-btn" data-shrm="' + esc(v) + '" aria-label="Scoate ' + what + '">' + icon('x') + '</button>' : '');
+    const reg = (x.files || []).map((f) => '<li class="cn-shf is-ok">' + (f.kind === 'image' ? icon('image') : icon('video')) + '<span class="cn-main"><b>' + esc(f.name) + '</b><small>' + esc(mb(f.size) + (f.by ? ' · ' + f.by : '')) + '</small></span>' + rm(f.n, 'clipul') + '</li>');
+    const links = (x.links || []).map((l) => '<li class="cn-shf is-ok">' + icon('link') + '<span class="cn-main"><a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.url.replace(/^https?:\/\/(www\.)?/, '')) + '</a>' + (l.by ? '<small>' + esc(l.by) + '</small>' : '') + '</span>' + rm(l.url, 'linkul') + '</li>');
+    const list = (UPS.get(key) || []).filter((u) => !u.gone);
+    const ups = list.map((u) => '<li class="cn-shf ' + (u.err ? 'is-err' : 'is-up') + '">' + (u.kind === 'image' ? icon('image') : icon('video')) + '<span class="cn-main"><b>' + esc(u.name) + '</b><small>' +
+      esc(u.err || (u.saving ? 'Se salvează…' : 'Se urcă… ' + Math.round(u.pct) + '% din ' + mb(u.size))) + '</small>' + (u.err ? '' : '<span class="cn-shf-pb"><i style="width:' + Math.min(100, u.pct).toFixed(1) + '%"></i></span>') + '</span>' +
+      (u.err ? '<button type="button" class="k-icon-btn" data-shupx="' + esc(u.id) + '" aria-label="Scoate">' + icon('x') + '</button>' : '') + '</li>');
+    const wait = list.some((u) => !u.err) ? '<li class="cn-shf-w">' + icon('info') + '<span>Nu închide pagina până se urcă.</span></li>' : '';
+    return reg.concat(links, ups).join('') + wait;
+  }
+  // one shot's list (the progress), without touching the rest of the page
+  function paintShot(key) {
+    const li = ctx && ctx.panel.querySelector('[data-shot="' + key + '"]');
+    const ul = li && li.querySelector('[data-shups]');
+    const s = (ctx.data().shoots || []).find((y) => y.id === key.split('~')[0]);
+    const x = s && s.shots.find((y) => y.id === key.split('~')[1]);
+    if (!ul || !s || !x) return;
+    ul.innerHTML = filesHtml(s, x, key, s.state === 'filmare' || s.state === 'de_montat');
+  }
+  function paintTab() { const h = ctx && ctx.panel.querySelector('[data-ctfilhost]'); if (h) h.innerHTML = shootsTab(); }
+  async function addFiles(key, files) {
+    const [id, shot] = key.split('~');
+    const lib = await uploader().catch(() => null);
+    const list = (UPS.get(key) || []).filter((u) => !u.gone);
+    UPS.set(key, list);
+    Array.from(files || []).slice(0, 20).forEach((file) => {
+      const ext = extOf(file), type = TYPES[ext] || '';
+      const u = { id: rid(), name: file.name || 'clip', size: file.size || 0, kind: /^image\//.test(type) ? 'image' : 'video', pct: 0, err: '' };
+      list.push(u);
+      if (!ext) { u.err = 'Doar video sau poze.'; return; }
+      if (file.size > FILE_MAX) { u.err = 'Are ' + mb(file.size) + ', prea mare. Pune un link.'; LINK.add(key); return; }
+      if (!lib) { u.err = 'Nu am putut porni urcarea. Încearcă din nou.'; return; }
+      u.path = 'content/shoots/' + id + '/' + shot + '-' + rid() + '.' + ext;
+      busy++;
+      lib.upload(u.path, file, { access: 'private', handleUploadUrl: '/api/portal-content?upload=1', contentType: type, multipart: true,
+        onUploadProgress: (p) => { u.pct = p.percentage || 0; paintShot(key); } })
+        .then(async () => {
+          u.pct = 100; u.saving = true; paintShot(key);
+          let r;
+          try { r = await ctx.api({ action: 'shoot_file', id, shot, path: u.path, name: u.name }); }
+          catch (err) { const e2 = new Error('save'); e2.code = 'save'; throw e2; }
+          u.gone = true;
+          ctx.apply(r);
+        })
+        .catch((err) => {
+          u.saving = false;
+          const big = err && err.code === 'too_large';
+          u.err = big ? 'E prea mare. Pune un link.' : err && err.code === 'save' ? 'S-a urcat, dar nu s-a salvat. Încearcă din nou.' : 'Nu s-a urcat. Încearcă din nou.';
+          if (big) LINK.add(key);
+        })
+        .then(() => { busy = Math.max(0, busy - 1); UPS.set(key, (UPS.get(key) || []).filter((y) => !y.gone)); paintShot(key); if (!busy) done(key); });
+    });
+    paintShot(key);
+  }
+  // the last upload of a batch: a word, the card in view (its state may have changed: „Gata de montat”)
+  function done(key) {
+    if ([...UPS.values()].flat().some((u) => u.err)) return;
+    const s = (ctx.data().shoots || []).find((y) => y.id === key.split('~')[0]);
+    K.ui().toast(s && s.state === 'de_montat' ? 'Toate cadrele sunt urcate: gata de montat.' : 'Urcat.', 'success');
+  }
+  async function addLink(form, key) {
+    const [id, shot] = key.split('~');
+    let v = form.elements.link.value.trim();
+    if (v && !/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try { const u = new URL(v); if (u.protocol !== 'https:' || !u.hostname.includes('.')) throw new Error('x'); } catch (e) { K.ui().toast('Linkul nu pare bun.', 'error'); form.elements.link.focus(); return; }
+    const b = form.querySelector('button'); b.disabled = true;
+    try { const r = await ctx.api({ action: 'shoot_link', id, shot, link: v }); LINK.delete(key); ctx.apply(r); K.ui().toast('Link adăugat.', 'success'); }
+    catch (err) { K.ui().toast(K.errText(err, 'Nu am putut salva linkul.'), 'error'); }
+    finally { if (b.isConnected) b.disabled = false; }
+  }
+  async function remove(btn, key, n) {
+    const [id, shot] = key.split('~');
+    const link = /^https:\/\//.test(n);
+    if (!(await K.ui().confirm({ title: link ? 'Scoți linkul?' : 'Scoți clipul?', message: link ? '' : 'Se șterge fișierul urcat.', confirmText: 'Scoate', danger: true }))) return;
+    btn.disabled = true;
+    try { ctx.apply(await ctx.api({ action: 'shoot_rm', id, shot, n })); }
+    catch (err) { K.ui().toast(K.errText(err, 'Nu am putut scoate.'), 'error'); }
+    finally { if (btn.isConnected) btn.disabled = false; }
+  }
+  // a push opened a filming request: its card in view, a flash
+  function focusShoot(id) {
+    const el = id && ctx && ctx.panel.querySelector('[data-shoot="' + id + '"]');
+    if (!el) return false;
+    el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    el.classList.remove('is-flash'); void el.offsetWidth; el.classList.add('is-flash');
+    return true;
+  }
+
+  // ------------------------------------------------------------------ wiring (once, on Content's panel)
+  function attach(c) {
+    ctx = c;
+    const p = c.panel;
+    p.addEventListener('click', (e) => {
+      const ab = e.target.closest('[data-ctask]'); if (ab) { openAsk(ab); return; }
+      const ax = e.target.closest('[data-ctask-x]'); if (ax) { cancelAsk(ax, ax.dataset.ctaskX); return; }
+      const rf = e.target.closest('[data-shref]');
+      if (rf) { const on = !rf.classList.contains('is-big'); rf.classList.toggle('is-big', on); rf.setAttribute('aria-expanded', String(on)); return; }
+      const lo = e.target.closest('[data-shlinkon]');
+      if (lo) { const key = lo.dataset.shlinkon; LINK.add(key); const tmp = document.createElement('div'); tmp.innerHTML = linkPart(key); lo.replaceWith(tmp.firstChild); const f = p.querySelector('[data-shlink="' + key + '"] input'); if (f) f.focus(); return; }
+      const ux = e.target.closest('[data-shupx]');
+      if (ux) { const key = ux.closest('[data-shot]').dataset.shot; UPS.set(key, (UPS.get(key) || []).filter((u) => u.id !== ux.dataset.shupx)); paintShot(key); return; }
+      const rm = e.target.closest('[data-shrm]'); if (rm) { remove(rm, rm.closest('[data-shot]').dataset.shot, rm.dataset.shrm); }
+    });
+    p.addEventListener('change', (e) => {
+      const f = e.target.closest('[data-shfile]'); if (!f) return;
+      const files = Array.from(f.files || []); f.value = '';
+      if (files.length) addFiles(f.dataset.shfile, files);
+    });
+    p.addEventListener('submit', (e) => {
+      const f = e.target.closest('[data-shlink]'); if (!f) return;
+      e.preventDefault();
+      addLink(f, f.dataset.shlink);
+    });
+  }
+
+  window.C360ContentAsks = { attach, askButton, asks, paintAsks, openAsk, shootsTab, paintTab, toFilm, focusShoot, busy: () => busy };
+})();

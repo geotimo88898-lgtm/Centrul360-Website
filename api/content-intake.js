@@ -24,6 +24,18 @@
 //   POST {action:'replace', id, captions?, caption?, hook?, hookType?, promo?, clear?}   an item the owner sent back: open
 //                               again for its new files (same names replace them; clear: drop them all first), then 'ready'
 //   POST {action:'settings', on}   the global switch
+// The owner's „Cere content” (content-requests.js; in the status as `requests`, the open ones, each with `left`):
+//   POST {action:'request', id, state: 'lucru'|'gata'|'anulat', note?}   started / closed (a note when fewer were made)
+//                               the items made for one carry item.requestId (create), so its state follows them
+// „Filmări” (content-shoots.js; in the status as `shoots`, the open ones with every upload):
+//   POST {action:'shoot', shoot:{idea, tip?, shots:[{what, secs, orient: 'v'|'h', say?}], requestId?}}  → { id, shots }
+//                               a filming request: every admin hears it once and films it from Content → Filmări
+//   PUT|POST ?action=shoot_ref&id=<id>&shot=<s1…>&mime=<image/jpeg|png|webp>   a shot's reference picture (≤ 10 MB)
+//   GET ?action=shoots[&all=1]  every filming request with its shots, the files (name, size, mime, at, url: fetched with
+//                               the same key) and the links; state: filmare | de_montat (every shot uploaded) | montaj |
+//                               transit | gata
+//   POST {action:'shoot_state', id, state: 'montaj'|'gata'|'anulat'|'deschis'}   the producer's mark
+//                               the reel edited from it carries item.shootId (create)
 
 const { getSession } = require('./_lib/auth');
 const C = require('./_lib/content');
@@ -50,8 +62,25 @@ module.exports = async (req, res) => {
   try {
     // the stories: per network the newest, its hours left live, the next one planned, the evergreen reserve (content-story.js)
     if (req.method === 'GET' && action === 'status') {
-      const [s, list, st] = await Promise.all([C.status(), C.items(), C.settings()]);
-      res.status(200).json(Object.assign(s, { stories: require('./_lib/content-story').coverage(list, st, Date.now()) }));
+      const R = require('./_lib/content-requests'), SH = require('./_lib/content-shoots');
+      const [s, list, st, reqs, shoots] = await Promise.all([C.status(), C.items(), C.settings(), R.list(), SH.list()]);
+      res.status(200).json(Object.assign(s, { stories: require('./_lib/content-story').coverage(list, st, Date.now()),
+        requests: R.forProducer(reqs, list, shoots), shoots: SH.forProducer(shoots, list) }));
+      return;
+    }
+    // Filmări: the filming requests with their uploads (?all=1: also the cancelled and the done ones)
+    if (req.method === 'GET' && action === 'shoots') {
+      const SH = require('./_lib/content-shoots');
+      const [list, shoots] = await Promise.all([C.items(), SH.list()]);
+      res.status(200).json({ ok: true, shoots: SH.forProducer(shoots, list, !!q.all) });
+      return;
+    }
+    if (action === 'shoot_ref' && (req.method === 'PUT' || req.method === 'POST')) {
+      const len = Number((req.headers && req.headers['content-length']) || 0);
+      const SH = require('./_lib/content-shoots');
+      if (len > SH.REF_MAX) { res.status(413).json({ error: 'too_large' }); return; }
+      const r = await SH.setRef(String(q.id || ''), String(q.shot || ''), String(q.mime || (req.headers && req.headers['content-type']) || ''), await bytes(req));
+      res.status(200).json({ ok: true, ref: r });
       return;
     }
     // what is waiting for a look (Claude reviews it, the owner 21.11): each ready item with its texts and its files' links
@@ -86,6 +115,11 @@ module.exports = async (req, res) => {
     if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
     if (action === 'create') { const it = await C.create(body.item); res.status(200).json({ ok: true, id: it.id, week: it.week }); return; }
     if (action === 'replace') { res.status(200).json(Object.assign({ ok: true }, await C.replace(String(body.id || ''), body))); return; }
+    // the owner's „Cere content”: started, closed
+    if (action === 'request') { res.status(200).json({ ok: true, request: await require('./_lib/content-requests').mark(String(body.id || ''), String(body.state || ''), body.note) }); return; }
+    // Filmări: a new filming request (the team hears it), the producer's mark on one
+    if (action === 'shoot') { const sh = await require('./_lib/content-shoots').create(body.shoot, 'Claude'); res.status(200).json({ ok: true, id: sh.id, shots: sh.shots.map((x) => x.id) }); return; }
+    if (action === 'shoot_state') { res.status(200).json({ ok: await require('./_lib/content-shoots').mark(String(body.id || ''), String(body.state || '')) }); return; }
     // the settings: { action:'settings', on, quotas?, times?, photoTime?, modes?, nets? } (the owner, 21.11: „încredere maximă,
     // organice hardcore”: Claude sets the volume and the posting itself; saveSettings merges and checks every part)
     if (action === 'settings' && req.method === 'POST') {

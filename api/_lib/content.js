@@ -14,7 +14,9 @@
 //   hook (the first words said), hookType (intrebare, cifra, contra, pov, socant, poveste …), topicTag (the topic family,
 //   hifu-gusa), ideaId (the owner's idea it makes, data/content/ideas.json), variantOf (the evergreen winner it makes
 //   again with a new hook), firstComment (the account's first comment under the post, content-post.js), boosts
-//   (content-boost.js), promo ('card-sarbatori': see PROMOS), seq { id, i, n } and evergreen (stories, content-plan.js) }]
+//   (content-boost.js), promo ('card-sarbatori': see PROMOS), seq { id, i, n } and evergreen (stories, content-plan.js),
+//   requestId (made for the owner's „Cere content”, content-requests.js), shootId (edited from the team's footage,
+//   content-shoots.js), dropped / droppedAt (deleted from Transit: never posts) }]
 // A story (the owner, 21.11): one 9:16 picture (JPG), or one 9:16 MP4 up to 60 s (a JPG cover may come with it, only
 //   for the board); no text under it (Instagram and Facebook stories have none), so no captions are needed.
 // A promo item (the owner, 21.11: „putem face și hard marketing organic cu cardul cadou”): the organic posts for one sale
@@ -201,6 +203,10 @@ async function create(input) {
     if (!idea) throw fail('invalid_idea');
     it.ideaId = idea.id;
   }
+  // made for the owner's „Cere content” (content-requests.js) or edited from the team's footage (content-shoots.js):
+  // the request's and the filming card's state follow the item
+  if (x.requestId) { if (!(await require('./content-requests').exists(String(x.requestId)))) throw fail('invalid_request'); it.requestId = String(x.requestId); }
+  if (x.shootId) { if (!(await require('./content-shoots').exists(String(x.shootId)))) throw fail('invalid_shoot'); it.shootId = String(x.shootId); }
   await update((list) => { list.push(it); });
   if (it.ideaId) await useIdea(it.ideaId, it.id).catch((e) => console.error('content idea:', e.message));
   return it;
@@ -677,6 +683,28 @@ async function unuseIdea(itemId) {
 }
 
 // Scoate: the entries not posted yet are skipped (a net: just that one)
+// „Șterge (N)” in Transit (the owner, 2.12: „să le șterg dacă nu-mi plac”): the items he picked that still wait for his
+// look never post (dropped, like Scoate; what the producer made stays in its history, so the topic isn't made again);
+// the owner's ideas they were making wait for other items → the number dropped
+async function dropAll(ids) {
+  const only = new Set((Array.isArray(ids) ? ids : []).map(String).filter(isId).slice(0, 500));
+  if (!only.size) return 0;
+  const now = new Date().toISOString();
+  const { out } = await update((list) => {
+    const done = [];
+    list.forEach((it) => {
+      if (!only.has(it.id) || it.removed || it.dropped || it.state !== 'ready' || P.review(it) !== 'pending') return;
+      (it.plan || []).forEach((e) => { if (!['posted', 'posting', 'skipped'].includes(e.state)) { e.state = 'skipped'; e.skippedAt = now; } });
+      it.dropped = true; it.droppedAt = now;
+      done.push({ id: it.id, idea: it.ideaId || '' });
+    });
+    return done.length ? done : false;
+  });
+  const done = Array.isArray(out) ? out : [];
+  await Promise.all(done.filter((x) => x.idea).map((x) => unuseIdea(x.id).catch(() => {})));
+  return done.length;
+}
+
 async function skip(id, net) {
   const { out } = await update((list) => {
     const it = findItem(list, id);
@@ -808,4 +836,4 @@ async function mondayHold(list, st, now) {
 module.exports = { PROMOS, promoOn, KEY, SET_KEY, STATE_KEY, IDEAS_KEY, KINDS, MIMES, MAX_BYTES, CAP_MAX, IN_MAX, RUBRICS, HOOK_TYPES, NET_NAME, ROLES, ORIGIN, fileUrl, isId, isName, isClean, pathOf, items,
   settings, saveSettings, update, updateKey, migrate, create, addFile, problems, fileWarnings, media, qa, qaText, ready, replace, setReview, unreview, approveWeek, approveAll, setFav, setCaptions, captionFor, status, skip, readState,
   AREAS, AREA_NAME, ATT_TYPES, ATT_MAX, isAtt, attPath, attOf, attUrl, noteOf, notesView, fromProducer,
-  writeState, notices, mondayHold, move, linkFor, linksOf, ideas, addIdea, delIdea, useIdea, unuseIdea, findItem, fail, weekFor, plural, range, fold };
+  writeState, notices, mondayHold, move, dropAll, linkFor, linksOf, ideas, addIdea, delIdea, useIdea, unuseIdea, findItem, fail, weekFor, plural, range, fold };

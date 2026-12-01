@@ -1,4 +1,5 @@
-/* Admin → Content (portal-continut.js): the three tabs (Insights, Transit, Calendar), the change request sheet.
+/* Admin → Content (portal-continut.js, portal-continut-cereri.js): the five tabs (Transit, Filmări, Calendar, Galerie,
+   Insights), the change request sheet, „Cere content”.
    The rest of the section's look (De postat, the drawer, the Insights blocks) is in portal-sections.css („Conținut”).
    Only the theme's tokens, so the light and the dark theme both follow. */
 
@@ -75,7 +76,8 @@
 .cn-tx-f.is-bad{ background:var(--bad-soft); color:var(--bad); }
 .cn-tx-f.is-bad > .k-ic{ color:inherit; }
 .cn-tx-caps{ display:grid; gap:.55rem; }
-.cn-tx-ch{ display:flex; align-items:center; gap:.35rem; overflow-x:auto; scrollbar-width:none; margin:0 -1.1rem; padding:0 1.1rem; }
+/* the networks' texts: every network in view at once (2.12: TikTok and YouTube on every reel), wrapping, inside the card */
+.cn-tx-ch{ display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; min-width:0; }
 .cn-tx-ch::-webkit-scrollbar{ display:none; }
 .cn-tx-ch > .k-ic{ width:16px; height:16px; color:var(--muted); flex:none; }
 .cn-tx-ch > span{ font-size:.82rem; font-weight:650; color:var(--muted); margin-right:.2rem; }
@@ -128,17 +130,15 @@
   .cn-tx-c .cn-rc-m.cn-tx-m{ height:clamp(380px, calc(100vh - 350px), 660px); min-height:0; }
   .cn-tx-i{ padding:1.5rem 1.6rem; gap:1rem; max-height:clamp(380px, calc(100vh - 350px), 660px); overflow:auto; }
   .cn-tx-h h3{ font-size:1.45rem; }
-  .cn-tx-ch{ margin:0; padding:0; flex-wrap:wrap; overflow:visible; }
   .cn-tx-cv p{ max-height:none; }
   .cn-tx-acts{ margin-top:1.2rem; }
   .cn-tx-stamp.is-ok{ left:24px; }
   .cn-tx-stamp.is-no{ right:auto; left:calc(380px - 170px); }
 }
 @media (max-width:720px){
-  .cn-tx-c{ border-radius:24px; margin:0 -4px; }
+  .cn-tx-c{ border-radius:24px; }
   .cn-tx-peek{ inset:12px 10px -8px; }
   .cn-tx-i{ padding:.95rem 1rem 1.05rem; }
-  .cn-tx-ch{ margin:0 -1rem; padding:0 1rem; }
   .cn-tx-all span, .cn-tx-all{ font-size:.8rem; }
 }
 @media (max-width:380px){
@@ -528,3 +528,198 @@
 .cn-tx-m .cn-tx-fv{ display:flex; flex-direction:column; gap:8px; }
 .cn-shr.is-on-video{ width:42px; height:42px; }
 .cn-shr.is-on-video svg{ width:20px; height:20px; }
+
+/* ================================================================ 2.12 (the owner: „totul poate fi mult mai simplu”):
+   „Cere content”, the networks' state, Transit's „Selectează”, „Cerute”, Filmări, a shorter Insights */
+/* the header's big button: on a phone its own row, full width, just above the tabs */
+.cn-ask-b{ white-space:nowrap; }
+@media (max-width:720px){
+  .cn .k-head-actions{ flex-wrap:wrap; }
+  .cn .k-head-actions .cn-ask-b{ flex:1 1 100%; justify-content:center; min-height:50px; font-size:.98rem; }
+}
+/* five tabs, in the order of the work: one line, the words only on a phone */
+@media (max-width:430px){ .cn-tabs .k-seg.cn-tabseg button{ padding-left:.25rem; padding-right:.25rem; font-size:.76rem; letter-spacing:-.01em; } }
+@media (max-width:374px){ .cn-tabs .k-seg.cn-tabseg button{ padding-left:.15rem; padding-right:.15rem; font-size:.71rem; } }
+
+/* each network as it posts now (Calendar, Setări); a chip that needs a fix is a button to where it's fixed */
+.cn-nsr{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:.5rem; margin:0 0 .8rem; }
+@media (max-width:900px){ .cn-nsr{ grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+.cn-ns{ display:flex; align-items:center; gap:.55rem; min-width:0; padding:.55rem .6rem .55rem .65rem; border:0; border-radius:14px; background:var(--paper); box-shadow:inset 0 0 0 1px var(--line); color:var(--fg); font:inherit; text-align:left; }
+button.cn-ns{ cursor:pointer; transition:transform .15s; }
+button.cn-ns:active{ transform:scale(.98); }
+.cn-ns .cn-net{ flex:none; height:22px; min-width:26px; border-radius:7px; font-size:.62rem; box-shadow:none; }
+.cn-ns .cn-main{ gap:.05rem; }
+.cn-ns .cn-main b{ font-size:.84rem; font-weight:700; }
+.cn-ns .cn-main small{ display:block; font-size:.74rem; font-weight:650; }
+.cn-ns > .k-ic{ flex:none; width:15px; height:15px; color:var(--muted); }
+.cn-ns.is-good .cn-main small{ color:var(--good); }
+.cn-ns.is-warn{ box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.cn-ns.is-warn .cn-main small{ color:var(--warn); }
+.cn-ns.is-bad{ background:var(--bad-soft); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.cn-ns.is-bad .cn-main small, .cn-ns.is-bad > .k-ic{ color:var(--bad); }
+.cn-ns-n{ display:flex; align-items:flex-start; gap:.45rem; margin:-.25rem 0 .8rem .2rem; font-size:.8rem; line-height:1.4; color:var(--muted); }
+.cn-ns-n .k-ic{ width:14px; height:14px; flex:none; margin-top:.12rem; }
+.cn-ns-n span{ min-width:0; overflow-wrap:anywhere; }
+.cn-set .cn-nsr{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+/* a calendar post on a network that can't post now: it waits, and shows it */
+.cn-cc.is-held{ box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 55%, var(--line)); }
+
+/* Transit's grid, „Selectează”: a tap picks a cover (a big check), the two actions float at the bottom */
+.cn-tx-pick .k-ic, .cn-pk-x .k-ic{ width:16px; height:16px; }
+.cn-pk-bar .cn-tx-n b{ font-size:1.05rem; }
+.cn-gt-ck{ position:absolute; z-index:3; top:8px; right:8px; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; color:transparent; background:rgba(14,16,20,.35);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.92); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); transition:background .2s, color .2s, box-shadow .2s, transform .25s var(--spring); animation:cn-ck-in .32s var(--spring) both; }
+.cn-gt-ck .k-ic{ width:20px; height:20px; stroke-width:3; }
+.cn-gt.is-pick .cn-gt-c::after{ content:''; position:absolute; inset:0; z-index:2; background:transparent; transition:background .2s; pointer-events:none; }
+.cn-gt.is-on .cn-gt-ck{ background:var(--accent); color:#fff; box-shadow:inset 0 0 0 2px var(--accent), 0 6px 16px -6px color-mix(in srgb, var(--accent) 70%, transparent); transform:scale(1.08); }
+.cn-gt.is-on .cn-gt-c{ box-shadow:0 0 0 3px var(--accent), 0 10px 26px -18px rgba(0,0,0,.45); transform:scale(.95); }
+.cn-gt.is-on .cn-gt-c::after{ background:color-mix(in srgb, var(--accent) 16%, transparent); }
+.cn-gt.is-pick .cn-gt-b:hover .cn-gt-c{ transform:none; }
+.cn-gt.is-on .cn-gt-b:hover .cn-gt-c{ transform:scale(.95); }
+@keyframes cn-ck-in{ from{ opacity:0; transform:scale(.55); } }
+.cn-pk-acts{ position:sticky; z-index:6; bottom:calc(max(10px, env(safe-area-inset-bottom)) + 6px); display:flex; gap:.6rem; margin:1rem 0 0; padding:.55rem; border-radius:20px;
+  background:color-mix(in srgb, var(--paper) 88%, transparent); box-shadow:inset 0 0 0 1px var(--line), 0 18px 40px -20px rgba(0,0,0,.45); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); animation:cn-pk-up .35s var(--ease) both; }
+.cn-pk-acts .k-btn{ flex:1 1 0; justify-content:center; min-width:0; min-height:52px; }
+.cn-pk-acts .k-btn:disabled{ opacity:.45; cursor:default; }
+/* green and red in both themes (the dark theme's glass buttons would make them look alike) */
+html.ui-nou .cn-pk-acts > .k-btn.is-good:not(.is-accent):not(.is-primary):not(.is-danger){ background:var(--good); color:var(--on-color); box-shadow:0 10px 22px -12px color-mix(in srgb, var(--good) 70%, transparent); }
+html.ui-nou .cn-pk-acts > .k-btn.is-danger{ background:color-mix(in srgb, var(--bad) 14%, var(--paper)); color:var(--bad); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--bad) 42%, transparent); }
+@keyframes cn-pk-up{ from{ opacity:0; transform:translateY(24px); } }
+@media (max-width:720px){ .cn-pk-acts{ bottom:calc(max(10px, env(safe-area-inset-bottom)) + 88px); margin-right:56px; } .cn-pk-acts .k-btn{ padding-left:.6rem; padding-right:.6rem; } }
+@media (min-width:900px){ .cn-pk-acts{ max-width:560px; margin-left:auto; margin-right:auto; } }
+@media (max-width:600px){ .cn-tx.is-picking .cn-tx-bar{ flex-wrap:nowrap; } }
+@media (max-width:430px){ .cn-pk-w{ display:none; } .cn-pk-bar{ gap:.5rem; } }
+/* an empty queue: „Cere content” right there */
+.cn-tx-done-a{ display:flex; flex-wrap:wrap; justify-content:center; gap:.6rem; }
+.cn-tx-done-a .cn-ask-b{ min-height:48px; padding:.8rem 1.3rem; font-size:.96rem; }
+
+/* „Cerute”, under Transit: what he asked for and where it is */
+.cn-ask{ display:flex; align-items:center; gap:.75rem; min-width:0; padding:.7rem .7rem .7rem 1rem; border-top:1px solid var(--line); }
+.cn-ask:first-child{ border-top:0; }
+.cn-ask-ic{ flex:none; width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); }
+.cn-ask-ic .k-ic{ width:19px; height:19px; }
+.cn-ask .cn-main{ gap:.1rem; }
+.cn-ask .cn-main b{ font-size:.92rem; font-weight:700; }
+.cn-ask .cn-main small{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal; overflow:hidden; overflow-wrap:anywhere; font-size:.8rem; line-height:1.35; }
+.cn-ask .k-tag{ flex:none; white-space:nowrap; }
+.cn-ask .k-tag .k-ic{ width:13px; height:13px; }
+.cn-ask.is-gata{ opacity:.72; }
+.cn-ask-x{ flex:none; }
+
+/* „Cere content”: what, how many, about what */
+.cn-askf{ display:grid; gap:1.25rem; }
+.cn-askf-r{ display:grid; gap:.5rem; }
+.cn-askf-r > small{ font-size:.74rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+.cn-askf-r > small i{ font-style:normal; font-weight:600; text-transform:none; letter-spacing:0; }
+.cn-askf-k{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:.5rem; }
+.cn-askf-k button{ display:grid; justify-items:center; gap:.4rem; min-width:0; padding:1rem .3rem .85rem; border:0; border-radius:16px; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line); color:var(--fg);
+  font:inherit; font-size:.9rem; font-weight:700; cursor:pointer; transition:background .2s, box-shadow .2s, transform .15s; }
+.cn-askf-k button .k-ic{ width:26px; height:26px; color:var(--muted); }
+.cn-askf-k button.is-on{ background:var(--accent-soft); box-shadow:inset 0 0 0 2px var(--accent); color:var(--accent); }
+.cn-askf-k button.is-on .k-ic{ color:var(--accent); }
+.cn-askf-k button:active{ transform:scale(.97); }
+.cn-askf-k button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.cn-askf-n{ display:flex; align-items:center; gap:1rem; }
+.cn-askf-n b{ min-width:2ch; text-align:center; font-size:1.8rem; font-weight:780; font-variant-numeric:tabular-nums; }
+.cn-askf-n .k-icon-btn{ width:48px; height:48px; border-radius:14px; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line); }
+.cn-askf-n .k-icon-btn:disabled{ opacity:.4; }
+.cn-askf textarea{ box-sizing:border-box; width:100%; min-height:88px; padding:.75rem .9rem; border:0; border-radius:14px; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line); color:var(--fg); font:inherit; font-size:16px; line-height:1.45; resize:vertical; }
+.cn-askf textarea:focus{ outline:none; box-shadow:inset 0 0 0 1.5px var(--accent); }
+
+/* ---------------------------------------------------------------- Filmări: a card per filming request */
+.cn-fm0{ display:grid; justify-items:center; gap:.5rem; padding:2.6rem 1.4rem 2.8rem; margin:0 0 1.6rem; border-radius:24px; text-align:center; background:var(--paper); box-shadow:inset 0 0 0 1px var(--line); }
+.cn-fm0-ic{ width:56px; height:56px; border-radius:50%; display:grid; place-items:center; background:var(--glass-2); color:var(--muted); margin-bottom:.2rem; }
+.cn-fm0-ic .k-ic{ width:26px; height:26px; }
+.cn-fm0 b{ font-size:1.1rem; font-weight:740; letter-spacing:-.02em; }
+.cn-fm0 p{ margin:0; max-width:36ch; font-size:.9rem; line-height:1.5; color:var(--muted); }
+.cn-fms{ display:grid; gap:1rem; margin:0 0 1.6rem; }
+@media (min-width:1100px){ .cn-fms{ grid-template-columns:repeat(2, minmax(0, 1fr)); align-items:start; } }
+.cn-fm{ position:relative; display:grid; gap:.7rem; min-width:0; padding:1rem 1rem 1.1rem; border-radius:24px; background:var(--paper); box-shadow:inset 0 0 0 1px var(--line), 0 18px 40px -34px rgba(16,24,40,.35); animation:cn-in .35s var(--ease) both; }
+.cn-fm.is-flash{ animation:cn-tp-flash 1.8s var(--ease); }
+.cn-fm.is-gata{ opacity:.85; }
+.cn-fm-h{ display:flex; align-items:center; gap:.55rem; min-width:0; }
+.cn-fm-h .k-tag .k-ic{ width:13px; height:13px; }
+.cn-fm-h small{ margin-left:auto; font-size:.76rem; color:var(--muted); white-space:nowrap; }
+.cn-fm-n{ font-size:.82rem; font-weight:600; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cn-fm-n b{ color:var(--fg); }
+.cn-fm-t{ margin:0; font-size:1.18rem; font-weight:760; letter-spacing:-.02em; line-height:1.25; overflow-wrap:anywhere; }
+.cn-fm-tip{ display:flex; gap:.5rem; margin:0; padding:.6rem .75rem; border-radius:14px; background:var(--info-soft); color:var(--fg); font-size:.88rem; line-height:1.4; }
+.cn-fm-tip .k-ic{ flex:none; width:16px; height:16px; margin-top:.12rem; color:var(--info); }
+.cn-fm-tip span{ min-width:0; overflow-wrap:anywhere; }
+.cn-fm-l{ list-style:none; margin:.1rem 0 0; padding:0; display:grid; }
+.cn-shot{ display:grid; grid-template-columns:34px minmax(0, 1fr); gap:.75rem; padding:.9rem 0; border-top:1px solid var(--line); }
+.cn-shot:first-child{ border-top:0; padding-top:.4rem; }
+.cn-shot-n{ width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:780; font-size:.95rem; background:var(--glass-2); color:var(--fg); box-shadow:inset 0 0 0 1.5px var(--line); transition:background .3s, color .3s; }
+.cn-shot.is-done .cn-shot-n{ background:var(--good); color:#fff; box-shadow:none; }
+.cn-shot-n .k-ic{ width:18px; height:18px; stroke-width:3; }
+.cn-shot-b{ display:grid; gap:.6rem; min-width:0; }
+.cn-shot-top{ display:flex; flex-wrap:wrap; gap:.7rem; align-items:flex-start; }
+.cn-shot-tx{ flex:1 1 140px; min-width:0; display:grid; gap:.3rem; }
+.cn-shot-w{ margin:0; font-size:1rem; font-weight:650; line-height:1.35; overflow-wrap:anywhere; }
+.cn-shot-m{ display:flex; flex-wrap:wrap; gap:.3rem .8rem; margin:0; font-size:.8rem; font-weight:650; color:var(--muted); }
+.cn-shot-m span{ display:inline-flex; align-items:center; gap:.3rem; white-space:nowrap; }
+.cn-shot-m .k-ic{ width:14px; height:14px; }
+.cn-shot-ref{ flex:none; width:64px; aspect-ratio:9 / 16; padding:0; border:0; border-radius:10px; overflow:hidden; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line); cursor:zoom-in; transition:width .35s var(--ease); }
+.cn-shot-ref img{ width:100%; height:100%; object-fit:cover; display:block; }
+.cn-shot-ref.is-big{ width:100%; max-width:300px; cursor:zoom-out; }
+.cn-shot-ref:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.cn-shot-say{ display:flex; gap:.5rem; margin:0; padding:.55rem .7rem; border-radius:12px; background:color-mix(in srgb, var(--accent) 7%, var(--paper)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, var(--line)); font-size:.92rem; font-style:italic; line-height:1.4; }
+.cn-shot-say .k-ic{ flex:none; width:16px; height:16px; margin-top:.15rem; color:var(--accent); }
+.cn-shot-say span{ min-width:0; overflow-wrap:anywhere; }
+.cn-shfs{ list-style:none; margin:0; padding:0; display:grid; gap:.35rem; }
+.cn-shfs:empty{ display:none; }
+.cn-shf{ display:flex; align-items:center; gap:.6rem; min-width:0; padding:.4rem .4rem .4rem .7rem; border-radius:12px; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line); }
+.cn-shf > .k-ic{ flex:none; width:17px; height:17px; color:var(--muted); }
+.cn-shf.is-ok > .k-ic{ color:var(--good); }
+.cn-shf .cn-main{ gap:.12rem; padding:.1rem 0; }
+.cn-shf .cn-main b, .cn-shf .cn-main a{ font-size:.85rem; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--fg); }
+.cn-shf .cn-main small{ display:block; font-size:.75rem; font-variant-numeric:tabular-nums; }
+.cn-shf.is-err{ background:var(--bad-soft); }
+.cn-shf.is-err .cn-main small{ color:var(--bad); white-space:normal; }
+.cn-shf .k-icon-btn{ flex:none; }
+.cn-shf-pb{ display:block; height:5px; margin-top:.25rem; border-radius:3px; background:var(--glass-2); overflow:hidden; }
+.cn-shf-pb i{ display:block; height:100%; border-radius:3px; background:var(--accent); transition:width .3s; }
+.cn-shf-w{ display:flex; align-items:center; gap:.4rem; padding:0 .2rem; font-size:.76rem; color:var(--muted); }
+.cn-shf-w .k-ic{ width:13px; height:13px; flex:none; }
+.cn-shot-up{ display:flex; justify-content:center; align-items:center; gap:.55rem; width:100%; min-height:54px; font-size:1rem; font-weight:750; cursor:pointer; }
+.cn-shot-up .k-ic{ width:20px; height:20px; }
+.cn-shot-more{ justify-self:start; cursor:pointer; }
+.cn-shot-more .k-ic{ width:15px; height:15px; }
+.cn-shot-lb{ justify-self:start; display:inline-flex; align-items:center; gap:.35rem; padding:.15rem .1rem; border:0; background:none; color:var(--muted); font:inherit; font-size:.8rem; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.cn-shot-lb .k-ic{ width:13px; height:13px; }
+.cn-shot-lk{ display:flex; gap:.45rem; min-width:0; animation:cn-in .25s var(--ease) both; }
+.cn-shot-lk input{ flex:1; min-width:0; box-sizing:border-box; padding:.62rem .85rem; border:0; border-radius:12px; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line); color:var(--fg); font:inherit; font-size:16px; }
+.cn-shot-lk input:focus{ outline:none; box-shadow:inset 0 0 0 1.5px var(--accent); }
+.cn-shot-lk .k-btn{ flex:none; }
+.cn-fm-f{ display:flex; align-items:center; gap:.5rem; margin:.1rem 0 0; padding:.7rem .85rem; border-radius:14px; background:var(--good-soft); color:var(--good); font-size:.9rem; font-weight:650; }
+.cn-fm-f .k-ic{ width:18px; height:18px; flex:none; }
+.cn-fm-go{ justify-self:start; }
+
+/* ---------------------------------------------------------------- Insights: four numbers, one short line each */
+.cn-kns{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:.6rem; }
+@media (max-width:900px){ .cn-kns{ grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+.cn-kn{ display:grid; gap:.3rem; align-content:start; min-width:0; padding:1rem 1.1rem 1.05rem; border-radius:20px; background:var(--paper); box-shadow:inset 0 0 0 1px var(--line); }
+.cn-kn b{ font-size:1.9rem; font-weight:780; letter-spacing:-.03em; line-height:1.05; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.cn-kn span{ font-size:.82rem; line-height:1.35; color:var(--muted); }
+.cn-kn.is-good b{ color:var(--good); }
+@media (max-width:430px){ .cn-kn{ padding:.85rem .9rem .9rem; } .cn-kn b{ font-size:1.5rem; } }
+/* the best three of the month */
+.cn-t3-g{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:.7rem; }
+@media (min-width:900px){ .cn-t3-g{ max-width:620px; } }
+.cn-t3-i{ display:grid; gap:.45rem; align-content:start; min-width:0; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+div.cn-t3-i{ cursor:default; }
+.cn-t3-c{ position:relative; display:block; aspect-ratio:9 / 16; border-radius:16px; overflow:hidden; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line); transition:transform .2s var(--ease); }
+.cn-t3-c.is-photo{ aspect-ratio:4 / 5; }
+.cn-t3-c img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.cn-t3-c > .k-ic{ position:absolute; inset:0; margin:auto; width:26px; height:26px; color:var(--muted); }
+.cn-t3-c .cn-gt-rk{ position:absolute; top:7px; left:7px; }
+button.cn-t3-i:active .cn-t3-c{ transform:scale(.97); }
+.cn-t3-i > b{ font-size:.82rem; font-weight:680; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+/* „Mai multe”: every other block, opened in place under its button */
+.cn-more{ margin:0 0 1.6rem; }
+.cn-more-b{ display:flex; width:100%; justify-content:center; gap:.45rem; min-height:48px; }
+.cn-more-b .k-ic{ width:16px; height:16px; transition:transform .3s var(--ease); }
+.cn-more.is-open .cn-more-b .k-ic{ transform:rotate(180deg); }
+.cn-more .cn-dash{ margin-top:1rem; }
+.cn-more .cn-dash.is-in{ animation:cn-in .4s var(--ease) both; }
+@media (prefers-reduced-motion: reduce){ .cn-gt-ck, .cn-pk-acts, .cn-fm, .cn-shot-lk, .cn-more .cn-dash.is-in{ animation:none; } .cn-shot-ref{ transition:none; } }

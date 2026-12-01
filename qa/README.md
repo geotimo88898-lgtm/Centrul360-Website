@@ -3,7 +3,7 @@
 Rulează asta înainte de fiecare publicare care atinge portalul (CSS sau JS de ecran):
 
 ```
-node qa/seed.cjs                     # date false (nume lungi, sume mari), în qa/.data
+node qa/seed.cjs                     # date false (nume lungi, sume mari), în qa/.data; și Content: Transit, Filmări, Cere content
 node qa/server.cjs &                 # portalul local pe http://127.0.0.1:8787, fără rețea
 node qa/overflow.cjs --quick         # 3 lățimi, temă închisă (câteva minute)
 node qa/overflow.cjs                 # tot: 9 lățimi (360 ... 1920), închis și deschis
@@ -21,7 +21,8 @@ node qa/api-checks.cjs               # neprezentări, consultații cu upsell, re
                                      # mesaje fără răspuns, candidații, Activitate, euro, dimineața, erorile Meta, a doua citire,
                                      # comisionul din banii încasați și rambursările, cine vede ce și cine aude ce, perioadele
                                      # (zile exacte și „Tot timpul” peste tot), fișa clientei de oriunde: contact nou, plata ei
-                                     # online, comenzile ei doar la admin (26)
+                                     # online, comenzile ei doar la admin (26), Content: Șterge din Transit, Cere content,
+                                     # filmările și fișierele lor (CT)
 ```
 
 Iese cu codul 1 dacă o regulă nu se mai ține (`PORT=…`, `DATA=…` pentru altă copie; `DATA_KEEP=1` păstrează copia temporară).
@@ -31,3 +32,5 @@ Transit reclame (Admin → Transit reclame): seed-ul pune câteva reclame invent
 buget, o oprire) se scrie în `qa/.data/qa-meta-calls.json`, cu id-uri inventate. `api-checks.cjs` verifică poarta (TR): fără
 „da” nu se face nimic, ce e respins nu se face niciodată, „da”-ul o face pe loc, decide doar adminul.
 
+Încărcările mari (fișierele din „Ce schimbăm?”, clipurile din Filmări, video-urile Academy) merg pe server ca pe Cloudflare:
+`/vendor/blob-upload.js` e `cf/blob-upload-r2.js`, iar bucățile de 8 MB se scriu în folderul de date.

@@ -15,6 +15,8 @@ niciodată în fișiere, commituri sau loguri.
   amintește ce n-a aprobat încă.
 - **În orice zi**: materialele trimise înapoi la refăcut (`redo` din stare). Le refaci cât mai repede: până le refaci,
   locurile lor din săptămână stau goale.
+- **La fiecare rulare** (2.12): ce a cerut proprietarul cu „Cere content” (`requests`) și filmările gata de montat
+  (`shoots` cu `state: "de_montat"`). Vezi „Cererile” și „Filmările” mai jos.
 - Nu faci nimic altceva între timp: nu există coadă de umplut zilnic.
 
 ## Starea: ce faci
@@ -73,6 +75,7 @@ Adminul învață singur din cifre: fiecare postare primește un scor (vizualiz�
 comentarii), împărțit la mediana rețelei ei, ca TikTok, YouTube, Instagram și Facebook să se compare. `score` 1 e o
 postare obișnuită, 2 e de două ori mai bună. Doar postările de cel puțin 3 zile intră în socoteală.
 1. **`redo`**: tot ce a trimis proprietarul înapoi, primul.
+1b. **`requests`** și **`shoots`** gata de montat: ce a cerut el acum, înaintea lotului săptămânii (mai jos).
 2. **`analysis`**: primul lucru pe care îl citești după `redo`. Aplici fiecare punct din `analysis.changes` pe tot
    lotul (cârlige, lungimi, rubrici, ore, subiecte); când contrazice `learn`, câștigă analiza (e mai nouă și a citit
    tot: cifrele pe postare, pâlnia, publicul, comentariile). Lipsește (`null`): treci mai departe.
@@ -400,6 +403,8 @@ din `redo`.
 | `topicTag` | familia subiectului, scurt și la fel de fiecare dată: `hifu-gusa`, `liposonix-abdomen`, `epilare-laser`, `rf-fata` |
 | `ideaId` | ideea proprietarului pe care o face materialul (din `ideas`) |
 | `variantOf` | id-ul câștigătoarei refăcute (din `recycle`) |
+| `requestId` | cererea proprietarului pe care o face materialul (din `requests`): starea ei urmează materialele |
+| `shootId` | filmarea din care e montat materialul (din `shoots`): cardul ei urmează materialul |
 | `theme` | tema reel-ului (`themes.json`), ca să nu repeți tema la rând (adminul o păstrează și o arată în `made`) |
 | `endType` | finalul: `loop`, `comment`, `site`, `ask` |
 | `firstComment` | primul comentariu, scris de cont sub postare (Instagram, Facebook, YouTube): o întrebare caldă despre subiect, care se termină cu ❤️, 🥰 sau 💞; fără să pomenească AI; cel mult 280 de caractere |
@@ -412,6 +417,51 @@ Fișierele (nume: litere, cifre, `-`, `_`, extensia `.mp4` sau `.jpg`; tipul tri
   unul de rezultate.
 
 Mărimea și durata se citesc din fișier; nu trebuie trimise.
+
+## Cererile („Cere content”, din 2.12)
+Proprietarul cere din Admin → Content ce vrea în plus: `reel` (reel-uri), `video` (filmat de echipă, când iese mai bine
+real) sau `poze` (carusel, story), câte (1-10) și, uneori, despre ce. În stare, `requests`:
+```json
+[ { "id": "…", "kind": "reel", "count": 3, "about": "HIFU pe gușă, înainte de sărbători", "at": "…", "state": "cerut", "made": 0, "left": 3 } ]
+```
+- Le faci primele după `redo`, în ordinea din listă. Când începi una: `{"action":"request","id":"…","state":"lucru"}`
+  (proprietarul vede „În lucru” și nu o mai poate anula).
+- Fiecare material făcut pentru ea poartă `"requestId": "<id>"` la `create`; când e gata intră în Transit și el vede
+  „În Transit”. `left` spune câte mai sunt. Săptămâna: cea curentă dacă are locuri libere, altfel următoarea.
+- `about` e tema lui: o urmezi, cu regulile obișnuite (fără preț, ofertă sau programare în organic).
+- `video`: dacă materialul iese mai bine filmat de echipă, răspunzi cu o filmare (`"requestId"` pe ea, mai jos).
+- Când nu se poate face cât a cerut: `{"action":"request","id":"…","state":"gata","note":"De ce, pe scurt"}`.
+
+## Filmările (din 2.12)
+Când ceva ar prinde mai bine filmat de echipă (clinica reală, oameni, culise, un moment adevărat), le ceri o filmare.
+Echipa (toți adminii) primește o singură notificare, o deschide în Admin → Content → Filmări, filmează cadrele și le
+urcă de pe telefon, needitate. Tu montezi după ideea ta și dai materialul la aprobat ca pe oricare altul.
+Cum o scrii, foarte simplu de citit pe telefon:
+- `idea`: ideea, într-un rând („O dimineață la clinică, de la cafea la primul tratament”).
+- `tip`: cum se filmează tot, într-un rând (opțional): „Telefonul vertical, lumina de la fereastră, fără zoom”.
+- `shots` (1-12): fiecare cadru în cuvinte simple: `what` (ce se vede și cum: „Ușa clinicii se deschide încet, filmată
+  din stradă”), `secs` (cât să țină), `orient` (`v` vertical, `h` orizontal), `say` (ce se spune la cameră, dacă se
+  spune ceva). Fără termeni tehnici, fără nume de cliente; o clientă apare doar cu acordul ei.
+```bash
+# 1. filmarea (răspunde cu id-ul ei și al cadrelor: s1, s2 …)
+curl -s -H "$H" -H 'Content-Type: application/json' -X POST "$U" -d '{"action":"shoot","shoot":{
+  "idea":"O dimineață la clinică","tip":"Telefonul vertical, fără zoom","requestId":"<opțional>",
+  "shots":[{"what":"Ușa se deschide încet, din stradă","secs":4,"orient":"v"},
+           {"what":"Colega spune o frază la cameră","secs":5,"orient":"v","say":"Hai să vezi o dimineață la noi."}]}}'
+# 2. poza de exemplu a unui cadru (opțional; JPG, PNG sau WEBP, maxim 10 MB)
+curl -s -H "$H" -X PUT -H 'Content-Type: image/jpeg' --data-binary @exemplu.jpg "$U?action=shoot_ref&id=<id>&shot=s1"
+# 3. ce s-a urcat (toate filmările deschise; &all=1 și pe cele închise)
+curl -s -H "$H" "$U?action=shoots"
+```
+Răspunsul de la 3: fiecare filmare cu `state` (`filmare`: mai sunt cadre de filmat; `de_montat`: fiecare cadru are cel
+puțin un fișier sau un link; `montaj`; `transit`; `gata`) și cadrele ei, fiecare cu `files` (`name`, `size`, `mime`, `at`,
+`url`) și `links` (fișierele prea mari, puse ca link: Drive, WeTransfer, iCloud). Fișierele sunt în stocare la
+`content/shoots/<id>/<cadru>-<aleator>.<ext>` (`.mov` de pe iPhone, `.mp4`, poze), private: le descarci de la `url`
+cu aceeași cheie (`curl -s -H "$H" -o s1.mov "<url>"`; merge și pe bucăți, cu `Range`).
+4. Când începi montajul: `{"action":"shoot_state","id":"<id>","state":"montaj"}` (echipa vede „Se montează”).
+5. Montezi reel-ul (`reels/engine`, ca de obicei, cu fișierele lor), îl predai cu `"shootId": "<id>"` la `create`
+   (și `requestId`, dacă filmarea răspunde unei cereri), apoi `ready`: intră în Transit, cardul arată „În Transit”, iar
+   după aprobare „Gata”. O filmare care nu mai trebuie: `{"action":"shoot_state","id":"<id>","state":"anulat"}`.
 
 ## Textele pe rețele
 - **Alt text pe fiecare rețea**, scris pentru ea. Niciodată același text copiat pe toate patru.

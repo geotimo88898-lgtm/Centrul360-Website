@@ -6,6 +6,9 @@
 // GET ?i=<item id>&att=<file>: a file of reference the owner attached to a change request (Content → Transit, „De
 // refăcut”: a photo, a video, a song), at content/<id>/notes/<file>. Private: only an admin's session or the producer's
 // key (Authorization: Bearer, as api/content-intake.js) gets it.
+// GET ?s=<filming request id>&f=<file>: a clip the team uploaded for a filming request (Content → Filmări, „Încarcă”:
+// <shot>-<random>.<ext>, a phone's .mov / .mp4 / photo) or a shot's reference picture (ref-<shot>.<ext>), at
+// content/shoots/<id>/<file> (api/_lib/content-shoots.js). Private, the same way: an admin's session or the producer's key.
 
 const C = require('./_lib/content');
 
@@ -27,18 +30,21 @@ function range(h, size) {
 module.exports = async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET, HEAD'); res.status(405).json({ error: 'method_not_allowed' }); return; }
   const q = req.query || {};
-  const id = String(q.i || ''), att = q.att != null ? String(q.att) : '';
+  // a filming request's file: private, like a change request's
+  const shoot = q.s != null ? String(q.s) : '';
+  const SH = shoot ? require('./_lib/content-shoots') : null;
+  const id = shoot || String(q.i || ''), att = shoot ? String(q.f || '') : q.att != null ? String(q.att) : '';
   const name = att || String(q.n || '');
-  if (!C.isId(id) || !(att ? C.isAtt(att) : C.isName(name))) { res.status(400).json({ error: 'invalid_path' }); return; }
+  if (!C.isId(id) || !(shoot ? SH.isFile(att) || SH.isRef(att) : att ? C.isAtt(att) : C.isName(name))) { res.status(400).json({ error: 'invalid_path' }); return; }
   if (att && !allowed(req)) { res.setHeader('Cache-Control', 'no-store'); res.status(401).json({ error: 'unauthorized' }); return; }
-  const path = att ? C.attPath(id, att) : C.pathOf(id, name);
+  const path = shoot ? SH.pathOf(id, att) : att ? C.attPath(id, att) : C.pathOf(id, name);
   const blob = require('@vercel/blob');
   let meta = null;
   try { meta = await blob.head(path); } catch (e) { meta = null; }
   if (!meta || !meta.size) { res.status(404).json({ error: 'not_found' }); return; }
   const size = meta.size;
   const ext = name.split('.').pop().toLowerCase();
-  res.setHeader('Content-Type', (att ? C.ATT_TYPES[ext] : TYPES[ext]) || 'application/octet-stream');
+  res.setHeader('Content-Type', (shoot ? SH.TYPES[ext] : att ? C.ATT_TYPES[ext] : TYPES[ext]) || 'application/octet-stream');
   res.setHeader('Accept-Ranges', 'bytes');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   if (att) { res.setHeader('Cache-Control', 'private, max-age=3600'); res.setHeader('Content-Disposition', (q.dl ? 'attachment' : 'inline') + '; filename="' + att + '"'); }

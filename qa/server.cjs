@@ -36,9 +36,49 @@ const blob = {
   },
   BlobNotFoundError, BlobPreconditionFailedError,
 };
+// the portal's big uploads (a change request's files, Filmări's clips, the Academy's videos) as on Cloudflare: the
+// browser half is cf/blob-upload-r2.js (served at /vendor/blob-upload.js, as the Worker's build does), this half keeps
+// cf/blob-client-r2.js's protocol (start, parts of 8 MB, complete, abort) and writes the file into the data folder
+const PART = 8 * 1024 * 1024, ups = new Map();
+const blobClient = {
+  async handleUpload({ body, request, onBeforeGenerateToken }) {
+    const q = (request && request.query) || {};
+    if (q.r2part) {
+      const key = String(q.key || ''), up = ups.get(String(q.uploadId || '')), n = Number(q.r2part);
+      if (!up || up.key !== key || !(n >= 1 && n <= 10000)) throw new Error('invalid_part');
+      const rules = (await onBeforeGenerateToken(key, null, true)) || {};
+      if (rules.maximumSizeInBytes && (n - 1) * PART >= rules.maximumSizeInBytes) throw new Error('too_large');
+      const data = Buffer.isBuffer(body) ? body : Buffer.from(body || '');
+      up.parts.set(n, data);
+      return { type: 'blob.r2-part', partNumber: n, etag: etagOf(data) };
+    }
+    const b = body || {}, key = String(b.pathname || '');
+    if (!key) throw new Error('invalid_path');
+    const rules = (await onBeforeGenerateToken(key, b.clientPayload || null, true)) || {};
+    if (b.type === 'blob.r2-start') {
+      if (rules.maximumSizeInBytes && Number(b.size) > rules.maximumSizeInBytes) throw new Error('too_large');
+      if (rules.allowedContentTypes && rules.allowedContentTypes.length && !rules.allowedContentTypes.includes(String(b.contentType || ''))) throw new Error('content_type_not_allowed');
+      if (rules.allowOverwrite === false && fs.existsSync(fileOf(key))) throw new Error('already_exists');
+      const uploadId = crypto.randomUUID();
+      ups.set(uploadId, { key, parts: new Map() });
+      return { type: 'blob.r2-started', uploadId, key, partSize: PART };
+    }
+    if (b.type === 'blob.r2-complete') {
+      const up = ups.get(String(b.uploadId || ''));
+      if (!up || up.key !== key) throw new Error('invalid_upload');
+      const order = (Array.isArray(b.parts) ? b.parts : []).map((p) => Number(p.partNumber)).sort((x, y) => x - y);
+      fs.writeFileSync(fileOf(key), Buffer.concat(order.map((n) => up.parts.get(n) || Buffer.alloc(0))));
+      ups.delete(String(b.uploadId));
+      return { type: 'blob.r2-completed', pathname: key };
+    }
+    if (b.type === 'blob.r2-abort') { ups.delete(String(b.uploadId || '')); return { type: 'blob.r2-aborted' }; }
+    throw new Error('invalid_request');
+  },
+};
 const origLoad = Module._load;
 Module._load = function (req, parent, isMain) {
   if (req === '@vercel/blob') return blob;
+  if (req === '@vercel/blob/client') return blobClient;
   if (req === 'web-push') return { setVapidDetails() {}, sendNotification: async () => ({}), generateVAPIDKeys: () => ({ publicKey: 'x', privateKey: 'y' }) };
   return origLoad.apply(this, arguments);
 };
@@ -87,8 +127,9 @@ http.createServer(async (req, res) => {
       const file = path.join(REPO, 'api', name + '.js');
       if (!/^[\w-]+$/.test(name) || !fs.existsSync(file)) { res.status(404).json({ error: 'no_api' }); return; }
       const chunks = []; for await (const c of req) chunks.push(c);
-      const raw = Buffer.concat(chunks).toString('utf8');
-      req.body = raw && /json/.test(req.headers['content-type'] || '') ? JSON.parse(raw) : raw || undefined;
+      const buf = Buffer.concat(chunks), ct = req.headers['content-type'] || '', raw = buf.toString('utf8');
+      // raw bytes stay bytes (an upload's part, a file the producer hands in), as the Worker's adapter gives them
+      req.body = /octet-stream|^(video|image|audio)\//.test(ct) ? buf : raw && /json/.test(ct) ? JSON.parse(raw) : raw || undefined;
       req.query = Object.fromEntries(u.searchParams);
       const h = require(file);
       await (h.default || h)(req, res);
@@ -98,6 +139,8 @@ http.createServer(async (req, res) => {
     }
     let p = u.pathname === '/' ? '/portal.html' : u.pathname;
     if (p === '/login') p = '/portal-login.html';
+    // the uploader the Worker serves (cf/build.mjs copies cf/blob-upload-r2.js there)
+    if (p === '/vendor/blob-upload.js') p = '/cf/blob-upload-r2.js';
     const f = path.join(REPO, decodeURIComponent(p));
     if (!f.startsWith(REPO) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; res.end('nf'); return; }
     res.setHeader('Content-Type', MIME[path.extname(f)] || 'application/octet-stream');

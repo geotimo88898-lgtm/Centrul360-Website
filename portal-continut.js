@@ -1,27 +1,38 @@
 // Centrul360 portal, Marketing → „Content” (renamed from „Conținut”, the owner, 15.11; the section's id stays
-// `continut`, so the old links and notifications still open it). Three tabs:
-//  - „Insights” (first): what is useful to him and to the producer, numbers first, a line that says what it means
-//    under each: the key numbers, the week's analysis, the monthly goals, the networks (followers, growth, rates), the
-//    organic funnel, „Merge tare 🔥” (with „Fă reclamă din asta”), what to make more of, the top 10, what works
-//    (rubrics, topics, hooks), the audience, the hours (one tap saves them), what people say, last month, the moments
-//    ahead, his ideas (api/_lib/content-learn.js, content-insights.js). Each block says what will appear and when
-//    while it has no data yet.
-//  - „Transit” (#continut/transit, also #continut/program): the queue to approve, one item at a time, full height,
-//    like Tinder: the video plays (the preview with the music; the clean one is what posts), where and when it goes on
-//    each network is on the card, the texts per network a tap away; ✓ / a swipe right / → approves it (its planned
-//    slots are its places in the Calendar), ✕ / a swipe left / ← opens „Ce schimbăm?”: the areas (Video, Muzică, Text
-//    pe ecran, Caption, Descriere, Hashtag-uri, Altceva), his words, links and files of reference (photos, videos,
+// `continut`, so the old links and notifications still open it). Simpler (the owner, 2.12: „la Content e foarte
+// dezorganizat totul”): five tabs in the order of the work, „Cere content” as the header's big button, one line on top
+// when a network in „Automat” can't post.
+//  - „Transit” (the first; #continut/transit, also #continut/program): the queue to approve, one item at a time, full
+//    height, like Tinder: the video plays (the preview with the music; the clean one is what posts), where and when it
+//    goes on each network is on the card, the texts per network a tap away; ✓ / a swipe right / → approves it (its
+//    planned slots are its places in the Calendar), ✕ / a swipe left / ← opens „Ce schimbăm?”: the areas (Video, Muzică,
+//    Text pe ecran, Caption, Descriere, Hashtag-uri, Altceva), his words, links and files of reference (photos, videos,
 //    music, from the phone's picker, up to 200 MB each); it goes to the producer (reels/PRODUCER.md „Refacerea”) and
 //    comes back here once redone. A note can go with an approval too (a lesson for the producer). „Anulează”, the
 //    counter („3 din 7”), „Aprobă tot (N)”: everything in Transit, all weeks, N its count (the owner, 15.11). The bar's
-//    switch shows the whole queue as a grid of covers instead (remembered per device); a tap opens that one as the card.
+//    switch shows the whole queue as a grid of covers instead (remembered per device); a tap opens that one as the
+//    card. In the grid, „Selectează” (the owner, 2.12): a tap picks a cover (a big check), „Selectează tot”, then
+//    „Aprobă (N)” or „Șterge (N)” (they never post; asked once). Under the queue: „La refăcut” and „Cerute” (what he
+//    asked for with „Cere content”, with its state); an empty queue offers „Cere content”.
+//  - „Filmări” (#continut/filmari, a new one's push opens #continut/filmari~<id>): the filming requests Claude makes, a
+//    card each, the shots as a checklist with „Încarcă” under each (portal-continut-cereri.js, api/_lib/content-shoots.js).
 //  - „Calendar” (#continut/calendar): what posts when, a week (the default) or a month, per network; a day with many
 //    posts shows compact chips (time, network, cover) and „+N”, which opens the whole day; a post opens its drawer
 //    (preview, time, networks, state, skip a network, post now, its numbers). Today marked; what went out shows its
-//    views. Above it: what needs a look (errors, holds) and the connections; under it, the last posted.
+//    views. Above it: each network's state in one row (Automat, Din aplicație, or what stops it, a tap from Integrări
+//    or Setări) and what needs a look (errors, holds); under it, the last posted.
 //  - „Galerie” (#continut/galerie, the owner, 15.11): every reel approved or posted, as a grid of covers: „Toate”,
 //    „Favorite” (the star, on any item: the Transit card, the grid, the drawer, here) and „Cele mai bune” (by the real
 //    numbers: views, then saves and shares; empty until the first posts have numbers). A tap opens the item's drawer.
+//  - „Insights” (#continut/insights; the owner, 2.12: „foarte mult scris, nu înțeleg nimic”): four numbers, each one
+//    number and one short line, „Merge tare 🔥” (with „Fă reclamă din asta”), the best three of the month; the rest
+//    (goals, networks, the organic funnel, what works, the audience, the hours, what people say, last month, the week's
+//    analysis) behind „Mai multe” (api/_lib/content-learn.js, content-insights.js). No paragraphs.
+// „Cere content” (the owner, 2.12): what (Reel-uri, Video, Poze), how many, about what (optional) → a request for the
+// producer, its state under Transit (portal-continut-cereri.js, api/_lib/content-requests.js).
+// TikTok and YouTube (the owner, 2.12: they post automatically too) are first-class like Instagram and Facebook: the
+// calendar, the plan per network, „Postează acum”, De postat, the statuses; a network that can't post says why, in one
+// line, with where to connect it (the server's own check, api/_lib/content-post.js blocked()); nothing is ever faked.
 // An item's drawer: the owner's look, the texts' check, the statistics, the video, the texts (editable), the plan per
 // network and, once posted on Instagram or Facebook, „Fă reclamă din asta” (api/_lib/content-boost.js). Admin only.
 // „De postat” (the owner, 14.11: he posts from each app, with a licensed trending sound), on top of every tab: the
@@ -38,12 +49,16 @@
   const VIEW_KEY = 'c360_ct_trview';
   const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'card'; } catch (e) { return 'card'; } };
   const saveView = (v) => { try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* private mode: this visit only */ } };
-  const S = { d: null, busy: false, tab: 'ins', r: null, rErr: '', rAt: 0, warn: {}, an: '', fm: 'month', drafts: {}, wide: null, tpOpen: {},
+  // the first tab is Transit (2.12: the tabs in the order of the work); insMore: Insights' „Mai multe” open
+  const S = { d: null, busy: false, tab: 'tr', r: null, rErr: '', rAt: 0, warn: {}, an: '', fm: 'month', drafts: {}, wide: null, tpOpen: {}, insMore: false, shoot: '',
     // sound: on once he turned it on (the owner, 15.11: "nu pot să aud sound-ul la transit"), for the next videos too
-    tr: { seen: 0, last: null, focus: '', cap: null, moved: false, skip: [], view: readView() }, sound: false, cal: { view: 'week', day: '', nets: [] },
+    // pick: the covers picked in the grid's „Selectează” (a Set), null when not picking
+    tr: { seen: 0, last: null, focus: '', cap: null, moved: false, skip: [], view: readView(), pick: null }, sound: false, cal: { view: 'week', day: '', nets: [] },
     // Galerie: every item approved or posted (read when the tab opens), the segment, the favourites being saved
     gal: { list: null, at: 0, err: '', busy: false, seg: 'all' }, favBusy: {} };
   let panel = null, dr = null, openId = '';
+  // „Filmări” and „Cere content” (portal-continut-cereri.js, loaded before this file)
+  let A = null;
 
   const NETS = ['tt', 'yt', 'ig', 'fb'];
   const NET = { ig: 'Instagram', fb: 'Facebook', tt: 'TikTok', yt: 'YouTube' };
@@ -51,8 +66,9 @@
   const AS = { reel: ['tt', 'yt', 'ig', 'fb'], carousel: ['ig', 'fb', 'tt'], slideshow: ['tt'], story: ['ig', 'fb'] };
   const CAP_MAX = { tt: 2200, yt: 100, ig: 2200, fb: 5000 };
   const KIND = { reel: 'Reel', carousel: 'Carusel', slideshow: 'Slideshow', story: 'Story' };
-  const STATE = { planned: 'Programat', todo: 'De postat', posting: 'Se publică', posted: 'Postat', error: 'Eroare', waiting_access: 'Așteaptă acces', skipped: 'Scos', missed: 'Ratat' };
-  const TONE = { planned: 'is-info', todo: 'is-warn', posting: 'is-warn', posted: 'is-good', error: 'is-bad', waiting_access: '', skipped: '', missed: '' };
+  // waiting_access: a network in „Automat” whose posting by the API is off (Setări): it waits, it doesn't go out
+  const STATE = { planned: 'Programat', todo: 'De postat', posting: 'Se publică', posted: 'Postat', error: 'Eroare', waiting_access: 'Așteaptă', skipped: 'Scos', missed: 'Ratat' };
+  const TONE = { planned: 'is-info', todo: 'is-warn', posting: 'is-warn', posted: 'is-good', error: 'is-bad', waiting_access: 'is-warn', skipped: '', missed: '' };
   const REVIEW = { pending: ['De aprobat', 'is-warn'], approved: ['Aprobat', 'is-good'], redo: ['De refăcut', 'is-bad'] };
   const TZ = 'Europe/Bucharest';
   const fDay = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
@@ -100,6 +116,18 @@
     panel.classList.add('k-panel', 'cn');
     panel.innerHTML = '<div class="k-head"><div><div class="k-eyebrow">Marketing</div><h2>Conținut</h2></div><div class="k-head-actions" data-cthead></div></div><div data-ctbody><div class="k-skel" style="height:420px"></div></div>';
     panel.addEventListener('click', async (e) => {
+      // Transit's grid, „Selectează” (2.12): pick mode on or off, a cover picked, all, approve, delete
+      const pk = e.target.closest('[data-ctpick]');
+      if (pk) return pickMode(pk.dataset.ctpick === 'on');
+      const pi = e.target.closest('[data-ctpick-id]');
+      if (pi) return pickOne(pi);
+      if (e.target.closest('[data-ctpick-all]')) return pickAll();
+      const pa = e.target.closest('[data-ctpick-ok]'); if (pa) return pickApprove(pa);
+      const pd = e.target.closest('[data-ctpick-del]'); if (pd) return pickDrop(pd);
+      // a network that can't post: where to fix it
+      const ng = e.target.closest('[data-ctnetgo]'); if (ng) return ng.dataset.ctnetgo === 'set' ? openSettings() : K.go('integrari');
+      // Insights' „Mai multe”
+      if (e.target.closest('[data-ctmore]')) return insMore();
       // the star: a favourite on or off (Transit, the grid, Galerie)
       const fv = e.target.closest('[data-ctfav]');
       if (fv) return toggleFav(fv.dataset.ctfav);
@@ -107,7 +135,7 @@
       if (sh) return shareVid(sh.dataset.ctshare);
       // Transit: one card or the grid; a cover in the grid opens that one as the card
       const vw = e.target.closest('[data-ctview]');
-      if (vw) { const v = vw.dataset.ctview === 'grid' ? 'grid' : 'card'; if (v !== S.tr.view) { S.tr.view = v; saveView(v); S.tr.cap = null; paintTransit(); } return; }
+      if (vw) { const v = vw.dataset.ctview === 'grid' ? 'grid' : 'card'; if (v !== S.tr.view) { S.tr.view = v; S.tr.pick = null; saveView(v); S.tr.cap = null; paintTransit(); } return; }
       const gt = e.target.closest('[data-cttr-open]');
       if (gt) { S.tr.focus = gt.dataset.cttrOpen; S.tr.view = 'card'; S.tr.cap = null; paintTransit(); const c = panel.querySelector('.cn-tx'); if (c) { const y = c.getBoundingClientRect().top; if (y < 60 || y > window.innerHeight * 0.4) window.scrollTo({ top: Math.max(0, y + window.scrollY - 76), behavior: still ? 'auto' : 'smooth' }); } return; }
       // De postat: a card's buttons
@@ -124,8 +152,6 @@
       if (tpo) { S.tpOpen[tpo.dataset.cttpOpen] = true; paint(true); const c = panel.querySelector('[data-cttp="' + tpo.dataset.cttpOpen + '"]'); if (c) c.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); return; }
       const all = e.target.closest('[data-ctall]');
       if (all) return approveAll(all);
-      const del = e.target.closest('[data-ctidel]');
-      if (del) { if (await save({ action: 'idea_del', id: del.dataset.ctidel }, del)) K.ui().toast('Idee ștearsă.', 'success'); return; }
       // the video's own controls (back, play, forward, full screen); the position bar is a slider
       const vcb = e.target.closest('[data-ctv]');
       if (vcb) { const box = vcb.closest('.cn-rc-m'); return vctl(box && box.querySelector('video[data-ctvid]'), vcb.dataset.ctv); }
@@ -175,48 +201,66 @@
       const n = c.parentElement.querySelector('[data-ctcarn]'); if (!n) return;
       n.textContent = (Math.round(c.scrollLeft / Math.max(1, c.clientWidth)) + 1) + '/' + c.children.length;
     }, true);
-    // an idea for the next weeks; „Am postat” on a De postat card
+    // „Am postat” on a De postat card (the owner's ideas are asked with „Cere content” now: „despre ce”)
     panel.addEventListener('submit', async (e) => {
       const done = e.target.closest('[data-cttp-done]');
       if (done) { e.preventDefault(); const [id, net] = done.closest('[data-cttp]').dataset.cttp.split('~'); return postedIt(done, id, net); }
-      const f = e.target.closest('[data-ctidea]'); if (!f) return;
-      e.preventDefault();
-      const text = f.elements.text.value.trim();
-      if (text.length < 3) { K.ui().toast('Scrie ideea pe scurt.', 'error'); f.elements.text.focus(); return; }
-      S.ideaSent = true;
-      const ok = await save({ action: 'idea_add', text, rubric: f.elements.rubric.value }, f.querySelector('button[type=submit]'));
-      S.ideaSent = false;
-      if (ok) {
-        K.ui().toast('Idee adăugată.', 'success');
-        const t = panel.querySelector('[data-ctidea] input[name=text]'); if (t) t.focus();
-      }
     });
     // a phone turned or a window resized across the wide layout: the card follows (the text open or not)
     if (window.matchMedia) { const mq = window.matchMedia('(min-width: 900px)'); const on = () => { const w = mq.matches; if (w !== S.wide) { S.wide = w; if (S.tab === 'tr' && S.d) paintTransit(); } }; if (mq.addEventListener) mq.addEventListener('change', on); }
+    // „Filmări” and „Cere content” draw into this panel and answer here
+    A = window.C360ContentAsks || null;
+    if (A) A.attach({ panel, data: () => S.d, api: (b) => K.api('/api/portal-content', b), apply: soft, still });
   }
+  // a change from Filmări or „Cere content”: the data, the tabs' counts and those blocks only (a video playing in Transit
+  // keeps playing, the uploads' progress stays)
+  function soft(r) {
+    if (r && r.items) S.d = r;
+    if (!panel || !S.d) return;
+    const t = panel.querySelector('.cn-tabs'); if (t) t.outerHTML = tabsBar();
+    if (A) { A.paintAsks(); if (S.tab === 'fil') A.paintTab(); }
+    badgeIt();
+  }
+  // the tabs in the order of the work (2.12): what to approve, what to film, when it posts, what went out, the numbers
+  function tabsBar() {
+    const pend = queue().length, film = A ? A.toFilm(S.d) : 0;
+    return '<div class="cn-tabs">' + K.seg('cttab', [['tr', pend ? 'Transit · ' + pend : 'Transit', 'checkCircle'], ['fil', film ? 'Filmări · ' + film : 'Filmări', 'video'],
+      ['cal', 'Calendar', 'calendar'], ['gal', 'Galerie', 'image'], ['ins', 'Insights', 'trend']], S.tab, 'cn-tabseg') + '</div>';
+  }
+  // the menu's number: what waits for him (to approve, to film)
+  const badgeIt = () => K.badge('continut', queue().length + (A ? A.toFilm(S.d) : 0));
   // a network's text on the Transit card, opened or closed (the video keeps playing)
   function repaintCaps(it) {
     const host = panel.querySelector('[data-cttrid="' + it.id + '"] .cn-tx-caps'); if (!host) return paintTransit();
     const tmp = document.createElement('div'); tmp.innerHTML = trCard(it);
     host.replaceWith(tmp.querySelector('.cn-tx-caps'));
   }
-  // Insights, Transit, Calendar or Galerie (old links: „program” opens Transit, „rezultate” Insights)
-  const TABS = { ins: 'ins', insights: 'ins', rezultate: 'ins', res: 'ins', tr: 'tr', transit: 'tr', program: 'tr', week: 'tr', aprobare: 'tr', cal: 'cal', calendar: 'cal', gal: 'gal', galerie: 'gal', gallery: 'gal', favorite: 'gal' };
+  // Transit, Filmări, Calendar, Galerie or Insights (old links: „program” opens Transit, „rezultate” Insights); none: Transit
+  const TABS = { ins: 'ins', insights: 'ins', rezultate: 'ins', res: 'ins', tr: 'tr', transit: 'tr', program: 'tr', week: 'tr', aprobare: 'tr', fil: 'fil', filmari: 'fil', filmare: 'fil',
+    cal: 'cal', calendar: 'cal', gal: 'gal', galerie: 'gal', gallery: 'gal', favorite: 'gal' };
   function setTab(t) {
-    S.tab = TABS[String(t || '').toLowerCase()] || 'ins';
+    const next = TABS[String(t || '').toLowerCase()] || 'tr';
+    if (next !== S.tab) S.tr.pick = null;
+    S.tab = next;
     if (!panel || !S.d) return;
     paint(true);
     if (S.tab === 'ins') loadResults();
     if (S.tab === 'gal') loadGallery();
+    focusShoot();
   }
-  // a push for a reel to post opens its card: #continut/de-postat~<id>~<net> (the tab stays as it is)
+  // a push opened a filming request: its card, once the page has it
+  function focusShoot() { if (S.tab === 'fil' && S.shoot && A && A.focusShoot(S.shoot)) S.shoot = ''; }
+  // a push for a reel to post opens its card: #continut/de-postat~<id>~<net> (the tab stays as it is); a new filming
+  // request's: #continut/filmari~<id>
   K.on('continut:sub', (sub) => {
     const m = /^de-postat(?:~([0-9a-f-]{36})~(tt|yt|ig|fb))?$/.exec(String(sub || ''));
     if (m) { S.focus = m[1] ? m[1] + '~' + m[2] : 'all'; focusCard(false); return; }
+    const f = /^filmari~([0-9a-f-]{36})$/.exec(String(sub || ''));
+    if (f) { S.shoot = f[1]; setTab('fil'); return; }
     setTab(sub);
   });
   async function load() {
-    try { S.d = await K.api('/api/portal-content', { action: 'get' }); paint(); focusCard(true); }
+    try { S.d = await K.api('/api/portal-content', { action: 'get' }); paint(); focusCard(true); focusShoot(); }
     catch (err) { const b = panel && panel.querySelector('[data-ctbody]'); if (b) b.innerHTML = K.empty('alert', 'Nu am putut încărca Content', esc(K.errText(err))); }
     if (S.tab === 'ins') loadResults();
     if (S.tab === 'gal') loadGallery(true);
@@ -250,38 +294,27 @@
     const st = S.d.settings;
     if (S.wide == null) S.wide = !!(window.matchMedia && window.matchMedia('(min-width: 900px)').matches);
     if (!S.cal.day) S.cal.day = S.d.today;
-    // the switch runs the whole program: the API's posts and the De postat cards alike
+    // the switch runs the whole program: the API's posts and the De postat cards alike; „Cere content”, the big button
     panel.querySelector('[data-cthead]').innerHTML = K.toggle('cton', st.on, st.on ? 'Postare pornită' : 'Postare oprită') +
-      '<button type="button" class="k-icon-btn" data-ctset aria-label="Setări">' + icon('sliders') + '</button>';
+      '<button type="button" class="k-icon-btn" data-ctset aria-label="Setări">' + icon('sliders') + '</button>' + (A ? A.askButton() : '');
     const body = panel.querySelector('[data-ctbody]');
-    // a text being typed in the ideas box survives a repaint
-    const typing = body.querySelector('[data-ctidea] input[name=text]'), draft = typing && !S.ideaSent ? typing.value : '', focused = typing && document.activeElement === typing;
-    const pend = queue().length;
-    const tabs = '<div class="cn-tabs">' + K.seg('cttab', [['ins', 'Insights', 'trend'], ['tr', pend ? 'Transit · ' + pend : 'Transit', 'checkCircle'], ['cal', 'Calendar', 'calendar'], ['gal', 'Galerie', 'image']], S.tab, 'cn-tabseg') + '</div>';
-    // a link being typed on a De postat card survives a repaint too
+    // a link being typed on a De postat card survives a repaint
     const links = {};
     body.querySelectorAll('[data-cttp] input[name=link]').forEach((x) => { if (x.value) links[x.closest('[data-cttp]').dataset.cttp] = x.value; });
     const linkFocus = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-cttp] [data-cttp-done]') ? document.activeElement.closest('[data-cttp]').dataset.cttp : '';
     stopMedia();
-    const page = S.tab === 'tr' ? '<div data-cttrhost>' + transit() + '</div>'
-      : S.tab === 'cal' ? access() + errors() + calendar() + last()
-        : S.tab === 'gal' ? '<div data-ctgalhost>' + gallery() + '</div>'
-          : banner(pend) + resTab() + seasonBox() + ideasBox();
-    body.innerHTML = tabs + toPost() + '<div class="cn-page is-' + S.tab + '">' + page + '</div>';
-    const t2 = body.querySelector('[data-ctidea] input[name=text]');
-    if (t2 && draft) { t2.value = draft; if (focused) t2.focus(); }
+    const page = S.tab === 'tr' ? '<div data-cttrhost>' + transit() + '</div>' + (A ? A.asks() : '')
+      : S.tab === 'fil' ? '<div data-ctfilhost>' + (A ? A.shootsTab() : '') + '</div>'
+        : S.tab === 'cal' ? netsRow() + errors() + calendar() + last()
+          : S.tab === 'gal' ? '<div data-ctgalhost>' + gallery() + '</div>'
+            : resTab();
+    body.innerHTML = tabsBar() + netAlert() + toPost() + '<div class="cn-page is-' + S.tab + '">' + page + '</div>';
     Object.keys(links).forEach((key) => { const x = body.querySelector('[data-cttp="' + key + '"] input[name=link]'); if (x) { x.value = links[key]; if (key === linkFocus) x.focus(); } });
     wireMedia(body);
     wireShare(body);
     if (S.tab === 'tr') wireSwipe(body);
-    K.badge('continut', pend);
+    badgeIt();
     if (dr && openId && !quiet) { const it = itemById(openId); if (it) { const y = dr.body.scrollTop; dr.body.innerHTML = itemBody(it); dr.body.scrollTop = y; dr.el.querySelector('.k-dfoot') && (dr.el.querySelector('.k-dfoot').innerHTML = itemFoot(it)); } }
-  }
-  // items wait for the owner's look: the way to Transit, on top of Insights
-  function banner(n) {
-    if (!n) return '';
-    const it = queue()[0];
-    return '<button type="button" class="cn-ban" data-cttab-go="tr"><span class="cn-ban-ic">' + icon('checkCircle') + '</span><span class="cn-main"><b>' + pl(n, 'material', 'materiale') + ' de aprobat</b><small>' + esc(it && it.week ? 'Săptămâna ' + range(it.week) : 'În Transit') + '</small></span><span class="cn-ban-go">Transit' + icon('right') + '</span></button>';
   }
   // „Aprobă tot (N)” (the owner, 15.11: „să fie corelat cu nr de transit-uri”): everything in Transit, every week; the
   // ids he saw go along, so one that arrives meanwhile still waits for his look
@@ -292,19 +325,37 @@
     const r = await save({ action: 'approve_all', ids: q.map((x) => x.id) }, btn);
     if (r) { S.tr.seen += r.approved || 0; S.tr.last = null; S.tr.focus = ''; S.tr.skip = []; K.ui().toast(r.approved === 1 ? 'Aprobat.' : pl(r.approved || 0, 'material aprobat', 'materiale aprobate') + '.', 'success'); }
   }
-  function access() {
-    const a = S.d.access;
-    let fb = '';
-    if (!a.connected) fb = '<p class="cn-line is-bad">' + icon('alert') + '<span>Facebook nu e conectat.</span><button type="button" class="k-btn is-ghost is-sm" data-ctgo>Integrări</button></p>';
-    else if (a.missing && a.missing.length) fb = '<p class="cn-line">' + icon('key') + '<span>Lipsesc permisiunile ' + esc(a.missing.join(', ')) + '</span><button type="button" class="k-btn is-ghost is-sm" data-ctgo>Reconectează</button></p>';
-    // TikTok and YouTube: their own connection (Integrări), shown while it isn't ready
-    const own = ['tt', 'yt'].map((n) => {
-      const x = a[n];
-      if (!x || (x.connected && !(x.missing || []).length)) return '';
-      const why = x.lost ? 's-a deconectat' : !x.connected ? 'neconectat' : 'lipsesc permisiuni';
-      return '<button type="button" class="cn-conn' + (x.lost ? ' is-bad' : '') + '" data-ctgo title="' + esc(x.lost || (x.missing || []).join(', ')) + '">' + badge(n) + '<span>' + NET[n] + ': ' + why + '</span>' + icon('right') + '</button>';
+  // a network as it posts now (the server's own check, payload.posting): how its chip reads, why, where it is fixed
+  function netState(n) {
+    const x = (S.d.posting || {})[n] || { mode: modeOf(n), api: !!(S.d.settings.nets || {})[n], why: '', note: '' };
+    if (x.mode === 'app') return { k: 'app', label: 'Din aplicație', tone: '' };
+    if (!x.api) return { k: 'off', label: 'Automat oprit', tone: 'is-warn', why: 'Postarea automată pe ' + NET[n] + ' e oprită', go: 'set' };
+    if (x.why) return { k: 'bad', label: 'Nu postează', tone: 'is-bad', why: String(x.why).replace(/\s*\([^)]*\)\s*$/, ''), go: 'int' };
+    if (x.note) return { k: 'private', label: 'Automat, privat', tone: 'is-warn', why: x.note, go: 'int' };
+    return { k: 'ok', label: 'Automat', tone: 'is-good' };
+  }
+  // on every tab, one line while a network in „Automat” can't post: what stops it, where to fix it (its posts wait)
+  function netAlert() {
+    const bad = NETS.map((n) => ({ n, s: netState(n) })).filter((x) => x.s.k === 'bad' || x.s.k === 'off');
+    if (!bad.length) return '';
+    const go = bad.some((x) => x.s.go === 'int') ? 'int' : 'set';
+    return '<p class="cn-line is-bad cn-netal">' + icon('alert') + '<span>' + esc(bad.map((x) => x.s.why).join(' · ') + '. Postările de pe ' + bad.map((x) => NET[x.n]).join(' și ') + ' așteaptă.') + '</span>' +
+      '<button type="button" class="k-btn is-ghost is-sm" data-ctnetgo="' + go + '">' + (go === 'int' ? 'Conectează' : 'Setări') + '</button></p>';
+  }
+  // Calendar and Setări: the four networks in one row, how each posts now (a tap on one that needs it: where it is
+  // fixed), the posts that go private (TikTok's and Google's check of the app); Facebook's own connection under it (the
+  // numbers of every Instagram and Facebook post come through it)
+  function netsRow() {
+    const chips = NETS.map((n) => {
+      const s = netState(n), tag = s.go ? 'button' : 'span';
+      return '<' + tag + (s.go ? ' type="button" data-ctnetgo="' + s.go + '"' : '') + ' class="cn-ns ' + s.tone + '"' + (s.why ? ' title="' + esc(s.why) + '"' : '') + '>' + badge(n) +
+        '<span class="cn-main"><b>' + NET[n] + '</b><small>' + esc(s.label) + '</small></span>' + (s.go ? icon('right') : '') + '</' + tag + '>';
     }).join('');
-    return fb + (own ? '<div class="cn-conns">' + own + '</div>' : '');
+    const notes = NETS.map((n) => netState(n)).filter((s) => s.k === 'private').map((s) => '<p class="cn-ns-n">' + icon('eyeOff') + '<span>' + esc(s.why) + '.</span></p>').join('');
+    const a = S.d.access;
+    const fb = !a.connected ? '<p class="cn-line">' + icon('alert') + '<span>Facebook nu e conectat: fără cifre pentru Instagram și Facebook.</span><button type="button" class="k-btn is-ghost is-sm" data-ctgo>Integrări</button></p>'
+      : a.missing && a.missing.length ? '<p class="cn-line">' + icon('key') + '<span>Lipsesc permisiunile ' + esc(a.missing.join(', ')) + '</span><button type="button" class="k-btn is-ghost is-sm" data-ctgo>Reconectează</button></p>' : '';
+    return '<div class="cn-nsr">' + chips + '</div>' + notes + fb;
   }
 
   // ------------------------------------------------------------------ De postat (the networks in „Din aplicație” mode)
@@ -637,18 +688,33 @@
         '<span class="k-tag' + (x.state === 'draft' ? ' is-info' : '') + '">' + icon('refresh') + (x.state === 'draft' ? 'Se reface' : 'Trimis') + '</span>' + icon('right') + '</button>';
     }).join('') + '</div></section>' : '';
     const undo = S.tr.last && S.d.items.some((x) => x.id === S.tr.last.id && x.canUndo) ? '<button type="button" class="k-btn is-ghost is-sm cn-tx-undo" data-cttr-undo>' + icon('undo') + 'Anulează</button>' : '';
+    if (q.length < 2) S.tr.pick = null;
     if (!it) {
       const next = S.d.status && S.d.status.next, ok = (next && next.approved) || 0;
-      const sub = back.some((x) => x.state === 'draft') ? 'Producătorul reface ' + pl(back.length, 'material', 'materiale') + ': apar aici imediat ce sunt gata.' : 'Lotul săptămânii care vine apare aici sâmbătă seara. Primești o notificare.';
+      const sub = back.some((x) => x.state === 'draft') ? 'Producătorul reface ' + pl(back.length, 'material', 'materiale') + ': apar aici imediat ce sunt gata.' : 'Lotul săptămânii care vine apare aici sâmbătă seara.';
+      // nothing to approve: more is one tap away (2.12)
       return '<section class="cn-tx is-empty">' + (undo ? '<div class="cn-tx-bar"><span class="k-grow"></span>' + undo + '</div>' : '') +
         '<div class="cn-tx-done"><span class="cn-tx-done-ic">' + icon('checkCircle') + '</span><b>Nimic de aprobat</b><p>' + esc(sub) + '</p>' +
-        (ok ? '<button type="button" class="k-btn is-outline" data-cttab-go="cal">' + icon('calendar') + pl(ok, 'aprobat', 'aprobate') + ' în calendar' + icon('right') + '</button>' : '') + '</div></section>' + later;
+        '<div class="cn-tx-done-a">' + (A ? A.askButton() : '') + (ok ? '<button type="button" class="k-btn is-outline" data-cttab-go="cal">' + icon('calendar') + pl(ok, 'aprobat', 'aprobate') + ' în calendar' + icon('right') + '</button>' : '') + '</div></div></section>' + later;
     }
     // „Aprobă tot (N)”: N is the Transit count, every week (the owner, 15.11)
     const allB = q.length > 1 ? '<button type="button" class="k-btn is-ghost is-sm cn-tx-all" data-ctall>' + icon('checkCircle') + 'Aprobă tot (' + q.length + ')</button>' : '';
     const sw = q.length > 1 ? viewSwitch() : '';
     if (S.tr.view === 'grid' && q.length > 1) {
-      const gbar = '<div class="cn-tx-bar"><span class="cn-tx-n"><b>' + q.length + '</b> de aprobat</span><span class="k-grow"></span>' + undo + '<span class="cn-tx-ba">' + allB + '</span>' + sw + '</div>';
+      // „Selectează” (the owner, 2.12: „un selector să selectez mai multe, să le șterg dacă nu-mi plac sau să le aprob
+      // deodată”): a tap picks a cover, then „Aprobă (N)” or „Șterge (N)” at the bottom, on top of the page
+      if (S.tr.pick) {
+        [...S.tr.pick].forEach((id) => { if (!q.some((x) => x.id === id)) S.tr.pick.delete(id); });
+        const n = S.tr.pick.size;
+        const pbar = '<div class="cn-tx-bar cn-pk-bar"><button type="button" class="k-btn is-ghost is-sm cn-pk-x" data-ctpick="off">' + icon('x') + 'Gata</button>' +
+          '<span class="cn-tx-n" data-ctpick-n>' + pickCount(n, q.length) + '</span><span class="k-grow"></span>' +
+          '<button type="button" class="k-btn is-outline is-sm" data-ctpick-all>' + (n === q.length ? 'Niciunul' : 'Selectează tot') + '</button></div>';
+        const acts = '<div class="cn-pk-acts" role="toolbar" aria-label="Cele selectate"><button type="button" class="k-btn is-danger is-lg" data-ctpick-del' + (n ? '' : ' disabled') + '>' + icon('trash') + '<span>Șterge (' + n + ')</span></button>' +
+          '<button type="button" class="k-btn is-good is-lg" data-ctpick-ok' + (n ? '' : ' disabled') + '>' + icon('check') + '<span>Aprobă (' + n + ')</span></button></div>';
+        return '<section class="cn-tx is-grid is-picking">' + pbar + '<div class="cn-cvg" role="list">' + q.map((x) => tile(x, 'pick')).join('') + '</div>' + acts + '</section>' + later;
+      }
+      const pickB = '<button type="button" class="k-btn is-ghost is-sm cn-tx-pick" data-ctpick="on">' + icon('listCheck') + 'Selectează</button>';
+      const gbar = '<div class="cn-tx-bar"><span class="cn-tx-n"><b>' + q.length + '</b> de aprobat</span><span class="k-grow"></span>' + undo + '<span class="cn-tx-ba">' + pickB + allB + '</span>' + sw + '</div>';
       return '<section class="cn-tx is-grid">' + gbar + '<div class="cn-cvg" role="list">' + q.map((x) => tile(x, 'tr')).join('') + '</div></section>' + later;
     }
     const skipped = (S.tr.skip || []).filter((x) => q.some((y) => y.id === x)).length;
@@ -754,7 +820,7 @@
       const r = await K.api('/api/portal-content', { action: 'fav', id, fav: on });
       if (r && r.items) S.d = r;
       if (r && r.fav) setFavLocal(id, r.fav.fav, r.fav.favAt);
-      K.badge('continut', queue().length);
+      badgeIt();
     } catch (err) {
       setFavLocal(id, !on, it.favAt || '');
       K.ui().toast(ERR[err && err.code] || K.errText(err, 'Nu am putut salva.'), 'error');
@@ -786,19 +852,71 @@
     if (!on.length) return '';
     return '<span class="cn-gt-sl">' + on.map(({ n, e }) => '<i class="' + (e.state === 'posted' ? 'is-posted' : '') + '" title="' + esc(NET[n] + ', ' + when(e.at)) + '">' + badge(n) + '<b>' + esc(dow(roDay(e.at))) + '</b>' + fTime.format(new Date(e.at)) + '</i>').join('') + '</span>';
   }
-  // a cover in a grid: 9:16, the star, „Refăcut”, the title, the week (Transit) or the post's numbers (Galerie)
+  // a cover in a grid: 9:16, the star, „Refăcut”, the title, the week (Transit) or the post's numbers (Galerie); in
+  // Transit's „Selectează” (where 'pick') a tap picks it: a big check on the cover, no star
   function tile(it, where, rank) {
-    const n = nums(it), when2 = postedAt(it);
-    const open = where === 'tr' ? ' data-cttr-open="' + esc(it.id) + '"' : ' data-ctitem="' + esc(it.id) + '"';
+    const n = nums(it), when2 = postedAt(it), pick = where === 'pick', tr = where === 'tr' || pick, on = pick && !!S.tr.pick && S.tr.pick.has(it.id);
+    const open = pick ? ' data-ctpick-id="' + esc(it.id) + '" role="checkbox" aria-checked="' + on + '"' : where === 'tr' ? ' data-cttr-open="' + esc(it.id) + '"' : ' data-ctitem="' + esc(it.id) + '"';
     const img = it.cover ? '<img src="' + esc(cover(it)) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '<span class="cn-gt-ph">' + icon(photo(it) ? 'layers' : 'video') + '</span>';
     const tags = (rank ? '<span class="cn-gt-rk">' + rank + '</span>' : '') + (it.replacedAt ? '<span class="cn-gt-tag">' + icon('refresh') + 'Refăcut</span>' : '') +
-      (where === 'tr' && qaOf(it).problems.length ? '<span class="cn-gt-tag is-bad" title="' + esc(qaOf(it).problems[0]) + '">' + icon('alert') + '</span>' : '');
+      (tr && qaOf(it).problems.length ? '<span class="cn-gt-tag is-bad" title="' + esc(qaOf(it).problems[0]) + '">' + icon('alert') + '</span>' : '');
     const dur = (mainVid(it) || {}).dur;
     const foot = n.any ? '<span class="cn-gt-st">' + icon('eye') + k(n.views) + (n.saves + n.shares ? '<em>' + icon('book') + k(n.saves + n.shares) + '</em>' : '') + '</span>'
-      : dur && where === 'tr' ? '<span class="cn-gt-st is-dur">' + Math.round(dur) + ' s</span>' : '';
-    const sub = where === 'tr' ? (it.week ? 'Săpt. ' + range(it.week) : KIND[it.kind] || '') : when2 ? 'Postat ' + dm(roDay(when2)) : it.week ? 'Săpt. ' + range(it.week) : '';
-    return '<div class="cn-gt' + (where === 'tr' ? ' is-tr' : '') + '" role="listitem"><button type="button" class="cn-gt-b"' + open + ' aria-label="' + esc(title(it)) + '"><span class="cn-gt-c' + (photo(it) ? ' is-photo' : '') + '">' + img + (tags ? '<span class="cn-gt-tags">' + tags + '</span>' : '') + foot + '</span>' +
-      '<span class="cn-gt-i"><b>' + esc(title(it)) + '</b><small>' + esc(sub) + '</small>' + (where === 'tr' || !when2 ? miniSlots(it) : '') + '</span></button>' + favBtn(it, 'is-on-cover') + '</div>';
+      : dur && tr ? '<span class="cn-gt-st is-dur">' + Math.round(dur) + ' s</span>' : '';
+    const sub = tr ? (it.week ? 'Săpt. ' + range(it.week) : KIND[it.kind] || '') : when2 ? 'Postat ' + dm(roDay(when2)) : it.week ? 'Săpt. ' + range(it.week) : '';
+    return '<div class="cn-gt' + (tr ? ' is-tr' : '') + (pick ? ' is-pick' + (on ? ' is-on' : '') : '') + '" role="listitem"><button type="button" class="cn-gt-b"' + open + ' aria-label="' + esc(title(it)) + '"><span class="cn-gt-c' + (photo(it) ? ' is-photo' : '') + '">' + img + (tags ? '<span class="cn-gt-tags">' + tags + '</span>' : '') + foot +
+      (pick ? '<span class="cn-gt-ck" aria-hidden="true">' + icon('check') + '</span>' : '') + '</span>' +
+      '<span class="cn-gt-i"><b>' + esc(title(it)) + '</b><small>' + esc(sub) + '</small>' + (tr || !when2 ? miniSlots(it) : '') + '</span></button>' + (pick ? '' : favBtn(it, 'is-on-cover')) + '</div>';
+  }
+  // ------------------------------------------------------------------ Transit's „Selectează” (2.12)
+  const pickCount = (n, of) => '<span class="cn-pk-w">Selectate: </span><b>' + n + '</b> din ' + of;
+  function pickMode(on) {
+    S.tr.pick = on ? new Set() : null;
+    paintTransit();
+    // the bar stays where his finger was: the grid's top in view
+    const g = panel.querySelector('.cn-tx.is-grid'); if (g && on) { const y = g.getBoundingClientRect().top; if (y < 60) window.scrollTo({ top: Math.max(0, y + window.scrollY - 76), behavior: still ? 'auto' : 'smooth' }); }
+  }
+  // a pick changes only the marks, the count and the buttons (the covers stay as they are: no flicker)
+  function syncPick() {
+    const host = panel.querySelector('.cn-tx.is-picking');
+    if (!host || !S.tr.pick) return paintTransit();
+    const q = queue(), n = S.tr.pick.size;
+    host.querySelectorAll('[data-ctpick-id]').forEach((b) => { const on = S.tr.pick.has(b.dataset.ctpickId); b.setAttribute('aria-checked', String(on)); b.closest('.cn-gt').classList.toggle('is-on', on); });
+    const c = host.querySelector('[data-ctpick-n]'); if (c) c.innerHTML = pickCount(n, q.length);
+    const all = host.querySelector('[data-ctpick-all]'); if (all) all.textContent = n === q.length ? 'Niciunul' : 'Selectează tot';
+    [['[data-ctpick-ok]', 'Aprobă'], ['[data-ctpick-del]', 'Șterge']].forEach(([sel, word]) => { const b = host.querySelector(sel); if (b) { b.disabled = !n; b.querySelector('span').textContent = word + ' (' + n + ')'; } });
+  }
+  function pickOne(b) {
+    if (!S.tr.pick) return;
+    const id = b.dataset.ctpickId;
+    if (S.tr.pick.has(id)) S.tr.pick.delete(id); else S.tr.pick.add(id);
+    syncPick();
+  }
+  function pickAll() {
+    if (!S.tr.pick) return;
+    const q = queue();
+    S.tr.pick = q.every((x) => S.tr.pick.has(x.id)) ? new Set() : new Set(q.map((x) => x.id));
+    syncPick();
+  }
+  async function pickApprove(btn) {
+    const ids = [...(S.tr.pick || [])];
+    if (!ids.length || S.busy) return;
+    S.tr.pick = null;
+    const r = await save({ action: 'approve_all', ids }, btn, true);
+    if (!r) { S.tr.pick = new Set(ids); return paintTransit(); }
+    S.tr.seen += r.approved || 0; S.tr.last = null; S.tr.focus = ''; S.tr.skip = [];
+    K.ui().toast(r.approved === 1 ? 'Aprobat. E în calendar.' : pl(r.approved || 0, 'material aprobat', 'materiale aprobate') + '. Sunt în calendar.', 'success');
+  }
+  // „Șterge (N)”: asked once; they never post
+  async function pickDrop(btn) {
+    const ids = [...(S.tr.pick || [])];
+    if (!ids.length || S.busy) return;
+    if (!(await K.ui().confirm({ title: 'Ștergi ' + (ids.length === 1 ? 'materialul' : pl(ids.length, 'material', 'materiale')) + '?', message: 'Nu se mai postează nicăieri.', confirmText: 'Șterge', danger: true }))) return;
+    S.tr.pick = null;
+    const r = await save({ action: 'drop', ids }, btn, true);
+    if (!r) { S.tr.pick = new Set(ids); return paintTransit(); }
+    S.tr.focus = '';
+    K.ui().toast(r.dropped === 1 ? 'Șters.' : pl(r.dropped || 0, 'material șters', 'materiale șterse') + '.', 'success');
   }
   // Galerie: read when the tab opens (again after a minute); until then, what the page already has
   async function loadGallery(force) {
@@ -912,6 +1030,8 @@
     if (!panel || !S.d || S.tab !== 'tr' || !K.isActive('continut') || e.metaKey && e.key !== 'z' || e.altKey) return;
     if (document.querySelector('.k-drawer-root.is-open, .c360-dialog-root, .c360-palette-root')) return;
     if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    // „Selectează”: Esc leaves it
+    if (S.tr.pick && e.key === 'Escape') { e.preventDefault(); pickMode(false); return; }
     const it = S.tr.view === 'grid' && queue().length > 1 ? null : current();
     if (e.key === 'ArrowRight' && it) { e.preventDefault(); decide(it.id, 'ok'); }
     else if (e.key === 'ArrowLeft' && it) { e.preventDefault(); openRedo(it.id); }
@@ -1035,8 +1155,11 @@
   // networks, state and what can be done: skip a network, post now, the numbers once posted)
   const MONTHS = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
   const mondayOf = (d) => { const w = new Date(d + 'T12:00:00Z').getUTCDay(); return addDay(d, -((w + 6) % 7)); };
-  const CST = { planned: 'Programat', waiting_access: 'Programat', todo: 'De postat', posting: 'Se publică', posted: 'Postat', error: 'Eroare', skipped: 'Sărit', missed: 'Ratat' };
-  const CTONE = { planned: 'is-info', waiting_access: 'is-info', todo: 'is-warn', posting: 'is-warn', posted: 'is-good', error: 'is-bad', skipped: '', missed: '' };
+  const CST = { planned: 'Programat', waiting_access: 'Așteaptă', todo: 'De postat', posting: 'Se publică', posted: 'Postat', error: 'Eroare', skipped: 'Sărit', missed: 'Ratat' };
+  const CTONE = { planned: 'is-info', waiting_access: 'is-warn', todo: 'is-warn', posting: 'is-warn', posted: 'is-good', error: 'is-bad', skipped: '', missed: '' };
+  // an entry of a network in „Automat” that can't post now (not connected, a permission, its switch off): it waits, and
+  // shows it (never „Programat” for a post that won't go out)
+  const held = (e) => (e.state === 'planned' || e.state === 'waiting_access') && modeOf(e.net) === 'auto' && !['ok', 'private'].includes(netState(e.net).k);
   // the entries of a day, by time (skipped and dropped ones only in the day's sheet)
   function dayMap(all) {
     const map = {};
@@ -1052,9 +1175,10 @@
   // the owner's look decides how a post shows before it goes: approved (solid), waiting for him (dashed), sent back (red)
   const look = (it, e) => (e.state === 'posted' || e.state === 'error' || e.state === 'todo' || e.state === 'posting' ? '' : review(it) === 'approved' ? '' : review(it) === 'redo' ? ' is-redo' : ' is-wait');
   const views = (it, e) => { const s = e.state === 'posted' && it.stats && it.stats[e.net]; return s && s.views != null ? '<em class="cn-cc-v">' + icon('eye') + k(s.views) + '</em>' : ''; };
-  const stMark = (e) => (e.state === 'posted' ? '<i class="cn-cc-s is-good">' + icon('check') + '</i>' : e.state === 'error' ? '<i class="cn-cc-s is-bad">' + icon('alert') + '</i>' : e.state === 'todo' ? '<i class="cn-cc-s is-warn">' + icon('share') + '</i>' : e.state === 'missed' ? '<i class="cn-cc-s">' + icon('ban') + '</i>' : '');
+  const stMark = (e) => (e.state === 'posted' ? '<i class="cn-cc-s is-good">' + icon('check') + '</i>' : e.state === 'error' ? '<i class="cn-cc-s is-bad">' + icon('alert') + '</i>' : e.state === 'todo' ? '<i class="cn-cc-s is-warn">' + icon('share') + '</i>' : e.state === 'missed' ? '<i class="cn-cc-s">' + icon('ban') + '</i>' : held(e) ? '<i class="cn-cc-s is-warn">' + icon('alert') + '</i>' : '');
   function cchip(it, e, extra) {
-    return '<button type="button" class="cn-cc is-' + e.net + ' is-' + e.state + look(it, e) + (extra || '') + '" data-ctitem="' + esc(it.id) + '" data-net="' + e.net + '" title="' + esc(NET[e.net] + ', ' + fTime.format(new Date(e.at)) + ': ' + title(it) + ' (' + (CST[e.state] || '') + ')') + '">' +
+    const say = held(e) ? 'Așteaptă: ' + netState(e.net).why : CST[e.state] || '';
+    return '<button type="button" class="cn-cc is-' + e.net + ' is-' + e.state + look(it, e) + (held(e) ? ' is-held' : '') + (extra || '') + '" data-ctitem="' + esc(it.id) + '" data-net="' + e.net + '" title="' + esc(NET[e.net] + ', ' + fTime.format(new Date(e.at)) + ': ' + title(it) + ' (' + say + ')') + '">' +
       thumb(it, 'cn-cc-th') + '<span class="cn-cc-b"><span class="cn-cc-t">' + badge(e.net) + '<time>' + fTime.format(new Date(e.at)) + '</time>' + stMark(e) + '</span><span class="cn-cc-n">' + esc(title(it)) + '</span>' + views(it, e) + '</span></button>';
   }
   const FIT = 4;
@@ -1100,7 +1224,7 @@
     const list = (dayMap(true)[d] || []);
     const row = ({ it, e }) => '<button type="button" class="cn-dy-r is-' + e.state + look(it, e) + '" data-ctdyitem="' + esc(it.id) + '" data-net="' + e.net + '"><time>' + fTime.format(new Date(e.at)) + '</time>' + thumb(it) +
       '<span class="cn-main"><b>' + esc(title(it)) + '</b><small>' + badge(e.net) + NET[e.net] + (e.kind && e.kind !== 'reel' ? ' · ' + KIND[e.kind] : '') + '</small>' + (e.state === 'posted' ? statLine((it.stats || {})[e.net]) : '') + '</span>' +
-      '<span class="k-tag ' + (look(it, e) === ' is-wait' ? 'is-warn' : look(it, e) === ' is-redo' ? 'is-bad' : CTONE[e.state]) + '">' + (look(it, e) === ' is-wait' ? 'De aprobat' : look(it, e) === ' is-redo' ? 'De refăcut' : CST[e.state]) + '</span></button>';
+      '<span class="k-tag ' + (look(it, e) === ' is-wait' ? 'is-warn' : look(it, e) === ' is-redo' ? 'is-bad' : held(e) ? 'is-warn' : CTONE[e.state]) + '">' + (look(it, e) === ' is-wait' ? 'De aprobat' : look(it, e) === ' is-redo' ? 'De refăcut' : held(e) ? 'Așteaptă' : CST[e.state]) + '</span></button>';
     const dd = K.drawer({
       title: cap1(new Intl.DateTimeFormat('ro-RO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d + 'T12:00:00Z'))), subtitle: pl(list.filter((x) => x.e.state !== 'skipped').length, 'postare', 'postări'), icon: 'calendar', width: 480,
       body: list.length ? '<div class="cn-dy">' + list.map(row).join('') + '</div>' : K.empty('calendar', 'Nimic în ziua asta', ''), focus: false,
@@ -1154,23 +1278,6 @@
     if (v.paused) v.play().catch(() => {});
   }
 
-  // ------------------------------------------------------------------ the owner's ideas for the next weeks
-  function ideasBox() {
-    const list = S.d.ideas || [], fresh = list.filter((d) => d.state !== 'used').length;
-    const rub = '<option value="">Orice rubrică</option>' + (S.d.rubrics || []).map((r) => '<option value="' + esc(r) + '">' + esc(r) + '</option>').join('');
-    const row = (d) => {
-      const used = d.state === 'used', made = used && d.itemId && S.d.items.some((x) => x.id === d.itemId);
-      const state = used ? (made ? '<button type="button" class="k-tag is-good cn-id-s" data-ctitem="' + esc(d.itemId) + '">' + icon('check') + 'Folosită</button>' : '<span class="k-tag is-good cn-id-s">' + icon('check') + 'Folosită</span>')
-        : '<span class="k-tag is-accent cn-id-s">Nouă</span>';
-      return '<li class="cn-id' + (used ? ' is-used' : '') + '"><div class="cn-id-t"><p>' + esc(d.text) + '</p>' + (d.rubric ? '<small>' + esc(d.rubric) + '</small>' : '') + '</div>' + state +
-        (used ? '' : '<button type="button" class="k-icon-btn cn-id-x" data-ctidel="' + esc(d.id) + '" aria-label="Șterge ideea">' + icon('x') + '</button>') + '</li>';
-    };
-    return '<section class="cn-sec cn-ideas"><div class="cn-ideas-h"><h3>Idei pentru săptămânile următoare</h3>' + (fresh ? '<span class="k-tag is-accent">' + fresh + (fresh === 1 ? ' nouă' : ' noi') + '</span>' : '') + '</div>' +
-      '<div class="cn-ideas-b"><form class="cn-idf" data-ctidea autocomplete="off"><input type="text" name="text" maxlength="400" placeholder="O idee de reel" aria-label="Ideea">' +
-      '<select name="rubric" aria-label="Rubrica">' + rub + '</select><button type="submit" class="k-btn is-primary">' + icon('plus') + 'Adaugă</button></form>' +
-      (list.length ? '<ul class="cn-idl">' + list.map(row).join('') + '</ul>' : '') + '</div></section>';
-  }
-
   // ------------------------------------------------------------------ the rest of the page
   function statLine(s) {
     if (!s) return '';
@@ -1206,87 +1313,49 @@
   const pct = (v) => (v == null ? '-' : (Math.round(v * 10) / 10).toLocaleString('ro-RO') + '%');
   const n1 = (v) => (v == null ? '-' : (Math.round(v * 10) / 10).toLocaleString('ro-RO'));
   const lei = (v) => full(Math.round(v || 0)) + ' lei';
-  // the dashboard: the key numbers first, then the blocks in the owner's order; side by side on a wide screen
-  // a block's line that says what it means, under its numbers
-  const take = (html, text) => (html && text ? html.replace(/<\/section>$/, '<p class="cn-take">' + icon('sparkles') + '<span>' + esc(text) + '</span></p></section>') : html);
-  const best = (arr, f) => (arr || []).reduce((m, x) => (m == null || f(x) > f(m) ? x : m), null);
-  function takes(R, L) {
-    const t = {}, fol = R.followers || {}, per = (R.last30 && R.last30.per) || {};
-    const g = best(ORDER.filter((n) => fol[n] && fol[n].d30 != null), (n) => fol[n].d30);
-    const v = best(ORDER.filter((n) => per[n] && per[n].views), (n) => per[n].views);
-    if (g && fol[g].d30 > 0) t.nets = 'Crește cel mai repede ' + NET[g] + ': ' + signed(fol[g].d30) + ' urmăritori în 30 de zile.';
-    else if (v) t.nets = 'Cele mai multe vizualizări vin de pe ' + NET[v] + ' (' + k(per[v].views) + ' în 30 de zile).';
-    const F = R.funnel && R.funnel.month;
-    if (F && (F.kw || F.leads)) t.funnel = 'Luna asta: ' + pl(Math.round(F.kw || 0), 'comentariu', 'comentarii') + ' cu cuvântul, ' + pl(Math.round(F.leads || 0), 'lead', 'leaduri') + ', ' + pl(Math.round(F.clients || 0), 'clientă', 'cliente') + '.';
-    if ((R.hot || []).length) t.hot = (R.hot.length === 1 ? 'O postare merge' : R.hot.length + ' postări merg') + ' mult peste obișnuit: reclama din ea prinde cel mai bine acum.';
-    const ml = (L.more_like || [])[0]; if (ml) t.more = 'Facem mai mult din „' + (ml.topic || ml.rubric) + '”: ' + x1(ml.score) + ' față de o postare obișnuită.';
-    const tp = (R.top || [])[0]; if (tp) t.top = 'Pe primul loc: „' + (tp.topic || tp.rubric || KIND[tp.kind]) + '”, ' + k(tp.views) + ' vizualizări.';
-    const r1 = (L.rubrics || [])[0], h1 = (L.hooks || [])[0];
-    if (r1 || h1) t.ranks = [r1 ? 'Merge cel mai bine rubrica ' + (r1.rubric || 'fără rubrică') + ' (' + x1(r1.score) + ')' : '', h1 ? 'cârligul ' + (hookName(h1.hookType) || 'fără tip').toLowerCase() + ' (' + x1(h1.score) + ')' : ''].filter(Boolean).join(', ') + '.';
-    const A = R.audience;
-    if (A) {
-      const age = best(A.ages || [], (a) => a.p), city = (A.cities || [])[0];
-      const who = A.gender ? (A.gender.F >= 50 ? 'mai ales femei' : 'mai ales bărbați') : '';
-      const bits = [who, age ? age.k + ' ani' : '', city ? 'din ' + city.name : ''].filter(Boolean);
-      if (bits.length) t.aud = 'Publicul: ' + bits.join(', ') + '.';
-    }
-    const rec = R.hoursRec || {}, diff = ORDER.filter((n) => rec[n] && !rec[n].same).length;
-    if (Object.keys(rec).length) t.hours = diff ? 'Pe ' + pl(diff, 'rețea', 'rețele') + ' sunt ore mai bune decât cele de acum: un tap le salvează.' : 'Orele de acum sunt deja cele mai bune.';
-    const G = R.goals;
-    if (G && G.set) { const late = (G.rows || []).filter((x) => x.pace === 'behind').length; t.goals = late ? pl(late, 'țintă', 'ținte') + ' în urmă: le vezi mai sus cu estimarea.' : 'Toate țintele sunt în grafic.'; }
-    return t;
-  }
-  // what will appear, and when, while a block has no data yet
-  const SOON = [
-    ['an', 'sparkles', 'Analiza săptămânii', 'Lunea dimineață, după o săptămână cu postări: ce a mers, ce nu și ce schimbăm.'],
-    ['nets', 'users', 'Pe rețele', 'Urmăritorii și creșterea, zilnic, după primele postări pe fiecare rețea.'],
-    ['funnel', 'userPlus', 'Pâlnia organică', 'Când apar comentariile cu „360”: mesaje, leaduri, programări, cliente, încasări.'],
-    ['ranks', 'trophy', 'Ce merge', 'Rubricile, subiectele și cârligele, după postările de cel puțin 3 zile.'],
-    ['top', 'star', 'Top 10', 'Cele mai bune postări din ultimele 30 de zile, cu cifrele lor.'],
-    ['aud', 'globe', 'Publicul', 'Vârsta, orașele și orele online, când Instagram și Facebook dau datele.'],
-    ['voice', 'chat', 'Ce spun oamenii', 'Temele, întrebările și obiecțiile din comentarii, o dată pe săptămână.'],
-  ];
-  function soonBlock(have) {
-    const list = SOON.filter((x) => !have[x[0]]);
-    if (!list.length) return '';
-    return '<section class="cn-sec"><h3>Apare în curând</h3><div class="cn-soon">' + list.map(([, ic, t, d]) => '<div class="cn-soon-c"><span class="cn-soon-ic">' + icon(ic) + '</span><b>' + t + '</b><p>' + d + '</p></div>').join('') + '</div></section>';
-  }
-  // the dashboard: the key numbers first, then the blocks in the owner's order; side by side on a wide screen
+  // Insights (the owner, 2.12: „foarte mult scris, nu înțeleg nimic, fă-l mult mai clean, să fie foarte ușor de
+  // parcurs”): four numbers, each one number and one short line; „Merge tare 🔥”; the best three; every other block
+  // behind „Mai multe”, as it was (side by side on a wide screen), without the lines that explained them
   function resTab() {
     const R = S.r;
     if (!R) return S.rErr ? K.empty('alert', 'Nu am putut încărca insights', esc(S.rErr)) : '<div class="k-skel" style="height:420px"></div>';
-    const L = R.learn || {}, T = takes(R, L);
+    const L = R.learn || {};
     const any = Object.keys(R.followers || {}).length || (R.last30 && R.last30.total.posts) || (R.month && R.month.total.posts) || R.audience || (R.analysis || []).length || (R.goals && R.goals.set);
-    if (!any && orgBlock(R)) return '<div class="cn-dash"><div class="cn-dw is-w12">' + orgBlock(R) + '</div></div>' + soonBlock({});
-    if (!any) return '<div class="cn-ins0"><span class="cn-ins0-ic">' + icon('trend') + '</span><b>Insights apar după primele postări</b><p>Fiecare postare își aduce cifrele aici. Până atunci, ce urmează:</p><button type="button" class="k-btn is-outline" data-ctgoals>' + icon('target') + 'Setează ținte lunare</button></div>' + soonBlock({});
+    const og = orgBlock(R);
+    if (!any && !og) return '<div class="cn-ins0"><span class="cn-ins0-ic">' + icon('trend') + '</span><b>Cifrele apar după primele postări</b></div>';
     const w = (cls, html) => (html ? '<div class="cn-dw ' + cls + '">' + html + '</div>' : '');
-    const an = analysisBlock(R), gl = take(goalsBlock(R), T.goals);
-    const og = orgBlock(R), nc = take(netCards(R), T.nets), fu = take(funnelBlock(R), T.funnel), ho = take(hotBlock(R), T.hot), ml = take(moreLike(L), T.more), tt = take(topTen(R), T.top), rk = take(ranks(L), T.ranks);
-    const au = take(audienceBlock(R), T.aud), hr = take(hoursBlock(R, L), T.hours);
-    const vo = voiceBlock(R), mo = monthCard(R);
-    const have = { an, nets: nc, funnel: fu, ranks: rk, top: tt, aud: au, voice: vo };
-    return kpis(R) + '<div class="cn-dash">' +
-      w(an && gl ? 'is-w7' : 'is-w12', an) + w(an && gl ? 'is-w5' : 'is-w12', gl) +
-      w('is-w12', og) + w('is-w12', nc) + w('is-w12', fu) + w('is-w12', ho) + w('is-w12', ml) + w('is-w12', tt) + w('is-w12', rk) +
-      w('is-w12', au) + w('is-w12', hr) + w(vo && mo ? 'is-w7' : 'is-w12', vo) + w(vo && mo ? 'is-w5' : 'is-w12', mo) + '</div>' + soonBlock(have);
+    const an = analysisBlock(R), gl = goalsBlock(R), vo = voiceBlock(R), mo = monthCard(R);
+    const more = !any ? w('is-w12', og) : w(an && gl ? 'is-w7' : 'is-w12', an) + w(an && gl ? 'is-w5' : 'is-w12', gl) + w('is-w12', netCards(R)) + w('is-w12', og) + w('is-w12', funnelBlock(R)) +
+      w('is-w12', moreLike(L)) + w('is-w12', topTen(R)) + w('is-w12', ranks(L)) + w('is-w12', audienceBlock(R)) + w('is-w12', hoursBlock(R, L)) + w(vo && mo ? 'is-w7' : 'is-w12', vo) + w(vo && mo ? 'is-w5' : 'is-w12', mo);
+    return (any ? kpis(R) : '') + hotBlock(R) + topThree(R) + (more ? '<div class="cn-more' + (S.insMore ? ' is-open' : '') + '"><button type="button" class="k-btn is-outline cn-more-b" data-ctmore aria-expanded="' + S.insMore + '">' +
+      '<span>' + (S.insMore ? 'Mai puține' : 'Mai multe') + '</span>' + icon('down') + '</button>' + (S.insMore ? '<div class="cn-dash">' + more + '</div>' : '') + '</div>' : '');
   }
-  // the moments of the weeks ahead (reels/calendar.json): what the producer makes for them
-  function seasonBox() {
-    const list = (S.d && S.d.season) || [];
-    if (!list.length) return '';
-    return '<section class="cn-sec"><h3>Momente care vin</h3><div class="cn-sea">' + list.map((x) => '<div class="cn-sea-c"><span class="cn-sea-d">' + esc(dm(x.from)) + '-' + esc(dm(x.to)) + '</span><b>' + esc(x.name) + '</b>' + (x.angle ? '<p>' + esc(x.angle) + '</p>' : '') + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</div>').join('') + '</div></section>';
+  // „Mai multe” opens in place, under its button (and closes back into it)
+  function insMore() {
+    S.insMore = !S.insMore;
+    paint(true);
+    const b = panel.querySelector('[data-ctmore]');
+    if (b && S.insMore) { const d = panel.querySelector('.cn-more .cn-dash'); if (d && !still) d.classList.add('is-in'); }
+    if (b && !S.insMore) { const y = b.getBoundingClientRect().top; if (y < 0 || y > window.innerHeight) b.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); }
   }
+  // the best three of the last 30 days: the covers and their views (a tap opens the post)
+  function topThree(R) {
+    const top = (R.top || []).slice(0, 3);
+    if (!top.length) return '';
+    return '<section class="cn-sec cn-t3"><h3>Cele mai bune, 30 de zile</h3><div class="cn-t3-g">' + top.map((x) => {
+      const inner = '<span class="cn-t3-c' + (x.kind === 'carousel' || x.kind === 'slideshow' ? ' is-photo' : '') + '">' + (coverUrl(x) ? '<img src="' + esc(coverUrl(x)) + '" alt="" loading="lazy">' : icon('video')) +
+        '<span class="cn-gt-st">' + icon('eye') + k(x.views) + '</span></span><b>' + esc(x.topic || x.rubric || KIND[x.kind]) + '</b>';
+      return known(x.id) ? '<button type="button" class="cn-t3-i" data-ctitem="' + esc(x.id) + '">' + inner + '</button>' : '<div class="cn-t3-i">' + inner + '</div>';
+    }).join('') + '</div></section>';
+  }
+  // the key numbers: one number and one short line each
   function kpis(R) {
-    const x = R.kpi || {}, t = R.last30.total;
-    const tile = (ic, label, v, sub, cls) => '<div class="k-stat ' + (cls || '') + '"><div class="k-stat-top"><span class="k-stat-ic">' + icon(ic) + '</span>' + label + '</div><div class="k-stat-value">' + v + '</div>' + (sub ? '<div class="k-stat-sub">' + sub + '</div>' : '') + '</div>';
-    const fol = x.followers30;
-    return '<section class="cn-sec"><div class="cn-kpis">' +
-      tile('eye', 'Vizualizări', k(x.views30 != null ? x.views30 : t.views), '30 de zile · ' + pl(x.posts30 != null ? x.posts30 : t.posts, 'postare', 'postări'), 'is-accent') +
-      tile('users', 'Urmăritori noi', fol == null ? '-' : signed(fol), '30 de zile', fol > 0 ? 'is-good' : '') +
-      tile('userPlus', 'Leaduri organice', full(x.leadsMonth || 0), 'luna asta' + (x.clientsMonth ? ' · ' + pl(x.clientsMonth, 'clientă', 'cliente') : '')) +
-      tile('wallet', 'Încasări organice', lei(x.revenueMonth), 'luna asta', x.revenueMonth > 0 ? 'is-good' : '') +
-      tile('zap', 'Engagement', pct(x.er30), '30 de zile') +
-      tile('clock', 'Vizionare medie', pct(x.watch30), x.hook30 != null ? pct(x.hook30) + ' rămân după 3 s' : '30 de zile') + '</div></section>';
+    const x = R.kpi || {}, t = (R.last30 && R.last30.total) || {}, fol = x.followers30;
+    const tile = (v, line, cls) => '<div class="cn-kn' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><span>' + line + '</span></div>';
+    return '<section class="cn-sec cn-kns">' + tile(k(x.views30 != null ? x.views30 : t.views), 'vizualizări în 30 de zile') +
+      tile(fol == null ? '-' : signed(fol), 'urmăritori noi în 30 de zile', fol > 0 ? 'is-good' : '') +
+      tile(full(x.leadsMonth || 0), 'leaduri din organic, luna asta') +
+      tile(lei(x.revenueMonth), 'încasări din organic, luna asta', x.revenueMonth > 0 ? 'is-good' : '') + '</section>';
   }
   // Analiza săptămânii: the latest, the older ones in the list
   function analysisBlock(R) {
@@ -1578,13 +1647,17 @@
         '<textarea data-ctcap="' + n + '" maxlength="' + CAP_MAX[n] + '" rows="3"' + (posted(n) ? ' readonly' : '') + '>' + esc(v) + '</textarea></label>';
     }).join('');
     const plan = (it.plan || []).slice().sort((a, b) => String(a.at).localeCompare(String(b.at))).map((e) => {
-      const can = on[e.net] && modeOf(e.net) === 'auto' && S.d.settings.on && r === 'approved' && (e.state === 'planned' || e.state === 'error' || e.state === 'missed') && e.net !== 'tt' && e.net !== 'yt';
+      // „Postează acum” on every network in „Automat” that can post now, TikTok and YouTube too (2.12); one that can't
+      // says why, before its time comes
+      const ns = netState(e.net), ready = ns.k === 'ok' || ns.k === 'private';
+      const can = on[e.net] && modeOf(e.net) === 'auto' && S.d.settings.on && r === 'approved' && (e.state === 'planned' || e.state === 'error' || e.state === 'missed') && ready;
+      const stop = modeOf(e.net) === 'auto' && !ready && !e.hold && (e.state === 'planned' || e.state === 'waiting_access') ? '<p class="cn-err is-warn">' + icon('alert') + esc(ns.why) + '</p>' : '';
       const app = e.manual || e.state === 'todo' || (modeOf(e.net) === 'app' && e.state !== 'posted');
       return '<li class="cn-pl is-' + e.state + (e.net === focusNet ? ' is-focus' : '') + '" data-ctpl="' + e.net + '"><div class="cn-pl-h">' + badge(e.net) + '<b>' + NET[e.net] + (e.kind && e.kind !== it.kind ? ' · ' + KIND[e.kind] : '') + '</b>' +
         (app ? '<span class="k-tag">' + icon('share') + 'Din aplicație</span>' : '') + '<span class="k-tag ' + TONE[e.state] + '">' + STATE[e.state] + '</span></div>' +
         '<p>' + esc(when(e.postedAt || e.at)) + (e.url ? ' · <a href="' + esc(e.url) + '" target="_blank" rel="noopener">Deschide</a>' : '') + '</p>' + manualLine(e) +
         (e.skips && e.skips.length ? '<p class="cn-pl-sk">' + icon('ban') + '<span>Sărit ' + e.skips.map((k) => esc(dow(roDay(k.at)) + ' ' + fTime.format(new Date(k.at)) + ': ' + k.reason)).join(' · ') + '</span></p>' : '') +
-        (e.error && e.state !== 'posted' ? '<p class="cn-err">' + esc(e.error) + (e.tries ? ' (' + e.tries + '/3)' : '') + '</p>' : '') + (e.hold && e.state === 'planned' ? '<p class="cn-err is-warn">' + esc(e.hold) + '</p>' : '') +
+        (e.error && e.state !== 'posted' ? '<p class="cn-err">' + esc(e.error) + (e.tries ? ' (' + e.tries + '/3)' : '') + '</p>' : '') + (e.hold && e.state === 'planned' ? '<p class="cn-err is-warn">' + esc(e.hold) + '</p>' : '') + stop +
         (e.note ? '<p class="cn-err is-warn">' + icon('eyeOff') + esc(e.note) + '</p>' : '') +
         (e.comment && (e.comment.text || e.comment.error) ? '<p class="cn-cmt' + (e.comment.error ? ' is-bad' : '') + '">' + icon('chat') + '<span>' + esc(e.comment.text || '') + (e.comment.error ? '<em>' + esc(e.comment.error) + '</em>' : '') + '</span></p>' : '') +
         (e.state === 'posted' && it.stats && it.stats[e.net] ? statLine(it.stats[e.net]) : '') +
@@ -1795,8 +1868,7 @@
       // stories (Instagram, Facebook): their own times and quota
       (STORY[n] ? '<div class="cn-nf"><label class="k-field cn-nf-w"><span>Ore story</span><input type="text" inputmode="numeric" maxlength="40" placeholder="10:00, 15:00, 21:00" data-ctstory="' + n + '" value="' + esc(((st.storyTimes || {})[n] || []).join(', ')) + '"></label>' +
         q(n, 'full', 'story', 'Story-uri pe săpt.') + '</div>' : '') + '</div>';
-    const conn = access();
-    const body = '<section class="cn-set"><h5>Conexiuni</h5>' + (conn || '<p class="cn-set-p">' + icon('check') + ' Conturile sunt conectate.</p>') + '</section>' +
+    const body = '<section class="cn-set"><h5>Cum postează fiecare rețea acum</h5>' + netsRow() + '</section>' +
       '<section class="cn-set"><h5>Rețele, ore și cote pe săptămână</h5><p class="cn-set-p">Din aplicație: la ora din program primești o notificare și postezi tu, cu sunetul din aplicație. Automat: se postează singur, prin API.</p>' + NETS.map(card).join('') + '</section>' +
       '<section class="cn-set"><h5>Prima săptămână</h5><label class="k-field"><span>Luni</span><input type="date" data-ctstart value="' + esc(st.startWeek) + '"></label></section>' +
       '<section class="cn-set"><h5>Concurenți</h5><label class="k-field"><span>Nu apar în texte</span><input type="text" data-ctcomp maxlength="600" placeholder="Nume, despărțite prin virgulă" value="' + esc((st.competitors || []).join(', ')) + '"></label></section>';
@@ -1815,6 +1887,9 @@
         });
         el.addEventListener('click', async (e) => {
           if (e.target.closest('[data-ctgo]')) { d.close(); return K.go('integrari'); }
+          // a network's chip: Integrări (its connection); „Automat oprit” is fixed right here, on its card
+          const ng = e.target.closest('[data-ctnetgo]');
+          if (ng) { if (ng.dataset.ctnetgo === 'int') { d.close(); return K.go('integrari'); } return; }
           const b = e.target.closest('[data-ctsave]'); if (!b) return;
           const nets = {}, modes = {}, times = {}, photoTime = {}, storyTimes = {}, quotas = { warm: {}, full: {} };
           let bad = '';

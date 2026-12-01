@@ -132,7 +132,9 @@ async function access() {
   const [a, c] = await Promise.all([app(), connection()]);
   const scopes = Array.isArray(c.scopes) ? c.scopes : [];
   return { configured: !!(a.clientKey && a.clientSecret), connected: !!(c.accessToken && !c.lost && a.clientKey), lost: c.lost || '', name: c.displayName || '',
-    scopes, missing: c.accessToken ? NEEDS.filter((s) => !scopes.includes(s)) : NEEDS.slice(), stats: scopes.includes('video.list') };
+    scopes, missing: c.accessToken ? NEEDS.filter((s) => !scopes.includes(s)) : NEEDS.slice(), stats: scopes.includes('video.list'),
+    // the posts go private until TikTok audits the app (PRIVATE_NOTE, set by the last post): Content says it plainly
+    note: c.accessToken && !c.lost ? c.note || '' : '' };
 }
 async function status() {
   const [a, c, x] = await Promise.all([app(), connection(), access()]);

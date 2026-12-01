@@ -416,3 +416,116 @@ w('data/ads-once.json', { done: { [jobs[3].id]: iso(199) }, log: [{ job: jobs[3]
 try { fs.unlinkSync(path.join(DATA, 'qa-meta-calls.json')); } catch (e) { /* none */ }
 console.log('Transit reclame seeded:', jobs.length, 'jobs,', Object.keys(items).length, 'records');
 })();
+
+// 13. Admin → Content (2.12): Transit (six waiting, one sent back), last week posted everywhere, this week planned
+// (TikTok and YouTube automatic, Instagram and Facebook from the phone, one card to post now), the numbers, three
+// „Cere content” asks (one in Transit, one with a long text) and two filming requests (one half filmed, with a
+// reference picture and a link, one ready to edit). YouTube connected (its posts private until Google's check), TikTok's
+// app saved but not connected. The covers are small PNGs drawn here: no real media.
+(() => {
+const zlib = require('zlib'), crypto = require('crypto');
+const f = (p) => path.join(DATA, p.replace(/\//g, '__'));
+const w = (p, d) => fs.writeFileSync(f(p), Buffer.isBuffer(d) ? d : JSON.stringify(d));
+const P = require('../api/_lib/content-plan');
+const now = Date.now(), H = 3600e3, D = 864e5, iso = (ms) => new Date(ms).toISOString();
+// a PNG: a vertical gradient with a soft light disc
+const T = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
+const crc = (b) => { let c = -1; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+const chunk = (t, d) => { const l = Buffer.alloc(4), c = Buffer.alloc(4), td = Buffer.concat([Buffer.from(t), d]); l.writeUInt32BE(d.length); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+function png(W, Hh, a, b) {
+  const row = W * 3 + 1, raw = Buffer.alloc(row * Hh);
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+    const t = y / Hh, d = Math.hypot(x - W / 2, y - Hh * 0.4) / (W * 0.45), l = d < 1 ? 70 * (1 - d) : 0;
+    for (let k = 0; k < 3; k++) raw[y * row + 1 + x * 3 + k] = Math.min(255, Math.round(a[k] + (b[k] - a[k]) * t + l));
+  }
+  const ih = Buffer.alloc(13); ih.writeUInt32BE(W, 0); ih.writeUInt32BE(Hh, 4); ih[8] = 8; ih[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+const COLORS = [[[214, 160, 122], [70, 40, 52]], [[120, 150, 190], [28, 34, 60]], [[190, 120, 150], [60, 24, 44]], [[140, 180, 150], [22, 48, 40]], [[226, 190, 120], [84, 52, 30]], [[170, 140, 210], [40, 30, 70]], [[110, 170, 190], [20, 50, 62]], [[220, 140, 110], [74, 32, 30]]];
+const st = { on: true, nets: { tt: true, yt: true, ig: true, fb: true }, modes: { tt: 'auto', yt: 'auto', ig: 'app', fb: 'app' }, startWeek: '2026-11-16' };
+w('data/content/settings.json', st);
+const S = P.settingsOf(st);
+const week = P.weekOf(now), prev = P.addDays(week, -7), next = P.addDays(week, 7);
+const TOPICS = [['Cazuri', 'Gușa, după o ședință de HIFU', 'Ce s-a schimbat la gât în trei luni'], ['Ce nu-ți spune nimeni', 'Ce simți, de fapt, la Red Sculpt', 'Căldura vine în valuri, ca o saună mică'],
+  ['Întrebarea zilei', 'Cât durează o ședință 40K Slim', 'Mai puțin decât pauza de prânz'], ['Unde se duce, de fapt', 'Ce se întâmplă cu grăsimea după Liposonix, pas cu pas, explicat simplu pentru oricine', 'Nu dispare peste noapte'],
+  ['Experimentul', 'O săptămână cu BioLifting', 'Am pus o colegă să țină un jurnal'], ['Top 3', 'Trei lucruri de știut înainte de epilare', 'Al doilea îl uită toată lumea'], ['Nuki', 'Nuki pregătește bradul', 'Luminițele, iar încurcate'],
+  ['Ce se întâmplă de fapt', 'Burta după sarcină', 'Pielea are nevoie de timp'], ['Cazuri', 'Brațele, înainte și după Red Sculpt', 'Fără ace, fără pauză'], ['Întrebarea zilei', 'Doare HIFU?', 'Răspunsul cinstit'],
+  ['Ce nu-ți spune nimeni', 'Ce mănânci înainte de ședință', 'Apa contează mai mult decât crezi'], ['Top 3', 'Trei semne că pielea are nevoie de hidratare', 'Primul e cel mai ușor de ratat']];
+const cap = (t, h) => ({ tt: h + ' 🤍 #centrul360 #timisoara #arad', yt: t + ' #shorts', ig: h + '.\n\nSalvează-l ca să-l ai la îndemână și trimite-l unei prietene.\n\n#centrul360 #timisoara #arad', fb: h + '. Tu ce ai vrea să afli despre asta? Spune-ne în comentarii.' });
+let n = 0;
+const items = [];
+function item(o) {
+  const i = n++, id = crypto.randomUUID(), [rubric, topic, hook] = TOPICS[i % TOPICS.length], [a, b] = COLORS[i % COLORS.length];
+  const photos = o.kind === 'carousel', files = [];
+  if (photos) for (let k = 1; k <= 3; k++) { const buf = png(216, 270, COLORS[(i + k) % COLORS.length][0], b); w('content/' + id + '/0' + k + '.png', buf); files.push({ name: '0' + k + '.png', path: 'content/' + id + '/0' + k + '.png', mime: 'image/png', size: buf.length, w: 216, h: 270, v: 'qa' + k }); }
+  else { const buf = png(180, 320, a, b); w('content/' + id + '/cover.png', buf); files.push({ name: 'cover.png', path: 'content/' + id + '/cover.png', mime: 'image/png', size: buf.length, w: 180, h: 320, v: 'qa' }); }
+  const it = Object.assign({ id, kind: 'reel', rubric, topic, keyword: '', caption: '', captions: cap(topic, hook), hook, hookType: ['intrebare', 'socant', 'cifra', 'pov'][i % 4], review: 'pending', redoNote: '',
+    files, cover: files[0].name, state: 'ready', createdAt: iso(now - 9 * D + i * H), readyAt: iso(now - 9 * D + i * H + 600e3), plan: [], stats: {} }, o);
+  items.push(it);
+  return it;
+}
+// last week: approved and posted on every network of its kind, at the networks' times, with numbers
+const posted = (it, day, i) => {
+  const nets = P.netsFor(it.kind);
+  it.plan = nets.map((net, j) => {
+    const d = P.addDays(day, (j * 2 + i) % 7), kind = P.kindOn(it, net), at = P.atRo(d, kind === 'reel' ? S.times[net][0] : S.photoTime[net] || S.times[net][0]);
+    const app = S.modes[net] === 'app';
+    const e = { net, kind, slot: 0, at: iso(at), state: 'posted', postedAt: iso(at + 60e3), postId: 'qa' + i + net, url: net === 'tt' ? 'https://www.tiktok.com/@centrul360/video/7' + i : net === 'yt' ? 'https://youtube.com/shorts/qa' + i : '' };
+    if (app) Object.assign(e, { manual: true, markedAt: e.postedAt, match: { state: 'matched', how: 'time+text', at: e.postedAt } });
+    const v = 900 + ((i * 7 + j * 13) % 11) * 1530;
+    it.stats[net] = { at: iso(now - H), views: v, reach: Math.round(v * 0.8), likes: Math.round(v / 18), comments: 3 + i + j, shares: 2 + j, saves: 4 + i * 2, watch: 7.5 + j };
+    return e;
+  });
+};
+[{ kind: 'reel' }, { kind: 'reel', fav: true, favAt: iso(now - 2 * D) }, { kind: 'carousel' }, { kind: 'reel' }].forEach((o, i) => { const it = item(Object.assign({ week: prev, review: 'approved', reviewedAt: iso(now - 8 * D), approvedAt: iso(now - 8 * D) }, o)); posted(it, prev, i); });
+items[0].hot = { net: 'tt', views: 18400, x: 3.4, h: 6, at: iso(now - 3 * D) };
+// this week: approved, planned on what is left of the week; one Instagram slot due now (De postat)
+['reel', 'reel', 'reel'].forEach(() => item({ week, review: 'approved', reviewedAt: iso(now - 2 * D), approvedAt: iso(now - 2 * D) }));
+// next week: six waiting for the look (one has a text problem), one sent back to be redone
+const reqT = crypto.randomUUID(), reqV = crypto.randomUUID(), reqP = crypto.randomUUID();
+for (let k = 0; k < 6; k++) item({ week: next, requestId: k === 0 ? reqT : undefined, kind: k === 4 ? 'carousel' : 'reel' });
+items[items.length - 2].captions.ig = 'Rezultat garantat din prima ședință! #centrul360';
+item({ week: next, review: 'redo', redoAt: iso(now - 5 * H), reviewedAt: iso(now - 5 * H), redoNote: 'Muzica prea tare, vocea se aude greu.', redo: { at: iso(now - 5 * H), kind: 'redo', note: 'Muzica prea tare, vocea se aude greu.', areas: ['muzica'], links: [], files: [] } });
+items.forEach((it) => { if (!it.requestId) delete it.requestId; });
+P.replanWeek(items, week, S, now);
+P.replanWeek(items, next, S, now);
+const todo = items.filter((it) => it.week === week).map((it) => (it.plan || []).find((e) => e.net === 'ig' && e.state === 'planned')).filter(Boolean)[0];
+if (todo) Object.assign(todo, { at: iso(now - 10 * 60e3), state: 'todo', todoAt: iso(now - 5 * 60e3), toldAt: iso(now - 5 * 60e3) });
+w('data/content/items.json', items);
+// the followers, day by day (Insights: „Urmăritori noi”)
+const growth = [];
+for (let d = 40; d >= 0; d--) { const day = P.roDay(now - d * D), k = 40 - d; growth.push({ day, tt: 1200 + k * 14, yt: 310 + k * 3, ig: 5400 + k * 21, fb: 8900 + k * 5 }); }
+w('data/content/growth.json', growth);
+// YouTube connected (the posts private until Google's check); TikTok's app saved, never connected
+w('data/yt-app.json', { clientId: 'qa-client.apps.googleusercontent.com', clientSecret: 'qa-secret', savedAt: iso(now - 9 * D) });
+w('data/yt-connection.json', { refreshToken: 'qa', accessToken: 'qa', expiresAt: now + 3600e3, scopes: ['youtube.upload', 'youtube.readonly', 'youtube.force-ssl', 'yt-analytics.readonly'].map((x) => 'https://www.googleapis.com/auth/' + x),
+  channelId: 'UCqa', channelTitle: 'Centrul360 Proba', connectedAt: iso(now - 9 * D), lost: '', note: 'YouTube le pune private până la verificarea aplicației' });
+w('data/tt-app.json', { clientKey: 'qa-client-key', clientSecret: 'qa-client-secret', savedAt: iso(now - 9 * D) });
+// „Cere content”: reels in Transit already, a video (answered by a filming request), photos with a long text
+w('data/content/requests.json', [
+  { id: reqV, kind: 'video', count: 1, about: '', at: iso(now - 7 * H), by: 'Admin', state: 'cerut' },
+  { id: reqT, kind: 'reel', count: 3, about: 'HIFU pe gușă, înainte de sărbători', at: iso(now - 26 * H), by: 'Admin', state: 'lucru', startedAt: iso(now - 20 * H) },
+  { id: reqP, kind: 'poze', count: 2, about: 'Ce primești la Transformarea 360, explicat foarte simplu, pas cu pas, pentru cine vrea să înceapă în ianuarie fără să se complice', at: iso(now - 50 * H), by: 'Admin', state: 'cerut' },
+]);
+// „Filmări”: one half filmed (a reference picture, a clip, a link), one with every shot uploaded
+const sh1 = crypto.randomUUID(), sh2 = crypto.randomUUID();
+w('content/shoots/' + sh1 + '/ref-s1.png', png(180, 320, [200, 170, 140], [60, 50, 44]));
+w('content/shoots/' + sh1 + '/s1-qa7k2m9x0p.mov', Buffer.alloc(2048, 1));
+['s1', 's2', 's3'].forEach((s, k) => w('content/shoots/' + sh2 + '/' + s + '-qa' + k + 'h4t8b2.mp4', Buffer.alloc(1024, 2)));
+const up = (n, name, size, by) => ({ n, name, size, mime: /\.mov$/.test(n) ? 'video/quicktime' : 'video/mp4', at: iso(now - 3 * H), by });
+w('data/content/shoots.json', [
+  { id: sh1, idea: 'O dimineață la clinică, de la cafea la primul tratament', tip: 'Telefonul vertical, lumina de la fereastră, fără zoom.', at: iso(now - 5 * H), by: 'Claude', state: 'deschis', toldAt: iso(now - 5 * H), requestId: reqV, shots: [
+    { id: 's1', what: 'Ușa clinicii se deschide încet, dimineața, filmată din stradă', secs: 4, orient: 'v', say: '', ref: { n: 'ref-s1.png', mime: 'image/png', v: 'qa' }, files: [up('s1-qa7k2m9x0p.mov', 'IMG_2041.MOV', 48213760, 'Ioana')], links: [] },
+    { id: 's2', what: 'Cafeaua turnată în ceașcă, pe blatul recepției, de aproape', secs: 3, orient: 'v', say: '', ref: null, files: [], links: [] },
+    { id: 's3', what: 'O colegă pregătește aparatul; în cadru doar mâinile ei', secs: 6, orient: 'v', say: '', ref: null, files: [], links: [] },
+    { id: 's4', what: 'Colega spune o frază la cameră, zâmbind, în fața oglinzii mari', secs: 5, orient: 'v', say: 'Prima clientă vine la 9. Hai să vezi cum arată o dimineață la noi.', ref: null, files: [], links: [] },
+    { id: 's5', what: 'Holul cu logo-ul pe perete, de la stânga la dreapta, încet, fără să tremure', secs: 5, orient: 'h', say: '', ref: null, files: [], links: [{ url: 'https://we.tl/t-qa-exemplu', at: iso(now - 2 * H), by: 'Ioana' }] },
+  ] },
+  { id: sh2, idea: 'Cum arată o ședință de HIFU, pe scurt', tip: '', at: iso(now - 30 * H), by: 'Claude', state: 'deschis', toldAt: iso(now - 30 * H), shots: [
+    { id: 's1', what: 'Aparatul pornit, ecranul în cadru', secs: 3, orient: 'v', say: '', ref: null, files: [up('s1-qa0h4t8b2.mp4', 'VID_20261130_1002.mp4', 31457280, 'Maria')], links: [] },
+    { id: 's2', what: 'Gelul pus pe zona tratată, de aproape', secs: 4, orient: 'v', say: '', ref: null, files: [up('s2-qa1h4t8b2.mp4', 'VID_20261130_1004.mp4', 22020096, 'Maria')], links: [] },
+    { id: 's3', what: 'Colega face semn că e gata, zâmbind, lângă aparat', secs: 4, orient: 'v', say: '', ref: null, files: [up('s3-qa2h4t8b2.mp4', 'VID_20261130_1031.mp4', 18874368, 'Maria')], links: [] },
+  ] },
+]);
+console.log('Content seeded:', items.length, 'items · 3 asks · 2 filming requests');
+})();

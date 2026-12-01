@@ -2098,6 +2098,56 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     AO.JOBS.splice(AO.JOBS.indexOf(job), 1); AO.JOBS.splice(AO.JOBS.indexOf(job2), 1);
   }
 
+  // CT. Content (the owner, 2.12): Transit's „Șterge (N)” drops only what waits for his look; „Cere content” is checked
+  // and taken back only before it starts; a filming request is the producer's (its key), every admin hears it once; an
+  // upload counts only when its file is in the store under that shoot and shot; the clips are private; every shot
+  // uploaded → „de_montat”; the producer's marks show
+  {
+    const CK = 'data/content/items.json', items = rd(CK, []);
+    const pend = items.filter((it) => it.state === 'ready' && (it.review || 'pending') === 'pending' && !it.dropped);
+    const appr = items.find((it) => it.review === 'approved' && (it.plan || []).some((e) => e.state === 'planned'));
+    const dr = await api('admin', 'portal-content', { action: 'drop', ids: [pend[0].id, appr.id] });
+    const d0 = rd(CK, []).find((x) => x.id === pend[0].id), a0 = rd(CK, []).find((x) => x.id === appr.id);
+    check('CT', 'Șterge (N): only what waits for his look, its slots skipped (never posted); an approved one untouched', dr.dropped === 1 && d0.dropped && d0.plan.every((e) => e.state === 'skipped' || e.state === 'posted') &&
+      !a0.dropped && a0.plan.some((e) => e.state === 'planned'), { dropped: dr.dropped });
+    const mgr = await api('manager', 'portal-content', { action: 'ask', kind: 'reel', count: 2 });
+    const bad = await Promise.all([{ kind: 'film', count: 1 }, { kind: 'reel', count: 0 }, { kind: 'reel', count: 11 }].map((b) => api('admin', 'portal-content', Object.assign({ action: 'ask' }, b))));
+    const ok = await api('admin', 'portal-content', { action: 'ask', kind: 'video', count: 2, about: 'Proba: o zi la clinică \u2014 filmată' });
+    const req = (ok.requests || []).find((r) => /^Proba: o zi la clinic/.test(r.about));
+    check('CT', 'Cere content: admin only, the kind and 1-10 checked, saved „cerut” (no long dash kept)', mgr._status === 403 && bad.every((r) => r._status === 400) && req && req.state === 'cerut' && req.count === 2 && !/[\u2014\u2013]/.test(req.about),
+      { mgr: mgr._status, bad: bad.map((r) => r._status), req });
+    process.env.CREATIVE_SSO_SECRET = process.env.CREATIVE_SSO_SECRET || 'qa-producer-key';
+    const prod = (body, query) => fetch('http://127.0.0.1:' + PORT + '/api/content-intake' + (query ? '?' + query : ''), body ? { method: 'POST', headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET, 'content-type': 'application/json' }, body: JSON.stringify(body) }
+      : { headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET } }).then(async (r) => Object.assign(await r.json().catch(() => ({})), { _status: r.status }));
+    const started = await prod({ action: 'request', id: req.id, state: 'lucru' });
+    const late = await api('admin', 'portal-content', { action: 'ask_cancel', id: req.id });
+    check('CT', 'the producer starts it: „lucru”, it can no longer be taken back', started.ok && late._status === 409, { started: started._status, late: late._status });
+    const sh = await prod({ action: 'shoot', shoot: { idea: 'Proba: o dimineață la clinică', tip: 'Vertical', requestId: req.id, shots: [{ what: 'Ușa se deschide', secs: 4 }, { what: 'Holul, de la stânga la dreapta', secs: 5, orient: 'h', say: 'Bună dimineața!' }] } });
+    const anon = await fetch('http://127.0.0.1:' + PORT + '/api/content-intake', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'shoot', shoot: { idea: 'Proba', shots: [{ what: 'abc' }] } }) });
+    const told = rd('data/notifications.json', []).filter((n) => n.tag === 'ct-shoot-' + sh.id);
+    check('CT', 'a filming request: the producer\'s key only; every admin hears it once, the push opens its card', sh.ok && (sh.shots || []).join() === 's1,s2' && anon.status === 401 && told.length >= 1 &&
+      told.every((n) => n.go === 'continut/filmari~' + sh.id && n.kind === 'post') && new Set(told.map((n) => n.employeeId)).size === told.length, { sh: sh._status, anon: anon.status, told: told.length });
+    const p0 = 'content/shoots/' + sh.id + '/s1-qa1234abcd.mov';
+    const miss = await api('admin', 'portal-content', { action: 'shoot_file', id: sh.id, shot: 's1', path: p0, name: 'IMG_1.MOV' });
+    const wrong = await api('admin', 'portal-content', { action: 'shoot_file', id: sh.id, shot: 's2', path: p0, name: 'IMG_1.MOV' });
+    fs.writeFileSync(f(p0), Buffer.alloc(3000, 1));
+    const got = await api('admin', 'portal-content', { action: 'shoot_file', id: sh.id, shot: 's1', path: p0, name: 'IMG_1.MOV' });
+    const s1 = (got.shoots || []).find((x) => x.id === sh.id);
+    check('CT', 'an upload counts only when its file is in the store, under that shoot and shot', miss._status === 409 && wrong._status === 400 && s1 && s1.shots[0].files.length === 1 && s1.shots[0].files[0].size === 3000 && s1.state === 'filmare',
+      { miss: miss._status, wrong: wrong._status, s1: s1 && s1.state });
+    const fu = 'http://127.0.0.1:' + PORT + s1.shots[0].files[0].url.replace(/^https?:\/\/[^/]+/, '');
+    const pub = await fetch(fu), adm = await fetch(fu, { headers: { cookie: cookieFor('e-adm', 'admin') } }), pk = await fetch(fu, { headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET } });
+    check('CT', 'the clips are private: an admin and the producer\'s key, nobody else', pub.status === 401 && adm.status === 200 && pk.status === 200 && (await pk.arrayBuffer()).byteLength === 3000, [pub.status, adm.status, pk.status]);
+    const lk = await api('admin', 'portal-content', { action: 'shoot_link', id: sh.id, shot: 's2', link: 'https://we.tl/t-proba' });
+    const st1 = (lk.shoots || []).find((x) => x.id === sh.id);
+    const mine = ((await prod(null, 'action=shoots')).shoots || []).find((x) => x.id === sh.id);
+    await prod({ action: 'shoot_state', id: sh.id, state: 'montaj' });
+    const g2 = await api('admin', 'portal-content', { action: 'get' });
+    const st2 = (g2.shoots || []).find((x) => x.id === sh.id), rq = (g2.requests || []).find((r) => r.id === req.id);
+    check('CT', 'every shot uploaded (a file or a link) → „de_montat”; the producer lists every file; its mark „montaj” shows; the request stays „lucru”', st1 && st1.state === 'de_montat' && mine &&
+      mine.shots[0].files[0].url.includes('/api/content-file?s=' + sh.id) && mine.shots[1].links.length === 1 && st2 && st2.state === 'montaj' && rq && rq.state === 'lucru', { st1: st1 && st1.state, st2: st2 && st2.state, rq: rq && rq.state });
+  }
+
   // the independent second reading agrees with production on the harness's data
   {
     const lh = await api('admin', 'lead-health', null, 'verify=1');

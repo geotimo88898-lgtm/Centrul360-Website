@@ -154,7 +154,9 @@ async function access() {
   const scopes = Array.isArray(c.scopes) ? c.scopes : [];
   return { configured: !!(a.clientId && a.clientSecret), connected: !!(c.refreshToken && !c.lost && a.clientId), lost: c.lost || '', channel: c.channelTitle || '',
     channelId: c.channelId || '', scopes: scopes.map(short), missing: NEEDS.filter((s) => !scopes.includes(s)).map(short), comments: scopes.includes(COMMENT_SCOPE),
-    analytics: scopes.includes(ANALYTICS_SCOPE) };
+    analytics: scopes.includes(ANALYTICS_SCOPE),
+    // the uploads stay private until Google verifies the app (PRIVATE_NOTE, set by the last post): Content says it plainly
+    note: c.refreshToken && !c.lost ? c.note || '' : '' };
 }
 // Integrări → YouTube
 async function status() {
