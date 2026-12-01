@@ -941,6 +941,7 @@ if __name__ == '__main__':
         s = page(x)
         # laser epilation, not sold for now (the owner, 25.11; api/_lib/shop.js EPI_SALE): its shop page leads to the device's page
         if x['id'] == 'epilare' and not EPI_SALE:
+            continue  # laser epilation is off the site (the owner, 1.12): no page; /tratament-epilare leads to /oferte (vercel.json)
             s = ('<!--meta\ntitle: Epilare laser · Elysion Pro · Centrul360\ndescription: Epilare laser cu Elysion Pro, la Centrul360 Timișoara.\n'
                  'robots: noindex,follow\ndock: off\n-->\n<script>location.replace("{{base}}epilare-laser" + location.search + location.hash)</script>\n'
                  '<section class="s"><div class="wrap"><p class="lead"><a href="{{base}}epilare-laser">Epilare laser · Elysion Pro</a></p></div></section>\n')

@@ -1,6 +1,6 @@
 <!--meta
 title: Prețuri | Lista completă de prețuri · Centrul360 Timișoara și Arad
-description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, radiofrecvență, Liposonix, EMS, cavitație și epilare laser, în Timișoara și Arad. -50% la plata online.
+description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, radiofrecvență, Liposonix, EMS și cavitație, în Timișoara și Arad. -50% la plata online.
 -->
 <style>
 /* Prețuri: the full price list, with a search, a sticky row of categories and the offer prices live from Admin */
@@ -129,7 +129,7 @@ description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, 
 </div></section>
 
 <section class="s" id="pret" style="padding-top:clamp(40px,6vw,72px)"><div class="wrap">
-  <div class="head rv"><span class="eye">Lista de prețuri</span><h2>Tot ce facem, <em>cu prețul lângă.</em></h2><p class="lead">Prețul întreg al unei ședințe. EMS, împachetarea la cald și epilarea laser sunt doar în Timișoara.</p></div>
+  <div class="head rv"><span class="eye">Lista de prețuri</span><h2>Tot ce facem, <em>cu prețul lângă.</em></h2><p class="lead">Prețul întreg al unei ședințe. EMS și împachetarea la cald sunt doar în Timișoara.</p></div>
   <div class="pl" data-pl><p class="pl-wait">Încarc prețurile…</p></div>
   <div class="pl-go rv"><a class="btn book gold" href="{{base}}oferte">Vezi ofertele -50%{{arrow}}</a></div>
 </div></section>
@@ -161,7 +161,7 @@ description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, 
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var lei = function (n) { return Math.round(n).toLocaleString('ro-RO') + ' lei'; };
   var CH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  var G = [['corp', 'Corp'], ['gusa', 'Gușă și contur'], ['fata', 'Față'], ['epilare', 'Epilare laser · Elysion Pro']];
+  var G = [['corp', 'Corp'], ['gusa', 'Gușă și contur'], ['fata', 'Față']];
   var row = function (p) {
     var url = B + 'tratament-' + (p.need === 'epilare' ? 'epilare' : p.id);
     var sub = (p.zones && p.zones.length ? 'O zonă: ' + p.zones.join(', ') : '') + (p.minutes ? (p.zones && p.zones.length ? ' · ' : '') + p.minutes + ' min' : '') + (p.cities.length === 1 ? ' · doar ' + p.cities[0] : '');
@@ -185,12 +185,12 @@ description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, 
 </script>
 
 <section class="s" id="lista" hidden style="padding-top:clamp(40px,6vw,72px)"><div class="wrap">
-  <div class="head rv"><span class="eye">Lista de prețuri</span><h2>Tot ce facem, <em>cu prețul lângă.</em></h2><p class="lead">EMS, împachetarea la cald și epilarea laser sunt doar în Timișoara. Restul tratamentelor sunt în ambele clinici.</p></div>
+  <div class="head rv"><span class="eye">Lista de prețuri</span><h2>Tot ce facem, <em>cu prețul lângă.</em></h2><p class="lead">EMS și împachetarea la cald sunt doar în Timișoara. Restul tratamentelor sunt în ambele clinici.</p></div>
   <div class="prt-tools rv"><label class="prt-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Caută: axile, HIFU, gușă, celulită" aria-label="Caută un tratament sau o zonă" enterkeyhint="search" autocomplete="off" spellcheck="false"></label></div>
   <div class="prt-body">
   <div class="prt-sent" aria-hidden="true"></div>
   <nav class="prt-nav" aria-label="Categorii de tratamente"><div class="prt-chips">
-    <a href="#faciale" data-to="faciale">Faciale</a><a href="#hifu" data-to="hifu">HIFU</a><a href="#biolifting" data-to="biolifting">BioLifting</a><a href="#radiofrecventa" data-to="radiofrecventa">Radiofrecvență</a><a href="#liposonix" data-to="liposonix">Liposonix</a><a href="#ems" data-to="ems">EMS</a><a href="#cavitatie" data-to="cavitatie">Cavitație</a><a href="#impachetare" data-to="impachetare">Împachetare</a><a href="#epilare" data-to="epilare">Epilare laser</a>
+    <a href="#faciale" data-to="faciale">Faciale</a><a href="#hifu" data-to="hifu">HIFU</a><a href="#biolifting" data-to="biolifting">BioLifting</a><a href="#radiofrecventa" data-to="radiofrecventa">Radiofrecvență</a><a href="#liposonix" data-to="liposonix">Liposonix</a><a href="#ems" data-to="ems">EMS</a><a href="#cavitatie" data-to="cavitatie">Cavitație</a><a href="#impachetare" data-to="impachetare">Împachetare</a>
   </div></nav>
   <p class="prt-none" hidden></p>
 
@@ -282,49 +282,6 @@ description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, 
     </div>
   </div>
 
-  <div class="prt-grp" id="epilare">
-    <div class="prt-gh rv"><h3>Epilare laser · Elysion Pro <span class="prt-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Doar Timișoara</span></h3><p>Prețuri per ședință. Pentru rezultat progresiv definitiv sunt necesare în general 6-8 ședințe, în funcție de tipul de păr și de piele.</p><a class="more prt-go" href="{{base}}epilare-laser">Despre epilarea laser{{arrow}}</a></div>
-    <div class="prt-seg rv" role="group" aria-label="Arată prețurile pentru"><button type="button" data-g="f" aria-pressed="true">Femei</button><button type="button" data-g="m" aria-pressed="false">Bărbați</button></div>
-    <div class="card prt-list prt-epi rv" data-g="f">
-      <div class="prt-cap">Zone corporale</div>
-      <div class="prt-z"><span>Axile</span><small>10 min</small><b data-f>120 lei</b><b data-m>140 lei</b></div>
-      <div class="prt-z"><span>Antebrațe</span><small>15 min</small><b data-f>150 lei</b><b data-m>200 lei</b></div>
-      <div class="prt-z"><span>Brațe total</span><small>25 min</small><b data-f>190 lei</b><b data-m>240 lei</b></div>
-      <div class="prt-z"><span>Mâini / Laba piciorului</span><small>10 min</small><b data-f>80 lei</b><b data-m>90 lei</b></div>
-      <div class="prt-z prt-m0"><span>Areole mamare</span><small>5 min</small><b data-f>70 lei</b><b data-m>-</b></div>
-      <div class="prt-z"><span>Piept</span><small>15 min</small><b data-f>150 lei</b><b data-m>210 lei</b></div>
-      <div class="prt-z prt-f0"><span>Umeri</span><small>10 min</small><b data-f>-</b><b data-m>190 lei</b></div>
-      <div class="prt-z"><span>Abdomen</span><small>15 min</small><b data-f>170 lei</b><b data-m>230 lei</b></div>
-      <div class="prt-z prt-m0"><span>Linie bikini</span><small>10 min</small><b data-f>120 lei</b><b data-m>-</b></div>
-      <div class="prt-z prt-m0"><span>Linia albă</span><small>5 min</small><b data-f>80 lei</b><b data-m>-</b></div>
-      <div class="prt-z prt-m0"><span>Inghinal total</span><small>15 min</small><b data-f>220 lei</b><b data-m>-</b></div>
-      <div class="prt-z prt-m0"><span>Fese</span><small>10 min</small><b data-f>160 lei</b><b data-m>-</b></div>
-      <div class="prt-z prt-m0"><span>Labii / Interfesieri</span><small>5 min</small><b data-f>90 lei</b><b data-m>-</b></div>
-      <div class="prt-z"><span>Zona lombară</span><small>15 min</small><b data-f>160 lei</b><b data-m>220 lei</b></div>
-      <div class="prt-z"><span>Spate integral</span><small>25 min</small><b data-f>250 lei</b><b data-m>400 lei</b></div>
-      <div class="prt-z"><span>Picior scurt (până la genunchi)</span><small>20 min</small><b data-f>240 lei</b><b data-m>350 lei</b></div>
-      <div class="prt-z"><span>Picior lung (complet)</span><small>60 min</small><b data-f>390 lei</b><b data-m>530 lei</b></div>
-    </div>
-    <div class="card prt-list prt-epi rv" data-g="f">
-      <div class="prt-cap">Zone faciale</div>
-      <div class="prt-z"><span>O zonă la alegere<small>mustață · bărbie · perciuni · obraji · gât</small></span><small>5 min</small><b data-f>70 lei</b><b data-m>90 lei</b></div>
-      <div class="prt-z"><span>Față complet</span><small>20 min</small><b data-f>200 lei</b><b data-m>240 lei</b></div>
-      <div class="prt-z prt-f0"><span>Contur barbă / gât</span><small>5 min</small><b data-f>-</b><b data-m>160 lei</b></div>
-    </div>
-    <div class="card prt-list prt-epi prt-fb rv">
-      <div class="prt-it"><div class="prt-nm"><b>Full Body</b><p>Toate zonele de corp, fără față: axile, inghinal total, brațe total, picior lung.</p></div>
-        <div class="prt-tr"><div><span>1 ședință</span><b>920 lei</b></div><div class="prt-of"><span>Pachet 6 ședințe<em class="prt-pct">-10%</em></span><b><s>5520 lei</s>4968 lei</b><small class="prt-fbn">Doar la plata integrală</small></div>
-          <button type="button" class="prt-bk" data-book data-book-service="custom" data-book-label="Epilare Full Body" data-book-city="Timișoara">Programează-te{{arrow}}</button></div></div>
-    </div>
-    <div class="card prt-list prt-epi prt-epo prt-off rv">
-      <div class="prt-cap">Oferte active · o ședință</div>
-      <div data-prt-epo></div>
-    </div>
-    <div class="prt-fn rv">
-      <p><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Seria completă pentru rezultat definitiv (de obicei 6 ședințe) ți-o calculăm gratuit la prima ședință, pe zonele tale.</span></p>
-      <p><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Epilare laser cu garanție scrisă: dacă, după protocolul complet, părul crește la loc, continuăm gratuit. <a href="{{base}}epilare-laser">Cum funcționează{{arrow}}</a></span></p>
-    </div>
-  </div>
   </div>
 
   <div class="card prt-pk rv"><div><span class="eye">Oferte și pachete</span><h3>Ofertele active, cu prețul tăiat</h3><p>Pe pagina Oferte vezi tot ce e la reducere acum, în Timișoara și Arad.</p></div><a class="btn ghost" href="{{base}}oferte">Vezi ofertele{{arrow}}</a></div>
