@@ -328,7 +328,10 @@ export function createGlobe() {
       pulseMat.uniforms.uSize.value = Math.max(18, Lw.R * 0.085) * S.st.dpr;
       starMat.uniforms.uPx.value = S.st.dpr * 1.3;
     };
-    new ResizeObserver(() => { if (active() === S) { S.layout(); S.renderOnce(); } }).observe(document.documentElement);
+    // the page and the stage itself: a stage shown after being hidden (Admin → Site's „Trafic” switch, 1.12) gets its size
+    const ro = new ResizeObserver(() => { if (active() === S) { S.layout(); S.renderOnce(); } });
+    ro.observe(document.documentElement);
+    S.watch = function (el) { try { if (el) ro.observe(el); } catch (e) { /* none */ } };
 
     // drag to spin, the pointer leans it
     const ptr = { x: 0, y: 0, cx: 0, cy: 0 };
@@ -382,7 +385,7 @@ export function createGlobe() {
       }, Lw.W, Lw.H, cur);
     };
     S.renderOnce = function () { if (!Lw || active() !== S) return; S.step(0); renderer.render(scene, camera); };
-    S.enter = function () { theme(); enterT = reduced ? 9 : 0; S.syncVisitors(); kick(); };
+    S.enter = function () { theme(); enterT = reduced ? 9 : 0; if (S.watch) S.watch(S.host); S.layout(); S.syncVisitors(); kick(); };
     S.event = function (e) {
       if (!where(e.cc)) return;
       if (active() !== S || !wantRun()) return;

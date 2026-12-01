@@ -8,6 +8,22 @@ const { readJSON } = require('./store');
 const P = require('./pay');
 const B = require('./booking');
 const W = require('./pay-winback');
+const crypto = require('crypto');
+
+// the owner's own orders out of the list and the numbers (his tests; the owner, 1.12: „șterge-mi tot ce ține de mine”): a name
+// with one of these words (sha-256 of the word in lower case, without diacritics, the first 16 hex: fingerprints, not names, the
+// repo is public), and every order with the same phone. Hidden here only: the orders themselves stay as they are.
+const OWN = new Set(['0522a55e2d5f0993', 'e81935fb86434cda', '23614cf765bec98f']);
+const fp = (w) => crypto.createHash('sha256').update(w).digest('hex').slice(0, 16);
+const words = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const ownName = (n) => words(n).some((w) => OWN.has(fp(w)));
+function withoutOwner(orders) {
+  const phones = new Set(orders.filter((o) => ownName(o.name)).map((o) => p9(o.phone)).filter((k) => k.length === 9));
+  return orders.filter((o) => !ownName(o.name) && !phones.has(p9(o.phone)));
+}
+// which offer an order belongs to (the owner, 1.12: „câte sunt din campania de 50% off și câte din card de sărbători”): the shop
+// (one session or a package, -50% while Black Friday runs), the Card de Sărbători, the rest (a booking, an offer, a payment link)
+const GROUP = { shop: 'bf', hold: 'bf', treatment: 'bf', card: 'card' };
 
 const KIND = { shop: 'Coș online', hold: 'Coș cu ora aleasă', treatment: 'Pagina tratamentului', offer: 'Ofertă', booking: 'Programare', card: 'Card de Sărbători', custom: 'Link de plată' };
 const STATE = { paid: 'Plătită', partial: 'Plătită parțial', checking: 'De verificat în myPOS', refused: 'Plata nu a trecut', open: 'În curs', unfinished: 'Neterminată', later: 'A plătit altă comandă', clinic: 'Plătește la clinică', double: 'Plată dublă oprită' };
@@ -61,7 +77,7 @@ function rowOf(o, ctx) {
   const last = msgs[msgs.length - 1] || null;
   const canMsg = !['paid', 'partial', 'clinic', 'double', 'later', 'checking'].includes(state) && k.length === 9 && k !== '700000000' && W.sentDay({ sent: msgs }, o.phone) !== dayRO(Date.now());
   return {
-    id: o.id, at: o.createdAt, kind: o.kind, kindLabel: KIND[o.kind] || o.kind, title: clean(o.title), amount: r2(o.amount), full: r2(o.full || o.amount), city: o.city || '',
+    id: o.id, at: o.createdAt, kind: o.kind, group: GROUP[o.kind] || 'other', kindLabel: KIND[o.kind] || o.kind, title: clean(o.title), amount: r2(o.amount), full: r2(o.full || o.amount), city: o.city || '',
     state, stateLabel: STATE[state], paidAt: o.paidAt || '', name: o.name || '', phone: o.phone || '', src: sourceOf(o).from,
     tries: k ? (ctx.byPhone.get(k) || 0) : 1, msg: last ? { at: last.at, by: last.by || 'toate' } : null, gift: o.gift ? o.gift.name : '', canMsg, lead: o.leadId || '',
     deposit: !!(o.bonusText && /avans/i.test(o.bonusText)) || /^Avans/i.test(String(o.title || '')),
@@ -83,7 +99,7 @@ async function ctxOf(orders) {
 
 async function list(opts) {
   const days = Math.max(1, Math.min(120, Number(opts && opts.days) || 30));
-  const orders = await readAll(days);
+  const orders = withoutOwner(await readAll(days));
   const ctx = await ctxOf(orders);
   const rows = orders.map((o) => rowOf(o, ctx));
   const sum = (f) => r2(rows.filter(f).reduce((s, r) => s + r.amount, 0));
@@ -99,6 +115,11 @@ async function list(opts) {
       checking: rows.filter((r) => r.state === 'checking').length, open: rows.filter((r) => r.state === 'open').length,
       messaged: rows.filter((r) => lost(r) && r.msg).length, gifts: rows.filter((r) => r.gift).length,
       all: rows.length,
+      split: Object.fromEntries(['bf', 'card', 'other'].map((g) => {
+        const rs = rows.filter((r) => r.group === g), paid = rs.filter((r) => r.state === 'paid');
+        return [g, { all: rs.length, paid: paid.length, paidLei: r2(paid.reduce((t, r) => t + r.amount, 0) + rs.reduce((t, r) => t + inLei(r), 0)), lost: rs.filter(lost).length,
+          people: new Set(rs.map((r) => p9(r.phone)).filter(Boolean)).size }];
+      })),
     },
   };
 }

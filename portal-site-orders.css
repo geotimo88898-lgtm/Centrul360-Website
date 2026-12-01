@@ -71,6 +71,9 @@ html.ui-nou .so-note{ display:inline-flex; align-items:center; gap:6px; color:va
 html.ui-nou .so-note .k-ic{ width:14px; height:14px; }
 
 @media (max-width:900px){ html.ui-nou .so-tiles{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/* which offer the orders came from (1.12): -50%, the Card, the rest; on a phone two per row, the third across */
+html.ui-nou .so-split{ grid-template-columns:repeat(var(--n,2),minmax(0,1fr)); }
+@media (max-width:900px){ html.ui-nou .so-split{ grid-template-columns:repeat(2,minmax(0,1fr)); } html.ui-nou .so-split > .so-k:nth-child(3){ grid-column:1 / -1; } }
 @media (max-width:640px){
   html.ui-nou .so-seg{ display:flex; }
   html.ui-nou .so-seg button{ flex:1 1 0; justify-content:center; }

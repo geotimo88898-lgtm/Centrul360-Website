@@ -27,7 +27,8 @@
   var DAYS = [['1', 'Azi'], ['7', '7 zile'], ['30', '30 de zile']];
   var inFilter = function (r, f) { return f === 'all' || (f === 'paid' ? r.state === 'paid' : f === 'lost' ? ['unfinished', 'refused', 'open', 'partial'].indexOf(r.state) > -1 : r.state === 'checking'); };
 
-  var S = { view: mem('c360.site.view') === 'traffic' ? 'traffic' : 'orders', days: ['1', '7', '30'].indexOf(mem('c360.orders.days')) > -1 ? mem('c360.orders.days') : '7', filter: 'all', q: '', d: null, err: null, seq: 0, at: 0 };
+  // Trafic (the live site) first, always (the owner, 1.12: „aici vreau să fie prima asta cu site-ul live”)
+  var S = { view: 'traffic', kind: 'all', days: ['1', '7', '30'].indexOf(mem('c360.orders.days')) > -1 ? mem('c360.orders.days') : '7', filter: 'all', q: '', d: null, err: null, seq: 0, at: 0 };
   var panel = null, box = null, timer = 0;
 
   // ------------------------------------------------------------------ the switch on top of Admin → Site
@@ -42,7 +43,7 @@
     var views = document.createElement('div');
     views.className = 'so-views';
     views.setAttribute('data-so-views', '');
-    views.innerHTML = '<div class="k-seg so-seg" role="tablist" aria-label="Ce vezi">' + [['orders', 'Comenzi și plăți', 'card'], ['traffic', 'Trafic', 'trend']].map(function (x) {
+    views.innerHTML = '<div class="k-seg so-seg" role="tablist" aria-label="Ce vezi">' + [['traffic', 'Trafic', 'trend'], ['orders', 'Comenzi și plăți', 'card']].map(function (x) {
       return '<button type="button" role="tab" data-so-view="' + x[0] + '" class="' + (S.view === x[0] ? 'is-on' : '') + '" aria-selected="' + (S.view === x[0]) + '">' + ic(x[2]) + '<span>' + x[1] + '</span></button>';
     }).join('') + '</div>';
     box = document.createElement('div');
@@ -86,6 +87,21 @@
     return '<button type="button" class="k-stat so-t ' + (cls || '') + (f && S.filter === f ? ' is-on' : '') + '"' + (f ? ' data-so-f="' + f + '"' : '') + '><div class="k-stat-top"><span class="k-stat-ic">' + ic(icn) + '</span>' + esc(label) +
       '</div><div class="k-stat-value">' + value + '</div><div class="k-stat-sub">' + sub + '</div></button>';
   }
+  // which offer the orders came from (the owner, 1.12: „câte sunt din campania de 50% off și câte din card de sărbători”);
+  // a tap shows only that offer's orders, a second tap all of them
+  var GROUPS = [['bf', 'Reducerea -50%', 'tag', 'magazinul online'], ['card', 'Card de Sărbători', 'gift', ''], ['other', 'Altele', 'card', 'programări, oferte, linkuri']];
+  function split(sp) {
+    if (!sp) return '';
+    var cell = function (g) {
+      var x = sp[g[0]] || { all: 0, paid: 0, paidLei: 0, lost: 0 };
+      if (g[0] === 'other' && !x.all) return '';
+      var sub = x.paid + (x.paid === 1 ? ' plătită' : ' plătite') + ' din ' + x.all + (x.all === 1 ? ' comandă' : ' comenzi') + (x.lost ? ', ' + x.lost + (x.lost === 1 ? ' neterminată' : ' neterminate') : '') + (g[3] ? ' · ' + g[3] : '');
+      return '<button type="button" class="k-stat so-t so-k' + (S.kind === g[0] ? ' is-on' : '') + '" data-so-k="' + g[0] + '"><div class="k-stat-top"><span class="k-stat-ic">' + ic(g[2]) + '</span>' + esc(g[1]) +
+        '</div><div class="k-stat-value">' + lei(x.paidLei) + '</div><div class="k-stat-sub">' + esc(sub) + '</div></button>';
+    };
+    var cells = GROUPS.map(cell).filter(Boolean);
+    return '<div class="so-tiles so-split" style="--n:' + cells.length + '">' + cells.join('') + '</div>';
+  }
   function draw() {
     if (!box) return;
     var d = S.d;
@@ -100,7 +116,7 @@
         tile('alert', 'Neterminate', lei(t.lostLei), t.lost + (t.lost === 1 ? ' comandă, ' : ' comenzi, ') + t.lostPeople + (t.lostPeople === 1 ? ' clientă' : ' cliente') + (t.messaged ? ', ' + t.messaged + ' cu mesaj' : ''), 'is-bad', 'lost') +
         tile('clock', 'De verificat în myPOS', String(t.checking), t.checking ? 'bani intrați, de potrivit' : 'nimic de verificat', t.checking ? 'is-warn' : '', 'checking') +
         tile('gift', 'Cadouri date', String(t.gifts), t.open ? t.open + ' în curs acum' : 'după mesajul de readucere', '', '') +
-      '</div>' +
+      '</div>' + split(t.split) +
       '<div class="so-tools"><div class="k-seg so-f" role="tablist" aria-label="Filtru">' + FILTERS.map(function (x) {
         return '<button type="button" data-so-f="' + x[0] + '" class="' + (S.filter === x[0] ? 'is-on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
         '<label class="so-q">' + ic('search') + '<input type="search" data-so-q placeholder="Caută nume sau telefon" value="' + esc(S.q) + '" autocomplete="off"></label></div>' +
@@ -113,6 +129,7 @@
     var q = S.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
     var rows = S.d.rows.filter(function (r) {
       if (!inFilter(r, S.filter)) return false;
+      if (S.kind !== 'all' && (r.group || 'other') !== S.kind) return false;
       if (!q) return true;
       return String(r.name).toLowerCase().indexOf(q) > -1 || (qd.length >= 3 && String(r.phone).replace(/\D/g, '').indexOf(qd) > -1) || String(r.title).toLowerCase().indexOf(q) > -1;
     });
@@ -207,6 +224,8 @@
     var dd = e.target.closest('[data-so-days]');
     if (dd) { S.days = dd.getAttribute('data-so-days'); mem('c360.orders.days', S.days); S.d = null; draw(); load(); return; }
     if (e.target.closest('[data-so-reload]')) { var rb = e.target.closest('[data-so-reload]'); K().busy(rb, load); return; }
+    var kk = e.target.closest('[data-so-k]');
+    if (kk) { S.kind = S.kind === kk.getAttribute('data-so-k') ? 'all' : kk.getAttribute('data-so-k'); draw(); return; }
     var f = e.target.closest('[data-so-f]');
     if (f && f.getAttribute('data-so-f')) { S.filter = S.filter === f.getAttribute('data-so-f') && f.classList.contains('so-t') ? 'all' : f.getAttribute('data-so-f'); draw(); return; }
     var m = e.target.closest('[data-so-send]');
