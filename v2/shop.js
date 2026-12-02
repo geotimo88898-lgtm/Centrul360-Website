@@ -571,7 +571,7 @@
   var UNITS = [['zi', 'zile'], ['oră', 'ore'], ['min', 'min'], ['sec', 'sec']];
   function tmHtml(v) {
     var p = parts() || [0, 0, 0, 0];
-    return '<div class="tm' + (v ? ' ' + v : '') + '" data-tmx role="timer" aria-label="Timpul rămas până la final"><span class="tm-l">' + (v === 's' ? '<b class="tm-p">-' + pct() + '% </b>se încheie în' : 'Oferta se încheie în') + '</span><span class="tm-c">' +
+    return '<div class="tm' + (v ? ' ' + v : '') + '" data-tmx role="timer" aria-label="Timpul rămas până la final"><span class="tm-l">' + (v === 's' ? 'Reducerile se încheie în' : 'Oferta se încheie în') + '</span><span class="tm-c">' +
       UNITS.map(function (u, i) { return '<i><b data-tmv="' + i + '">' + two(p[i]) + '</b><small data-tmu="' + i + '">' + (p[i] === 1 ? u[0] : u[1]) + '</small></i>'; }).join('') + '</span></div>';
   }
   var ended = false;
@@ -755,7 +755,7 @@
       if (!list.length) return;
       box.setAttribute('data-on', '');
       box.innerHTML = '<div class="shop-ng">' + list.map(cardHtml).join('') + '</div>' +
-        '<a class="shop-ng-all" href="' + OFFERS + '">Vezi toate ofertele -' + pct() + '%' + I.arrow + '</a>';
+        '<a class="shop-ng-all" href="' + OFFERS + '">Vezi toate ofertele' + I.arrow + '</a>';
       watch(box);
     });
   }
@@ -1547,20 +1547,16 @@
   // right, from the top to the bottom, fading into the banner on its left, the discount as a gold sticker on the top edge,
   // „Recomandat” only on the recommended one (lit in gold). Start, Recomandat, Complet, in this order everywhere: the
   // offers page, a treatment's page, the cart.
-  // one name per treatment in the line of what is in it (HIFU on a zone and on the full face are both HIFU sessions there)
-  var PART_W = { hifu: 'HIFU', 'hifu-full-face': 'HIFU', 'hifu-corp': 'HIFU corporal', biolifting: 'BioLifting', 'biolifting-full-face': 'BioLifting', restart: 'Restart', hidratare: 'Hidratare', antirid: 'Antirid', liposonix: 'Liposonix', cavitatie: '40K Slim', radiofrecventa: 'Red Sculpt' };
+  // one name per treatment in the line of what is in it; Full Face said in full (2.12: „BioLifting Full Face”, „3× HIFU Full Face ·
+  // 2× HIFU Gușă”, never „5× HIFU”)
+  var PART_W = { hifu: 'HIFU', 'hifu-full-face': 'HIFU Full Face', 'hifu-corp': 'HIFU corporal', biolifting: 'BioLifting', 'biolifting-full-face': 'BioLifting Full Face', restart: 'Restart', hidratare: 'Hidratare', antirid: 'Antirid', liposonix: 'Liposonix', cavitatie: '40K Slim', radiofrecventa: 'Red Sculpt' };
   // a name too long for one line of the banner, said shorter (the cart and the order keep the whole name)
   var PST_N = { 'scara-fata-2': 'Ten luminos și ferm', 'scara-corp-1': 'Primul pas spre suplețe' };
   function postersOf(area) { return ((D && D.packs) || []).filter(function (k) { return k.ladder === area; }).sort(function (a, b) { return (a.tier - b.tier) || (a.price - b.price); }); }
   // what is in it, one line: how many sessions of each treatment, each treatment once („3× HIFU · 5× BioLifting · 1× Restart”;
   // the × keeps a count apart from a name that starts with a number: „4× 40K Slim”, never „4 40K Slim”)
-  // a part's word: a part on a zone of its own says it („HIFU gât”, „HIFU decolteu”, never merged into „HIFU”); in a package with
-  // such parts the Full Face ones say Full Face (2.12: „3× HIFU Full Face · 12× BioLifting Full Face · 3× Antirid · 3× HIFU gât”)
-  function partW(k, x, q) {
-    var b = q.base || q.id, w = PART_W[b] || q.name;
-    if (x.z) return w + ' ' + x.z.toLowerCase();
-    return (k.parts || []).some(function (y) { return y.z; }) && /-full-face$/.test(b) ? (byId(b) || q).name : w;
-  }
+  // a part's word: a part on a zone of its own says it („HIFU Gât”, „HIFU Decolteu”, never merged into „HIFU”)
+  function partW(k, x, q) { var w = PART_W[q.base || q.id] || q.name; return x.z ? w + ' ' + x.z : w; }
   function incLine(k) {
     var out = [], at = {};
     (k.parts || []).forEach(function (x) {
@@ -1839,7 +1835,7 @@
     if (packNorm()) changed();
     var el = pane('cart'), t = totals(), onlyCard = !t.tl.length && t.cards.length > 0;
     if (!t.lines.length) {
-      el.innerHTML = '<div class="sh-empty">' + I.bag + '<h4>Coșul e gol</h4><p>Alege un tratament la -' + pct() + '%.</p><a class="sh-go" href="' + OFFERS + '">Vezi ofertele' + I.arrow + '</a></div>';
+      el.innerHTML = '<div class="sh-empty">' + I.bag + '<h4>Coșul e gol</h4><p>Alege un tratament din oferte.</p><a class="sh-go" href="' + OFFERS + '">Vezi ofertele' + I.arrow + '</a></div>';
       foot(''); return;
     }
     // the suggestions: her clinic's (both, while she has not chosen); a treatment already in the cart is offered on a zone not in

@@ -94,26 +94,37 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   // the recommended one (tier 2) is the best deal of its area, its discount said as it really is (never rounded up)
   check('the recommended poster has the best discount of its area', Object.keys(LAD).every((a) => { const ks = lad.filter((p) => p.ladder === a), r = ks.find((p) => p.tier === 2); return r && ks.every((p) => p.tier === 2 || S.pctOf(p.full, p.price) < S.pctOf(r.full, r.price)); }), lad.map((p) => p.id + ' -' + S.pctOf(p.full, p.price) + '%'));
   // ---- every poster makes sense (the owner, 2.12: „fă toate pachetele să aibă sens”): now (-50% on) and after it ends, its price is
-  // under its own sessions one by one at that moment's prices (a part on the zone she picks at its cheapest zone, a part on a zone of
-  // its own at that zone's price) and under its list value; the recommended one (tier 2) has the biggest discount of its area
-  const lunit = (cat, x) => { const q = cat.find((y) => y.id === x.id); if (!q) return NaN; if (x.z) return S.zoneUnit(q, x.z).price; return q.zp ? Math.min(q.price, ...q.zones.map((z) => S.zoneUnit(q, z).price)) : q.price; };
+  // under the least its contents cost bought in the cart (the cart's own pricing: a zone's price, the price list's packages, any
+  // mix; on the cheapest zone the poster allows, api/_lib/shop.js cartFloor, the catalog's own guard) and under its list value; the
+  // recommended one (tier 2) has the biggest discount of its area. The table is printed on every run.
   const ladRows = [], ladBad = [];
   for (const city of ['Timișoara', 'Arad']) {
-    const cn = S.catalog(city), ca = S.catalog(city, Date.parse('2026-12-05T10:00:00Z'));
-    for (const k of cn.filter((p) => p.ladder)) {
-      const ka = ca.find((p) => p.id === k.id), now = k.parts.reduce((s, x) => s + lunit(cn, x) * x.n, 0), aft = ka.parts.reduce((s, x) => s + lunit(ca, x) * x.n, 0);
-      const row = { city, id: k.id, tier: k.tier, price: k.price, now, after: aft, value: k.full, pct: S.pctOf(k.full, k.price) };
+    const cn = S.ladderCart(city), ca = S.ladderCart(city, Date.parse('2026-12-05T10:00:00Z'));
+    for (const k of cn) {
+      const ka = ca.find((p) => p.id === k.id) || {};
+      const row = { city, id: k.id, tier: k.tier, price: k.price, now: k.cost, after: ka.cost, value: k.full, pct: S.pctOf(k.full, k.price) };
       ladRows.push(row);
-      if (!(k.price < now && ka.price < aft && k.price < k.full && ka.price === k.price)) ladBad.push(row);
+      if (!(k.price < k.cost && ka.price < ka.cost && k.price < k.full && ka.price === k.price)) ladBad.push(row);
     }
   }
-  check('every poster, both clinics: cheaper than its sessions one by one now and after Black Friday, and than its list value', !ladBad.length && ladRows.length === 18, ladBad);
+  check('every poster, both clinics: cheaper than its contents bought in the cart (packages of the price list included) now and after Black Friday, and than its list value', !ladBad.length && ladRows.length === 18, ladBad);
   check('every area: the recommended poster (tier 2) has the biggest discount', ['gusa', 'fata', 'corp'].every((a) => { const rs = ladRows.filter((r) => r.id.indexOf('scara-' + a) === 0), r2 = rs.filter((r) => r.tier === 2); return r2.length && r2.every((r) => rs.every((x) => x.tier === 2 || x.pct < r.pct)); }), ladRows.map((r) => r.id + ' -' + r.pct + '%'));
-  if (process.env.LADDER) console.table(ladRows.filter((r) => r.city === 'Timișoara').map((r) => ({ pachet: r.id, pret: r.price, acum: r.now, dupa: r.after, valoare: r.value, reducere: '-' + r.pct + '%' })));
+  console.table(ladRows.filter((r) => r.city === 'Timișoara').map((r) => ({ pachet: r.id, pret: r.price, 'cos acum': r.now, 'cos dupa': r.after, valoare: r.value, reducere: '-' + r.pct + '%' })));
+  check('the two clinics have the same table', ['now', 'after', 'price', 'value'].every((f) => ladRows.filter((r) => r.city === 'Arad').every((r) => r[f] === ladRows.find((x) => x.city === 'Timișoara' && x.id === r.id)[f])));
+  // (the guard catches what the cart's check found: Start Față with 1 BioLifting Full Face costs 440 in the cart, Primul contur with 4
+  // BioLifting 485, both under their prices)
+  const cnow = S.catalog('');
+  const oldF = S.cartFloor({ zones: [], parts: [{ id: 'restart', n: 2 }, { id: 'biolifting-full-face', n: 1 }] }, cnow), oldG = S.cartFloor({ zones: ['Gușă', 'Gât', 'Contur mandibular', 'Pomeți', 'Frunte'], parts: [{ id: 'hifu', n: 1 }, { id: 'biolifting', n: 4 }] }, cnow);
+  check('the guard: the old Start Față (440 in the cart) and Primul contur (485 on Pomeți) would not be sold at 490 and 560', oldF.cost === 440 && oldG.cost === 485 && oldG.zone === 'Pomeți', [oldF, oldG]);
   const g3 = ALL.find((p) => p.id === 'scara-gusa-3'), c1 = ALL.find((p) => p.id === 'scara-corp-1'), f1 = ALL.find((p) => p.id === 'scara-fata-1');
   check('Complet Gușă: 3 HIFU Full Face, 12 BioLifting Full Face, 3 antirid, 3 HIFU Gât, 3 HIFU Decolteu; value 9.780 (the zones at their own crossed prices), 4.760 = -51%, no zone to choose, its contents name the neck and the décolleté',
     g3.parts.map((x) => x.id + ':' + x.n + (x.z ? ':' + x.z : '')).join() === 'hifu-full-face:3,biolifting-full-face:12,antirid:3,hifu:3:Gât,hifu:3:Decolteu' && g3.full === 9780 && g3.price === 4760 && S.pctOf(g3.full, g3.price) === 51 && !g3.zones.length && /HIFU Gât, 3 ședințe \+ HIFU Decolteu, 3 ședințe$/.test(g3.inc) && g3.ses === 24, { parts: g3.parts, full: g3.full, inc: g3.inc });
-  check('Start Corp: a Liposonix and a Red Sculpt, 530 (value 920); Start Față: 2 Restart and a BioLifting Full Face, 490 (value 880)', c1.parts.map((x) => x.id + ':' + x.n).join() === 'liposonix:1,radiofrecventa:1' && c1.price === 530 && c1.full === 920 && c1.b[0] === 'Liposonix și Red Sculpt, pe zona ta' && f1.parts.map((x) => x.id + ':' + x.n).join() === 'restart:2,biolifting-full-face:1' && f1.price === 490 && f1.full === 880);
+  const g1 = ALL.find((p) => p.id === 'scara-gusa-1'), f3 = ALL.find((p) => p.id === 'scara-fata-3');
+  check('Start Corp: a Liposonix and a Red Sculpt, 530 (value 920); Start Față: 2 Restart and 2 BioLifting Full Face, 490 (value 1.160, -57%); Primul contur: a HIFU on her zone and 5 BioLifting, 560 (value 1.140, -50%); Față mai fermă: its 2 HIFU on Gușă',
+    c1.parts.map((x) => x.id + ':' + x.n).join() === 'liposonix:1,radiofrecventa:1' && c1.price === 530 && c1.full === 920 && c1.b[0] === 'Liposonix și Red Sculpt, pe zona ta' &&
+    f1.parts.map((x) => x.id + ':' + x.n).join() === 'restart:2,biolifting-full-face:2' && f1.price === 490 && f1.full === 1160 && S.pctOf(f1.full, f1.price) === 57 &&
+    g1.parts.map((x) => x.id + ':' + x.n).join() === 'hifu:1,biolifting:5' && g1.price === 560 && g1.full === 1140 && S.pctOf(g1.full, g1.price) === 50 && g1.zones.length === 5 &&
+    f3.parts.slice(-1).map((x) => x.id + ':' + x.n + ':' + x.z).join() === 'hifu:2:Gușă' && f3.full === 10000, [f1.parts, f1.full, g1.parts, g1.full, f3.parts]);
   const qg3 = await S.quote('Arad', [{ id: 'scara-gusa-3', zone: 'Gușă' }]);
   check('Complet Gușă in the cart: one line, 4.760 (full 9.780), no zone, the desk reads what it holds', qg3.amount === 4760 && qg3.full === 9780 && qg3.lines[0].zone === '' && qg3.lines[0].name === 'Contur nou în 90 de zile' && /HIFU Decolteu, 3 ședințe/.test(qg3.lines[0].inc), qg3.lines);
   const tmOf = (id) => tm.find((p) => p.id === id) || {};
@@ -198,7 +209,9 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   for (const [z, [pay, full]] of Object.entries(aHZ)) { const x = await S.quote('Arad', [{ id: 'hifu', zone: z }]); if (x.amount !== pay || x.full !== full) aBad.push([z, x.amount, x.full]); }
   check('after Black Friday HIFU Gușă and Contur stay 190 / 290, Gât and Decolteu 249 / 350 and 400; Pomeți and Frunte 261 / 290', !aBad.length, aBad);
   const aff = await S.quote('Arad', [{ id: 'hifu-full-face' }, { id: 'hifu', zone: 'Decolteu', qty: 2 }]);
-  check('after Black Friday: HIFU Full Face 918 (1.020 minus 10%) + Decolteu × 2 498 = 1.416; its four zones one by one (902) are the cheaper way, the cart takes them (v2/shop.js allRows)', aff.amount === 1416 && aff.lines[1].price === 498 && 190 + 190 + 261 + 261 === 902, aff.lines.map((l) => l.name + ' ' + l.price));
+  check('after Black Friday: HIFU Full Face 902, never dearer than its four zones (Gușă 190 + Contur 190 + Pomeți 261 + Frunte 261; its own 1.020 minus 10% would be 918) + Decolteu × 2 498 = 1.400', aff.amount === 1400 && aff.lines[0].price === 902 && aff.lines[1].price === 498, aff.lines.map((l) => l.name + ' ' + l.price));
+  const ffA = S.catalog('Arad').find((p) => p.id === 'hifu-full-face'), ff2A = S.catalog('Arad').find((p) => p.id === 'hifu-full-face-x2'), qff2 = await S.quote('Arad', [{ id: 'hifu-full-face', qty: 2 }]);
+  check('after Black Friday: Full Face 902 on its page (the catalog) and in a direct cart line; its 2 sessions the price list package 1.611, under 2 × 902', ffA.price === 902 && ffA.full === 1020 && ff2A.price === 1611 && ff2A.price <= 2 * 902 && qff2.amount === 1611 && qff2.lines[0].id === 'hifu-full-face-x2', [ffA.price, ff2A.price, qff2.amount]);
   setNow('2026-12-04T21:59:58Z');
   check('one second before the end: still -50% (HIFU Pomeți 145)', (await S.quote('Timișoara', [{ id: 'hifu', zone: 'Pomeți' }])).amount === 145);
   setNow('2026-11-25T10:00:00Z');

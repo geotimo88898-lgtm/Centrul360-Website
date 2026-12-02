@@ -154,16 +154,19 @@ const BUNDLES = [
 // The older problem packages stay priced for a cart that has one, never offered again.
 const BODYZ = [...new Set(ZB.concat(ZHB))];
 const LADDER = [
-  { id: 'scara-gusa-1', area: 'gusa', tier: 1, price: 560, name: 'Primul contur în 30 de zile', b: 'HIFU și fermitate, pe zona ta', parts: [['hifu', 1], ['biolifting', 4]], zones: ZF, pic: 'gusa-1' },
+  // (2.12, the check of the cart: 1 HIFU and 4 BioLifting cost 485 in the cart, BioLifting × 4 being its 340 lei package: one more
+  // BioLifting, so the package is always the better deal; never dearer than its contents bought in the cart, catalog's guard)
+  { id: 'scara-gusa-1', area: 'gusa', tier: 1, price: 560, name: 'Primul contur în 30 de zile', b: 'HIFU și fermitate, pe zona ta', parts: [['hifu', 1], ['biolifting', 5]], zones: ZF, pic: 'gusa-1' },
   { id: 'scara-gusa-2', area: 'gusa', tier: 2, price: 920, name: 'Bărbie definită în 45 de zile', b: 'Programul complet pe gușă și contur', parts: [['hifu', 3], ['biolifting', 5], ['restart', 1]], zones: ZF, pic: 'gusa-2' },
   // (the owner, 2.12: „la pachetul ăla pune 3× HIFU Full Face, 12 BioLifting Full Face, 3 antiage-uri și 3 HIFU gât și 3 HIFU
   // decolteu”): a part on a zone of its own is [id, n, zone], HIFU on the neck and on the décolleté, at those zones' prices; no zone
   // to choose
   { id: 'scara-gusa-3', area: 'gusa', tier: 3, price: 4760, name: 'Contur nou în 90 de zile', b: 'Toată fața, gâtul și decolteul', parts: [['hifu-full-face', 3], ['biolifting-full-face', 12], ['antirid', 3], ['hifu', 3, 'Gât'], ['hifu', 3, 'Decolteu']], zones: [], pic: 'gusa-3' },
-  // (2.12: „fă toate pachetele să aibă sens”: never dearer than its sessions one by one, 2 Restart and a BioLifting Full Face)
-  { id: 'scara-fata-1', area: 'fata', zones: [], tier: 1, price: 490, name: 'Ten luminos din prima lună', b: 'Strălucire și fermitate', parts: [['restart', 2], ['biolifting-full-face', 1]], pic: 'fata-1' },
+  // (2.12: „fă toate pachetele să aibă sens”: never dearer than its contents in the cart, where 2 Restart are their 300 lei
+  // package: 2 Restart and 2 BioLifting Full Face)
+  { id: 'scara-fata-1', area: 'fata', zones: [], tier: 1, price: 490, name: 'Ten luminos din prima lună', b: 'Strălucire și fermitate', parts: [['restart', 2], ['biolifting-full-face', 2]], pic: 'fata-1' },
   { id: 'scara-fata-2', area: 'fata', zones: [], tier: 2, price: 990, name: 'Ten luminos și ferm în 4 săptămâni', b: 'Lifting, strălucire și hidratare', parts: [['hifu-full-face', 1], ['restart', 2], ['biolifting-full-face', 2], ['hidratare', 1]], pic: 'fata-2' },
-  { id: 'scara-fata-3', area: 'fata', zones: [], tier: 3, price: 4870, name: 'Față mai fermă în 90 de zile', b: 'Lifting, riduri, strălucire și gușă', parts: [['hifu-full-face', 3], ['biolifting-full-face', 6], ['restart', 6], ['hidratare', 4], ['antirid', 4], ['hifu', 2]], pic: 'fata-3' },
+  { id: 'scara-fata-3', area: 'fata', zones: [], tier: 3, price: 4870, name: 'Față mai fermă în 90 de zile', b: 'Lifting, riduri, strălucire și gușă', parts: [['hifu-full-face', 3], ['biolifting-full-face', 6], ['restart', 6], ['hidratare', 4], ['antirid', 4], ['hifu', 2, 'Gușă']], pic: 'fata-3' },
   // (2.12: „dai o ședință de Liposonix o zonă și o ședință de Red Sculpt. Asta e pachetul Start”)
   { id: 'scara-corp-1', area: 'corp', tier: 1, price: 530, name: 'Primul pas spre o zonă mai suplă', b: 'Liposonix și Red Sculpt, pe zona ta', parts: [['liposonix', 1], ['radiofrecventa', 1]], zones: BODYZ, pic: 'corp-1' },
   { id: 'scara-corp-2', area: 'corp', tier: 2, price: 960, name: 'Zonă mai suplă în 4 săptămâni', b: 'Liposonix și 40K Slim, o lună, pe aceeași zonă', parts: [['liposonix', 2], ['cavitatie', 4]], zones: BODYZ, pic: 'corp-2' },
@@ -252,6 +255,10 @@ function catalog(city, at) {
     const own = ownPrice(p.id, t.price, at), half = priceOf(t.price, at), zp = zonePrices(p.id, p.zones);
     out.set(p.id, Object.assign(p, { ref: t.id, cities: t.cities.slice(), minutes: t.minutes, full: t.price, price: own }, own !== half ? { half } : {}, zp ? { zp } : {}));
   }
+  // an all-zones option is never dearer than the zones it holds (HIFU Full Face after Black Friday: 918 against Gușă 190 + Contur
+  // 190 + Pomeți 261 + Frunte 261 = 902): its price is the lower of the two, at this moment, and N sessions of it N times that
+  const coverSum = (p) => { const b = p.covers && out.get(FULL_OF[p.id]); return b ? p.covers.reduce((s, z) => s + zoneUnit(b, z).price, 0) : Infinity; };
+  for (const p of out.values()) { const cs = coverSum(p); if (cs < p.price) p.price = cs; }
   const list = [];
   // „Toate zonele” (the owner, 25.11: „la Liposonix să avem și opțiunea toate zonele, lucruri mai costisitoare, mai simplu de ales”): a body
   // treatment with zones is also sold for all its zones at once, as its own product <id>-toate (one session on every zone, the sum of
@@ -277,7 +284,7 @@ function catalog(city, at) {
     // Friday it costs half of its sessions' full price (the same as the sessions one by one), never -50% on top of it
     const n = t.sessions, bf = bfOn(at);
     const full = bf ? m.full * n : t.price;
-    const price = Math.max(priceOf(t.price, at), Math.round(m.full * n * (100 - BF.pct) / 100));
+    const price = Math.min(Math.max(priceOf(t.price, at), Math.round(m.full * n * (100 - BF.pct) / 100)), n * coverSum(m));
     list.push(Object.assign({}, m, { id: m.id + '-x' + n, base: m.id, pack: n, name: m.name + ' · ' + n + ' ședințe', ref: t.id, cities: t.cities.slice(),
       minutes: t.minutes || m.minutes, full, price, half: undefined, zp: undefined, b: [n + ' ședințe, ' + Math.round(price / n) + ' lei ședința', m.b[0]] }));
   }
@@ -301,10 +308,13 @@ function catalog(city, at) {
     // a ladder package: its own price, never above its sessions one by one
     const fullB = parts.reduce((t, x) => t + u1(x).full * x.n, 0);
     if (B.price && !(B.price < fullB)) continue;
-    list.push({ id: B.id, name: B.name, need: B.need, bundle: true, tier: B.tier || 2, niche: !!B.niche, home: first.base || first.id, for: forIds, zones, cities, ref: first.ref, minutes: first.minutes, ses,
+    const k = { id: B.id, name: B.name, need: B.need, bundle: true, tier: B.tier || 2, niche: !!B.niche, home: first.base || first.id, for: forIds, zones, cities, ref: first.ref, minutes: first.minutes, ses,
       ...(B.ladder ? { ladder: B.ladder, pic: B.pic || '' } : {}),
       inc: parts.map(word).join(' + '), parts: parts.map((x) => Object.assign({ id: x.p.id, n: x.n }, x.z ? { z: x.z } : {})), full: fullB, price: B.price || parts.reduce((s, x) => s + u1(x).price * x.n, 0),
-      b: [B.b, ses + ' ședințe în total'], photo: first.photo, pairs: [] });
+      b: [B.b, ses + ' ședințe în total'], photo: first.photo, pairs: [] };
+    // a poster is never dearer than what it holds bought in the cart, on any zone it allows (cartFloor): else it is not sold
+    if (B.ladder && !(k.price < cartFloor(k, list).cost)) continue;
+    list.push(k);
   }
   const ids = new Set(list.map((p) => p.id));
   list.forEach((p) => { if (p.bundle) return; p.pairs = p.pack ? [] : (p.need === 'epilare' ? EPIL_PAIRS : PAIRS[p.base || p.id] || []).filter((id) => id !== p.id && id !== p.base && ids.has(id)).slice(0, 3); });
@@ -357,6 +367,32 @@ async function quote(city, items, at) {
   // the discount this cart really has (some sessions have a price of their own, 2.12): -50% only when it is
   return { city, lines, full, amount, saved: full - amount, bf: bfOn(now), pct: bfOn(now) ? pctOf(full, amount) : require('./pay').BONUS_PCT, end: BF.end, reached, next: next ? Object.assign({ missing: next.at - amount }, next) : null, main: { id: main.ref, name: main.name, minutes } };
 }
+// the least a cart costs for what a package holds, as the cart prices it (quote: N sessions of a treatment on a zone are single
+// sessions at that zone's price or the price list's packages of it; any mix, the cheapest), on the cheapest zone the package allows:
+// a part on a zone of its own on that zone, a part on her zone on the package's zone, a part of a package with no zone on its own
+// cheapest zone. → { cost, zone }
+function cartFloor(k, list) {
+  const by = new Map(list.map((p) => [p.id, p]));
+  const cost = (q, n, zone) => {
+    const u = zoneUnit(q, zone).price, ks = list.filter((y) => y.pack && y.base === q.id), c = [0];
+    for (let m = 1; m <= n; m++) { c[m] = c[m - 1] + u; for (const y of ks) if (y.pack <= m) c[m] = Math.min(c[m], c[m - y.pack] + y.price); }
+    return c[n];
+  };
+  let best = Infinity, at = '';
+  for (const Z of k.zones.length ? k.zones : ['']) {
+    const t = k.parts.reduce((s, x) => {
+      let q = by.get(x.id), n = x.n;
+      if (q && q.pack) { n = x.n * q.pack; q = by.get(q.base); }
+      if (!q) return Infinity;
+      const zs = x.z ? [x.z] : !q.zones.length ? [''] : Z ? [zoneIn(q.zones, Z) || q.zones[0]] : q.zones;
+      return s + Math.min(...zs.map((z) => cost(q, n, z)));
+    }, 0);
+    if (t < best) { best = t; at = Z; }
+  }
+  return { cost: best, zone: at };
+}
+// the posters with the least their contents cost in the cart (qa/shop.cjs prints them, now and after Black Friday)
+function ladderCart(city, at) { const l = catalog(city, at); return l.filter((p) => p.ladder).map((k) => Object.assign({ id: k.id, tier: k.tier, price: k.price, full: k.full }, cartFloor(k, l))); }
 // Full Face is the all-zones option of a procedure (HIFU Full Face: HIFU on every zone of the face), on the same card in her cart
 const FULL_OF = { 'hifu-full-face': 'hifu', 'biolifting-full-face': 'biolifting' };
 const summary = (q) => q.lines.map((l) => l.name + (l.qty > 1 ? ' × ' + l.qty : '')).join(' + ');
@@ -419,6 +455,6 @@ function offered(p) {
   return true;
 }
 
-module.exports = { DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf, ownPrice, pctOf, OWN, ZONEP, COVERS, zoneUnit, REC_MIN, offered };
+module.exports = { DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf, ownPrice, pctOf, OWN, ZONEP, COVERS, zoneUnit, cartFloor, ladderCart, REC_MIN, offered };
 // the card and the treatments in one payment work on the server (payQuote above, api/_lib/pay.js shop.paid): the cart may mix them
 module.exports.CARD_MIX = true;

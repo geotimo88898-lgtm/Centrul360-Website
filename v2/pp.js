@@ -239,7 +239,7 @@
     var PLUS = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
     var CHECK = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    $('.wrap', sec).innerHTML = '<header class="tp-head"><p class="tp-eye">Se regăsește în pachetele</p><h2>Mai avantajos <em>în pachet.</em></h2><p class="tp-lead">Aceeași procedură, în pachetul care îți aduce rezultatul complet. Tot la -' + S.pct + '%.</p></header>' +
+    $('.wrap', sec).innerHTML = '<header class="tp-head"><p class="tp-eye">Se regăsește în pachetele</p><h2>Mai avantajos <em>în pachet.</em></h2><p class="tp-lead">Aceeași procedură, în pachetul care îți aduce rezultatul complet.</p></header>' +
       '<div class="tp-pairs">' + list.map(function (k) {
         var kz = k.zones.length ? z || k.zones[0] : '', on = !!S.inCart[keyOf(k.id, kz)], sv = pkSave(k), home = k.home || k.base || CFG.id;
         return '<article class="tp-pair tp-pk"><span class="th" aria-hidden="true"><img src="/brand_asset/tratamente/' + esc(home) + '-300.webp?v=2" alt="" loading="lazy" decoding="async"></span>' +
