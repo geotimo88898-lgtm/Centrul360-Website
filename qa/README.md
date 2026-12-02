@@ -38,7 +38,7 @@ unei rulări ține jobul deschis, un video pe care Meta nu-l termină se lasă d
 5 minute, iar cardurile scrise înainte de 2.12 nu revin și nu sună din nou. Tot acolo: ce lasă pe Meta o rulare tăiată în
 mijlocul publicării se ia o singură dată, doar dacă e varianta aprobată acum, chiar dacă altă reclamă a campaniei se face
 înaintea ei; altfel se oprește la ceasul următor, și cât timp cardul lui încă așteaptă. Un B2B schimbat și aprobat din nou
-primește formular, campanie și set noi, o schimbare
+primește formular, campanie și set noi (un formular lăsat de o rulare tăiată nu se ia pentru altă variantă), o schimbare
 cerută pe o reclamă scoasă din job nu mai ține jobul deschis, iar raportul lui Claude spune ce e pe Meta la fel ca pagina lui.
 
 Încărcările mari (fișierele din „Ce schimbăm?”, clipurile din Filmări, video-urile Academy) merg pe server ca pe Cloudflare:

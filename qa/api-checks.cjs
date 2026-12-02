@@ -2311,6 +2311,53 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
         Number(setsV[1].params.daily_budget) < Number(setsV[0].params.daily_budget) && adV.length === 1 && adV[0].params.adset_id === setsV[1].res.j.id &&
         onV.join() === ['/' + setsV[1].res.j.id, '/' + campsV[1].res.j.id].join() && !!onceNow().done[jobV.id],
         { back: backV.length, forms: forms.length - f0, sets: setsV.map((x) => x.res.j.id + ' ' + x.params.daily_budget), ad: adV.map((x) => x.params.adset_id), on: onV });
+      // B2B: a run cut while Meta made its form (its id never written down), then 20 minutes. The same version next: that
+      // form taken, none made twice. Its questions changed and his yes again: a new form for them, never the earlier one
+      const pageF = [], postedF = [], formStub = FC.postForm;
+      let cutF = null;
+      FC.postForm = async (store, p) => {
+        const id = String(1000000000000090 + pageF.length);
+        pageF.push({ id, name: p.name, status: 'ACTIVE', created_time: new Date().toISOString().replace(/\.\d+Z$/, '+0000'), questions: (p.questions || []).length });
+        if (cutF) { cutF(); return new Promise(() => {}); } // Meta made it; the run stops before it is written down
+        return { id };
+      };
+      M.call = async (method, p, tok, params) => {
+        if (method === 'GET') return { ok: true, j: { data: /\/leadgen_forms$/.test(p) ? pageF.map((x) => ({ id: x.id, name: x.name, status: x.status, created_time: x.created_time })) : [] } };
+        const res = /\/adimages$/.test(p) ? { ok: true, j: { images: { x: { hash: 'qa-img-f' + postedF.length } } } } : { ok: true, j: { id: String(95000000 + postedF.length) } };
+        postedF.push({ p, params, res });
+        return res;
+      };
+      const back20 = (t) => new Date(Date.parse(t) - 20 * 60e3).toISOString();
+      const cutForm = async (j) => {
+        const inside = new Promise((r) => { cutF = r; });
+        await Promise.race([inside, AO.run({ clock: true, only: [j.id] })]);
+        cutF = null;
+        const o = onceNow(), b = (o.b2b || {})[j.id];
+        o.running = back20(new Date().toISOString());
+        if (b && b.since) b.since = back20(b.since);
+        wr('data/ads-once.json', o);
+        pageF.forEach((x) => { x.created_time = back20(x.created_time); });
+      };
+      const formOfAd = () => { const x = postedF.filter((y) => /\/adcreatives$/.test(y.p)).pop(); return x ? x.params.object_story_spec.link_data.call_to_action.value.lead_gen_form_id : ''; };
+      const b2bJob = (k) => push({ id: 'chk-transit-b2b-cut-' + k.toLowerCase() + '-2026-12-02', transit: true, why: 'B2B tăiat ' + k, b2b: { interest: 'Proba', form: { name: 'Proba B2B F' + k, intro: { title: 'Proba', text: 'Text de probă.' }, questions: [{ type: 'FULL_NAME' }] },
+        campaign: { name: 'C360 · Proba B2B F' + k, adsetName: 'România · proba F' + k, adName: 'Proba B2B F' + k, budget: 30, ages: [25, 60], image: 'lot28-w3-cautam-tm.jpg', cta: 'APPLY_NOW', text: 'Text de probă', headlines: ['T1', 'T2', 'T3'], description: 'D' } } });
+      const jobFS = b2bJob('S');
+      await yes((await cardsOf(jobFS)).w);
+      await cutForm(jobFS);
+      await AO.run({ clock: true, only: [jobFS.id] });
+      const formFS = formOfAd(), nFS = pageF.length;
+      const jobFQ = b2bJob('Q');
+      await yes((await cardsOf(jobFQ)).w);
+      await cutForm(jobFQ);
+      jobFQ.b2b.form.questions = [{ type: 'FULL_NAME' }, { type: 'PHONE' }];
+      const backFQ = (await cardsOf(jobFQ)).w;
+      await yes(backFQ);
+      await AO.run({ clock: true, only: [jobFQ.id] });
+      const fFQ = pageF.find((x) => x.id === formOfAd()) || {};
+      M.call = call0; FC.postForm = formStub;
+      check('TR', 'B2B: a run cut while Meta made its form: the same version takes that form, none twice; his yes on other questions makes a new form for them',
+        formFS === pageF[0].id && nFS === 1 && !!onceNow().done[jobFS.id] && backFQ.length === 1 && pageF.length === 3 && fFQ.id === pageF[2].id && fFQ.questions === 2 && !!onceNow().done[jobFQ.id],
+        { formFS, nFS, back: backFQ.length, page: pageF.map((x) => x.id + ' ' + x.name + ' q' + x.questions), formFQ: fFQ.id, done: [onceNow().done[jobFS.id], onceNow().done[jobFQ.id]] });
 
       // two runs at once (two clocks): one goes, the other is told one runs; one campaign, each ad once
       const job6 = push({ id: 'chk-transit-twice-2026-12-02', transit: true, why: 'De două ori', site: site([camp('TM', 'Timișoara', 'Dublu', '1000000000000016', [ad('TM', 'Dublu X'), ad('TM', 'Dublu Y')])]) });

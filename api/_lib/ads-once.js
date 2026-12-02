@@ -2641,11 +2641,14 @@ async function run(opts) {
         Object.keys(st).forEach((k) => { if (k !== 'making') delete st[k]; });
         st.old = old;
       }
-      st.madeFor = ver;
-      // 1. the form: one of the same name already on the Page (a run cut short) is taken, else it is made
+      // the version and its moment written down before anything of it is made: a form Meta made before that moment (for
+      // another version, by an attempt cut short before it wrote the form's id down) is never taken by its name
+      if (st.madeFor !== ver) { st.madeFor = ver; st.since = new Date().toISOString(); await save(); }
+      // 1. the form: one of the same name made since (a run cut short) is taken, else it is made
       if (!st.formId) {
-        const have = await ads.call('GET', '/' + conn.pageId + '/leadgen_forms', conn.pageAccessToken, { fields: 'id,name,status', limit: '200' });
-        const same = have.ok ? (have.j.data || []).find((x) => x.name === B.form.name && x.status !== 'ARCHIVED' && !(st.old || []).includes(String(x.id))) : null;
+        const have = await ads.call('GET', '/' + conn.pageId + '/leadgen_forms', conn.pageAccessToken, { fields: 'id,name,status,created_time', limit: '200' });
+        const same = have.ok ? (have.j.data || []).find((x) => x.name === B.form.name && x.status !== 'ARCHIVED' && !(st.old || []).includes(String(x.id)) &&
+          (Date.parse(String(x.created_time || '')) || 0) >= Date.parse(st.since) - 60e3) : null;
         if (same) st.formId = String(same.id);
         else {
           const tries = [];
