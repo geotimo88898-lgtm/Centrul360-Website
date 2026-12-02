@@ -2663,6 +2663,45 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       const plan1 = await BR.plan('123-456-7890', 1);
       check('TR', '… once he approved it: served, the account filled in', (plan1.jobs || []).some((x) => x.id === g1.id && /customers\/1234567890\//.test(JSON.stringify(x.ops))), (plan1.jobs || []).map((x) => x.id));
 
+      // a Google Ads change that names what an earlier one made ({made:<job>:<n>}, gads-bridge.js opsOf, 2.12): neither served
+      // nor claimable before that one is done and ok; then the script gets the name the account returned in that place; one
+      // named by a refused change, a place past its results, or a builder with nothing to do now never comes; the API path
+      // (ads-once.js) reads it the same way, {cid} left to google-ads.js
+      const MA = 'chk-gads-made-a-2026-12-02', acct = { id: '1234567890' }, served = (p) => (p.jobs || []).map((x) => x.id);
+      const upd = (key, resourceName, status) => ({ [key]: { update: { resourceName, status: status || 'PAUSED' }, updateMask: 'status' } });
+      const ga = push({ id: MA, why: 'Google Ads, prima', gads: { ops: [upd('campaignOperation', 'customers/{cid}/campaigns/1'), upd('campaignOperation', 'customers/{cid}/campaigns/2')] } });
+      const gb = push({ id: 'chk-gads-made-b-2026-12-02', why: 'Google Ads, a doua', gads: { ops: [upd('adGroupAdOperation', '{made:' + MA + ':1}'), upd('campaignOperation', 'customers/{cid}/campaigns/3')] } });
+      const gc = push({ id: 'chk-gads-made-c-2026-12-02', why: 'Google Ads, dincolo de rezultate', gads: { ops: [upd('adGroupAdOperation', '{made:' + MA + ':2}')] } });
+      const ge = push({ id: 'chk-gads-made-e-2026-12-02', why: 'Google Ads, nimic de făcut acum', gads: { get ops() { return []; } } });
+      const mp0 = await BR.plan('123-456-7890', 1), mc0 = await BR.receive({ claim: gb.id, account: acct });
+      check('TR', 'Google Ads: a change naming an earlier one\'s result is neither served nor claimable before that one is made; one with nothing to do is never served',
+        served(mp0).includes(ga.id) && !served(mp0).includes(gb.id) && !served(mp0).includes(gc.id) && !served(mp0).includes(ge.id) && mc0.claimed === false, { served: served(mp0), mc0 });
+      const mca = await BR.receive({ claim: ga.id, account: acct });
+      await BR.receive({ results: { [ga.id]: { ok: true, results: ['customers/1234567890/campaigns/1', 'customers/1234567890/adGroupAds/77~88'] } }, account: acct });
+      const mp1 = await BR.plan('123-456-7890', 1), jb = (mp1.jobs || []).find((x) => x.id === gb.id);
+      check('TR', '… once it is made and ok: served, the op filled with the name the account returned in that place, the account in the rest; a place past its results never',
+        mca.claimed === true && !!jb && jb.ops[0].adGroupAdOperation.update.resourceName === 'customers/1234567890/adGroupAds/77~88' && jb.ops[1].campaignOperation.update.resourceName === 'customers/1234567890/campaigns/3' &&
+        !/\{made:|\{cid\}/.test(JSON.stringify(jb.ops)) && !served(mp1).includes(gc.id), { served: served(mp1), ops: jb && jb.ops });
+      const gr = push({ id: 'chk-gads-made-r-2026-12-02', why: 'Google Ads, refuzată', gads: { ops: [upd('campaignOperation', 'customers/{cid}/campaigns/4')] } });
+      const gs = push({ id: 'chk-gads-made-s-2026-12-02', why: 'Google Ads, după una refuzată', gads: { ops: [upd('campaignOperation', '{made:' + gr.id + ':0}', 'ENABLED')] } });
+      await BR.receive({ claim: gr.id, account: acct });
+      await BR.receive({ results: { [gr.id]: { ok: false, results: [], errors: ['refuzat de probă'] } }, account: acct });
+      const mp2 = await BR.plan('123-456-7890', 1), mc2 = await BR.receive({ claim: gs.id, account: acct });
+      check('TR', '… named by a refused change: never served, never claimable', !served(mp2).includes(gs.id) && mc2.claimed === false, { served: served(mp2), mc2 });
+      const GA = require('../api/_lib/google-ads'), sum0 = GA.summary, mut0 = GA.mutate, sent = [];
+      const gd = push({ id: 'chk-gads-made-d-2026-12-02', why: 'Google Ads, prin API', gads: { ops: [upd('adGroupAdOperation', '{made:' + MA + ':0}'), upd('campaignOperation', 'customers/{cid}/campaigns/5')] } });
+      GA.summary = async () => ({ connected: true, customerId: '1234567890', check: { ok: true } });
+      GA.mutate = async (ops, o) => { sent.push({ ops, v: !!(o && o.validateOnly) }); return { results: ops.map((x, i) => ({ kind: Object.keys(x)[0], resourceName: 'customers/1234567890/x/' + i })) }; };
+      try { await AO.run({ only: [gd.id, gs.id, ge.id] }); } finally { GA.summary = sum0; GA.mutate = mut0; }
+      const mbj = await BR.jobsDoc(), mo = onceNow();
+      check('TR', '… the API path the same: checked, then made with the earlier result filled in and {cid} left to google-ads.js; one that waits is neither sent nor claimed; one with nothing to do is closed, never sent',
+        sent.length === 2 && sent[0].v && !sent[1].v && sent.every((x) => x.ops[0].adGroupAdOperation.update.resourceName === 'customers/1234567890/campaigns/1' && x.ops[1].campaignOperation.update.resourceName === 'customers/{cid}/campaigns/5') &&
+        !!(mbj.done[gd.id] || {}).ok && !!(mo.done || {})[gd.id] && !mbj.claimed[gs.id] && !(mo.done || {})[gs.id] &&
+        !!(mo.done || {})[ge.id] && (mo.log || []).some((e) => e.job === ge.id && e.gads === 'nothing') && !mbj.claimed[ge.id] && !mbj.done[ge.id],
+        { sent: sent.map((x) => x.v), done: mbj.done[gd.id], claimedS: mbj.claimed[gs.id], closedE: (mo.done || {})[ge.id] });
+      const GPc = require('../api/_lib/gads-plan').check();
+      check('TR', 'Google Ads plan: every text within Google\'s limits and the owner\'s rules, no keyword blocked by a negative, the 1.12 map on the account\'s places', GPc.length === 0, GPc.slice(0, 5));
+
       // pauseAfter: on every card of the job; his „no” to one new ad switches nothing off at the end (written down)
       const job12 = push({ id: 'chk-transit-pause-2026-12-02', transit: true, why: 'Înlocuire', site: site([camp('TM', 'Timișoara', 'Noua TM', '1000000000000019'), camp('AR', 'Arad', 'Noua AR', '1000000000000020')],
         { pauseAfter: [{ campaignId: '1200000000000031', name: 'C360 · TM · Veche' }, { campaignId: '1200000000000032', name: 'C360 · AR · Veche' }] }) });

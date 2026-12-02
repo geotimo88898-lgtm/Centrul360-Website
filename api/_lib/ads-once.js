@@ -850,15 +850,25 @@ const GP = require('./gads-plan');
 const GADS_CONV = { id: 'gads-conv-2026-12-01', why: 'Google Ads: conversiile (cumpărare online, programare)', gads: { ops: GP.conversions() } };
 const GADS_TM = { id: 'gads-search-tm-2026-12-01', why: 'Google Ads: campania de căutare din Timișoara (oprită până la „da”)', gads: { ops: GP.gsearch('tm') } };
 const GADS_AR = { id: 'gads-search-ar-2026-12-01', why: 'Google Ads: campania de căutare din Arad (oprită până la „da”)', gads: { ops: GP.gsearch('ar') } };
-// 2.12, 14:15 (George: „în rest e perfect cum ai spus tu… doar să ai mare grijă la pixeli”, then „pune 75 lei cu 50 lei”):
-// the two search campaigns start, Timișoara at 75 lei a day and Arad at 50, at most 3 lei a click as made; deployed with the
-// new tag on the site (AW-18608794841), so the first click already counts; they serve once his card is in the account
-const GADS_START = { id: 'gads-start-2026-12-02', why: 'Google Ads: căutarea pornește, Timișoara 75 lei pe zi, Arad 50 (George, 2.12)', gads: { ops: [
-  { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16144094788', amountMicros: '75000000' }, updateMask: 'amountMicros' } },
-  { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16138979880', amountMicros: '50000000' }, updateMask: 'amountMicros' } },
-  { campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/24592666276', status: 'ENABLED' }, updateMask: 'status' } },
-  { campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/24586415201', status: 'ENABLED' }, updateMask: 'status' } },
-] } };
+// 2.12, 14:15 (George: „în rest e perfect cum ai spus tu… doar să ai mare grijă la pixeli”, then „pune 75 lei cu 50 lei”,
+// „să fie perfect executată… vânzări controlate pe site”): the two search campaigns start, Timișoara at 75 lei a day and Arad
+// at 50, at most 3 lei a click as made, with the specialist's audit applied first (api/_lib/gads-plan.js, each job alone, so
+// one refused never holds another). Pushed with the new tag on the site (AW-18608794841) or after it is live, so the first
+// click already counts; they serve once his card is in the account. Before the start, by hand in Google Ads: Recomandări →
+// Aplicare automată, all off; Elemente → ⋮ → Elemente automate la nivel de cont, all off (only the UI changes these).
+// what counts: only the paid purchase (the booking stays to watch); each click tagged with its campaign
+const GADS_MEASURE = { id: 'gads-measure-2026-12-02', why: 'Google Ads: doar cumpărarea plătită contează; programarea rămâne de urmărit', gads: { ops: GP.measureOps() } };
+// only our texts: no titles or descriptions written by Google (off by default for Search; pinned, alone in case it's refused)
+const GADS_ACA_OFF = { id: 'gads-aca-off-2026-12-02', why: 'Google Ads: doar textele noastre, fără texte scrise automat de Google', gads: { ops: GP.acaOffOps() } };
+// the value next to the ad: „până la 50%” while the site's discount is on (it stops by itself on its last day; built when the
+// script asks, so a job not made by then is closed with nothing made), and the Card de Sărbători, „Plătești 990 lei / Primești
+// 2.500 lei în tratamente” (the same until its last day of sale)
+const GADS_PROMO = { id: 'gads-promo-2026-12-02', why: 'Google Ads: reducerea de până la 50% lângă reclame, cât ține pe site', gads: { get ops() { return GP.promoOps(Date.now()); } } };
+const GADS_CARD = { id: 'gads-card-2026-12-02', why: 'Google Ads: Cardul de Sărbători lângă reclame (plătești 990 lei, primești 2.500 lei)', gads: { get ops() { return GP.cardOps(Date.now()); } } };
+// the start, all or nothing: „sala” off and about 130 negatives in, the keywords that mean something else paused and precise
+// ones added, the „Clinică estetică” group, a new ad in every group (the old one paused), 2 sitelinks and 4 callouts; then the
+// budgets (75 and 50 lei) and ENABLED, last. What it changes of 1.12 it names by the 1.12 jobs' results ({made:…})
+const GADS_LAUNCH = { id: 'gads-launch-2026-12-02', why: 'Google Ads: căutarea pornește, Timișoara 75 lei pe zi, Arad 50, cu cuvintele curățate și reclamele refăcute (George, 2.12)', gads: { ops: GP.launchOps() } };
 // 1.12, dimineața (the rule: under 13 lei a lead, with bookings = +20% a day): the iPad video (B3, TM), 30.11: 10 leads at 4,3 lei and
 // a booking, 43 of its 48 lei spent
 const B3_UP2 = { id: 'leads-b3-up-2026-12-01', act: 'act_4502494523405059', why: 'Video-ul iPad (TM): 10 leaduri la 4,3 lei și o programare, +20% după plan', actions: [
@@ -921,7 +931,11 @@ const LEADS_M2_REELS = { id: 'leads-m2-reels-2026-12-02', transit: true, why: 'R
       why: 'Același reel pentru Arad (banner „ARAD! Căutăm 8 doamne”), în Reels și Stories' }),
   ] } };
 const JOBS = [
-  GADS_START,
+  GADS_MEASURE,
+  GADS_ACA_OFF,
+  GADS_PROMO,
+  GADS_CARD,
+  GADS_LAUNCH,
   B3_UP3,
   LEADS_M2_FEED,
   LEADS_M2_REELS,
@@ -2045,14 +2059,19 @@ async function run(opts) {
         continue;
       }
       if (bj.claimed[j.id]) continue; // the script is on it
+      // what it names of an earlier job ({made:<job>:<n>}) from that job's results (gads-bridge.js opsOf): not made yet, it
+      // waits; nothing left to do (e.g. a promotion once the offer is over): closed, written down, never served
+      const ops = BR.opsOf(j, bj.done, '{cid}');
+      if (!ops) continue;
+      if (!ops.length) { doc.done[j.id] = new Date().toISOString(); doc.log.push({ job: j.id, at: doc.done[j.id], gads: 'nothing', why: j.why }); await save(); continue; }
       let r;
       try {
         const st = await GA.summary();
         if (!(st.connected && st.customerId && st.check && st.check.ok)) continue; // the script in Google Ads takes it
-        r = await GA.mutate(j.gads.ops, { validateOnly: true });
+        r = await GA.mutate(ops, { validateOnly: true });
         if (!r.error) {
           if (!(await BR.claim(j.id, 'api'))) continue;
-          r = await GA.mutate(j.gads.ops);
+          r = await GA.mutate(ops);
           await BR.finish(j.id, 'api', r.error ? { ok: false, errors: [r.error + ' ' + (r.message || '')] } : { ok: true, results: (r.results || []).map((x) => x.resourceName) });
         }
       } catch (e) { r = { error: e.message }; }

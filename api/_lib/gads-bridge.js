@@ -3,8 +3,9 @@
 // în bloc → Scripturi) and run every hour, carries the account's numbers here and Claude's changes there. Nothing to
 // approve at Google: the script runs inside the account, as the person who pasted it.
 //  - GET /api/gads-bridge?k=<key>&a=<customer id>: this run's work: the changes to make (the gads jobs of
-//    api/_lib/ads-once.js not made yet; `{cid}` in their resource names becomes the account's id) and the questions to
-//    answer (REPORTS below, plus the read-only questions queued through claude-report what=gaql).
+//    api/_lib/ads-once.js not made yet; `{cid}` in their resource names becomes the account's id, `{made:<job>:<n>}` the
+//    n-th result of an earlier job, which must be done and ok first: opsOf) and the questions to answer (REPORTS below,
+//    plus the read-only questions queued through claude-report what=gaql).
 //  - POST /api/gads-bridge?k=<key> { claim } before a change (claimed once, atomically: a run cut short never makes it
 //    twice, and the API path in ads-once.js claims the same way), { results } right after it, { account, reports, asks }
 //    at the end of the run.
@@ -129,6 +130,24 @@ async function finish(id, by, r) {
   d.done[id] = { at: now(), by: by || '', ok: !!(r && r.ok), results: (r && r.results) || [], errors: (r && r.errors) || [] };
   await writeJSON(JOBS_DOC, d);
 }
+// a job's operations, `{cid}` made the account's id. A later job may name what an earlier one made: {made:<job id>:<n>} is
+// that job's n-th result (its n-th operation: all or none, so result n is operation n). Until that job is done and ok, or
+// while its builder fails: null, it waits. [] is a job with nothing left to do (its builder found nothing, e.g. a promotion
+// once the offer is over): never served, ads-once.js closes it. The API path (ads-once.js) reads it the same way, `{cid}`
+// kept for google-ads.js
+const MADE = /\{made:([\w.-]+):(\d+)\}/g;
+function opsOf(j, done, cid) {
+  let miss = false, s;
+  try { s = JSON.stringify(j.gads.ops); } catch (e) { console.error('gads-bridge: ' + j.id + ': ' + e.message); return null; }
+  s = String(s || '[]').split('{cid}').join(cid).replace(MADE, (m, id, n) => {
+    const r = (done || {})[id];
+    const x = r && r.ok && Array.isArray(r.results) ? r.results[Number(n)] : '';
+    if (!x) miss = true;
+    return x ? JSON.stringify(String(x)).slice(1, -1) : m;
+  });
+  const ops = miss ? null : JSON.parse(s);
+  return Array.isArray(ops) ? ops : null;
+}
 // the gads jobs nobody has claimed yet, their `{cid}` made the account's id. One with transit (Admin → Transit reclame)
 // only once the owner approved it, exactly as it is (_lib/ads-transit.js gate, a look only): until then, or rejected, the
 // script never sees it; a Transit store that can't be read gives none of them
@@ -138,7 +157,7 @@ async function pendingJobs(account) {
   const cid = digits(account);
   const G = JOBS.some((j) => j.gads && j.transit) ? await require('./ads-transit').gate(JOBS, once, { peek: true }) : null;
   return JOBS.filter((j) => j.gads && !(once.done || {})[j.id] && !d.claimed[j.id] && !d.done[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)) && (!j.transit || (G && G.runnable(j))))
-    .map((j) => ({ id: j.id, why: j.why || '', ops: JSON.parse(JSON.stringify(j.gads.ops).split('{cid}').join(cid)) }));
+    .map((j) => ({ id: j.id, why: j.why || '', ops: opsOf(j, d.done, cid) })).filter((j) => j.ops && j.ops.length);
 }
 
 // ---------------------------------------------------------------- the questions
@@ -201,4 +220,4 @@ async function card() {
     account: st.account && st.account.id ? { id: String(st.account.id), name: String(st.account.name || '') } : null, reportedAt: st.at || '' };
 }
 
-module.exports = { REPORTS, VERSION, checkKey, script, claim, finish, jobsDoc, pendingJobs, ask, asks, plan, receive, summary, card };
+module.exports = { REPORTS, VERSION, checkKey, script, claim, finish, jobsDoc, opsOf, pendingJobs, ask, asks, plan, receive, summary, card };
