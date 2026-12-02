@@ -848,20 +848,32 @@ body:has(.top.away) .bfo-f{ top:auto; }
 /* ================= the zones as a checklist in the shop, one card per procedure (the owner, 2.12: „când bag ceva în coș…
    checkbox cu multiple choice, așa vreau să fie peste tot”; „în coș… procedura HIFU și mai jos toate zonele selectate; să nu se
    creeze mai multe carduri cu HIFU”). The product pages' rows (v2/pp.css .tp-ck) on the light sheets: a big row for each zone,
-   its box, its name, its price; Full Face / Full Body last, in rose gold, with what it covers. „Adăugat în coș”: the procedure,
-   its zones, the sessions, the total, one clear button; on the phone it stays inside the screen, the zones scroll between the
-   head and the button. The cart: one card per procedure, its ticked zones under it, the others one tap away (the card grows in
-   place, a row unticked folds away), the sessions once. ================= */
+   its box, its name, its price; Full Face / Full Body first, right under „Alege zonele”, in rose gold, with what it covers (the
+   owner, 2.12: „nu am văzut full face”: last, it was under the fold on a phone). „Adăugat în coș”: the procedure,
+   its zones, each ticked one with its own sessions, the total, one clear button; on the phone it stays inside the screen, the
+   zones scroll between the head and the button. The cart: one card per procedure, its ticked zones under it, each with its own
+   sessions, the others one tap away (the card grows in place, a row unticked folds away). ================= */
 .sh-li-m{ max-width:100%; }
 /* a zone's row */
 /* (each row carries the gap above it, the list takes it back: the first row in sight sits at the top whichever it is) */
 .sh-ck{ display:grid; margin-top:-8px; }
 .sh-ck .ckw{ display:grid; grid-template-rows:1fr; transition:grid-template-rows .45s var(--e), opacity .3s var(--e), visibility 0s; }
 .sh-ck .ckw > div{ min-height:0; overflow:hidden; }
-.sh-ck button{ display:flex; align-items:center; gap:12px; width:100%; min-height:56px; margin-top:8px; padding:9px 14px 9px 12px; border:0; border-radius:16px; cursor:pointer; text-align:left;
-  font-size:16.5px; font-weight:600; letter-spacing:-.015em; line-height:1.2; color:var(--l1) !important; background:#fff; box-shadow:inset 0 0 0 1px rgba(11,11,13,.16);
-  transition:box-shadow .25s var(--e), background-color .25s var(--e); }
-.sh-ck button[aria-checked="true"]{ background:#fafafa; box-shadow:inset 0 0 0 2px #1d1d1f; }
+/* (the row's frame holds its box, its name, its price and, once ticked, its own sessions: the owner, 2.12, „2 ședințe de lipo
+   abdomen și doar una de șolduri”) */
+.sh-ck .ckr{ margin-top:8px; border-radius:16px; background:#fff; box-shadow:inset 0 0 0 1px rgba(11,11,13,.16); transition:box-shadow .25s var(--e), background-color .25s var(--e); }
+.sh-ck .ckr.on{ background:#fafafa; box-shadow:inset 0 0 0 2px #1d1d1f; }
+.sh-ck .ckb{ display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:9px 14px 9px 12px; border:0; border-radius:16px; cursor:pointer; text-align:left;
+  font-size:16.5px; font-weight:600; letter-spacing:-.015em; line-height:1.2; color:var(--l1) !important; background:none; }
+/* a ticked row's sessions: under its name, „Ședințe” and the stepper with its 44 px buttons; they unfold from the row when
+   it is ticked and fold back into it when it is not */
+.sh-ck .zs{ display:grid; grid-template-rows:1fr; transition:grid-template-rows .45s var(--e), opacity .3s var(--e) .08s, visibility 0s; }
+.sh-ck .zs > div{ min-height:0; overflow:hidden; }
+.sh-ck .zs.off{ grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .45s var(--e), opacity .2s var(--e), visibility 0s linear .45s; }
+.sh-ck .zs-in{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; padding:0 8px 8px 50px; }
+.sh-ck .zs-l{ min-width:0; font-size:15.5px; font-weight:600; letter-spacing:-.01em; color:var(--l2); overflow-wrap:anywhere; }
+.sh-ck .zs .sh-step{ flex:none; background:rgba(11,11,13,.06); }
+@media (max-width:360px){ .sh-ck .zs-in{ padding-left:14px; } }
 .sh-ck .bx{ position:relative; flex:none; width:26px; height:26px; border-radius:8px; box-shadow:inset 0 0 0 2px rgba(11,11,13,.4); transition:background-color .2s var(--e), box-shadow .2s var(--e); }
 .sh-ck [aria-checked="true"] .bx{ background:#1d1d1f; box-shadow:none; }
 .sh-ck [aria-checked="true"] .bx::after{ content:''; position:absolute; left:9px; top:4px; width:7px; height:13px; border:solid #fff; border-width:0 3px 3px 0; transform:rotate(45deg); }
@@ -869,15 +881,23 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .sh-ck .zl small{ display:block; margin-top:3px; font-size:14px; font-weight:500; letter-spacing:0; line-height:1.3; color:var(--l2); }
 .sh-ck .zl small:empty{ display:none; }
 .sh-ck .zp{ flex:none; font-size:16.5px; font-weight:750; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; }
-/* Full Face / Full Body: set apart, in the shop's rose gold; „Mai avantajos acum” once the zones ticked cost as much */
-.sh-ck .all{ margin-top:12px; background:linear-gradient(125deg,rgba(231,179,163,.2),rgba(248,220,207,.3) 50%,rgba(217,157,140,.2)); box-shadow:inset 0 0 0 1.5px rgba(201,138,120,.65); }
-.sh-ck .all[aria-checked="true"]{ background:linear-gradient(125deg,rgba(231,179,163,.32),rgba(248,220,207,.42) 50%,rgba(217,157,140,.32)); box-shadow:inset 0 0 0 2.5px #b9775f; }
-.sh-ck .all[aria-checked="true"] .bx{ background:#9a5a45; }
-.sh-ck .all.deal .zl::after{ content:'Mai avantajos acum'; display:inline-block; margin-top:7px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:700; letter-spacing:0; color:#3b1c14;
+/* Full Face / Full Body: first, set apart from the zones under it, in the shop's rose gold; „Mai avantajos acum” once the
+   zones ticked cost as much; ticked, it has the sessions and its zones say „inclus”, no stepper of their own */
+.sh-ck .ckr.all{ margin-bottom:4px; background:linear-gradient(125deg,rgba(231,179,163,.2),rgba(248,220,207,.3) 50%,rgba(217,157,140,.2)); box-shadow:inset 0 0 0 1.5px rgba(201,138,120,.65); }
+.sh-ck .ckr.all.on{ background:linear-gradient(125deg,rgba(231,179,163,.32),rgba(248,220,207,.42) 50%,rgba(217,157,140,.32)); box-shadow:inset 0 0 0 2.5px #b9775f; }
+.sh-ck .ckr.all.on .bx{ background:#9a5a45; }
+/* in the popover it stays at the top of the zones while they scroll under it (the owner, 2.12: „nu am văzut full face”; on a
+   phone of 664 px the second zone ticked scrolled it away): on the popover's white, nothing shows through */
+.sp-sc .sh-ck .ckw.wall{ position:sticky; top:0; z-index:2; background:#fff; }
+.sp-sc .sh-ck .ckw.wall::after{ content:''; position:absolute; left:0; right:0; bottom:-10px; height:10px; pointer-events:none; background:linear-gradient(#fff,rgba(255,255,255,0)); }
+.sp-sc .sh-ck .ckw.wall .ckr.all{ background:linear-gradient(125deg,rgba(231,179,163,.2),rgba(248,220,207,.3) 50%,rgba(217,157,140,.2)),#fff; }
+.sp-sc .sh-ck .ckw.wall .ckr.all.on{ background:linear-gradient(125deg,rgba(231,179,163,.32),rgba(248,220,207,.42) 50%,rgba(217,157,140,.32)),#fff; }
+.sh-ck .ckr.all .zs-l{ color:#7a3b2a; }
+.sh-ck .ckr.all.deal .zl::after{ content:'Mai avantajos acum'; display:inline-block; margin-top:7px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:700; letter-spacing:0; color:#3b1c14;
   background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); }
-@media (hover:hover){ .sh-ck button:not(.all):hover{ box-shadow:inset 0 0 0 1.5px rgba(11,11,13,.4); } .sh-ck button[aria-checked="true"]:not(.all):hover{ box-shadow:inset 0 0 0 2px #1d1d1f; } }
+@media (hover:hover){ .sh-ck .ckr:not(.all):hover{ box-shadow:inset 0 0 0 1.5px rgba(11,11,13,.4); } .sh-ck .ckr.on:not(.all):hover{ box-shadow:inset 0 0 0 2px #1d1d1f; } }
 /* (the row's own ring when she moves with the keyboard: inside it, the row's box would cut one outside) */
-.sh-ck button:focus-visible{ outline:2px solid #1d1d1f; outline-offset:-5px; }
+.sh-ck .ckb:focus-visible{ outline:2px solid #1d1d1f; outline-offset:-5px; }
 
 /* „Adăugat în coș”: the head, the zones and the sessions (they scroll when long), the total and the button */
 .sh-pop{ display:flex; flex-direction:column; max-height:calc(100vh - 20px); max-height:calc(100dvh - 20px - env(safe-area-inset-bottom)); }
@@ -909,9 +929,9 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .sh-pop .sp-ft .sh-go:disabled{ opacity:1; color:var(--l2) !important; background:var(--l-bg); box-shadow:inset 0 0 0 1px rgba(11,11,13,.1); }
 .sh-pop .sp-ft .sh-more{ margin-top:2px; }
 /* a short screen (320x568): the zones keep the room; the cross on top closes it */
-@media (max-height:600px){ .sp-top .th{ width:46px; height:46px; } .sh-ck button{ min-height:50px; } .sp-tot{ margin-bottom:8px; } .sp-tot .pz b{ font-size:22px; } .sh-pop .sp-ft .sh-more{ display:none; } .sh-pop .sp-in{ padding-bottom:12px; } }
+@media (max-height:600px){ .sp-top .th{ width:46px; height:46px; } .sh-ck .ckb{ min-height:50px; } .sp-tot{ margin-bottom:8px; } .sp-tot .pz b{ font-size:22px; } .sh-pop .sp-ft .sh-more{ display:none; } .sh-pop .sp-in{ padding-bottom:12px; } }
 
-/* the cart: one card per procedure, its zones under it, the sessions once */
+/* the cart: one card per procedure, its zones under it, each with its own sessions */
 .sh-g .sh-gz{ grid-column:1 / -1; margin-top:10px; }
 .sh-g .pz s:empty{ display:none; }
 .sh-g:not(.open) .ckw.hid{ grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .45s var(--e), opacity .25s var(--e), visibility 0s linear .45s; }
@@ -935,11 +955,11 @@ body:has(.top.away) .bfo-f{ top:auto; }
 /* „cel mult 12”: said softly, where she is */
 .sh-cap{ margin:0 2px 12px; padding:11px 14px; border-radius:14px; font-size:14px; line-height:1.4; font-weight:500; color:#7a3a28; background:#fbece6; }
 .sh-sheet > .sh-cap{ position:absolute; z-index:6; left:16px; right:16px; bottom:calc(92px + env(safe-area-inset-bottom)); margin:0; box-shadow:0 14px 30px -16px rgba(122,58,40,.5); }
-@media (prefers-reduced-motion:reduce){ .sh-ck .ckw,.sh-ck button,.sh-ck .bx,.sh-zmore,.sh-zmore svg{ transition:none !important; } }
+@media (prefers-reduced-motion:reduce){ .sh-ck .ckw,.sh-ck .ckr,.sh-ck .zs,.sh-ck .bx,.sh-zmore,.sh-zmore svg{ transition:none !important; } }
 /* ================= the cart's cards after the review (2.12): the same bin on every card, bigger taps, nothing cut =================
-   Every card ends with its stepper; at its lowest count the minus is the bin and takes the whole card out (a package with zones:
-   the bin alone, in the same place). A card with zones says nothing more under its name: its ticked zones and its sessions say
-   it. The steppers and the round buttons are 44 px for her fingers (one stepper sets the sessions of a whole procedure). The
+   Every card ends with its stepper; at its lowest count the minus is the bin and takes the whole card out (a card with zones,
+   its sessions on each zone, and a package with zones: the bin alone, in the same place). A card with zones says nothing more
+   under its name: its ticked zones and their sessions say it. The steppers and the round buttons are 44 px for her fingers. The
    sheet's panes only move up and down. At 320 px the bottom bar's words take two lines rather than being cut. */
 .sh-g .sh-li-x:empty{ display:none; }
 .sh-step{ height:50px; }

@@ -199,7 +199,8 @@ async function checkoutOf(o) {
     const items = h && h.cart && Array.isArray(h.cart.items) ? h.cart.items : null;
     if (items && items.length) {
       const q = await require('./shop').quote(o.city, items, Date.parse(o.createdAt) || Date.now()).catch(() => null);
-      if (q && !q.error && Math.abs(Number(q.amount) - Number(o.amount)) < 0.01) q.lines.forEach((l) => lines.push({ name: l.name + (l.zone && !String(l.name).includes(l.zone) ? ' · ' + l.zone : ''), full: l.full, price: l.price }));
+      // (each line with its count, as the order's title says it: „HIFU Gât × 3”; zones often have different counts, 2.12)
+      if (q && !q.error && Math.abs(Number(q.amount) - Number(o.amount)) < 0.01) q.lines.forEach((l) => lines.push({ name: l.name + (l.zone && !String(l.name).includes(l.zone) ? ' · ' + l.zone : '') + (l.qty > 1 ? ' × ' + l.qty : ''), full: l.full, price: l.price }));
     }
     if (h && h.date && h.time && Date.parse(h.date + 'T' + h.time + ':00+02:00') > Date.now() + 2 * 3600e3) hour = h.date.split('-').reverse().join('.') + ', ora ' + h.time;
   }
