@@ -2083,6 +2083,8 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     wr('data/ads-once.json', o0);
     const M2 = AO.JOBS.filter((j) => j.transit && /^leads-m2-/.test(j.id)), M2C = new Set(M2.flatMap((j) => j.site.campaigns.map((c) => c.name)));
     const pub0 = M.publish, vid0 = M.videoUpload, call0 = M.call, act0 = M.act, fetch0 = global.fetch;
+    const FC = require('../api/_lib/fb-form-create'), form0 = FC.postForm, forms = [];
+    FC.postForm = async (store, p) => { forms.push(p); return { id: String(1000000000000050 + forms.length) }; }; // a B2B form made again: never Meta
     try {
       // nothing without his yes: the clock runs and makes nothing (the 7 M2 cards of the code wait)
       const job = push({ id: 'chk-transit-2026-12-02', transit: true, why: 'Verificarea porții', site: site([camp('TM', 'Timișoara', 'Poarta A', '1000000000000009'), camp('AR', 'Arad', 'Poarta B', '1000000000000010')]) });
@@ -2260,7 +2262,7 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
         posted.push({ p, params, res });
         return res;
       };
-      const jobB = push({ id: 'chk-transit-b2b-2026-12-02', transit: true, why: 'B2B de probă', b2b: { interest: 'Proba', form: { name: 'Proba B2B', questions: [] },
+      const jobB = push({ id: 'chk-transit-b2b-2026-12-02', transit: true, why: 'B2B de probă', b2b: { interest: 'Proba', form: { name: 'Proba B2B', intro: { title: 'Proba', text: 'Text de probă.' }, questions: [] },
         campaign: { name: 'C360 · Proba B2B', adsetName: 'România · proba', adName: 'Proba B2B', budget: 30, ages: [25, 60], image: 'qa-b2b-swap.jpg', cta: 'APPLY_NOW', text: 'Text de probă', headlines: ['T1', 'T2', 'T3'], description: 'D' } } });
       const oB = onceNow(); oB.b2b = oB.b2b || {}; oB.b2b[jobB.id] = { formId: '1000000000000035', formAt: new Date().toISOString(), registered: new Date().toISOString(), hints: { interests: [], behaviors: [], missing: [] } }; wr('data/ads-once.json', oB);
       await yes((await cardsOf(jobB)).w);
@@ -2276,6 +2278,39 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       check('TR', 'B2B: a picture and creative made in an earlier attempt are never reused after his yes on a changed picture',
         backB.length === 1 && crB.length === 2 && crB[0] !== crB[1] && posted.filter((x) => /\/adimages$/.test(x.p)).length === 2 && adsB.length === 2 &&
         ((adsB[1].params || {}).creative || {}).creative_id === crB[1] && !!onceNow().done[jobB.id], { crB, ads: adsB.map((x) => (x.params || {}).creative), back: backB.length, done: onceNow().done[jobB.id] });
+      // B2B: an attempt made its form, campaign and ad set (the ad refused); the budget and the form change and he says yes
+      // again: a new form, campaign and ad set for that version; the earlier ones are never switched on
+      const postedV = [], f0 = forms.length;
+      let adOkV = false;
+      const live = (re, keep) => postedV.filter((x) => re.test(x.p) && x.res.ok && (!keep || keep(x))).map((x) => ({ id: x.res.j.id, name: x.params.name }));
+      M.call = async (method, p, tok, params) => {
+        let m;
+        // what the earlier attempt left on Meta, found by its name (as by a run cut short)
+        if (method === 'GET') return { ok: true, j: { data: /\/leadgen_forms$/.test(p) ? forms.slice(f0).map((x, i) => ({ id: String(1000000000000051 + f0 + i), name: x.name, status: 'ACTIVE' }))
+          : /\/campaigns$/.test(p) ? live(/\/campaigns$/) : (m = p.match(/^\/(\d+)\/adsets$/)) ? live(/\/adsets$/, (x) => x.params.campaign_id === m[1]) : (m = p.match(/^\/(\d+)\/ads$/)) ? live(/\/ads$/, (x) => x.params.adset_id === m[1]) : [] } };
+        const res = /\/adimages$/.test(p) ? { ok: true, j: { images: { x: { hash: 'qa-img-v' + postedV.length } } } }
+          : /\/ads$/.test(p) && !adOkV ? { ok: false, j: { error: { message: 'Reclama refuzată de probă' } } } : { ok: true, j: { id: String(96000000 + postedV.length) } };
+        postedV.push({ p, params, res });
+        return res;
+      };
+      const jobV = push({ id: 'chk-transit-b2b-ver-2026-12-02', transit: true, why: 'B2B, altă variantă', b2b: { interest: 'Proba', form: { name: 'Proba B2B V', intro: { title: 'Proba', text: 'Text de probă.' }, questions: [{ type: 'FULL_NAME' }] },
+        campaign: { name: 'C360 · Proba B2B V', adsetName: 'România · proba V', adName: 'Proba B2B V', budget: 30, ages: [25, 60], image: 'lot28-w3-cautam-tm.jpg', cta: 'APPLY_NOW', text: 'Text de probă', headlines: ['T1', 'T2', 'T3'], description: 'D' } } });
+      await yes((await cardsOf(jobV)).w);
+      await AO.run({ clock: true, only: [jobV.id] }); // its form, campaign and ad set (30 lei) made, the ad refused
+      jobV.b2b.campaign.budget = 15; jobV.b2b.form.questions = [{ type: 'FULL_NAME' }, { type: 'PHONE' }];
+      const backV = (await cardsOf(jobV)).w;
+      await yes(backV);
+      adOkV = true;
+      const kV = postedV.length;
+      await AO.run({ clock: true, only: [jobV.id] });
+      M.call = call0;
+      const sentV = (re, from) => postedV.slice(from || 0).filter((x) => re.test(x.p)), setsV = sentV(/\/adsets$/), campsV = sentV(/\/campaigns$/), adV = sentV(/\/ads$/, kV);
+      const onV = postedV.slice(kV).filter((x) => (x.params || {}).status === 'ACTIVE' && !/\/ads$/.test(x.p)).map((x) => x.p);
+      check('TR', 'B2B: his yes on a new budget and form after an attempt made its campaign: a new form, campaign and ad set for it; the earlier never switched on',
+        backV.length === 1 && forms.length - f0 === 2 && (forms[forms.length - 1].questions || []).length === 2 && setsV.length === 2 && campsV.length === 2 &&
+        Number(setsV[1].params.daily_budget) < Number(setsV[0].params.daily_budget) && adV.length === 1 && adV[0].params.adset_id === setsV[1].res.j.id &&
+        onV.join() === ['/' + setsV[1].res.j.id, '/' + campsV[1].res.j.id].join() && !!onceNow().done[jobV.id],
+        { back: backV.length, forms: forms.length - f0, sets: setsV.map((x) => x.res.j.id + ' ' + x.params.daily_budget), ad: adV.map((x) => x.params.adset_id), on: onV });
 
       // two runs at once (two clocks): one goes, the other is told one runs; one campaign, each ad once
       const job6 = push({ id: 'chk-transit-twice-2026-12-02', transit: true, why: 'De două ori', site: site([camp('TM', 'Timișoara', 'Dublu', '1000000000000016', [ad('TM', 'Dublu X'), ad('TM', 'Dublu Y')])]) });
@@ -2593,7 +2628,7 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
 
       check('TR', 'the M2 ads of the code: never published, all along (no yes)', !calls().some((x) => x.fn === 'publish' && M2C.has(x.campaign)), calls().filter((x) => x.fn === 'publish').map((x) => x.campaign));
     } finally {
-      global.fetch = fetch0; M.publish = pub0; M.videoUpload = vid0; M.call = call0; M.act = act0;
+      global.fetch = fetch0; M.publish = pub0; M.videoUpload = vid0; M.call = call0; M.act = act0; FC.postForm = form0;
       if (night0 === undefined) delete process.env.C360_NIGHT; else process.env.C360_NIGHT = night0;
       if (cron0 === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = cron0;
       mine.forEach((j) => { const i = AO.JOBS.indexOf(j); if (i >= 0) AO.JOBS.splice(i, 1); });

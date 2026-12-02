@@ -2604,10 +2604,21 @@ async function run(opts) {
       };
       if (!ads.ours(conn, c.name)) { await fail(c.name + ': numele nu e al nostru în contul conectat'); continue; }
       if (st.making && Date.now() - Date.parse(st.making) < 3 * 60e3) { problems.push(j.id + ': se face deja'); continue; }
+      // what is made is made for one version: his card's (Transit: its fingerprint, the whole job and its picture), else the
+      // job as the code has it now. An earlier attempt for another version (stopped after its form, campaign or ad set; the
+      // job changed and approved again since): everything is made anew for this one. What that attempt made stays paused
+      // (never switched on) and is not taken again by its name
+      const ver = G.fp(j) || TA.fpOf(Object.assign({}, j, { id: undefined, transit: undefined }));
+      if (st.madeFor && st.madeFor !== ver && !st.started) {
+        const old = (st.old || []).concat([st.formId, st.campaignId].filter(Boolean));
+        Object.keys(st).forEach((k) => { if (k !== 'making') delete st[k]; });
+        st.old = old;
+      }
+      st.madeFor = ver;
       // 1. the form: one of the same name already on the Page (a run cut short) is taken, else it is made
       if (!st.formId) {
         const have = await ads.call('GET', '/' + conn.pageId + '/leadgen_forms', conn.pageAccessToken, { fields: 'id,name,status', limit: '200' });
-        const same = have.ok ? (have.j.data || []).find((x) => x.name === B.form.name && x.status !== 'ARCHIVED') : null;
+        const same = have.ok ? (have.j.data || []).find((x) => x.name === B.form.name && x.status !== 'ARCHIVED' && !(st.old || []).includes(String(x.id))) : null;
         if (same) st.formId = String(same.id);
         else {
           const tries = [];
@@ -2652,7 +2663,7 @@ async function run(opts) {
         if (!st.campaignId) {
           const ex = await ads.call('GET', '/' + act + '/campaigns', tok, { fields: 'id,name,effective_status', limit: '500', effective_status: JSON.stringify(ads.LIVE) });
           if (!ex.ok) { delete st.making; await fail('campaniile: ' + words(ex)); continue; }
-          const twin = (ex.j.data || []).find((x) => x.name === c.name);
+          const twin = (ex.j.data || []).find((x) => x.name === c.name && !(st.old || []).includes(String(x.id)));
           if (twin) st.campaignId = String(twin.id);
           else {
             const r = await ads.call('POST', '/' + act + '/campaigns', tok, { name: c.name, objective: 'OUTCOME_LEADS', status: 'PAUSED', special_ad_categories: [], buying_type: 'AUCTION', is_adset_budget_sharing_enabled: false });
@@ -2689,10 +2700,6 @@ async function run(opts) {
           const same = have.ok ? (have.j.data || []).find((x) => x.name === c.adName) : null;
           if (same) st.adId = String(same.id);
           else {
-            // its picture and words as approved now (Transit: the picture by its content): what an earlier attempt made of
-            // another version (before a change he approved) is made again, never reused
-            const want = crypto.createHash('sha1').update(JSON.stringify([c.adName, c.text, c.headlines, c.description, c.cta, c.image, G.media(j)[TA.urlOf(c.image)] || ''])).digest('hex').slice(0, 12);
-            if (st.madeFor !== want) { delete st.hash; delete st.creativeId; st.madeFor = want; }
             if (!st.creativeId) {
               if (!st.hash) {
                 const pic = await sitePicture(c.image);

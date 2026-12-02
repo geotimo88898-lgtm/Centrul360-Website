@@ -499,4 +499,4 @@ async function decide(items, what, note, who) {
   return out;
 }
 
-module.exports = { KEY, MEDIA_KEY, proposalsOf, idOf, made, load, sync, seen, gate, due, waiting, list, count, decide, viewOf, shortName, setOf, hashOf, urlOf, mediaOf, verify };
+module.exports = { KEY, MEDIA_KEY, proposalsOf, idOf, fpOf, made, load, sync, seen, gate, due, waiting, list, count, decide, viewOf, shortName, setOf, hashOf, urlOf, mediaOf, verify };
