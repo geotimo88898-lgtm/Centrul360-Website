@@ -37,6 +37,7 @@
       $$('[data-pk-price]').forEach(function (el) { el.textContent = lei(pr.amount); });
       $$('[data-pk-full]').forEach(function (el) { el.textContent = lei(pr.full); });
       $$('[data-pk-saved]').forEach(function (el) { el.textContent = lei(pr.full - pr.amount); });
+      $$('[data-pk-per]').forEach(function (el) { var n = +el.getAttribute('data-n'); if (n > 0) el.textContent = (el.getAttribute('data-avg') === '1' ? 'în medie ' : '') + lei(Math.round(pr.amount / n)) + ' / ședință'; });
     }
     s.catalog().then(function (c) {
       // (a package the shop no longer sells: not to be bought here either)

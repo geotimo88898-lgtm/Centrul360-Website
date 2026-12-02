@@ -154,6 +154,10 @@ def part_html(k, p):
             ('<a class="pk-pl" href="{{base}}%s">Despre %s{{arrow}}</a>' % (page, e(c.get('name') or name)) if link else '') +
             '</div></article>')
 
+def single(k):
+    """one treatment only (the laser's zones done in the same visit count as one): a real price per session, not an average"""
+    return len(set(p['id'] for p in k['parts'])) == 1 or k['area'] == 'epilare'
+
 def faq(k):
     qs = []
     inc = '; '.join('%s, %s' % (word(p), ses_w(p['n'])) for p in k['parts'])
@@ -219,6 +223,8 @@ def page(k):
              ('<p class="pk-cert">%s<span>%s</span></p>' % (ic('shield'), LASER) if laser else '') +
              '<p class="tp-promise">%s</p>' % e(promise) +
              '<div class="tp-pr"><b data-pk-price>%s</b><s data-pk-full>%s</s>%s</div>' % (lei(k['price']), lei(k['full']), '<span class="tp-pct">-%d%%</span>' % p if p else '') +
+             # (the owner, 3.12: right under the price, how many sessions and what one costs: „8 ședințe · 390 lei / ședință”)
+             '<p class="pk-ses"><b>%s</b><span data-pk-per data-n="%d" data-avg="%d">%s%s / ședință</span></p>' % (e(ses_w(k['ses'])), k['ses'], 0 if single(k) else 1, '' if single(k) else 'în medie ', lei(round(k['price'] / k['ses']))) +
              '<p class="pk-save"><b>Economisești <span data-pk-saved>%s</span></b><span>Prețul tăiat: ședințele una câte una, la prețul de listă.</span></p>' % lei(sv) +
              ('<p class="pk-left" data-pk-left hidden></p>' if laser else '') +
              '<a class="tp-rate" href="#recenzii"><span class="st" aria-hidden="true">%s</span><b>%s</b><span>pe Google · %s recenzii</span></a>' % (STAR * 5, RATE, RATEN) +

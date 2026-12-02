@@ -6,6 +6,9 @@
 .pk-rec{ display:inline-flex; align-items:center; gap:6px; justify-self:start; margin:0; padding:5px 11px; border-radius:999px; font-size:12.5px; font-weight:700; letter-spacing:.01em; color:#3b1c14;
   background:linear-gradient(125deg,var(--rg1),var(--rg2) 50%,var(--rg3)); }
 .pk-rec svg{ width:13px; height:13px; }
+.pk-ses{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin:2px 0 0; line-height:1.25; }
+.pk-ses b{ font-size:clamp(1.25rem,4.6vw,1.45rem); font-weight:800; letter-spacing:-.02em; color:#fff; }
+.pk-ses span{ font-size:clamp(1.02rem,3.8vw,1.15rem); font-weight:700; color:var(--acc); }
 .pk-save{ display:grid; gap:3px; margin:-4px 0 0; font-size:13.5px; line-height:1.4; color:rgba(245,245,247,.58); }
 .pk-save b{ font-size:16px; font-weight:700; color:var(--acc); }
 .pk-left{ margin:0; font-size:15px; font-weight:700; letter-spacing:-.01em; color:var(--acc); }

@@ -1141,6 +1141,9 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .pst-cert{ display:flex; align-items:center; gap:5px; margin:3px 0 0; font-size:12.5px; font-weight:600; letter-spacing:.01em; color:#e9c98f; }
 .pst-cert svg{ width:13px; height:13px; flex:none; }
 .sh-sheet .pst-cert{ font-size:12.5px; }
+.pst-ses{ display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; margin:6px 0 0; line-height:1.25; }
+.pst-ses b{ font-size:17px; font-weight:800; letter-spacing:-.015em; color:#fcf5e9; }
+.pst-ses span{ font-size:15px; font-weight:700; color:#e9cd8f; }
 .pst-inc{ margin:5px 0 12px; font-size:14px; font-weight:500; line-height:1.38; color:rgba(252,245,233,.68); text-wrap:balance; }
 /* the laser's packages: how many are left of the 30 (the server's count), or „S-au terminat” on a button that does nothing */
 .pst-left{ margin:-6px 0 12px; font-size:13.5px; font-weight:700; line-height:1.3; color:#e9cd8f; }

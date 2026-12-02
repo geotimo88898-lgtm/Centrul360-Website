@@ -1652,8 +1652,20 @@
     var ps = k.parts || [], ns = ps.map(function (x) { var q = byId(x.id); return q && (ps.length === 1 || q.need === 'epilare') ? x.n * (q.pack || 1) : 0; }), n1 = ns[0] || 0;
     return n1 > 1 && ns.every(function (n) { return n === n1; }) ? n1 + '\u00a0ședințe\u00a0· ' + lei(Math.round(k.price / n1)).replace(/ /g, '\u00a0') + ' ședința' : '';
   }
+  // how many sessions in all and what one costs (the owner, 3.12: „să fie clar câte ședințe îs și care e prețul per ședință”);
+  // the laser's zones done in the same visit count once; a package of several treatments: the average
+  function sesOf(k) {
+    var ps = k.parts || [], one = 0, all = 0, ids = {};
+    ps.forEach(function (x) { var q = byId(x.id); if (!q) return; var n = x.n * (q.pack || 1); ids[x.id] = 1; if (q.need === 'epilare') one = Math.max(one, n); else all += n; });
+    var n = one + all, avg = Object.keys(ids).length > 1 && !one;
+    return n > 0 ? { n: n, avg: avg, per: Math.round(k.price / n) } : null;
+  }
+  function sesHtml(k) {
+    var o = sesOf(k); if (!o) return '';
+    return '<p class="pst-ses"><b>' + o.n + '\u00a0' + (o.n === 1 ? 'ședință' : o.n >= 20 ? 'de\u00a0ședințe' : 'ședințe') + '</b><span>' + (o.avg ? 'în medie ' : '') + lei(o.per).replace(/ /g, '\u00a0') + '\u00a0/\u00a0ședință</span></p>';
+  }
   function incLine(k) {
-    if (oneLine(k)) return oneLine(k);
+    if (oneLine(k)) return '';
     var out = [], at = {};
     (k.parts || []).forEach(function (x) {
       var q = byId(x.id); if (!q) return;
@@ -1680,8 +1692,8 @@
     return '<article class="pst t' + k.tier + (rec ? ' rec' : '') + '">' +
       '<span class="pst-fx" aria-hidden="true">' + (k.pic ? '<img class="pst-fig" src="/brand_asset/pachete/' + esc(k.pic) + '.webp" alt="" loading="lazy" decoding="async">' : '') + '</span>' +
       (rec ? '<p class="pst-tag">' + I.star + 'Recomandat</p>' : '') + stickerHtml(k.full, k.price) +
-      '<div class="pst-b"><p class="pst-n">' + esc(PST_N[k.id] || k.name) + '</p>' + (certOf(k) ? '<p class="pst-cert">' + I.check + '<span>' + esc(certOf(k)) + '</span></p>' : '') + priceHtml(k.price, k.full) +
-      '<p class="pst-inc">' + esc(incLine(k)) + '</p>' + (epi && !out ? '<p class="pst-left">' + esc(epiLeftW()) + '</p>' : '') +
+      '<div class="pst-b"><p class="pst-n">' + esc(PST_N[k.id] || k.name) + '</p>' + (certOf(k) ? '<p class="pst-cert">' + I.check + '<span>' + esc(certOf(k)) + '</span></p>' : '') + priceHtml(k.price, k.full) + sesHtml(k) +
+      (incLine(k) ? '<p class="pst-inc">' + esc(incLine(k)) + '</p>' : '<p class="pst-inc"></p>') + (epi && !out ? '<p class="pst-left">' + esc(epiLeftW()) + '</p>' : '') +
       (out ? '<button type="button" class="pst-go out" disabled>S-au terminat</button></div></article>' :
       '<button type="button" class="pst-go' + (on ? ' in' : '') + '" data-poster="' + esc(k.id) + '" data-poster-z="' + esc(z) + '"' + (from ? ' data-poster-from="' + esc(from) + '"' : '') + '>' +
       goHtml(on, 'Aleg pachetul') + '</button></div></article>');
