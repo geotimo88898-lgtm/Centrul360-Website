@@ -45,7 +45,8 @@ async function hold(req, res, b) {
     cart: { items: q.lines.map((l) => ({ id: l.id, zone: l.zone, qty: l.qty })), visit, at: new Date().toISOString(), ...(b.card && [490, 990, 9900].includes(Number(b.card.tier)) ? { card: { tier: Number(b.card.tier), qty: 1 } } : {}) },
     // what she bought, for the desk (25.11, the audit: the title is clipped; the rest of the sessions are planned by the desk)
     // (a package with what it holds, 2.12: „Contur nou în 90 de zile: HIFU Full Face, 3 ședințe + … + HIFU Gât, 3 ședințe + …”)
-    order: q.lines.map((l) => clip(l.name + (l.qty > 1 ? ' × ' + l.qty : '') + (l.inc ? ': ' + l.inc : ''), l.inc ? 220 : 90)).slice(0, 12),
+    // (the extra for more in the cart, 3.12: its own line, „Reducere pentru 2 zone: -79 lei”)
+    order: q.lines.map((l) => clip(l.name + (l.qty > 1 ? ' × ' + l.qty : '') + (l.inc ? ': ' + l.inc : ''), l.inc ? 220 : 90)).slice(0, 12).concat(S.extraLine(q) ? [S.extraLine(q)] : []),
     multi: q.lines.length > 1 || q.lines.some((l) => l.qty > 1 || /ședințe/.test(l.name || '') || /^pachet-/.test(l.id || '')),
     // „Rezerv cu avans” (26.11): 49 lei now, the rest at the clinic (api/_lib/shop.js DEPOSIT)
     ...(b.deposit === true && S.depositOf(q.amount, !!b.card) ? { deposit: S.depositOf(q.amount, !!b.card) } : {}),

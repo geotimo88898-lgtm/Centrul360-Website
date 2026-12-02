@@ -128,7 +128,10 @@
   function totals(ls) {
     var t = 0, f = 0;
     ls.forEach(function (c) { var n = c.n || 1, pk = packFor(c, n); t += pk ? pk.price : c.price * n; f += pk ? pk.full : c.full * n; });
-    return { tot: t, full: f };
+    // (the extra for more zones, the owner 3.12: 2 zones -10%, 3 -15%, 4 or more -20%, the same sum as the cart and the server,
+    // window.C360Shop.extra; the crossed price stays the list total)
+    var sh = shop(), x = sh && sh.extra && ls.length ? sh.extra(ls.map(function (c) { return { id: c.id, zone: c.zone || '', qty: c.n || 1 }; })) : null;
+    return { tot: t - (x ? x.off : 0), full: f, x: x && x.off > 0 ? x : null };
   }
   // what a line costs at n sessions (a package of the price list where N sessions are one)
   var costAt = function (c, n) { var pk = packFor(c, n); return pk ? pk.price : c.price * n; };
@@ -313,7 +316,7 @@
     $$('[data-tp-price]').forEach(function (el) { setText(el, low ? 'de la ' + lei(low.price) : lei(tot)); });
     $$('[data-tp-full]').forEach(function (el) { setText(el, lei(low ? low.full : totF)); });
     $$('[data-tp-save]').forEach(function (el) { setText(el, 'Economisești ' + lei(totF - tot)); });
-    var per = perOf(ls, tot);
+    var per = perOf(ls, tot) + (T.x ? ' · încă\u00a0-' + T.x.pct + '%' : '');
     $$('[data-tp-per]').forEach(function (el) { if (el.textContent !== per) el.textContent = per; });
     // (Full Body / Full Face ticked: its name, also when it is every zone at the zones' price, allDear)
     var A0 = S.all ? allName() : '', ex0 = exNow();

@@ -29,6 +29,9 @@ OWN = _SP.get('bf') or {}
 # Decolteu 249 from 400), and the zones an all-zones option holds (HIFU Full Face: gușa, conturul, pomeții și fruntea; Gât and
 # Decolteu apart), the same file as the server's (api/_lib/shop.js zonePrices, COVERS)
 ZONEP = _SP.get('zones') or {}
+# a zone's price while the discount lasts (the owner, 3.12, Liposonix and HIFU corporal: a price per zone, Full Body 2.100), crossed
+# the treatment's list price, the same file as the server's (api/_lib/shop.js BFZ)
+BFZ = _SP.get('bfzones') or {}
 COVERS = _SP.get('covers') or {}
 # the list price of each page: the price list's row of one session (api/_lib/shop.js P), never a copy that can go stale
 _SHOP = open(os.path.join(ROOT, 'api', '_lib', 'shop.js'), encoding='utf-8').read()
@@ -639,6 +642,8 @@ def zone_px(pid, zone, full):
     product's online price"""
     o = (ZONEP.get(pid) or {}).get(zone)
     if o and 0 < o.get('price', 0) <= o.get('full', 0): return o['full'], o['price']
+    b = (BFZ.get(pid) or {}).get(zone)
+    if b and 0 < b < full: return full, b
     return full, sale(pid, full)
 def first_px(pid, zones, full):
     """the price the page shows first: its first zone's (the one ticked when it opens), else the treatment's"""
@@ -869,7 +874,9 @@ def px_of(x, zones):
     i = x.get('pp') or x['id']; full = x['full']
     out = {i: [full, sale(i, full)]}
     if x['id'] in ('liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'ems') and len(zones) > 1:
-        out[i + '-toate'] = [full * len(zones), sale(i, full) * len(zones)]
+        # (its zones' sum, or its own price while the discount lasts, never dearer: api/_lib/shop.js allPrice)
+        zsum = sum(zone_px(i, z, full)[1] for z in zones); own = (BFZ.get(i) or {}).get('Full Body')
+        out[i + '-toate'] = [full * len(zones), min(own, zsum) if own and own < full * len(zones) else zsum]
     ff = {'hifu': 'hifu-full-face', 'biolifting': 'biolifting-full-face'}.get(x['id'])
     if ff and BY.get(ff): out[ff] = [BY[ff]['full'], sale(ff, BY[ff]['full'])]
     return {k: [int(round(a)), int(round(b))] for k, (a, b) in out.items()}
@@ -1173,7 +1180,7 @@ def page(x):
            '<link rel="stylesheet" href="/v2/shop.css"><link rel="stylesheet" href="/v2/pp.css">']
     data = {'id': ppid, 'page': i, 'name': x['name'], 'zones': zones, 'sess': sess, 'full': full, 'minutes': x.get('minutes'), 'cities': x['cities'], 'pct': PCT,
             'pairs': [p['id'] for p in x.get('pairs', [])], 'epi': EPI_PK if epi else None, 'px': px_of(x, zones)}
-    zp = {z: list(zone_px(ppid, z, full)) for z in zones if (ZONEP.get(ppid) or {}).get(z)}
+    zp = {z: list(zone_px(ppid, z, full)) for z in zones if (ZONEP.get(ppid) or {}).get(z) or (BFZ.get(ppid) or {}).get(z)}
     if zp: data['zp'] = {z: [int(round(a)), int(round(b))] for z, (a, b) in zp.items()}
     if cover(i): data['cov'], data['covText'] = cover(i)
     out.append('<script type="application/json" id="tp-data">%s</script>' % json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
