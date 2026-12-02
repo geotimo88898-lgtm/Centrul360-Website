@@ -43,6 +43,8 @@ today = datetime.date.today().isoformat()
 sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
            ''.join('  <url><loc>%s%s</loc><lastmod>%s</lastmod></url>\n' % (SITE, p, today) for p in index) + '</urlset>\n')
 open(os.path.join(out, 'sitemap.xml'), 'w', encoding='utf-8').write(sitemap)
+# /llms.txt: the clinics, the treatments and their prices in plain words, for the AI crawlers (search, 3.12; v2/tratamente.py)
+subprocess.run([sys.executable, os.path.join(HERE, 'tratamente.py'), '--llms', out], check=True)
 
 left = sorted(f[:-5] for f in os.listdir(ROOT) if f.endswith('.html') and f[:-5] not in built and not f.startswith('portal'))
 print('live pages:', len(built), '· in the sitemap:', len(index))

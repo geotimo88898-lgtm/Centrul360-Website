@@ -682,12 +682,23 @@ def buybox(x, zones, sess, full, epi):
     out.append('<p class="tp-fine">%s Alegi ziua și ora, apoi plătești online, cu cardul.</p></div>' % icon('lock'))
     return ''.join(out)
 
+H1NAME = {'epilare': 'Epilare laser'}
+# the laser's device, said plainly wherever the laser is (the owner, 3.12: „Oriunde avem epilare laser să fie scris epilare laser și
+# mai jos certificat medical”; „Aparat certificat medical”, his words since 25.11)
+CERT_LINE = 'Elysion Pro · aparat certificat medical'
+CERT = 'Epilare laser cu Elysion Pro, aparat certificat medical'
+# the laser's written guarantee, word for word as the site stated it until 1.12 (the Elysion Pro page, Politica de garanție)
+GUARANTEE = 'Dacă, după protocolul complet recomandat de noi, părul crește la loc ca înainte, continuăm gratuit până nu mai e nevoie.'
+GUARANTEE_PTS = ('Stabilim la prima ședință dacă ești un caz potrivit', 'Ședințele respectate la intervalele recomandate',
+                 'Fără epilat cu ceara sau penseta între ședințe', 'Valabil pe zona tratată în cadrul cursului')
 def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
     i = x['id']
     hx = R_HERO + i + '.webp'
     src = '/brand_asset/tratamente/hero/%s.webp' % i if os.path.exists(hx) else img
     pos = '50% 45%' if src != img else (full_pos(x) if art(x).get('full') else pic_pos(x) if not own else 'center bottom')
-    name_h = e(x['name']) + (' <em class="tp-zn" data-tp-zn>%s</em>' % e(z0) if hasz else '')
+    # (search, 3.12: the first heading says the treatment and the city, as she searches it: „Epilare laser Full Body în Timișoara”)
+    name_h = e(H1NAME.get(i, x['name'])) + (' <em class="tp-zn" data-tp-zn>%s</em>' % e(z0) if hasz else '') + \
+        ' <small class="tp-h1c">în %s</small>' % e(in_cities(x))
     rate = '<a class="tp-rate" href="#recenzii"><span class="st" aria-hidden="true">%s</span><b>5,0</b><span>· 300+ recenzii Google</span></a>' % (STAR * 5)
     opts = buybox_opts(x, zones, sess, epi, full)
     f0, p0 = (EPI_PK[0]['full'], EPI_PK[0]['price']) if epi else first_px(ppid, zones, full)
@@ -702,6 +713,7 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
         '<div class="tp-cells md" data-tp-tm role="timer" aria-label="Oferta se încheie în">%s</div>' % TM_CELLS,
         # the name, the price, the rating, three short reasons; no kicker, no promise, no second price line (2.12)
         '<h1>%s</h1>' % name_h,
+        ('<p class="tp-cert">%s<span>%s</span></p>' % (icon('shield'), e(CERT_LINE))) if i == 'epilare' else '',
         '<div class="tp-pr"><b data-tp-price>%s</b><s data-tp-full>%s</s><span class="tp-pct">-%d%%</span></div>' % (lei(p0), lei(f0), pct2(f0, p0)),
         rate,
         '<ul class="tp-bul" data-tp-bul>%s</ul>' % ''.join('<li>%s<span>%s</span></li>' % (icon('check'), e(t)) for t in x['bullets']),
@@ -773,7 +785,8 @@ PROC = {
         'aria': '40K Slim trimite unde de ultrasunete de joasă frecvență prin piele, până în stratul de grăsime; depozitele din zona tratată sunt lucrate, iar corpul elimină treptat grăsimea în săptămânile următoare.',
         'steps': [('1 · Undele de joasă frecvență', 'ajung în stratul de grăsime'), ('2 · Depozitele de grăsime', 'din zona tratată sunt lucrate'), ('3 · Corpul', 'elimină treptat grăsimea, în săptămânile următoare')]}),
     'ems': ('tonifiere-musculara', {}),
-    'epilare': ('epilare-laser', {}),
+    # (the laser, 3.12: the Elysion Pro page's own explainer, kept in v2/src/_proc/epilare.html since that page went on 1.12)
+    'epilare': ('_proc/epilare', {}),
     'radiofrecventa': ('celulita', {}),
     'hifu': ('gusa-barbie-dubla', {}),
     'rf-sculpt-gusa': ('gusa-barbie-dubla', {
@@ -879,18 +892,260 @@ def slides(x):
 try: SEO = json.load(open(os.path.join(HERE, 'seo.json'), encoding='utf-8'))
 except (OSError, ValueError): SEO = {}
 CLINIC = {'Timișoara': ('Str. Bucegi 7', '+40750452002'), 'Arad': ('Str. Ioan Alexandru 16-18', '+40750277394')}
-def ld_of(x, zones):
-    site = 'https://www.centrul360.com/'; url = site + 'tratament-' + x['id']
+
+# ---------------------------------------------------------------- what Google's AI answer quotes (the owner, 3.12: „asta recomandă
+# AI google, trebuie să apărem și noi aici indiferent de proceduri”): its answer for „epilare definitivă timișoara” lists each
+# clinic with its address, its device, its hours and its phone, then the usual number of sessions and the prices, quoted from
+# the clinics' own pages in plain words. So every treatment's page says the same, in its static text (not only drawn by
+# v2/pp.js): where (each clinic's address, hours and phone, as v2/src/timisoara.html and arad.html state them), the device when
+# the site names it, how long, how many sessions, the list price and the online price (from the price list and the shop, never
+# typed here), a few plain questions with their FAQPage, and the clinics in the structured data. The same facts make the clinic
+# pages' list of treatments and prices (between <!--seo:...--> marks in v2/src/<city>.html) and /llms.txt (v2/swap.py).
+SITE = 'https://www.centrul360.com/'
+SOCIAL = ['https://facebook.com/centrul360', 'https://instagram.com/centrul360', 'https://tiktok.com/@centrul360']
+CLINICS = {
+    'Timișoara': {'slug': 'timisoara', 'street': 'Str. Bucegi 7', 'region': 'Timiș', 'tel': '+40750452002', 'tel_h': '0750 452 002',
+                  'open': '09:00', 'close': '20:00', 'lat': 45.744386, 'lng': 21.244059, 'q': 'Centrul360%20Strada%20Bucegi%207%20Timisoara'},
+    'Arad': {'slug': 'arad', 'street': 'Str. Ioan Alexandru 16-18', 'region': 'Arad', 'tel': '+40750277394', 'tel_h': '0750 277 394',
+             'open': '11:00', 'close': '19:00', 'lat': 46.182332, 'lng': 21.330247, 'q': 'Centrul360%20Strada%20Ioan%20Alexandru%2016-18%20Arad'},
+}
+# the hours as the clinic's own page states them („Luni - vineri · 09:00 - 20:00”), so the two never disagree
+for _c, _k in CLINICS.items():
+    try:
+        _m = re.search(r'<small>Program</small><b>Luni - vineri · (\d\d:\d\d) - (\d\d:\d\d)</b>', open(os.path.join(SRC, _k['slug'] + '.html'), encoding='utf-8').read())
+        if _m: _k['open'], _k['close'] = _m.group(1), _m.group(2)
+    except OSError: pass
+# Black Friday's end (api/_lib/shop.js BF) and the usual online price after it (api/_lib/pay.js BONUS_PCT): a page built after
+# the end says the price that is true then
+import datetime
+_BF = re.search(r"start: '([\dT:.Z-]+)',.*?end: '([\dT:.Z-]+)'", _SHOP, re.S)
+_iso = lambda t: datetime.datetime.strptime(t[:19], '%Y-%m-%dT%H:%M:%S').replace(tzinfo=datetime.timezone.utc)
+BF_START, BF_END = (_iso(_BF.group(1)), _iso(_BF.group(2))) if _BF else (None, None)
+try: BONUS = int(re.search(r'const BONUS_PCT = (\d+);', open(os.path.join(ROOT, 'api', '_lib', 'pay.js'), encoding='utf-8').read()).group(1))
+except (OSError, AttributeError): BONUS = 10
+def bf_now():
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return bool(BF_END) and BF_START <= now <= BF_END
+MONTHS = ('ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie')
+def bf_day():
+    """„6 decembrie”: the last day of Black Friday, in Romania (UTC+2 in winter)"""
+    d = BF_END + datetime.timedelta(hours=2)
+    return '%d %s' % (d.day, MONTHS[d.month - 1])
+def online_px(x):
+    """one session's online price now (api/_lib/shop.js ownPrice): Black Friday's, else the list price minus the online bonus;
+    an all-zones Full Face never dearer than the zones it holds"""
+    i = x.get('pp') or x['id']; full = x['full']
+    p = sale(i, full) if bf_now() else math.floor(full * (100 - BONUS) / 100)
+    c = COVERS.get(i)
+    if c and c.get('zones') and BY.get('hifu'):
+        h = BY['hifu']; hp = (lambda f: sale('hifu', f) if bf_now() else math.floor(f * (100 - BONUS) / 100))(h['full'])
+        p = min(p, sum((ZONEP.get('hifu') or {}).get(z, {}).get('price') or hp for z in c['zones']))
+    return int(round(p))
+def nlei(n): return lei(n).replace(' ', '\u00a0')
+def row_of(x): return ([t for t in PRICES if t['id'] == ROW.get(x['id'])] or [None])[0]
+def packs_of(x):
+    """the price list's packages of this treatment: [(sessions, list price)]"""
+    r = ROW.get(x['id'])
+    if not r: return []
+    return [(t['sessions'], t['price']) for t in PRICES if (t.get('sessions') or 0) > 1 and not re.match(r'^(rfsculpt-|ems-2-zone)', t['id'])
+            and re.sub(r'-\d+-sedinte$', '-1-sedinta', t['id']) == r]
+def unit_of(x):
+    """what one session's list price is for, from its price list row: „pe o zonă”, „pe o zonă mică a feței”, or nothing"""
+    t = row_of(x)
+    mid = t['title'].split(' · ')[1] if t and t['title'].count(' · ') >= 2 else ''
+    return {'O zonă corporală': 'pe o zonă', 'O zonă': 'pe o zonă', 'O zonă mică facială': 'pe o zonă mică a feței'}.get(mid, '')
+# the treatment in a sentence („Cât costă epilarea laser…”), when its name alone does not read well there
+QNAME = {'epilare': 'epilarea laser', 'hifu-corp': 'HIFU corporal', 'impachetare': 'împachetarea la cald', 'restart': 'tratamentul Restart',
+         'masaj-facial': 'masajul facial', 'hidratare': 'hidratarea profundă', 'antirid': 'tratamentul antirid'}
+# its name in a list of the clinic's treatments (two treatments are called HIFU)
+LNAME = {'hifu': 'HIFU pe gușă și față', 'hifu-corp': 'HIFU corporal', 'epilare': 'Epilare laser'}
+def qname(x): return QNAME.get(x['id'], x['name'])
+def cap(s): return s[:1].upper() + s[1:]
+def cities_of(x): return [c for c in x['cities'] if c in CLINICS]
+def in_cities(x):
+    cs = cities_of(x)
+    return 'Timișoara și Arad' if len(cs) > 1 else cs[0]
+def zone_words(zs): return ' sau '.join(z.lower() for z in zs)
+def price_list_txt(x):
+    """the list price, in a sentence: „Prețul de listă: 640 lei ședința, pe o zonă; pachetul de 2 ședințe, 980 lei.”"""
+    if x['id'] == 'epilare':
+        return ''
+    u = unit_of(x)
+    out = 'Prețul de listă: %s ședința%s' % (nlei(x['full']), ' ' + u if u else '')
+    # a zone with a list price of its own (HIFU: gât 350, decolteu 400)
+    own = {}
+    for z, o in (ZONEP.get(x.get('pp') or x['id']) or {}).items():
+        if o.get('full') and o['full'] != x['full']: own.setdefault(o['full'], []).append(z)
+    if own: out += ', ' + ', '.join('%s pe %s' % (nlei(f), zone_words(zs)) for f, zs in sorted(own.items()))
+    ps = packs_of(x)
+    if ps: out += '; ' + ', '.join('%s de %d ședințe, %s' % ('pachetul' if k == 0 else 'cel', n, nlei(p)) for k, (n, p) in enumerate(ps))
+    return out + '.'
+def online_fixed_txt(x):
+    """the online prices that do not end with Black Friday (a zone's own price, the laser's packages), in a sentence, or ''"""
+    if x['id'] == 'epilare':
+        return ('Epilarea laser (Elysion Pro, aparat certificat medical) se vinde doar în pachete de %d ședințe, cu plata online pe site: %s.' % (EPI_PK[0]['n'], '; '.join(
+            '%s, %s în loc de %s (%s ședința)' % (k['word'], nlei(k['price']), nlei(k['full']), nlei(k['price'] / k['n'])) for k in EPI_PK)))
+    zp = ZONEP.get(x.get('pp') or x['id']) or {}
+    if not zp: return ''
+    by = {}
+    for z in x.get('zones') or []:
+        if z in zp: by.setdefault(zp[z]['price'], []).append(z)
+    return 'La plata online pe site: %s.' % ', '.join('%s ședința pe %s' % (nlei(p), zone_words(zs)) if k == 0 else '%s pe %s' % (nlei(p), zone_words(zs))
+                                                     for k, (p, zs) in enumerate(sorted(by.items())))
+def online_live_html(x):
+    """today's online price of one session, kept true by the small script below (the shop's answer): only for a treatment whose
+    online price changes when Black Friday ends"""
+    if x['id'] == 'epilare' or ZONEP.get(x.get('pp') or x['id']): return ''
+    u = unit_of(x)
+    return ('<span data-seo-px="%s">La plata online pe site<span data-seo-w>%s</span>: <b>%s</b> ședința%s.</span>'
+            % (e(x.get('pp') or x['id']), ', până pe ' + bf_day() if bf_now() else '', nlei(online_px(x)), ' ' + u if u else ''))
+# (the facts' online price, from the shop's answer the page's head already asked for, v2/build.py C360Pre)
+SEO_JS = ("<script>/* the online price in the facts, as the shop says it now (v2/tratamente.py) */(function(){var P=window.C360Pre;"
+          "if(!P||!P.shop)return;P.shop.then(function(d){var all=[].concat(d.products||[],d.packs||[],d.held||[]);"
+          "[].forEach.call(document.querySelectorAll('[data-seo-px]'),function(el){var p=all.filter(function(x){return x.id===el.getAttribute('data-seo-px')})[0],"
+          "b=el.querySelector('b'),w=el.querySelector('[data-seo-w]');if(!p||!(p.price>0)||!b)return;"
+          "b.textContent=String(Math.round(p.price)).replace(/\\B(?=(\\d{3})+(?!\\d))/g,'.')+'\\u00a0lei';if(w&&!(d.terms&&d.terms.bf))w.textContent='';})}).catch(function(){})})();</script>")
+def cost_answer(x):
+    """„Cât costă …?”: only what stays true (the list prices, the online prices that do not end, the laser's packages)"""
+    parts = [online_fixed_txt(x), price_list_txt(x)]
+    if x['id'] == 'hifu' and BY.get('hifu-full-face'):
+        parts.append('HIFU Full Face (%s): %s la prețul de listă.' % (COVERS.get('hifu-full-face', {}).get('text') or 'toată fața', nlei(BY['hifu-full-face']['full'])))
+    if x['id'] != 'epilare' and not ZONEP.get(x.get('pp') or x['id']):
+        parts.append('La plata online, pe site, plătești mai puțin decât prețul de listă; prețul de azi apare sus, la ofertă.')
+    return ' '.join(p for p in parts if p)
+def clinic_clause(c):
+    k = CLINICS[c]
+    return 'Centrul360 %s, %s, de luni până vineri, %s-%s, telefon %s' % (c, k['street'], k['open'], k['close'], k['tel_h'])
+def where_answer(x):
+    cs = cities_of(x)
+    if len(cs) > 1:
+        return 'În ambele clinici: %s.' % '; '.join(clinic_clause(c) for c in cs)
+    return 'Doar la %s. În Arad nu facem %s.%s' % (clinic_clause(cs[0]), qname(x), (' ' + CERT + '.') if x['id'] == 'epilare' else '')
+def faq_of(x):
+    """3-5 plain questions: what it costs and where (from the facts), then the page's own on the sessions, the pain, the time"""
+    own = [f for f in x.get('faq') or [] if not re.search(r'Arad|[Uu]nde se face|costă|[Pp]reț', f['q'])]
+    rank = lambda f: 0 if 'ședințe' in f['q'] else 1 if re.search(r'Doare|durere', f['q']) else 2 if re.search(r'[Cc]ând|durează', f['q']) else 3
+    own = sorted(own, key=rank)[:5 if x.get('guarantee') else 3]
+    if x.get('guarantee'):
+        own.append({'q': 'Aveți garanție la %s?' % qname(x), 'a': 'Da, garanție scrisă. %s Garanția înseamnă ședințe gratuite în plus, nu bani înapoi.' % GUARANTEE})
+    return [{'q': 'Cât costă %s în %s?' % (qname(x), in_cities(x)), 'a': cost_answer(x)}] + own + \
+           [{'q': 'Unde se face %s în %s?' % (qname(x), in_cities(x)), 'a': where_answer(x)}]
+def clinic_ld(c, catalog=None):
+    """a clinic, as Google reads a local business: the address, the map's pin, the hours, the phone, the pages"""
+    k = CLINICS[c]
+    out = {'@type': ['MedicalBusiness', 'BeautySalon'], '@id': SITE + k['slug'] + '#clinica', 'name': 'Centrul360 ' + c, 'url': SITE + k['slug'],
+           'image': SITE + 'brand_asset/og/' + k['slug'] + '.jpg', 'telephone': k['tel'],
+           'address': {'@type': 'PostalAddress', 'streetAddress': k['street'], 'addressLocality': c, 'addressRegion': k['region'], 'addressCountry': 'RO'},
+           'geo': {'@type': 'GeoCoordinates', 'latitude': k['lat'], 'longitude': k['lng']},
+           'hasMap': 'https://www.google.com/maps/search/?api=1&query=' + k['q'],
+           'openingHoursSpecification': [{'@type': 'OpeningHoursSpecification', 'dayOfWeek': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], 'opens': k['open'], 'closes': k['close']}],
+           'sameAs': SOCIAL, 'parentOrganization': {'@type': 'Organization', '@id': SITE + '#org', 'name': 'Centrul360', 'url': SITE}}
+    if catalog: out['hasOfferCatalog'] = catalog
+    return out
+def offers_of(x, c=None):
+    """schema.org Offers: the list prices (one session, the price list's packages) and the online prices that do not end"""
+    url = SITE + 'tratament-' + x['id']
+    area = [{'@type': 'City', 'name': y} for y in ([c] if c else cities_of(x))]
+    o = lambda name, price: {'@type': 'Offer', 'name': name, 'price': '%d' % round(price), 'priceCurrency': 'RON', 'url': url,
+                             'availability': 'https://schema.org/InStock', 'areaServed': area}
+    if x['id'] == 'epilare':
+        return [o('Epilare laser %s, %d ședințe, plata online (Elysion Pro, aparat certificat medical)' % (k['label'] if k['label'] == 'Full Body' else k['word'], k['n']), k['price']) for k in EPI_PK]
+    u = unit_of(x)
+    out = [o('%s, o ședință%s (preț de listă)' % (x['name'], ', ' + u if u else ''), x['full'])]
+    out += [o('%s, %d ședințe (preț de listă)' % (x['name'], n), p) for n, p in packs_of(x)]
+    for z, v in (ZONEP.get(x.get('pp') or x['id']) or {}).items():
+        out.append(o('%s %s, o ședință, plata online' % (x['name'], z), v['price']))
+    return out
+def ld_of(x, zones, faq=None):
+    url = SITE + 'tratament-' + x['id']
     s = SEO.get('tratament-' + x['id']) or {}
+    cs = cities_of(x)
     proc = {'@type': 'MedicalProcedure', 'name': x['name'], 'url': url, 'description': s.get('description') or x.get('promise', ''),
-            'procedureType': 'https://schema.org/NoninvasiveProcedure', 'image': site + 'brand_asset/og/tratament-' + x['id'] + '.jpg',
-            'provider': [{'@type': 'MedicalBusiness', 'name': 'Centrul360 ' + c, 'url': site + ('timisoara' if c == 'Timișoara' else 'arad'),
-                          'telephone': CLINIC[c][1], 'address': {'@type': 'PostalAddress', 'streetAddress': CLINIC[c][0], 'addressLocality': c, 'addressCountry': 'RO'}}
-                         for c in x['cities'] if c in CLINIC]}
+            'procedureType': 'https://schema.org/NoninvasiveProcedure', 'image': SITE + 'brand_asset/og/tratament-' + x['id'] + '.jpg',
+            'provider': [{'@id': SITE + CLINICS[c]['slug'] + '#clinica'} for c in cs]}
     if zones: proc['bodyLocation'] = ', '.join(zones)
+    svc = {'@type': 'Service', '@id': url + '#serviciu', 'name': '%s în %s' % (LNAME.get(x['id'], x['name']), in_cities(x)), 'serviceType': x['name'],
+           'url': url, 'provider': [{'@id': SITE + CLINICS[c]['slug'] + '#clinica'} for c in cs],
+           'areaServed': [{'@type': 'City', 'name': c} for c in cs], 'offers': offers_of(x)}
+    if x['id'] == 'epilare': svc['description'] = CERT + '.'
     crumbs = {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': k + 1, 'name': n, 'item': u} for k, (n, u) in
-              enumerate([('Acasă', site), ('Oferte', site + 'oferte'), (x['name'], url)])]}
-    return '<script type="application/ld+json">%s</script>' % json.dumps({'@context': 'https://schema.org', '@graph': [proc, crumbs]}, ensure_ascii=False, separators=(',', ':'))
+              enumerate([('Acasă', SITE), ('Oferte', SITE + 'oferte'), (x['name'], url)])]}
+    graph = [proc, svc] + [clinic_ld(c) for c in cs] + [crumbs]
+    if faq: graph.append({'@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': f['q'], 'acceptedAnswer': {'@type': 'Answer', 'text': f['a']}} for f in faq]})
+    return '<script type="application/ld+json">%s</script>' % json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+
+# the clinic pages' list of treatments and prices (v2/src/<city>.html, between <!--seo:list--> and <!--/seo:list-->), their
+# structured data (<!--seo:ld--> ... <!--/seo:ld-->) and /llms.txt, from the same facts
+GROUPS = [('Corp', ('liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'ems', 'impachetare')),
+          ('Gușă și față', ('hifu', 'hifu-full-face', 'biolifting', 'biolifting-full-face')),
+          ('Ten', ('restart', 'hidratare', 'antirid', 'redness', 'sebum-off', 'masaj-facial')),
+          ('Epilare laser', ('epilare',))]
+def short_price(x):
+    """„640 lei ședința, pe o zonă (preț de listă)”, the laser „pachet Full Body, 8 ședințe: 3.120 lei online”"""
+    if x['id'] == 'epilare':
+        return CERT_LINE + ' · ' + ' · '.join('%s, %d ședințe: %s' % (k['word'], k['n'], nlei(k['price'])) for k in EPI_PK) + ', online'
+    u = unit_of(x)
+    return '%s ședința%s%s' % (nlei(x['full']), ' ' + u if u else '', ' · ' + ro_min(x.get('minutesLabel') or x['minutes']) if x.get('minutes') else '')
+def city_list(c):
+    ok = lambda i: BY.get(i) and c in BY[i]['cities']
+    arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+    cols = []
+    for g, ids in GROUPS:
+        rows = ''.join('\n        <a href="{{base}}tratament-%s"><div><b>%s</b><span>%s</span></div>%s</a>' % (i, e(LNAME.get(i, BY[i]['name'])), e(short_price(BY[i])), arrow) for i in ids if ok(i))
+        if rows: cols.append('      <div class="cty-grp rv"><span class="eye">%s</span>%s\n      </div>' % (e(g), rows))
+    half = (len(cols) + 1) // 2
+    k = CLINICS[c]
+    return ('<section class="s" id="preturi" style="padding-top:0"><div class="wrap">\n'
+            '  <div class="head rv"><span class="eye">Prețuri la %s</span><h2>Tratamentele și prețurile <em>din %s.</em></h2>'
+            '<p class="lead">Prețurile de listă, pe ședință, la %s. La plata online, pe site, plătești mai puțin.</p></div>\n'
+            '  <div class="cty-svc">\n    <div>\n%s\n    </div>\n    <div>\n%s\n    </div>\n  </div>\n</div></section>'
+            % (e(c), e(c), e(k['street']), '\n'.join(cols[:half]), '\n'.join(cols[half:])))
+def city_ld(c):
+    items = []
+    for g, ids in GROUPS:
+        for i in ids:
+            x = BY.get(i)
+            if not x or c not in x['cities']: continue
+            for o in offers_of(x, c):
+                o = dict(o); o['itemOffered'] = {'@type': 'Service', 'name': LNAME.get(i, x['name']), 'url': SITE + 'tratament-' + i}
+                items.append(o)
+    cat = {'@type': 'OfferCatalog', 'name': 'Tratamente și prețuri, Centrul360 ' + c, 'itemListElement': items}
+    return '<script type="application/ld+json">%s</script>' % json.dumps(dict({'@context': 'https://schema.org'}, **clinic_ld(c, cat)), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+def write_cities():
+    for c, k in CLINICS.items():
+        f = os.path.join(SRC, k['slug'] + '.html')
+        s = open(f, encoding='utf-8').read()
+        n = s
+        for mark, body in (('ld', city_ld(c)), ('list', city_list(c))):
+            n = re.sub(r'<!--seo:%s-->.*?<!--/seo:%s-->' % (mark, mark), lambda m: '<!--seo:%s-->\n%s\n<!--/seo:%s-->' % (mark, body, mark), n, flags=re.S)
+        if n != s: open(f, 'w', encoding='utf-8').write(n)
+def llms():
+    """/llms.txt: the clinics, the treatments and their prices, in plain words with links (some AI crawlers read it)"""
+    L = ['# Centrul360', '',
+         '> Clinici de estetică non-invazivă în Timișoara și Arad: HIFU, Liposonix, Red Sculpt, 40K Slim, BioLifting, EMS, epilare laser '
+         'și tratamente faciale. Fără operație, fără ace. 5,0 pe Google, 300+ recenzii.', '',
+         'Prețurile sunt în lei: prețul de listă al unei ședințe și pachetele din lista de prețuri. La plata online, pe site, prețul e mai mic.', '',
+         '## Clinici', '']
+    for c, k in CLINICS.items():
+        L.append('- [Centrul360 %s](%s%s): %s, %s. De luni până vineri, %s-%s. Telefon %s.' % (c, SITE, k['slug'], k['street'], c, k['open'], k['close'], k['tel_h']))
+    for g, ids in GROUPS:
+        L += ['', '## ' + g, '']
+        for i in ids:
+            x = BY.get(i)
+            if not x: continue
+            ses = (x.get('session') or {}).get('sessions', '')
+            ses = 'Câte ședințe: ' + ses[:1].lower() + ses[1:] if ses else ''
+            dur = 'O ședință: %s.' % ro_min(x.get('minutesLabel') or x['minutes']) if x.get('minutes') and i != 'epilare' else \
+                  'O ședință: aproximativ 30 de minute pentru inghinal și axile, 90 de minute pentru Full Body.' if i == 'epilare' else ''
+            dev = ' Aparat: Elysion Pro, laser diodă cu răcire activă, aparat certificat medical.' if i == 'epilare' else ''
+            if x.get('guarantee'): dev += ' Garanție scrisă: ' + GUARANTEE[0].lower() + GUARANTEE[1:]
+            L.append('- [%s](%stratament-%s): %s. %s%s %s %s' % (LNAME.get(i, x['name']), SITE, i, 'doar în Timișoara' if x['cities'] == ['Timișoara'] else 'în Timișoara și Arad',
+                     dur, dev, ' '.join(p for p in (online_fixed_txt(x), price_list_txt(x)) if p), ses))
+    L += ['', '## Pagini', '', '- [Prețuri](%spreturi): lista completă de prețuri' % SITE, '- [Oferte](%soferte): ofertele de azi, cu plata online' % SITE,
+          '- [Rezultate](%srezultate): rezultate reale, înainte și după' % SITE, '- [Echipa](%sechipa)' % SITE, '']
+    out = '\n'.join(re.sub(r'\s+$', '', l).replace('\u00a0', ' ') for l in L)
+    if '—' in out or '–' in out: raise SystemExit('llms.txt: a long dash slipped in')
+    return out
 
 def page(x):
     i = x['id']; ppid = x.get('pp') or i; epi = i == 'epilare'
@@ -907,7 +1162,17 @@ def page(x):
     if zp: data['zp'] = {z: [int(round(a)), int(round(b))] for z, (a, b) in zp.items()}
     if cover(i): data['cov'], data['covText'] = cover(i)
     out.append('<script type="application/json" id="tp-data">%s</script>' % json.dumps(data, ensure_ascii=False).replace('</', '<\\/'))
-    out.append(ld_of(x, zones))
+    faq = faq_of(x)
+    out.append(ld_of(x, zones, faq))
+    # (search, 3.12: the city under the name in the first heading; the facts' links)
+    out.append('<style>.tp-h2 h1 .tp-h1c{display:block;margin-top:10px;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.16em;'
+               'text-transform:uppercase;line-height:1.4;color:rgba(255,255,255,.62)}.tp-facts dd a{color:inherit;text-decoration:underline;'
+               'text-decoration-color:rgba(11,11,13,.25);text-underline-offset:3px}'
+               '.tp-gar-l{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:12px}.tp-gar-l li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;line-height:1.45;color:var(--ink)}'
+               '.tp-gar-l i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(20,165,150,.12);color:var(--teal2)}.tp-gar-l .ic{width:14px;height:14px}'
+               '.tp-h2 .tp-cert{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:15px;font-weight:600;letter-spacing:-.01em;color:#fff}'
+               '.tp-h2 .tp-cert .ic{width:18px;height:18px;flex:none;color:var(--acc)}.tp-facts dd b{font-weight:650}'
+               '.tp-gar-c p + p{margin-top:10px}@media (min-width:760px){.tp-gar-l{grid-template-columns:1fr 1fr;gap:14px 32px}}</style>')
     out.append('<div class="tp" data-tp="%s">' % e(i))
 
     # ---- 1. the hero, one black card (the owner, 25.11: „bagă totul în cardul negru: numele, bullet-urile, descrierea, prețul;
@@ -958,6 +1223,13 @@ def page(x):
         out.append('<section class="tp-s tp-how" id="cum-functioneaza"><div class="wrap">%s%s<div class="tp-how-g"><figure class="tp-anim a-%s" data-tp-anim data-step="0">%s<figcaption>%s<span class="tp-ill">Ilustrație</span></figcaption></figure><ol class="tp-steps">%s</ol></div>%s</div></section>' % (
             head('Cum funcționează', x['how']['h'], x['how']['text']), loop, a, svg, leg, steps, vid))
 
+    # ---- (the laser, 3.12: „Trebuie pusă epilarea înapoi pe site, cum era înainte, foarte trustworthy, cu garanția, cu totul”):
+    #      the Elysion Pro page's own sections, word for word (v2/src/_proc/epilare-laser.html): the device that turns, a real
+    #      session on film, why more sessions, how the sessions go
+    if epi:
+        xs = open(os.path.join(SRC, '_proc', 'epilare-laser.html'), encoding='utf-8').read()
+        out.append(re.sub(r'^\s*<!--.*?-->\s*', '', xs, flags=re.S).strip())
+
     # ---- 5. the zones: tap one, it is chosen in the buy box
     # (the owner, 25.11: „nu vreau lucruri de genul copilărești, doar lucrurile profesionale”): no drawn body or face map; the
     # zone is chosen in the buy box. Kept behind NO_MAP in case a real, photographic map comes later
@@ -1002,26 +1274,40 @@ def page(x):
         who = '<section class="tp-s tp-who"><div class="wrap">%s%s</div></section>' % (head('Pentru cine e', 'E potrivit <em>pentru tine?</em>') if LEAN else head('Pentru cine e', 'Ce <em>rezolvă.</em>'), body)
         if not LEAN: out.append(who)
 
-    # ---- 7. the session
+    # ---- 7. the facts, in plain words (search, 3.12: what Google's AI answer quotes from a clinic's own page): each clinic's
+    #      address, hours and phone, the device, how long, how many sessions, the prices, then the session itself
     ses = x.get('session') or {}
     facts = []
+    for c in cities_of(x):
+        k = CLINICS[c]
+        facts.append(('pin', c, '%s. De luni până vineri, %s-%s. Telefon <a href="tel:%s">%s</a>.' % (e('Centrul360, ' + k['street']), k['open'], k['close'], k['tel'], k['tel_h'])))
+    if epi: facts.append(('laser', 'Aparatul', 'Elysion Pro: laser diodă cu răcire activă, <b>aparat certificat medical</b>.'))
+    if x.get('guarantee'): facts.append(('shield', 'Garanția', 'Garanție scrisă. ' + e(GUARANTEE) + ' <a href="#garantie">Condițiile</a>'))
     if epi: facts.append(('clock', 'Durata', 'Aproximativ 30 de minute pentru inghinal și axile, 90 de minute pentru Full Body.'))
-    elif x.get('minutes'): facts.append(('clock', 'Durata', ro_min(x.get('minutesLabel') or x['minutes'])))
-    for k, ic, lab in (('feel', 'feel', 'Ce simți'), ('recovery', 'refresh', 'Recuperarea'), ('sessions', 'repeat', 'Câte ședințe'), ('when', 'calendar', 'Când se vede')):
-        if ses.get(k): facts.append((ic, lab, ses[k]))
-    facts.append(('pin', 'Unde', 'Doar în Timișoara, Str. Bucegi 7' if x['cities'] == ['Timișoara'] else 'În ambele clinici, Timișoara și Arad'))
-    out.append('<section class="tp-s tp-ses"><div class="wrap">%s<dl class="tp-facts">%s</dl></div></section>' % (
-        head('Ședința', 'Ce te <em>așteaptă.</em>'), ''.join('<div class="rv"><dt>%s<span>%s</span></dt><dd>%s</dd></div>' % (icon(ic), e(a_), e(b_)) for ic, a_, b_ in facts)))
+    elif x.get('minutes'): facts.append(('clock', 'Durata', e('O ședință durează ' + ro_min(x.get('minutesLabel') or x['minutes']) + '.')))
+    if ses.get('sessions'): facts.append(('repeat', 'Câte ședințe', e(ses['sessions'])))
+    facts.append(('balance', 'Prețul', ' '.join(p for p in (e(online_fixed_txt(x)), e(price_list_txt(x)), online_live_html(x)) if p)))
+    for k, ic, lab in (('feel', 'feel', 'Ce simți'), ('recovery', 'refresh', 'Recuperarea'), ('when', 'calendar', 'Când se vede')):
+        if ses.get(k): facts.append((ic, lab, e(ses[k])))
+    lead = '%s se face la Centrul360 %s.' % (cap(qname(x)), 'în Timișoara și în Arad' if len(cities_of(x)) > 1 else 'doar în ' + cities_of(x)[0])
+    # (the laser: the Elysion Pro page's own first words)
+    if epi: lead = CERT + ', doar în Timișoara. Scapi de firele nedorite cu laserul diodă Elysion Pro și sistemul lui de răcire: confortabil, sigur pe orice tip de piele și eficient ședință după ședință.'
+    out.append('<section class="tp-s tp-ses" id="pe-scurt"><div class="wrap">%s<dl class="tp-facts">%s</dl></div></section>' % (
+        head('Pe scurt', '%s în <em>%s.</em>' % (e(LNAME.get(i, x['name'])), e(in_cities(x))), lead),
+        ''.join('<div class="rv"><dt>%s<span>%s</span></dt><dd>%s</dd></div>' % (icon(ic), e(a_), b_) for ic, a_, b_ in facts)))
     if LEAN and who: out.append(who)
 
-    # ---- (laser only) the written guarantee, as the site states it
+    # ---- (laser only) the written guarantee, word for word as the Elysion Pro page stated it (live until 1.12; the owner, 3.12:
+    #      „cu garanția, cu totul”), its terms as in Politica de garanție și returnare
     if x.get('guarantee'):
+        tick = '<i aria-hidden="true">%s</i>' % icon('check')
         out.append('<section class="tp-s tp-gar" id="garantie"><div class="wrap"><div class="tp-gar-c rv"><span class="tp-gar-i">%s</span><div>%s<h2>Dacă părul crește la loc, <em>continuăm gratuit.</em></h2>'
-                   '<p>Dacă, după protocolul complet recomandat de noi, părul crește la loc ca înainte, continuăm gratuit până nu mai e nevoie. De aceea la consultație îți spunem sincer dacă ești sau nu un caz potrivit.</p>'
+                   '<p>%s</p><p>De aceea la prima ședință îți spunem sincer dacă ești sau nu un caz potrivit. <b>Nu luăm cazuri pe care nu le putem rezolva.</b></p>'
+                   '<ul class="tp-gar-l">%s</ul>'
                    '<details class="tp-cond"><summary>Condițiile garanției<i aria-hidden="true"></i></summary><div class="a"><p><b>Protocolul complet înseamnă:</b> toate ședințele recomandate de specialistă, la intervalele indicate, fără pauze nereprogramate; indicațiile de înainte și după ședință, respectate; evaluarea de la final, făcută de specialistă (cu poze).</p>'
                    '<p><b>Garanția nu acoperă:</b> firul alb, blond, roșcat sau foarte fin, pe care laserul nu îl vede; cauze hormonale sau medicamentoase noi (de exemplu sarcina sau tratamente hormonale); zonele care nu au fost tratate în protocol.</p>'
-                   '<p>Garanția înseamnă ședințe gratuite în plus, nu bani înapoi. Toate detaliile, în <a href="{{base}}politica-de-garantie">Politica de garanție și returnare</a>.</p></div></details></div></div></div></section>' % (
-                       icon('shield'), eyebrow('Garanție scrisă · epilare laser')))
+                   '<p>Garanția înseamnă ședințe gratuite în plus, nu bani înapoi. Toate detaliile, în <a href="{{base}}politica-de-garantie#laser">Politica de garanție și returnare</a>.</p></div></details></div></div></div></section>' % (
+                       icon('shield'), eyebrow('Garanție scrisă · epilare laser'), e(GUARANTEE), ''.join('<li>%s<span>%s</span></li>' % (tick, e(t)) for t in GUARANTEE_PTS)))
 
     # ---- 8. what goes well with it (the server's pairs, with the reason)
     prs = []
@@ -1046,10 +1332,11 @@ def page(x):
             head('Merge super în combinație cu', 'Mai bine <em>împreună.</em>', lead), ''.join(prs)))
 
     # ---- 9. the questions
-    if x.get('faq'):
+    # (search, 3.12: what it costs and where first, then its own on the sessions and the pain; the same words as its FAQPage)
+    if faq:
         out.append('<section class="tp-s tp-q"><div class="wrap tp-q-g">%s<div class="tp-faq">%s</div></div></section>' % (
             head('Întrebări', 'Bine de <em>știut.</em>', '', ' left'),
-            ''.join('<details><summary><span>%s</span><i aria-hidden="true"></i></summary><div class="a"><p>%s</p></div></details>' % (e(f['q']), e(f['a'])) for f in (x['faq'][:4] if LEAN else x['faq']))))
+            ''.join('<details><summary><span>%s</span><i aria-hidden="true"></i></summary><div class="a"><p>%s</p></div></details>' % (e(f['q']), e(f['a'])) for f in faq)))
 
     # ---- 10. the reviews (only the real ones) and the last call
     out.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><b>5,0</b><span class="st">%s</span><p>300+ recenzii Google · Timișoara și Arad</p></div><div class="tp-revs">%s</div></div></section>' % (
@@ -1067,12 +1354,17 @@ def page(x):
     out.append('<div class="tp-bar" data-tp-bar aria-hidden="true"><div class="tx"><b data-tp-name>%s</b><span><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>%s<button type="button" class="btn book gold" data-tp-add tabindex="-1">Rezervă%s</button></div>' % (
         e(x['name'] + (' ' + z0 if hasz else '')), lei(p0), lei(f0), bag, ARROW))
 
-    out.append('</div><script src="/v2/shop.js" defer></script><script src="/v2/pp.js" defer></script>')
+    out.append('</div><script src="/v2/shop.js" defer></script><script src="/v2/pp.js" defer></script>' + (SEO_JS if 'data-seo-px' in ''.join(out) else ''))
     return '\n'.join(out) + '\n'
 
 EPI_SALE = True  # the same switch as api/_lib/shop.js (sold again from 2.12, the owner: „pornește”)
 
 if __name__ == '__main__':
+    import sys
+    if '--llms' in sys.argv:
+        d = sys.argv[sys.argv.index('--llms') + 1]
+        open(os.path.join(d, 'llms.txt'), 'w', encoding='utf-8').write(llms())
+        raise SystemExit(0)
     for x in ITEMS:
         s = page(x)
         # laser epilation, not sold for now (the owner, 25.11; api/_lib/shop.js EPI_SALE): its shop page leads to the device's page
@@ -1083,4 +1375,5 @@ if __name__ == '__main__':
                  '<section class="s"><div class="wrap"><p class="lead"><a href="{{base}}epilare-laser">Epilare laser · Elysion Pro</a></p></div></section>\n')
         if '—' in s or '–' in s: raise SystemExit(x['id'] + ': a long dash slipped in')
         open(os.path.join(SRC, 'tratament-%s.html' % x['id']), 'w', encoding='utf-8').write(s)
-    print('wrote', len(ITEMS), 'pages')
+    write_cities()
+    print('wrote', len(ITEMS), 'pages and the clinic pages\' treatments and prices')
