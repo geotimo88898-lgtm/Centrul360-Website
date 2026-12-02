@@ -6,7 +6,7 @@
 //  - The login: Google's consent screen with the adwords scope, offline, so a refresh token comes back; the access token
 //    (an hour) is made again from it. A refresh Google refuses marks the connection lost; Integrări says to connect again.
 //  - The account: every account the login reaches, directly or under a manager. The clinic's is the one whose conversion
-//    tracking id is the site's Google tag (AW-16691853931), picked on its own; another can be chosen in Integrări.
+//    tracking id is the site's Google tag (AW-18608794841, the account made on 2.12), picked on its own; another can be chosen in Integrări.
 //  - Since 9.9.2026 Google wants no developer token (sent, it is ignored): the access belongs to the Cloud project (Test,
 //    Explorer, Basic, Standard). A project with Test access only can't touch a real account
 //    (CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION): Integrări says so, and where to ask for Explorer access.
@@ -26,7 +26,7 @@ const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 const SCOPE = 'https://www.googleapis.com/auth/adwords';
 const API = 'https://googleads.googleapis.com/';
 const VERSIONS = ['v26', 'v25']; // the newest first (v26: October 2026, sunset November 2027); a 404 tries the next
-const SITE_TAG = '16691853931'; // the Google tag on centrul360.com (AW-16691853931): the clinic's account
+const SITE_TAG = '18608794841'; // the Google tag on centrul360.com (AW-18608794841): the clinic's account
 const ownRedirect = () => C.ORIGIN() + '/api/gads-oauth?cb=1';
 const digits = (x) => String(x || '').replace(/\D/g, '');
 const dashed = (id) => { const d = digits(id); return d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6) : d; };

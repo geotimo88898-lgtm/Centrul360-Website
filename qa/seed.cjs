@@ -485,7 +485,8 @@ const posted = (it, day, i) => {
   });
 };
 [{ kind: 'reel' }, { kind: 'reel', fav: true, favAt: iso(now - 2 * D) }, { kind: 'carousel' }, { kind: 'reel' }].forEach((o, i) => { const it = item(Object.assign({ week: prev, review: 'approved', reviewedAt: iso(now - 8 * D), approvedAt: iso(now - 8 * D) }, o)); posted(it, prev, i); });
-items[0].hot = { net: 'tt', views: 18400, x: 3.4, h: 6, at: iso(now - 3 * D) };
+// „Merge tare 🔥”: a mark that meets the bar (content-stats.js hotOk(): its views, interactions and × its network's usual)
+items[0].hot = { net: 'tt', views: 18400, inter: 1240, med: 5412, x: 3.4, h: 6, at: iso(now - 3 * D) };
 // this week: approved, planned on what is left of the week; one Instagram slot due now (De postat)
 ['reel', 'reel', 'reel'].forEach(() => item({ week, review: 'approved', reviewedAt: iso(now - 2 * D), approvedAt: iso(now - 2 * D) }));
 // next week: six waiting for the look (one has a text problem), one sent back to be redone

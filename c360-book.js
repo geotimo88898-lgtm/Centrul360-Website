@@ -594,7 +594,7 @@
         S.paid = r; S.hold = null;
         S.done = { date: S.date, time: S.time, endTime: '', location: S.city, treatment: (S.service || {}).title };
         Object.keys(early).forEach((k) => delete early[k]);
-        track('');
+        track('', r && r.orderId);
         go('done');
       },
       // she pays at the clinic after all: the held hour was let go; the usual last step books it, her name and phone filled in
@@ -706,7 +706,7 @@
         store.set('c360-book-me', { name: S.name, phone: S.phone });
         Object.keys(early).forEach((k) => delete early[k]);
         S.done = d.appointment || { date: S.date, time: S.time, location: S.city, treatment: (S.service || {}).title };
-        track(eid);
+        track(eid, d.appointment && d.appointment.id);
         go('done');
         return;
       }
@@ -740,10 +740,14 @@
     });
   }
   // the ads learn from it (Meta pixel, Google)
-  function track(eid) {
+  function track(eid, id) {
     const s = S.service || {};
     try { if (window.fbq) window.fbq('track', 'Schedule', { content_name: s.title, value: s.price || 0, currency: 'RON' }, eid ? { eventID: eid } : undefined); } catch (e) { /* no pixel */ }
     try { if (window.gtag) window.gtag('event', 'booking', { item_name: s.title, value: s.price || 0, currency: 'RON', location: S.city }); } catch (e) { /* no gtag */ }
+    // Google Ads, „Programare pe site” (the clinic's new account, 2.12): once per booking, with its id (the booking's, or the
+    // order's when it was paid here) as transaction_id, so Google never counts the same booking twice
+    const book = 'AW-18608794841/gCCGCPOO08MdENnZrqlF';
+    try { if (window.gtag) window.gtag('event', 'conversion', id ? { send_to: book, transaction_id: String(id) } : { send_to: book }); } catch (e) { /* no gtag */ }
   }
   function ics() {
     const a = S.done; if (!a) return;

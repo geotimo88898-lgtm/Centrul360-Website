@@ -96,9 +96,9 @@ fbq('track', 'PageView');
 fbq('track', 'Lead', {}, (function(){var e=new URLSearchParams(location.search).get('eid');return e?{eventID:e}:{};})());
 window.dataLayer = window.dataLayer || []; function gtag(){ dataLayer.push(arguments); }
 gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', wait_for_update: 500 });
-gtag('js', new Date()); gtag('config', 'AW-16691853931');
+gtag('js', new Date()); gtag('config', 'AW-18608794841');
 </script>
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-16691853931"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18608794841"></script>
 </head>
 <body>
 <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -202,8 +202,19 @@ gtag('js', new Date()); gtag('config', 'AW-16691853931');
 })();</script>
 
 <main>
-<!-- the Google Ads conversion for this page, as on the current site (the shell loads the Google tag) -->
-<script>gtag('event', 'conversion', {'send_to': 'AW-16691853931/7WjACNCvnt8cEOv0pZc-'});</script>
+<!-- Google Ads, „Programare pe site” (the clinic's new account, 2.12; the shell loads the Google tag): once per request,
+     its id (?eid=) as transaction_id; a reload or a back does not send it again -->
+<script>(function () {
+  var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+  var how = nav ? nav.type : performance.navigation && ({ 1: 'reload', 2: 'back_forward' })[performance.navigation.type];
+  if (how === 'reload' || how === 'back_forward') return;
+  var id = new URLSearchParams(location.search).get('eid') || '', k = 'c360-gads-bk', seen = [];
+  try { seen = JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { /* private mode */ }
+  if (!Array.isArray(seen)) seen = [];
+  if (id && seen.indexOf(id) >= 0) return;
+  gtag('event', 'conversion', id ? { send_to: 'AW-18608794841/gCCGCPOO08MdENnZrqlF', transaction_id: id } : { send_to: 'AW-18608794841/gCCGCPOO08MdENnZrqlF' });
+  if (id) try { localStorage.setItem(k, JSON.stringify(seen.concat(id).slice(-20))); } catch (e) { /* private mode */ }
+})();</script>
 <style>
 /* thank-you: one calm, happy moment, then the two ways to reach us */
 .ty{ position:relative; overflow-x:clip; min-height:100svh; display:grid; align-items:center; padding:clamp(112px,12vw,150px) 0 clamp(72px,9vw,112px); }

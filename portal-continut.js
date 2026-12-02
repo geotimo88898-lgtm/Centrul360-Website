@@ -9,14 +9,19 @@
 //    planned slots are its places in the Calendar), ✕ / a swipe left / ← opens „Ce schimbăm?”: the areas (Video, Muzică,
 //    Text pe ecran, Caption, Descriere, Hashtag-uri, Altceva), his words, links and files of reference (photos, videos,
 //    music, from the phone's picker, up to 200 MB each); it goes to the producer (reels/PRODUCER.md „Refacerea”) and
-//    comes back here once redone. A note can go with an approval too (a lesson for the producer). „Anulează”, the
-//    counter („3 din 7”), „Aprobă tot (N)”: everything in Transit, all weeks, N its count (the owner, 15.11). The bar's
-//    switch shows the whole queue as a grid of covers instead (remembered per device); a tap opens that one as the
-//    card. In the grid, „Selectează” (the owner, 2.12): a tap picks a cover (a big check), „Selectează tot”, then
-//    „Aprobă (N)” or „Șterge (N)” (they never post; asked once; a story's frame takes its whole story with it, said in
-//    the question). Every action takes what is drawn on screen (the card, the covers, the queue it counted), never
-//    data come in meanwhile; a refresh in the background that changes the queue draws it again. Under the queue: „La
-//    refăcut” and „Cerute” (what he asked for with „Cere content”, with its state); an empty queue offers „Cere content”.
+//    stays in Transit meanwhile, busy (the owner, 2.12: „vreau să-mi apară așa cu loading și că se reface”): its cover
+//    dimmed, a calm spinner and „Se reface”, in its own place in the grid (under the card when one at a time), never
+//    to approve or pick, what he asked a tap away; once redone it turns „Refăcut” by itself, in the same place, back
+//    among the ones to approve (while one is being redone, the page reads Content again at each change of the data).
+//    A note can go with an approval too (a lesson for the producer). „Anulează”, the counter („3 din 7”), „Aprobă tot
+//    (N)”: everything in Transit, all weeks, N its count (the owner, 15.11). The bar's switch shows the whole queue as a
+//    grid of covers instead (remembered per device); a tap opens that one as the card, and its decision goes back to
+//    the grid, where it was. In the grid, „Selectează” (the owner, 2.12): a tap picks a cover (a big check),
+//    „Selectează tot”, then „Aprobă (N)” or „Șterge (N)” (they never post; asked once; a story's frame takes its whole
+//    story with it, said in the question). Every action takes what is drawn on screen (the card, the covers, the queue
+//    it counted), never data come in meanwhile; a refresh in the background that changes Transit draws it again in
+//    place (what didn't change stays as it is). Under the queue: „Cerute” (what he asked for with „Cere content”,
+//    with its state); an empty queue offers „Cere content”.
 //  - „Filmări” (#continut/filmari, a new one's push opens #continut/filmari~<id>): the filming requests Claude makes, a
 //    card each, the shots as a checklist with „Încarcă” under each (portal-continut-cereri.js, api/_lib/content-shoots.js).
 //  - „Calendar” (#continut/calendar): what posts when, a week (the default) or a month, per network; a day with many
@@ -59,8 +64,10 @@
   // it opens on Insights (the owner's choice, 15.11); insMore: Insights' „Mai multe” open
   const S = { d: null, busy: false, tab: 'ins', r: null, rErr: '', rAt: 0, warn: {}, an: '', fm: 'month', drafts: {}, wide: null, tpOpen: {}, insMore: false, shoot: '',
     // sound: on once he turned it on (the owner, 15.11: "nu pot să aud sound-ul la transit"), for the next videos too
-    // pick: the covers picked in the grid's „Selectează” (a Set), null when not picking; shown: the queue's ids as drawn
-    tr: { seen: 0, last: null, focus: '', cap: null, moved: false, skip: [], view: readView(), pick: null, shown: [] }, sound: false, cal: { view: 'week', day: '', nets: [] },
+    // pick: the covers picked in the grid's „Selectează” (a Set), null when not picking; shown: the queue's ids as drawn;
+    // busy: the ids being redone as drawn; ids: both, as drawn; from: 'grid' while a card opened from the grid is on
+    // screen (its decision goes back there, to gy, the page's scroll then)
+    tr: { seen: 0, last: null, focus: '', cap: null, moved: false, skip: [], view: readView(), pick: null, shown: [], busy: [], ids: '', from: '', gy: 0 }, sound: false, cal: { view: 'week', day: '', nets: [] },
     // Galerie: every item approved or posted (read when the tab opens), the segment, the favourites being saved
     gal: { list: null, at: 0, err: '', busy: false, seg: 'all' }, favBusy: {} };
   let panel = null, dr = null, openId = '';
@@ -76,7 +83,8 @@
   // waiting_access: a network in „Automat” whose posting by the API is off (Setări): it waits, it doesn't go out
   const STATE = { planned: 'Programat', todo: 'De postat', posting: 'Se publică', posted: 'Postat', error: 'Eroare', waiting_access: 'Așteaptă', skipped: 'Scos', missed: 'Ratat' };
   const TONE = { planned: 'is-info', todo: 'is-warn', posting: 'is-warn', posted: 'is-good', error: 'is-bad', waiting_access: 'is-warn', skipped: '', missed: '' };
-  const REVIEW = { pending: ['De aprobat', 'is-warn'], approved: ['Aprobat', 'is-good'], redo: ['De refăcut', 'is-bad'] };
+  // sent back: „Se reface”, as its cover in Transit says (one name for one state, 2.12)
+  const REVIEW = { pending: ['De aprobat', 'is-warn'], approved: ['Aprobat', 'is-good'], redo: ['Se reface', 'is-info'] };
   const TZ = 'Europe/Bucharest';
   const fDay = new Intl.DateTimeFormat('en-CA', { timeZone: TZ });
   const fTime = new Intl.DateTimeFormat('ro-RO', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
@@ -142,9 +150,10 @@
       if (sh) return shareVid(sh.dataset.ctshare);
       // Transit: one card or the grid; a cover in the grid opens that one as the card
       const vw = e.target.closest('[data-ctview]');
-      if (vw) { const v = vw.dataset.ctview === 'grid' ? 'grid' : 'card'; if (v !== S.tr.view) { S.tr.view = v; S.tr.pick = null; saveView(v); S.tr.cap = null; paintTransit(); } return; }
+      if (vw) { const v = vw.dataset.ctview === 'grid' ? 'grid' : 'card'; S.tr.from = ''; if (v !== S.tr.view) { S.tr.view = v; S.tr.pick = null; saveView(v); S.tr.cap = null; paintTransit(); } return; }
+      // its decision brings him back to the grid, where it was (2.12: a reel sent back shows there, „Se reface”)
       const gt = e.target.closest('[data-cttr-open]');
-      if (gt) { S.tr.focus = gt.dataset.cttrOpen; S.tr.view = 'card'; S.tr.cap = null; paintTransit(); const c = panel.querySelector('.cn-tx'); if (c) { const y = c.getBoundingClientRect().top; if (y < 60 || y > window.innerHeight * 0.4) window.scrollTo({ top: Math.max(0, y + window.scrollY - 76), behavior: still ? 'auto' : 'smooth' }); } return; }
+      if (gt) { S.tr.focus = gt.dataset.cttrOpen; S.tr.view = 'card'; S.tr.from = 'grid'; S.tr.gy = window.scrollY; S.tr.cap = null; paintTransit(); const c = panel.querySelector('.cn-tx'); if (c) { const y = c.getBoundingClientRect().top; if (y < 60 || y > window.innerHeight * 0.4) window.scrollTo({ top: Math.max(0, y + window.scrollY - 76), behavior: still ? 'auto' : 'smooth' }); } return; }
       // De postat: a card's buttons
       const tp = e.target.closest('[data-cttp]');
       if (tp) {
@@ -218,16 +227,20 @@
     A = window.C360ContentAsks || null;
     if (A) A.attach({ panel, data: () => S.d, api: (b) => K.api('/api/portal-content', b), apply: soft, still });
   }
-  // a change from Filmări, „Cere content” or a star: the data, the tabs' counts and those blocks only (a video playing in
-  // Transit keeps playing, the uploads' progress stays). Transit acts only on what it drew: when its queue changed, it is
-  // drawn again (the card on screen stays, while it still waits). keepFilm: Filmări draws its own card (an upload done)
+  // a change from Filmări, „Cere content”, a star or the refresh while one is being redone: the data, the tabs' counts and
+  // those blocks only (a video playing in Transit keeps playing, the uploads' progress stays). Transit acts only on what
+  // it drew: when its queue or what is being redone changed, it is drawn again in place (the card on screen stays, while
+  // it still waits). keepFilm: Filmări draws its own card (an upload done)
   function soft(r, keepFilm) {
     if (r && r.items) S.d = r;
     if (!panel || !S.d) return;
     const t = panel.querySelector('.cn-tabs'); if (t) t.outerHTML = tabsBar();
-    if (S.tab === 'tr' && panel.querySelector('[data-cttrhost]') && queue().map((x) => x.id).join() !== S.tr.shown.join()) {
-      const id = shown(); if (id && queue().some((x) => x.id === id)) S.tr.focus = id;
-      paintTransit();
+    if (S.tab === 'tr' && panel.querySelector('[data-cttrhost]') && trIds() !== S.tr.ids) {
+      const q = queue(), id = shown(); if (id && q.some((x) => x.id === id)) S.tr.focus = id;
+      // back from the producer: the grid shows it in its place („Refăcut”); one at a time, a line says it
+      const home = S.tr.busy.map((x) => q.find((y) => y.id === x)).filter(Boolean);
+      paintTransit(true);
+      if (home.length && !panel.querySelector('.cn-tx.is-grid')) K.ui().toast(home.length === 1 ? 'Refăcut: „' + title(home[0]) + '”. E din nou la aprobat.' : pl(home.length, 'material refăcut', 'materiale refăcute') + ', din nou la aprobat.', 'info');
     }
     if (A) { A.paintAsks(); if (S.tab === 'fil' && !keepFilm) A.paintTab(); }
     badgeIt();
@@ -244,6 +257,8 @@
   function repaintCaps(it) {
     const host = panel.querySelector('[data-cttrid="' + it.id + '"] .cn-tx-caps'); if (!host) return paintTransit();
     const tmp = document.createElement('div'); tmp.innerHTML = trCard(it);
+    // the card's source follows, so a refresh in the background keeps it on screen (Transit's in-place drawing)
+    const card = host.closest('[data-ctk]'); if (card && tmp.firstElementChild) card._src = tmp.firstElementChild.outerHTML;
     host.replaceWith(tmp.querySelector('.cn-tx-caps'));
   }
   // Insights, Transit, Filmări, Calendar or Galerie (old links: „program” opens Transit, „rezultate” Insights); none: Insights, the
@@ -277,6 +292,22 @@
     if (S.tab === 'ins') loadResults();
     if (S.tab === 'gal') loadGallery(true);
   }
+  // a reel back from the producer comes in by itself (2.12): while Transit is on screen with one being redone, each change
+  // of the portal's data (its live sync, `remote`: the producer's hand-back is one) reads Content again, at most every
+  // 8 s; a save of his own meanwhile wins (its answer is newer)
+  let refT = 0, refAt = 0;
+  const onTransit = () => !!(panel && S.d && S.tab === 'tr' && K.isActive('continut'));
+  K.on('remote', () => {
+    if (refT || !onTransit() || !redoing().length) return;
+    refT = setTimeout(async () => {
+      refT = 0;
+      if (!onTransit() || S.busy) return;
+      refAt = Date.now();
+      const was = S.d;
+      try { const r = await K.api('/api/portal-content', { action: 'get' }); if (S.d === was && !S.busy && !Object.keys(S.favBusy).length && onTransit()) soft(r); }
+      catch (err) { /* the next change tries again */ }
+    }, Math.max(250, refAt + 8000 - Date.now()));
+  });
   // Insights: read when the tab opens (again after a minute)
   async function loadResults(force) {
     if (!force && S.r && Date.now() - S.rAt < 60e3) return;
@@ -321,6 +352,7 @@
           : S.tab === 'gal' ? '<div data-ctgalhost>' + gallery() + '</div>'
             : resTab();
     body.innerHTML = tabsBar() + netAlert() + toPost() + '<div class="cn-page is-' + S.tab + '">' + page + '</div>';
+    if (S.tab === 'tr') sources(body);
     Object.keys(links).forEach((key) => { const x = body.querySelector('[data-cttp="' + key + '"] input[name=link]'); if (x) { x.value = links[key]; if (key === linkFocus) x.focus(); } });
     wireMedia(body);
     wireShare(body);
@@ -692,9 +724,13 @@
   const AREAS = [['video', 'Video', 'video'], ['muzica', 'Muzică', 'note'], ['text', 'Text pe ecran', 'text'], ['caption', 'Caption', 'caption'], ['descriere', 'Descriere', 'desc'], ['hashtag', 'Hashtag-uri', 'hash'], ['altceva', 'Altceva', 'more']];
   const AREA = Object.fromEntries(AREAS.map((a) => [a[0], a[1]]));
   const areaIc = (ic) => (MI[ic] ? mi(ic) : icon(ic));
-  const queue = () => S.d.items.filter((it) => it.state === 'ready' && review(it) === 'pending' && !it.removed && !it.dropped)
-    .sort((a, b) => String(a.week).localeCompare(String(b.week)) || firstAt(a).localeCompare(firstAt(b)) || String(a.id).localeCompare(String(b.id)));
-  const redoing = () => S.d.items.filter((it) => review(it) === 'redo' && !it.removed && !it.dropped).sort((a, b) => String(b.redoAt || b.reviewedAt || '').localeCompare(String(a.redoAt || a.reviewedAt || '')));
+  const byQueue = (a, b) => String(a.week).localeCompare(String(b.week)) || firstAt(a).localeCompare(firstAt(b)) || String(a.id).localeCompare(String(b.id));
+  const queue = () => S.d.items.filter((it) => it.state === 'ready' && review(it) === 'pending' && !it.removed && !it.dropped).sort(byQueue);
+  // sent back to be redone: in the queue's order too (a sent item keeps its slots), so its cover stays where it was and
+  // comes back there, „Refăcut”
+  const redoing = () => S.d.items.filter((it) => review(it) === 'redo' && !it.removed && !it.dropped).sort(byQueue);
+  // what Transit draws: the ones to approve and the ones being redone (a refresh that changes either draws it again)
+  const trIds = () => queue().map((x) => x.id).join() + '|' + redoing().map((x) => x.id).join();
   function current() {
     const q = queue();
     if (S.tr.focus) { const f = q.find((x) => x.id === S.tr.focus); if (f) return f; }
@@ -709,31 +745,35 @@
   // the card on screen (Transit, one at a time): its buttons, the keys and the swipe act on it, by its id
   const shown = () => { const c = panel && panel.querySelector('.cn-tx-c[data-cttrid]'); return c ? c.dataset.cttrid : ''; };
   function transit() {
-    const q = queue(), it = current();
+    const q = queue(), it = current(), back = redoing();
     S.tr.shown = q.map((x) => x.id);
-    const back = redoing();
-    const later = back.length ? '<section class="cn-sec cn-txl"><h3>La refăcut</h3><div class="cn-list">' + back.map((x) => {
-      const r = x.redo || { note: x.redoNote, areas: [] };
-      const tags = (r.areas || []).map((a) => '<i class="cn-ar-t">' + esc(AREA[a] || a) + '</i>').join('') + ((r.files || []).length + (r.links || []).length ? '<i class="cn-ar-t">' + mi('clip') + ((r.files || []).length + (r.links || []).length) + '</i>' : '');
-      return '<button type="button" class="cn-row" data-ctitem="' + esc(x.id) + '">' + thumb(x) + '<span class="cn-main"><b>' + esc(title(x)) + '</b>' + (r.note ? '<em class="cn-txl-n">' + esc(r.note) + '</em>' : '') + (tags ? '<span class="cn-ar-ts">' + tags + '</span>' : '') + '</span>' +
-        '<span class="k-tag' + (x.state === 'draft' ? ' is-info' : '') + '">' + icon('refresh') + (x.state === 'draft' ? 'Se reface' : 'Trimis') + '</span>' + icon('right') + '</button>';
-    }).join('') + '</div></section>' : '';
+    S.tr.busy = back.map((x) => x.id);
+    S.tr.ids = S.tr.shown.join() + '|' + S.tr.busy.join();
+    // one at a time (or nothing to approve): the covers being redone right under, smaller, busy as in the grid (one place
+    // for each, never two); drawn hidden when there are none, so a refresh changes it where it is
+    const strip = '<section class="cn-sec cn-txb"' + (back.length ? '' : ' hidden') + '><div class="cn-txb-h"><h3>' + (back.length === 1 ? 'Se reface' : 'Se refac') + '</h3><span class="k-tag">' + back.length + '</span></div>' +
+      '<div class="cn-cvg is-busy" role="list">' + back.map((x) => tile(x, 'busy')).join('') + '</div></section>';
     const undo = S.tr.last && S.d.items.some((x) => x.id === S.tr.last.id && x.canUndo) ? '<button type="button" class="k-btn is-ghost is-sm cn-tx-undo" data-cttr-undo>' + icon('undo') + 'Anulează</button>' : '';
     if (q.length < 2) S.tr.pick = null;
     if (!it) {
       const next = S.d.status && S.d.status.next, ok = (next && next.approved) || 0;
-      const sub = back.some((x) => x.state === 'draft') ? 'Producătorul reface ' + pl(back.length, 'material', 'materiale') + ': apar aici imediat ce sunt gata.' : 'Lotul săptămânii care vine apare aici sâmbătă seara.';
+      const sub = back.length === 1 ? 'Se reface un material: apare aici imediat ce e gata.' : back.length ? 'Se refac ' + pl(back.length, 'material', 'materiale') + ': apar aici imediat ce sunt gata.' : 'Lotul săptămânii care vine apare aici sâmbătă seara.';
       // nothing to approve: more is one tap away (2.12)
       return '<section class="cn-tx is-empty">' + (undo ? '<div class="cn-tx-bar"><span class="k-grow"></span>' + undo + '</div>' : '') +
         '<div class="cn-tx-done"><span class="cn-tx-done-ic">' + icon('checkCircle') + '</span><b>Nimic de aprobat</b><p>' + esc(sub) + '</p>' +
-        '<div class="cn-tx-done-a">' + (A ? A.askButton() : '') + (ok ? '<button type="button" class="k-btn is-outline" data-cttab-go="cal">' + icon('calendar') + pl(ok, 'aprobat', 'aprobate') + ' în calendar' + icon('right') + '</button>' : '') + '</div></div></section>' + later;
+        '<div class="cn-tx-done-a">' + (A ? A.askButton() : '') + (ok ? '<button type="button" class="k-btn is-outline" data-cttab-go="cal">' + icon('calendar') + pl(ok, 'aprobat', 'aprobate') + ' în calendar' + icon('right') + '</button>' : '') + '</div></div></section>' + strip;
     }
     // „Aprobă tot (N)”: N is the Transit count, every week (the owner, 15.11)
     const allB = q.length > 1 ? '<button type="button" class="k-btn is-ghost is-sm cn-tx-all" data-ctall>' + icon('checkCircle') + 'Aprobă tot (' + q.length + ')</button>' : '';
-    const sw = q.length > 1 ? viewSwitch() : '';
-    if (S.tr.view === 'grid' && q.length > 1) {
+    // the grid as soon as there is more than one cover (the ones being redone count)
+    const many = q.length + back.length > 1;
+    const sw = many ? viewSwitch() : '';
+    if (S.tr.view === 'grid' && many) {
+      // every cover in its place, the queue's order: the ones to approve and, busy, the ones being redone
+      const all = q.concat(back).sort(byQueue);
       // „Selectează” (the owner, 2.12: „un selector să selectez mai multe, să le șterg dacă nu-mi plac sau să le aprob
-      // deodată”): a tap picks a cover, then „Aprobă (N)” or „Șterge (N)” at the bottom, on top of the page
+      // deodată”): a tap picks a cover, then „Aprobă (N)” or „Șterge (N)” at the bottom, on top of the page; the ones
+      // being redone stay in their place, never picked
       if (S.tr.pick) {
         [...S.tr.pick].forEach((id) => { if (!q.some((x) => x.id === id)) S.tr.pick.delete(id); });
         const n = S.tr.pick.size;
@@ -742,11 +782,11 @@
           '<button type="button" class="k-btn is-outline is-sm" data-ctpick-all>' + (n === q.length ? 'Niciunul' : 'Selectează tot') + '</button></div>';
         const acts = '<div class="cn-pk-acts" role="toolbar" aria-label="Cele selectate"><button type="button" class="k-btn is-danger is-lg" data-ctpick-del' + (n ? '' : ' disabled') + '>' + icon('trash') + '<span>Șterge (' + n + ')</span></button>' +
           '<button type="button" class="k-btn is-good is-lg" data-ctpick-ok' + (n ? '' : ' disabled') + '>' + icon('check') + '<span>Aprobă (' + n + ')</span></button></div>';
-        return '<section class="cn-tx is-grid is-picking">' + pbar + '<div class="cn-cvg" role="list">' + q.map((x) => tile(x, 'pick')).join('') + '</div>' + acts + '</section>' + later;
+        return '<section class="cn-tx is-grid is-picking">' + pbar + '<div class="cn-cvg" role="list">' + all.map((x) => tile(x, review(x) === 'redo' ? 'busy' : 'pick')).join('') + '</div>' + acts + '</section>';
       }
-      const pickB = '<button type="button" class="k-btn is-ghost is-sm cn-tx-pick" data-ctpick="on">' + icon('listCheck') + 'Selectează</button>';
-      const gbar = '<div class="cn-tx-bar"><span class="cn-tx-n"><b>' + q.length + '</b> de aprobat</span><span class="k-grow"></span>' + undo + '<span class="cn-tx-ba">' + pickB + allB + '</span>' + sw + '</div>';
-      return '<section class="cn-tx is-grid">' + gbar + '<div class="cn-cvg" role="list">' + q.map((x) => tile(x, 'tr')).join('') + '</div></section>' + later;
+      const pickB = q.length > 1 ? '<button type="button" class="k-btn is-ghost is-sm cn-tx-pick" data-ctpick="on">' + icon('listCheck') + 'Selectează</button>' : '';
+      const gbar = '<div class="cn-tx-bar"><span class="cn-tx-n"><b>' + q.length + '</b> de aprobat</span><span class="k-grow"></span>' + undo + (pickB || allB ? '<span class="cn-tx-ba">' + pickB + allB + '</span>' : '') + sw + '</div>';
+      return '<section class="cn-tx is-grid">' + gbar + '<div class="cn-cvg" role="list">' + all.map((x) => tile(x, review(x) === 'redo' ? 'busy' : 'tr')).join('') + '</div></section>';
     }
     const skipped = (S.tr.skip || []).filter((x) => q.some((y) => y.id === x)).length;
     // a cover tapped in the grid: its own place in the queue
@@ -761,7 +801,7 @@
     return '<section class="cn-tx" data-cttr>' + bar + '<div class="cn-tx-stage">' + peek + trCard(it) + '</div>' +
       '<div class="cn-tx-acts"><button type="button" class="cn-tx-b is-no" data-cttr-no aria-label="De refăcut (săgeata stânga)">' + icon('x') + '</button>' +
       '<button type="button" class="cn-tx-b is-ok" data-cttr-ok aria-label="Aprobă (săgeata dreapta)">' + icon('check') + '</button></div>' +
-      '<p class="cn-tx-keys"><kbd>←</kbd> De refăcut <kbd>→</kbd> Aprobă <kbd>↓</kbd> Următorul <kbd>Z</kbd> Anulează</p></section>' + later;
+      '<p class="cn-tx-keys"><kbd>←</kbd> De refăcut <kbd>→</kbd> Aprobă <kbd>↓</kbd> Următorul <kbd>Z</kbd> Anulează</p></section>' + strip;
   }
   function trCard(it) {
     const id = esc(it.id), q = qaOf(it);
@@ -779,7 +819,7 @@
     // the player's controls sit under the networks and times, at the top: the approve buttons float at the bottom
     // the star (a favourite) sits on the video, top right under the player's controls: clear of them, of the approve
     // buttons at the bottom and of the speaker
-    return '<article class="cn-tx-c" data-cttrid="' + id + '">' + media(it, 'cn-tx-m').replace(/<\/div>$/, '<div class="cn-tx-fv">' + favBtn(it, 'is-on-video') + shareBtn(it, 'is-on-video') + '</div></div>') +
+    return '<article class="cn-tx-c" data-cttrid="' + id + '" data-ctk="c:' + id + '">' + media(it, 'cn-tx-m').replace(/<\/div>$/, '<div class="cn-tx-fv">' + favBtn(it, 'is-on-video') + shareBtn(it, 'is-on-video') + '</div></div>') +
       '<span class="cn-tx-stamp is-ok" aria-hidden="true">' + icon('check') + 'Aprobat</span><span class="cn-tx-stamp is-no" aria-hidden="true">' + icon('undo') + 'De refăcut</span>' +
       '<div class="cn-tx-i"><div class="cn-tx-h"><small>' + esc(meta) + (it.week ? ' · ' + esc(range(it.week)) : '') + '</small><h3>' + esc(title(it)) + '</h3>' + (it.hook ? '<p class="cn-tx-hook">„' + esc(it.hook) + '”</p>' : '') + storyLink(it) + '</div>' +
       '<div class="cn-tx-w"><small>Când și unde se postează</small>' + slotRow(it, true) + '</div>' + prev + bad + caps +
@@ -800,13 +840,65 @@
     return '<div class="cn-tx-cv" role="tabpanel"><p>' + (v ? esc(v) : '<i>Fără text</i>') + '</p><div class="cn-tx-cm"><small>' + v.length + '/' + CAP_MAX[net] + '</small>' +
       (tags.length ? '<small>' + pl(tags.length, 'hashtag', 'hashtag-uri') + '</small>' : '') + '</div>' + (list ? '<ul class="cn-qal">' + list + '</ul>' : '') + '</div>';
   }
-  function paintTransit() {
+  // quiet: a refresh in the background (soft), drawn in place when it can be
+  function paintTransit(quiet) {
     const host = panel && panel.querySelector('[data-cttrhost]');
     if (!host) return paint(true);
+    if (quiet && host.firstElementChild && inPlace(host)) return;
     stopMedia();
     host.innerHTML = transit();
+    sources(host);
     wireMedia(host);
     wireSwipe(host);
+  }
+  // each keyed piece of Transit (the card c:, a cover t: / p: / b:) keeps its source as drawn: a refresh compares it with
+  // its new drawing (what the page did to it since, a video started, a star, stays out of the comparison)
+  const sources = (root) => root.querySelectorAll('[data-ctk]').forEach((el) => { el._src = el.outerHTML; });
+  // Transit drawn again by a refresh in the background, in place, when it keeps its shape (the same parts, the same card
+  // on screen, unchanged): the card stays as it is (its video plays on), the covers change cover by cover, the rest
+  // (the bars, the counts, the blurred next one) only where it differs. Anything else: false, and it is drawn whole
+  function inPlace(host) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = transit();
+    sources(tmp);
+    const like = (x, y) => x.length === y.length && x.every((el, i) => el.tagName === y[i].tagName && el.className === y[i].className);
+    const a = [...host.children], b = [...tmp.children];
+    if (!like(a, b) || a.some((s, i) => !like([...s.children], [...b[i].children]))) return false;
+    const oc = host.querySelector('.cn-tx-c[data-ctk]'), nc = tmp.querySelector('.cn-tx-c[data-ctk]');
+    if (!!oc !== !!nc || (oc && oc._src !== nc._src)) return false;
+    a.forEach((s, i) => {
+      s.hidden = b[i].hidden;
+      const ys = [...b[i].children];
+      [...s.children].forEach((x, j) => {
+        const y = ys[j];
+        if (x.matches('.cn-cvg')) return covers(x, y);
+        if (oc && x.contains(oc)) {
+          const p0 = x.querySelector(':scope > .cn-tx-peek'), p1 = y.querySelector(':scope > .cn-tx-peek');
+          if (p0 && p1) { if (p0.outerHTML !== p1.outerHTML) p0.replaceWith(p1); } else if (p0) p0.remove(); else if (p1) x.prepend(p1);
+          return;
+        }
+        if (x.outerHTML !== y.outerHTML) x.replaceWith(y);
+      });
+    });
+    return true;
+  }
+  // the covers, one by one (in the queue's order, so they don't move): the same one stays as it is (no blink), one that
+  // changed is swapped in its place without the entrance, a new one comes in, one gone leaves; one back from the
+  // producer (busy before, to approve now) glows once, „Refăcut”
+  function covers(x, y) {
+    const was = new Map([...x.children].map((el) => [el.dataset.ctk, el]));
+    const ids = new Set([...was.keys()].map((k) => String(k).slice(2)));
+    const list = [...y.children].map((el) => {
+      const k = el.dataset.ctk || '', o = was.get(k);
+      if (o && o._src === el._src) return o;
+      if (ids.has(k.slice(2))) el.classList.add('is-still');
+      if (k[0] !== 'b' && was.has('b:' + k.slice(2))) el.classList.add('is-back');
+      return el;
+    });
+    const keep = new Set(list);
+    [...x.children].forEach((el) => { if (!keep.has(el)) el.remove(); });
+    let at = x.firstElementChild;
+    list.forEach((el) => { if (el === at) at = at.nextElementSibling; else x.insertBefore(el, at); });
   }
   // ------------------------------------------------------------------ the grid (Transit) and Galerie
   // one card or every cover at once (the owner, 15.11: „ca să nu trebuiască să apăs pe următorul în continuu”)
@@ -865,6 +957,9 @@
       const t = b.querySelector('span'); if (t) t.textContent = on ? 'Favorit' : 'Pune la favorite';
       if (pop && on && !still) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); }
     });
+    // Transit's card and cover of it: their source follows the star, so a refresh keeps them on screen as they are
+    const x = S.d && S.d.items.find((y) => y.id === id);
+    if (x && panel) panel.querySelectorAll('[data-cttrhost] [data-ctk]').forEach((el) => { if (el.dataset.ctk.slice(2) === id && el._src) el._src = drawnAs(el.dataset.ctk, x); });
     if (S.tab === 'gal') paintGallery();
   }
   // an item's real numbers, its posted networks added up (nothing guessed: no numbers, no rank)
@@ -883,20 +978,33 @@
     return '<span class="cn-gt-sl">' + on.map(({ n, e }) => '<i class="' + (e.state === 'posted' ? 'is-posted' : '') + '" title="' + esc(NET[n] + ', ' + when(e.at)) + '">' + badge(n) + '<b>' + esc(dow(roDay(e.at))) + '</b>' + fTime.format(new Date(e.at)) + '</i>').join('') + '</span>';
   }
   // a cover in a grid: 9:16, the star, „Refăcut”, the title, the week (Transit) or the post's numbers (Galerie); in
-  // Transit's „Selectează” (where 'pick') a tap picks it: a big check on the cover, no star
+  // Transit's „Selectează” (where 'pick') a tap picks it: a big check on the cover, no star. Sent back to be redone
+  // (where 'busy', 2.12): dimmed, a calm spinner (a still mark with reduced motion) and „Se reface” on it, when he sent
+  // it under the title; a tap opens what he asked (its drawer); no star, never picked (inert while picking). Transit's
+  // covers carry their key (data-ctk: t to approve, p picking, b busy, then the id) for the in-place drawing
   function tile(it, where, rank) {
-    const n = nums(it), when2 = postedAt(it), pick = where === 'pick', tr = where === 'tr' || pick, on = pick && !!S.tr.pick && S.tr.pick.has(it.id);
-    const open = pick ? ' data-ctpick-id="' + esc(it.id) + '" role="checkbox" aria-checked="' + on + '"' : where === 'tr' ? ' data-cttr-open="' + esc(it.id) + '"' : ' data-ctitem="' + esc(it.id) + '"';
+    const n = nums(it), when2 = postedAt(it), pick = where === 'pick', busy = where === 'busy', tr = where === 'tr' || pick || busy, on = pick && !!S.tr.pick && S.tr.pick.has(it.id);
+    const open = busy ? (S.tr.pick ? ' disabled' : ' data-ctitem="' + esc(it.id) + '"') : pick ? ' data-ctpick-id="' + esc(it.id) + '" role="checkbox" aria-checked="' + on + '"' : where === 'tr' ? ' data-cttr-open="' + esc(it.id) + '"' : ' data-ctitem="' + esc(it.id) + '"';
     const img = it.cover ? '<img src="' + esc(cover(it)) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '<span class="cn-gt-ph">' + icon(photo(it) ? 'layers' : 'video') + '</span>';
-    const tags = (rank ? '<span class="cn-gt-rk">' + rank + '</span>' : '') + (it.replacedAt ? '<span class="cn-gt-tag">' + icon('refresh') + 'Refăcut</span>' : '') +
+    // „Refăcut” in Transit: a clear pill, read at a glance (in Galerie, the quiet one)
+    const tags = busy ? '' : (rank ? '<span class="cn-gt-rk">' + rank + '</span>' : '') + (it.replacedAt ? '<span class="cn-gt-tag' + (tr ? ' is-new' : '') + '">' + icon('refresh') + 'Refăcut</span>' : '') +
       (tr && qaOf(it).problems.length ? '<span class="cn-gt-tag is-bad" title="' + esc(qaOf(it).problems[0]) + '">' + icon('alert') + '</span>' : '');
     const dur = (mainVid(it) || {}).dur;
-    const foot = n.any ? '<span class="cn-gt-st">' + icon('eye') + k(n.views) + (n.saves + n.shares ? '<em>' + icon('book') + k(n.saves + n.shares) + '</em>' : '') + '</span>'
+    const foot = busy ? '' : n.any ? '<span class="cn-gt-st">' + icon('eye') + k(n.views) + (n.saves + n.shares ? '<em>' + icon('book') + k(n.saves + n.shares) + '</em>' : '') + '</span>'
       : dur && tr ? '<span class="cn-gt-st is-dur">' + Math.round(dur) + ' s</span>' : '';
-    const sub = tr ? (it.week ? 'Săpt. ' + range(it.week) : KIND[it.kind] || '') : when2 ? 'Postat ' + dm(roDay(when2)) : it.week ? 'Săpt. ' + range(it.week) : '';
-    return '<div class="cn-gt' + (tr ? ' is-tr' : '') + (pick ? ' is-pick' + (on ? ' is-on' : '') : '') + '" role="listitem"><button type="button" class="cn-gt-b"' + open + ' aria-label="' + esc(title(it)) + '"><span class="cn-gt-c' + (photo(it) ? ' is-photo' : '') + '">' + img + (tags ? '<span class="cn-gt-tags">' + tags + '</span>' : '') + foot +
+    const sent = busy ? (it.redo && it.redo.at) || it.reviewedAt || '' : '';
+    const sub = busy ? (sent ? 'Trimis ' + when(sent) : 'Trimis la refăcut') : tr ? (it.week ? 'Săpt. ' + range(it.week) : KIND[it.kind] || '') : when2 ? 'Postat ' + dm(roDay(when2)) : it.week ? 'Săpt. ' + range(it.week) : '';
+    const wait = busy ? '<span class="cn-gt-busy" aria-hidden="true"><span class="cn-gt-spin">' + icon('refresh') + '</span><b>Se reface</b></span>' : '';
+    const key = tr ? ' data-ctk="' + (busy ? 'b:' : pick ? 'p:' : 't:') + esc(it.id) + '"' : '';
+    return '<div class="cn-gt' + (tr ? ' is-tr' : '') + (busy ? ' is-busy' : '') + (pick ? ' is-pick' + (on ? ' is-on' : '') : '') + '" role="listitem"' + key + '><button type="button" class="cn-gt-b"' + open + ' aria-label="' + esc(title(it) + (busy ? ', se reface' : '')) + '"><span class="cn-gt-c' + (photo(it) ? ' is-photo' : '') + '">' + img + wait + (tags ? '<span class="cn-gt-tags">' + tags + '</span>' : '') + foot +
       (pick ? '<span class="cn-gt-ck" aria-hidden="true">' + icon('check') + '</span>' : '') + '</span>' +
-      '<span class="cn-gt-i"><b>' + esc(title(it)) + '</b><small>' + esc(sub) + '</small>' + (tr || !when2 ? miniSlots(it) : '') + '</span></button>' + (pick ? '' : favBtn(it, 'is-on-cover')) + '</div>';
+      '<span class="cn-gt-i"><b>' + esc(title(it)) + '</b><small>' + esc(sub) + '</small>' + (busy ? '' : tr || !when2 ? miniSlots(it) : '') + '</span></button>' + (pick || busy ? '' : favBtn(it, 'is-on-cover')) + '</div>';
+  }
+  // a piece of Transit as a new drawing would have it (its source, after a change made on screen by hand: a star)
+  function drawnAs(key, it) {
+    const t = document.createElement('div');
+    t.innerHTML = key[0] === 'c' ? trCard(it) : tile(it, key[0] === 'b' ? 'busy' : key[0] === 'p' ? 'pick' : 'tr');
+    return t.firstElementChild ? t.firstElementChild.outerHTML : '';
   }
   // ------------------------------------------------------------------ Transit's „Selectează” (2.12)
   const pickCount = (n, of) => '<span class="cn-pk-w">Selectate: </span><b>' + n + '</b> din ' + of;
@@ -1025,7 +1133,9 @@
     card.addEventListener('pointerup', end);
     card.addEventListener('pointercancel', end);
   }
-  // ✓: the card flies right, the item is approved; it keeps the slots it shows (Calendar)
+  // ✓: the card flies right, the item is approved; it keeps the slots it shows (Calendar). ✕ (with what to change): it
+  // flies left and stays in Transit, busy, „Se reface”. A card opened from the grid goes back to the grid, where it
+  // was (2.12): approved, its cover is gone; sent back, its cover is there, busy, with a short glow
   async function decide(id, what, extra) {
     const card = panel.querySelector('[data-cttrid="' + id + '"]');
     if (S.busy) return;
@@ -1035,8 +1145,14 @@
     try {
       const [r] = await Promise.all([K.api('/api/portal-content', payload), new Promise((ok) => setTimeout(ok, still ? 0 : 260))]);
       S.d = r; S.tr.seen++; S.tr.last = { id, what }; S.tr.focus = ''; S.tr.cap = null;
+      const home = S.tr.from === 'grid';
+      if (home) { S.tr.view = 'grid'; S.tr.from = ''; }
       K.ui().toast(what === 'ok' ? 'Aprobat. E în calendar.' : 'Trimis la refăcut. Revine aici după.', 'success');
       paint(true);
+      if (home && panel.querySelector('.cn-tx.is-grid')) {
+        window.scrollTo({ top: S.tr.gy, behavior: 'auto' });
+        if (what !== 'ok' && K.glow) K.glow('[data-ctk="b:' + id + '"] .cn-gt-c', { max: 1, wait: 800 });
+      }
     } catch (err) {
       K.ui().toast(ERR[err && err.code] || K.errText(err, 'Nu am putut salva.'), 'error');
       paintTransit();
@@ -1313,6 +1429,8 @@
     S.sound = on;
     const ic = v.parentElement.querySelector('.cn-snd'); if (ic) { ic.innerHTML = on ? SPK.on : SPK.off; ic.classList.toggle('is-on', on); }
     if (v.paused) v.play().catch(() => {});
+    // Transit's card follows the sound in its source, so a refresh in the background keeps it playing
+    const c = v.closest('[data-ctk]'), x = c && c._src && itemById(c.dataset.ctk.slice(2)); if (x) c._src = drawnAs(c.dataset.ctk, x);
   }
 
   // ------------------------------------------------------------------ the rest of the page
@@ -1480,7 +1598,8 @@
       dmNets.map((n) => { const x = D[n]; return '<span><b>' + c((x.comments || 0) + (x.stories || 0)) + '</b>' + (n === 'ig' ? 'Instagram' : 'Facebook') + '<small>' + c(x.stories) + ' din story · ' + c(x.replies) + ' au răspuns</small></span>'; }).join('') + '</div>' : '';
     return '<section class="cn-sec"><div class="cn-sh"><h3>Organic → vânzări</h3><small>ultimele 14 zile</small></div>' + table + dmLine + '</section>';
   }
-  // Merge tare 🔥: the posts far above the usual in their first day, an ad one tap away
+  // Merge tare 🔥: only the posts really good on a network in their first 3 days (the server's bar, content-stats.js
+  // hotOk()), an ad one tap away; none: no section at all
   function hotBlock(R) {
     const list = R.hot || [];
     if (!list.length) return '';
@@ -1667,10 +1786,10 @@
   function itemBody(it) {
     const on = S.d.settings.nets, r = review(it);
     const rv = REVIEW[r];
-    const status = '<div class="cn-rv is-' + r + '">' + favBtn(it, 'is-chip') + shareBtn(it, 'is-chip') + '<span class="k-tag ' + rv[1] + '">' + (r === 'approved' ? icon('check') : r === 'redo' ? icon('undo') : '') + rv[0] + '</span>' +
+    // sent back: „Se reface”, its mark turning slowly (still with reduced motion), as on its cover in Transit
+    const status = '<div class="cn-rv is-' + r + '">' + favBtn(it, 'is-chip') + shareBtn(it, 'is-chip') + '<span class="k-tag ' + rv[1] + '">' + (r === 'approved' ? icon('check') : r === 'redo' ? icon('refresh', 'cn-turn') : '') + rv[0] + '</span>' +
       (r === 'redo' ? (it.redo ? requestView(it.redo) : it.redoNote ? '<p>' + esc(it.redoNote) + '</p>' : '') : r === 'pending' && it.replacedAt ? '<p>Refăcut' + (it.redoNote ? ': ' + esc(it.redoNote) : '') + '</p>' : '') +
       (r === 'approved' ? (it.notes || []).filter((n) => n && n.kind === 'approve' && n.note).slice(-1).map((n) => '<p class="cn-rv-nt">' + icon('pen') + esc(n.note) + '</p>').join('') : '') +
-      (r === 'redo' && it.state === 'draft' ? '<p class="cn-rv-w">' + icon('refresh') + 'Se reface</p>' : '') +
       (it.ideaId ? '<span class="k-tag is-accent">' + icon('sparkles') + 'Ideea ta</span>' : '') + (it.variantOf ? '<span class="k-tag">' + icon('refresh') + 'Variantă nouă</span>' : '') +
       (it.hookType ? '<span class="k-tag">' + esc(hookName(it.hookType)) + '</span>' : '') + (it.hook ? '<p class="cn-hook">„' + esc(it.hook) + '”</p>' : '') + '</div>';
     // the texts' check: what stops it (red), what to look at (amber); none once it is out everywhere
@@ -1828,8 +1947,9 @@
     const r = review(it), live = (it.plan || []).some((e) => !['posted', 'skipped', 'posting', 'missed'].includes(e.state));
     const drop = !it.dropped && (live || !(it.plan || []).length) ? '<button type="button" class="k-btn is-ghost" data-ctskip>' + icon('ban') + 'Scoate</button>' : '';
     if (it.state !== 'ready' || it.dropped) return drop;
+    // one being redone (not started yet) can still be approved, said plainly: the version that is there now, no redo
     return drop + '<span class="k-grow"></span>' + (r !== 'redo' && live ? '<button type="button" class="k-btn is-outline" data-ctredo>' + icon('undo') + 'Refă</button>' : '') +
-      (r !== 'approved' ? '<button type="button" class="k-btn is-primary" data-ctok>' + icon('check') + 'Aprobă</button>' : '');
+      (r === 'redo' ? '<button type="button" class="k-btn is-outline" data-ctok>' + icon('check') + 'Aprobă așa cum e</button>' : r !== 'approved' ? '<button type="button" class="k-btn is-primary" data-ctok>' + icon('check') + 'Aprobă</button>' : '');
   }
   function openItem(id, net) {
     const it = itemById(id); if (!it) return;
