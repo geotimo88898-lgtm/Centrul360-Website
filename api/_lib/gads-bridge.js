@@ -129,12 +129,15 @@ async function finish(id, by, r) {
   d.done[id] = { at: now(), by: by || '', ok: !!(r && r.ok), results: (r && r.results) || [], errors: (r && r.errors) || [] };
   await writeJSON(JOBS_DOC, d);
 }
-// the gads jobs nobody has claimed yet, their `{cid}` made the account's id
+// the gads jobs nobody has claimed yet, their `{cid}` made the account's id. One with transit (Admin → Transit reclame)
+// only once the owner approved it, exactly as it is (_lib/ads-transit.js gate, a look only): until then, or rejected, the
+// script never sees it; a Transit store that can't be read gives none of them
 async function pendingJobs(account) {
   const { JOBS } = require('./ads-once');
   const [d, once] = await Promise.all([jobsDoc(), readJSON('data/ads-once.json', {}).then((x) => x || {})]);
   const cid = digits(account);
-  return JOBS.filter((j) => j.gads && !(once.done || {})[j.id] && !d.claimed[j.id] && !d.done[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)))
+  const G = JOBS.some((j) => j.gads && j.transit) ? await require('./ads-transit').gate(JOBS, once, { peek: true }) : null;
+  return JOBS.filter((j) => j.gads && !(once.done || {})[j.id] && !d.claimed[j.id] && !d.done[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)) && (!j.transit || (G && G.runnable(j))))
     .map((j) => ({ id: j.id, why: j.why || '', ops: JSON.parse(JSON.stringify(j.gads.ops).split('{cid}').join(cid)) }));
 }
 
@@ -162,7 +165,8 @@ async function receive(body) {
   body = body || {};
   const account = body.account || {};
   const by = 'script ' + String(account.id || '');
-  if (body.claim) return { ok: true, claimed: await claim(body.claim, by) };
+  // only a change this run may make now (the same list plan() gives: a transit one he hasn't approved is never claimed)
+  if (body.claim) return { ok: true, claimed: (await pendingJobs(account.id)).some((j) => j.id === safeId(body.claim)) && (await claim(body.claim, by)) };
   if (body.results && typeof body.results === 'object') {
     for (const [id, r] of Object.entries(body.results)) await finish(id, by, r);
     return { ok: true };

@@ -2017,88 +2017,301 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     const m1 = AM.dayRange({ since: '2020-01-01', until: day(-1) }), m2 = AM.dayRange({ from: day(-3), to: day(-2) });
     check('per', 'Reclame: a day older than Meta\'s 37 months starts at its first day (and says it was cut); ?from=&to= like ?since=&until=', m1.since > '2023-01-01' && m1.cut === '2020-01-01' && m1.until === day(-1) && m2.since === day(-3) && m2.until === day(-2) && !m2.cut, { m1, cut: m1.cut, m2 });
   }
-  // TR. Transit reclame (the owner, 2.12): a new ad (a job with transit, api/_lib/ads-transit.js) waits for his yes. The clock
-  // never makes it before (the gate in ads-once.js run), a rejected one never, a changed one goes back to him; his yes makes
-  // it at once through qa/server.cjs's publish stub (never Meta); only the owner sees and decides; what waits is one line
-  // per kind in his bell („N reclame de aprobat”, „N reel-uri de aprobat”, _lib/wait-push.js)
+  // TR. Transit reclame (the owner, 2.12): a new ad (a job with transit, api/_lib/ads-transit.js) waits for his yes. Nothing
+  // is made before it (the M2 ads of the code included); his yes only writes it down and the 5-minute clock
+  // (api/ads-site-tick.js) makes it, through qa/server.cjs's publish stub (never Meta); a rejected one never; a changed one
+  // (its words, or its picture's content under the same name) goes back to him; one refused ad never holds the others; two
+  // runs at once make one campaign; a job done takes no card back (409); the Google Ads script never sees what he hasn't
+  // approved; a look at the list tells nobody anything, only his page on screen (POST seen); what waits is one line per kind
+  // in his bell („N reclame de aprobat”, „N reel-uri de aprobat”, _lib/wait-push.js) that follows the count
   {
-    const AO = require('../api/_lib/ads-once'), WP = require('../api/_lib/wait-push');
+    const AO = require('../api/_lib/ads-once'), WP = require('../api/_lib/wait-push'), M = require('../api/_lib/meta-ads'), BR = require('../api/_lib/gads-bridge');
     const night0 = process.env.C360_NIGHT; process.env.C360_NIGHT = 'off'; // the day's rules first (the checks run at any hour)
+    const cron0 = process.env.CRON_SECRET; process.env.CRON_SECRET = 'qa-cron-key';
     const calls = () => { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'qa-meta-calls.json'), 'utf8')); } catch (e) { return []; } };
     const pubs = (n) => calls().slice(n).filter((c) => c.fn === 'publish');
-    const ad = (k, name) => ({ name: 'C360 · ' + k + ' · ' + name, image: 'lot28-w3-cautam-tm.jpg', text: 'Text de probă, ' + name, headlines: ['T1', 'T2', 'T3'], description: 'Descriere' });
-    const camp = (k, city, name, form) => ({ name: 'C360 · ' + k + ' · ' + name, city, budget: 30, formId: form, ads: [ad(k, name)] });
-    const job = { id: 'chk-transit-2026-12-02', transit: true, why: 'Verificarea porții', site: { cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed'],
-      campaigns: [camp('TM', 'Timișoara', 'Poarta A', '1000000000000009'), camp('AR', 'Arad', 'Poarta B', '1000000000000010')] } };
-    AO.JOBS.push(job);
-    const n0 = calls().length;
-    const r0 = await AO.run({ only: [job.id] });
-    const once0 = rd('data/ads-once.json', {});
-    check('TR', 'not approved: the clock never makes it (nothing published, the job not done)', !pubs(n0).length && !((once0.site || {})[job.id]) && !(once0.done || {})[job.id], { r0, calls: calls().slice(n0) });
-    const L = await api('admin', 'ads-transit');
-    const a = (L.waiting || []).find((x) => x.name === 'C360 · TM · Poarta A'), b = (L.waiting || []).find((x) => x.name === 'C360 · AR · Poarta B');
-    const rcp = await api('receptie', 'ads-transit'), mgr = await api('manager', 'ads-transit', { action: 'approve', items: a ? [{ id: a.id, fp: a.fp }] : [] });
-    check('TR', 'the owner sees each ad as a card; reception and the manager get 403, nothing published', !!a && !!b && rcp._status === 403 && mgr._status === 403 && !pubs(n0).length, { a: !!a, b: !!b, rcp: rcp._status, mgr: mgr._status });
-    const stale = await api('admin', 'ads-transit', { action: 'approve', items: [{ id: a.id, fp: '000000000000' }] });
-    check('TR', 'a yes on another version than the one that would go live: not taken', (stale.stale || []).includes(a.id) && !pubs(n0).length, stale.stale);
-    await api('admin', 'ads-transit', { action: 'reject', items: [{ id: b.id, fp: b.fp }] });
-    const yes = await api('admin', 'ads-transit', { action: 'approve', items: [{ id: a.id, fp: a.fp }] });
-    const recA = (rd('data/ads-transit.json', {}).items || {})[a.id] || {};
-    check('TR', 'his yes: made at once through the publish stub, only the ad he approved', pubs(n0).length === 1 && pubs(n0)[0].campaign === 'C360 · TM · Poarta A' && ((yes.decided || []).find((x) => x.id === a.id) || {}).state === 'made', { pubs: pubs(n0), ran: yes.ran });
-    check('TR', 'the record: who, when, the history', recA.status === 'approved' && recA.by === 'e-adm' && !!recA.decidedAt && (recA.history || []).some((h) => h.what === 'approve'), recA);
-    await AO.run({ only: [job.id] });
-    const once1 = rd('data/ads-once.json', {});
-    check('TR', 'rejected: never made; the job closed once nothing of it waits', pubs(n0).length === 1 && !!(once1.done || {})[job.id] && !(((once1.site || {})[job.id] || {})['C360 · AR · Poarta B'] || {}).ads, { done: (once1.done || {})[job.id] });
-    // approved but not made yet (it starts in an hour), then changed in the code: back to him, nothing made
-    const job2 = { id: 'chk-transit2-2026-12-02', transit: true, why: 'A doua', notBefore: new Date(Date.now() + 3600e3).toISOString(), site: { cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed'], campaigns: [camp('TM', 'Timișoara', 'Poarta C', '1000000000000011')] } };
-    AO.JOBS.push(job2);
-    const c = ((await api('admin', 'ads-transit')).waiting || []).find((x) => x.job === job2.id);
-    const yes2 = await api('admin', 'ads-transit', { action: 'approve', items: [{ id: c.id, fp: c.fp }] });
-    job2.site.campaigns[0].ads[0].text = 'Alt text, după aprobare';
-    await AO.run({ only: [job2.id] });
-    const rec2 = (rd('data/ads-transit.json', {}).items || {})[c.id] || {};
-    check('TR', 'changed after his yes, before it was made: back to him as „Refăcută”, nothing made', (yes2.done || []).includes(c.id) && rec2.status === 'pending' && !!rec2.redone && pubs(n0).length === 1, rec2);
-    // the change he asks: a note needed, kept for Claude (Bearer key: read only)
-    const noNote = await api('admin', 'ads-transit', { action: 'change', items: [{ id: c.id, fp: rec2.fp }] });
-    const asked = await api('admin', 'ads-transit', { action: 'change', note: 'Altă poză', items: [{ id: c.id, fp: rec2.fp }] });
-    const hadKey = process.env.CREATIVE_SSO_SECRET;
-    process.env.CREATIVE_SSO_SECRET = hadKey || 'qa-claude-key';
-    const asClaude = await fetch('http://127.0.0.1:' + PORT + '/api/ads-transit', { headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET } }).then((r) => r.json());
-    const byClaude = await fetch('http://127.0.0.1:' + PORT + '/api/ads-transit', { method: 'POST', headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'undo', items: [{ id: c.id }] }) });
-    if (!hadKey) delete process.env.CREATIVE_SSO_SECRET;
-    check('TR', 'a change: needs a note, Claude reads it (Bearer), only the owner decides', noNote._status === 400 && (asked.done || []).includes(c.id) &&
-      ((asClaude.decided || []).find((x) => x.id === c.id) || {}).note === 'Altă poză' && byClaude.status === 401, { noNote: noNote._status, claudePost: byClaude.status });
-    // his bell: one line per kind that counts what waits, replaced; reels too
-    const items = rd('data/content/items.json', []);
-    const [r1, r2, r3] = [1, 2, 3].map((i) => ({ id: '00000000-0000-4000-8000-00000000000' + i, kind: 'reel', state: 'ready', review: 'pending', topic: 'Reel de probă ' + i, readyAt: new Date(Date.now() - (9 - i) * 60e3).toISOString(), week: day(7), files: [], plan: [] }));
-    // what the Content Transit already holds in the seed counts too (the same queue as _lib/wait-push.js reels)
-    const waitingNow = (list) => list.filter((it) => it && it.state === 'ready' && (it.review || 'pending') === 'pending' && !it.removed && !it.dropped);
-    const lineFor = (list) => { const w = waitingNow(list); return WP.plural(w.length, ...(w.every((it) => it.kind === 'reel') ? ['reel', 'reel-uri'] : ['material', 'materiale'])) + ' de aprobat'; };
-    wr('data/content/items.json', items.concat([r1, r2]));
-    await WP.reels();
-    const rung = (rd('data/wait-push.json', {}).reels || {}).rungAt;
-    wr('data/content/items.json', items.concat([r1, r2, r3]));
-    await WP.reels(); await WP.reels();
-    const NK = rd('data/notifications.json', []), ads = NK.filter((n) => n.tag === 'wait-ads'), reels = NK.filter((n) => n.tag === 'wait-reels');
-    check('TR', 'the bell: one line per kind, replaced as the count grows; a second within the round is quiet', ads.length === 1 && /^\d+ reclam(ă|e) de aprobat$/.test(ads[0].title) && ads[0].go === 'transit' &&
-      reels.length === 1 && reels[0].title === lineFor(items.concat([r1, r2, r3])) && reels[0].go === 'continut/transit' && (rd('data/wait-push.json', {}).reels || {}).rungAt === rung,
-      { ads: ads.map((n) => n.employeeId + ' ' + n.title), reels: reels.map((n) => n.employeeId + ' ' + n.title) });
-    // the night (22:00-07:30): a new one waits silently, then the first clock after 07:30 tells it, one ring
-    const r4 = Object.assign({}, r3, { id: '00000000-0000-4000-8000-000000000004', topic: 'Reel de probă 4', readyAt: new Date().toISOString() });
-    wr('data/content/items.json', items.concat([r1, r2, r3, r4]));
-    const nb = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels').map((n) => n.title).join('|');
-    process.env.C360_NIGHT = 'on';
-    const atNight = await WP.reels();
-    const wpN = rd('data/wait-push.json', {}).reels || {};
-    const na = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels').map((n) => n.title).join('|');
-    process.env.C360_NIGHT = 'off';
-    const morn = await WP.morning();
-    const nm = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels');
-    check('TR', 'the night: a new reel waits silently (not told, no ring), the morning clock tells it once', atNight.night === 1 && !!wpN.night && !(wpN.told || {})[r4.id + '@' + r4.readyAt] && na === nb &&
-      (morn.told || []).includes('reels') && nm.length === 1 && nm[0].title === lineFor(items.concat([r1, r2, r3, r4])) && !(rd('data/wait-push.json', {}).reels || {}).night, { atNight, morn, before: nb, night: na, after: nm.map((n) => n.title) });
-    if (night0 === undefined) delete process.env.C360_NIGHT; else process.env.C360_NIGHT = night0;
-    wr('data/content/items.json', items);
-    AO.JOBS.splice(AO.JOBS.indexOf(job), 1); AO.JOBS.splice(AO.JOBS.indexOf(job2), 1);
+    const tick = () => fetch('http://127.0.0.1:' + PORT + '/api/ads-site-tick', { headers: { authorization: 'Bearer qa-cron-key' } }).then((r) => r.json());
+    const raw = (id, role, body, headers) => fetch('http://127.0.0.1:' + PORT + '/api/ads-transit', { method: 'POST', headers: Object.assign({ cookie: cookieFor(id, role), 'content-type': 'application/json' }, headers || {}), body: JSON.stringify(body) })
+      .then(async (r) => Object.assign((await r.json().catch(() => ({}))) || {}, { _status: r.status }));
+    const recs = () => rd('data/ads-transit.json', {}).items || {};
+    const onceNow = () => rd('data/ads-once.json', {});
+    const ad = (k, name, image) => ({ name: 'C360 · ' + k + ' · ' + name, image: image || 'lot28-w3-cautam-tm.jpg', text: 'Text de probă, ' + name, headlines: ['T1', 'T2', 'T3'], description: 'Descriere' });
+    const camp = (k, city, name, form, list) => ({ name: 'C360 · ' + k + ' · ' + name, city, budget: 30, formId: form, ads: list || [ad(k, name)] });
+    const site = (campaigns, more) => Object.assign({ cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed'], campaigns }, more || {});
+    const mine = [];
+    const push = (j) => { AO.JOBS.push(j); mine.push(j); return j; };
+    const cardsOf = async (j) => { const L = await api('admin', 'ads-transit'); return { L, w: (L.waiting || []).filter((x) => x.job === j.id), d: (L.decided || []).filter((x) => x.job === j.id) }; };
+    const yes = (list) => api('admin', 'ads-transit', { action: 'approve', items: list.map((x) => ({ id: x.id, fp: x.fp })) });
+    // the clinic's own jobs of the code are all done here, as on the live account, except the ones with transit (the M2 ads)
+    const o0 = onceNow(); o0.done = o0.done || {};
+    AO.JOBS.filter((j) => !j.transit).forEach((j) => { o0.done[j.id] = o0.done[j.id] || new Date(Date.now() - 864e5).toISOString(); });
+    wr('data/ads-once.json', o0);
+    const M2 = AO.JOBS.filter((j) => j.transit && /^leads-m2-/.test(j.id)), M2C = new Set(M2.flatMap((j) => j.site.campaigns.map((c) => c.name)));
+    const pub0 = M.publish, vid0 = M.videoUpload, fetch0 = global.fetch;
+    try {
+      // nothing without his yes: the clock runs and makes nothing (the 7 M2 cards of the code wait)
+      const job = push({ id: 'chk-transit-2026-12-02', transit: true, why: 'Verificarea porții', site: site([camp('TM', 'Timișoara', 'Poarta A', '1000000000000009'), camp('AR', 'Arad', 'Poarta B', '1000000000000010')]) });
+      const n0 = calls().length;
+      const t0 = await tick();
+      const { L, w } = await cardsOf(job);
+      const m2 = (L.waiting || []).filter((x) => M2.some((j) => j.id === x.job));
+      check('TR', 'not approved: the clock never makes it, nor the M2 ads of the code (their 7 cards wait)', !pubs(n0).length && M2.length === 2 && m2.length === 7 && !((onceNow().site || {})[job.id]) && !onceNow().done[job.id], { t0, m2: m2.length, calls: calls().slice(n0) });
+      const a = w.find((x) => x.name === 'C360 · TM · Poarta A'), b = w.find((x) => x.name === 'C360 · AR · Poarta B');
+      const rcp = await api('receptie', 'ads-transit'), mgr = await api('manager', 'ads-transit', { action: 'approve', items: a ? [{ id: a.id, fp: a.fp }] : [] });
+      check('TR', 'the owner sees each ad as a card; reception and the manager get 403, nothing published', !!a && !!b && rcp._status === 403 && mgr._status === 403 && !pubs(n0).length, { a: !!a, b: !!b, rcp: rcp._status, mgr: mgr._status });
+      const stale = await api('admin', 'ads-transit', { action: 'approve', items: [{ id: a.id, fp: '000000000000' }] });
+      check('TR', 'a yes on another version than the one that would go live: not taken', (stale.stale || []).includes(a.id) && !pubs(n0).length, stale.stale);
+      await api('admin', 'ads-transit', { action: 'reject', items: [{ id: b.id, fp: b.fp }] });
+      const y1 = await yes([a]);
+      const asA = (y1.decided || []).find((x) => x.id === a.id) || {};
+      check('TR', 'his yes only writes it down: the request publishes nothing, the card says „Se publică”', (y1.done || []).includes(a.id) && !pubs(n0).length && asA.state === 'publishing' && !('ran' in y1), { state: asA.state, pubs: pubs(n0) });
+      const t1 = await tick();
+      check('TR', 'the 5-minute clock then makes it, through the publish stub, only the ad he approved', pubs(n0).length === 1 && pubs(n0)[0].campaign === 'C360 · TM · Poarta A' && ((await cardsOf(job)).d.find((x) => x.id === a.id) || {}).state === 'made', { t1, pubs: pubs(n0) });
+      const recA = recs()[a.id] || {};
+      check('TR', 'the record: who, when, the history', recA.status === 'approved' && recA.by === 'e-adm' && !!recA.decidedAt && (recA.history || []).some((h) => h.what === 'approve'), recA);
+      const once1 = onceNow();
+      check('TR', 'rejected: never made; the job closed once nothing of it waits', pubs(n0).length === 1 && !!(once1.done || {})[job.id] && !(((once1.site || {})[job.id] || {})['C360 · AR · Poarta B'] || {}).ads, { done: (once1.done || {})[job.id] });
+      // a job done is closed: its rejected card can't come back, its row says so (the page offers no „Înapoi”)
+      const back = await api('admin', 'ads-transit', { action: 'undo', items: [{ id: b.id }] });
+      const rowB = (await cardsOf(job)).d.find((x) => x.id === b.id) || {};
+      check('TR', 'undo on a card of a job already done: 409, it stays rejected, its row is closed', back._status === 409 && back.error === 'job_done' && (recs()[b.id] || {}).status === 'rejected' && rowB.closed === true && rowB.state === 'rejected', { status: back._status, state: rowB.state, closed: rowB.closed });
+      // approved but not made yet (it starts in an hour), then changed in the code: back to him, nothing made
+      const job2 = push({ id: 'chk-transit2-2026-12-02', transit: true, why: 'A doua', notBefore: new Date(Date.now() + 3600e3).toISOString(), site: site([camp('TM', 'Timișoara', 'Poarta C', '1000000000000011')]) });
+      const c = (await cardsOf(job2)).w[0];
+      const y2 = await yes([c]);
+      job2.site.campaigns[0].ads[0].text = 'Alt text, după aprobare';
+      await tick();
+      const rec2 = recs()[c.id] || {};
+      check('TR', 'changed after his yes, before it was made: back to him as „Refăcută”, nothing made', (y2.done || []).includes(c.id) && ((y2.decided || []).find((x) => x.id === c.id) || {}).state === 'scheduled' && rec2.status === 'pending' && !!rec2.redone && pubs(n0).length === 1, rec2);
+      // the change he asks: a note needed, kept for Claude (Bearer key: read only)
+      const noNote = await api('admin', 'ads-transit', { action: 'change', items: [{ id: c.id, fp: rec2.fp }] });
+      const asked = await api('admin', 'ads-transit', { action: 'change', note: 'Altă poză', items: [{ id: c.id, fp: rec2.fp }] });
+      const hadKey = process.env.CREATIVE_SSO_SECRET;
+      process.env.CREATIVE_SSO_SECRET = hadKey || 'qa-claude-key';
+      const asClaude = await fetch('http://127.0.0.1:' + PORT + '/api/ads-transit', { headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET } }).then((r) => r.json());
+      const byClaude = await fetch('http://127.0.0.1:' + PORT + '/api/ads-transit', { method: 'POST', headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'undo', items: [{ id: c.id }] }) });
+      if (!hadKey) delete process.env.CREATIVE_SSO_SECRET;
+      check('TR', 'a change: needs a note, Claude reads it (Bearer), only the owner decides', noNote._status === 400 && (asked.done || []).includes(c.id) &&
+        ((asClaude.decided || []).find((x) => x.id === c.id) || {}).note === 'Altă poză' && byClaude.status === 401, { noNote: noNote._status, claudePost: byClaude.status });
+
+      // the picture is pinned by what it is, not by its name: one that can't be read keeps his yes and publishes nothing; a
+      // new one under the same name after his yes is not published, its card goes back to him as „Refăcută”
+      const PIC = 'https://www.centrul360.com/brand_asset/ads/qa-swap-tm.jpg', PIC2 = 'https://raw.githubusercontent.com/geotimo88898-lgtm/centrul360-website/main/brand_asset/ads/qa-swap-tm.jpg';
+      const jpg = (fill) => { const x = Buffer.alloc(20000, fill); x[0] = 0xff; x[1] = 0xd8; return x; };
+      let picBuf = jpg(1), picTag = '"v1"', picDown = false;
+      global.fetch = async (u, o) => {
+        const s = String((u && u.url) || u);
+        if (s !== PIC && s !== PIC2) return fetch0(u, o);
+        if (picDown) throw new Error('offline');
+        const head = String((o && o.method) || 'GET').toUpperCase() === 'HEAD';
+        return new Response(head ? null : picBuf, { status: 200, headers: { etag: picTag, 'content-length': String(picBuf.length) } });
+      };
+      const job3 = push({ id: 'chk-transit-pic-2026-12-02', transit: true, why: 'Poza', site: site([camp('TM', 'Timișoara', 'Poza', '1000000000000012', [ad('TM', 'Poza', 'qa-swap-tm.jpg')])]) });
+      const p3 = (await cardsOf(job3)).w[0] || {};
+      await yes([p3]);
+      picDown = true;
+      await AO.run({ clock: true, only: [job3.id] });
+      const r3a = recs()[p3.id] || {};
+      check('TR', 'a picture that can\'t be read now: his yes stays, nothing is published unchecked', !!p3.fp && r3a.status === 'approved' && r3a.fp === p3.fp && pubs(n0).length === 1, { status: r3a.status, pubs: pubs(n0).length });
+      picDown = false; picBuf = jpg(2); picTag = '"v2"';
+      await AO.run({ clock: true, only: [job3.id] });
+      const r3b = recs()[p3.id] || {};
+      check('TR', 'a new picture saved under the same name after his yes: not published, back to him as „Refăcută”', r3b.status === 'pending' && !!r3b.redone && r3b.fp !== p3.fp && pubs(n0).length === 1, { status: r3b.status, redone: r3b.redone, pubs: pubs(n0).length });
+      await yes([(await cardsOf(job3)).w[0] || {}]);
+      await AO.run({ clock: true, only: [job3.id] });
+      check('TR', 'his yes on the new picture: that one goes on Meta', pubs(n0).length === 2 && pubs(n0)[1].ad === 'C360 · TM · Poza', pubs(n0).map((x) => x.ad));
+      global.fetch = fetch0;
+
+      // one refused ad never holds the others: its own reason on its card, the next ad and campaign are made
+      const job4 = push({ id: 'chk-transit-each-2026-12-02', transit: true, why: 'Fiecare', site: site([camp('TM', 'Timișoara', 'Unu', '1000000000000013', [ad('TM', 'Unu A'), ad('TM', 'Unu B')]), camp('AR', 'Arad', 'Doi', '1000000000000014')]) });
+      const w4 = (await cardsOf(job4)).w, idA = (w4.find((x) => x.name === 'C360 · TM · Unu A') || {}).id;
+      await yes(w4);
+      const refuse = async (conn, media, s) => (s.adName === 'C360 · TM · Unu A' ? { error: 'Reclama: Meta a refuzat poza de probă' } : pub0(conn, media, s));
+      M.publish = refuse;
+      const n4 = calls().length;
+      await AO.run({ clock: true, only: [job4.id] });
+      M.publish = pub0;
+      const d4 = (await cardsOf(job4)).d, st4 = (name) => d4.find((x) => x.name === name) || {};
+      check('TR', 'a refused ad does not block the next approved one: its own reason on its card, the others on Meta',
+        pubs(n4).map((x) => x.ad).sort().join('|') === 'C360 · AR · Doi|C360 · TM · Unu B' && st4('C360 · TM · Unu A').state === 'error' && /refuzat poza de probă/.test(st4('C360 · TM · Unu A').error || '') &&
+        !st4('C360 · TM · Unu A').final && st4('C360 · TM · Unu B').state === 'made' && st4('C360 · AR · Doi').state === 'made' && !onceNow().done[job4.id], { pubs: pubs(n4).map((x) => x.ad), a: st4('C360 · TM · Unu A') });
+      // still refused 3 days after his yes: given up for that ad only (its card says so for good), then the job closes
+      const it4 = recs(); it4[idA].decidedAt = new Date(Date.now() - 4 * 864e5).toISOString(); wr('data/ads-transit.json', { items: it4 });
+      M.publish = refuse;
+      await AO.run({ clock: true, only: [job4.id] });
+      M.publish = pub0;
+      const o4 = onceNow(), e4 = ((((o4.site || {})[job4.id] || {})['C360 · TM · Unu'] || {}).adErrors || {})['C360 · TM · Unu A'] || {};
+      const a4 = (await cardsOf(job4)).d.find((x) => x.id === idA) || {};
+      check('TR', 'still refused 3 days after his yes: given up for that ad only (its card says so for good), the job closes',
+        !!e4.gaveUp && a4.state === 'error' && a4.final === true && (o4.log || []).some((x) => x.job === job4.id && x.ad === 'C360 · TM · Unu A' && x.expired) && !!o4.done[job4.id] && pubs(n4).length === 2, { e4, a4: [a4.state, a4.final], done: o4.done[job4.id] });
+
+      // approved days before its start: the 3 days count from the start; a video Meta still processes is never given up
+      const VT = 'https://www.centrul360.com/brand_asset/ads/vsl29-a-tm.mp4', VJ = 'https://www.centrul360.com/brand_asset/ads/vsl29-a-tm.jpg';
+      const job5 = push({ id: 'chk-transit-late-2026-12-02', transit: true, why: 'Video programat', notBefore: new Date(Date.now() - 60e3).toISOString(),
+        site: site([camp('TM', 'Timișoara', 'Reel', '1000000000000015', [{ name: 'C360 · TM · Reel', video: { url: VT, thumb: VJ }, text: 'Text de probă', headlines: ['T1'], description: 'D' }])]) });
+      const p5 = (await cardsOf(job5)).w[0] || {};
+      await yes([p5]);
+      const it5 = recs(); it5[p5.id].decidedAt = new Date(Date.now() - 5 * 864e5).toISOString(); wr('data/ads-transit.json', { items: it5 }); // his yes 5 days before the start
+      M.videoUpload = async () => ({ pending: true, videoId: 'qa-v-pending' });
+      await AO.run({ clock: true, only: [job5.id] });
+      M.videoUpload = vid0;
+      const o5 = onceNow(), r5 = recs()[p5.id] || {}, s5 = (await cardsOf(job5)).d.find((x) => x.id === p5.id) || {};
+      check('TR', 'approved days before its start: counted from the start; a video Meta still processes is never given up (nor shown as refused)',
+        r5.status === 'approved' && !o5.done[job5.id] && !(o5.log || []).some((x) => x.job === job5.id && x.expired) && s5.state === 'publishing' && !pubs(n0).some((x) => x.ad === 'C360 · TM · Reel'), { status: r5.status, state: s5.state, done: o5.done[job5.id] });
+      await AO.run({ clock: true, only: [job5.id] });
+      check('TR', '… and made once Meta has it', pubs(n0).some((x) => x.ad === 'C360 · TM · Reel' && x.video) && !!onceNow().done[job5.id], pubs(n0).map((x) => x.ad));
+
+      // two runs at once (two clocks): one goes, the other is told one runs; one campaign, each ad once
+      const job6 = push({ id: 'chk-transit-twice-2026-12-02', transit: true, why: 'De două ori', site: site([camp('TM', 'Timișoara', 'Dublu', '1000000000000016', [ad('TM', 'Dublu X'), ad('TM', 'Dublu Y')])]) });
+      await yes((await cardsOf(job6)).w);
+      const n6 = calls().length;
+      M.publish = async (conn, media, s) => { await new Promise((r) => setTimeout(r, 300)); return pub0(conn, media, s); };
+      const both = await Promise.all([AO.run({ clock: true, only: [job6.id] }), AO.run({ clock: true, only: [job6.id] })]);
+      M.publish = pub0;
+      const p6 = pubs(n6);
+      check('TR', 'two runs at once make one campaign: one runs, the other is told so; each ad once', p6.length === 2 && p6.filter((x) => !/^\d+$/.test(x.adset)).length === 1 && new Set(p6.map((x) => x.ad)).size === 2 &&
+        both.some((x) => x && x.skipped === 'running'), { both, p6: p6.map((x) => x.ad + ' in ' + x.adset) });
+      // a run that hangs (its lock gets old) is taken over: the run that takes over never makes what the hung one is making
+      // (each ad claimed once), and the hung one stops at its next step without undoing the other's lock
+      const job7 = push({ id: 'chk-transit-hang-2026-12-02', transit: true, why: 'Blocată', site: site([camp('TM', 'Timișoara', 'Blocat', '1000000000000017')]) });
+      await yes((await cardsOf(job7)).w);
+      const n7 = calls().length;
+      let release, entered;
+      const held = new Promise((r) => { release = r; }), inside = new Promise((r) => { entered = r; });
+      M.publish = async (conn, media, s) => { entered(); await held; return pub0(conn, media, s); };
+      const runA = AO.run({ clock: true, only: [job7.id] }).catch((e) => ({ error: e.message }));
+      await inside;
+      const oh = onceNow(); oh.running = new Date(Date.now() - 20 * 60e3).toISOString(); wr('data/ads-once.json', oh); // as if A hung 20 minutes
+      const runB = await AO.run({ clock: true, only: [job7.id] });
+      release();
+      const ra = await runA;
+      M.publish = pub0;
+      check('TR', 'a run that takes over a hung run\'s lock never makes what that run is making; the hung one stops, the lock is free after both', pubs(n7).length === 1 && /lock/.test(String(ra.error || '')) && !onceNow().running && !onceNow().runBy, { runB, ra, pubs: pubs(n7).length, running: onceNow().running });
+
+      // the Google Ads script: a change with transit is neither served nor claimable before his yes
+      const g1 = push({ id: 'chk-gads-transit-2026-12-02', transit: true, why: 'Google Ads de probă', gads: { ops: [{ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/1', status: 'PAUSED' } } }] } });
+      const plan0 = await BR.plan('123-456-7890', 1);
+      const claim0 = await BR.receive({ claim: g1.id, account: { id: '1234567890' } });
+      check('TR', 'the Google Ads script: a change he hasn\'t approved is neither served nor claimable', !(plan0.jobs || []).some((x) => x.id === g1.id) && claim0.claimed === false && !((await BR.jobsDoc()).claimed || {})[g1.id], { jobs: (plan0.jobs || []).map((x) => x.id), claim0 });
+      await yes((await cardsOf(g1)).w);
+      const plan1 = await BR.plan('123-456-7890', 1);
+      check('TR', '… once he approved it: served, the account filled in', (plan1.jobs || []).some((x) => x.id === g1.id && /customers\/1234567890\//.test(JSON.stringify(x.ops))), (plan1.jobs || []).map((x) => x.id));
+
+      // pauseAfter: on every card of the job; his „no” to one new ad switches nothing off at the end (written down)
+      const job12 = push({ id: 'chk-transit-pause-2026-12-02', transit: true, why: 'Înlocuire', site: site([camp('TM', 'Timișoara', 'Noua TM', '1000000000000019'), camp('AR', 'Arad', 'Noua AR', '1000000000000020')],
+        { pauseAfter: [{ campaignId: '1200000000000031', name: 'C360 · TM · Veche' }, { campaignId: '1200000000000032', name: 'C360 · AR · Veche' }] }) });
+      const w12 = (await cardsOf(job12)).w, tm12 = w12.find((x) => /Noua TM/.test(x.name)) || {}, ar12 = w12.find((x) => /Noua AR/.test(x.name)) || {};
+      const shows = w12.length === 2 && w12.every((x) => (x.pauseAfter || []).join('|') === 'C360 · TM · Veche|C360 · AR · Veche');
+      await api('admin', 'ads-transit', { action: 'reject', items: [{ id: ar12.id, fp: ar12.fp }] });
+      await yes([tm12]);
+      const n12 = calls().length;
+      await AO.run({ clock: true, only: [job12.id] });
+      const o12 = onceNow();
+      check('TR', 'pauseAfter is on every card; one of its new ads rejected: nothing switched off at the end, written down', shows && pubs(n12).length === 1 && !calls().slice(n12).some((x) => x.fn === 'act' && x.status === 'PAUSED') &&
+        !!o12.done[job12.id] && !!(((o12.site || {})[job12.id]) || {}).pauseSkipped, { shows, calls: calls().slice(n12).map((x) => x.fn + ' ' + (x.status || x.ad || '')) });
+
+      // an ad joining a campaign already on Meta: its card shows that ad set as it was made, not the code's (a new budget
+      // in the code is not applied to it, so it is neither shown nor part of what he approves)
+      const job13 = push({ id: 'chk-transit-join-2026-12-02', transit: true, why: 'Una în plus', site: site([camp('TM', 'Timișoara', 'Comuna', '1000000000000021', [ad('TM', 'Comuna P'), ad('TM', 'Comuna Q')])]) });
+      const w13 = (await cardsOf(job13)).w, p13 = w13.find((x) => /Comuna P/.test(x.name)) || {}, q13 = w13.find((x) => /Comuna Q/.test(x.name)) || {};
+      await yes([p13]);
+      await AO.run({ clock: true, only: [job13.id] });
+      const q13a = (await cardsOf(job13)).w.find((x) => x.id === q13.id) || {};
+      job13.site.campaigns[0].budget = 25;
+      const q13b = (await cardsOf(job13)).w.find((x) => x.id === q13.id) || {};
+      check('TR', 'an ad joining a campaign on Meta: its card shows that ad set as made, the code\'s new budget neither shown nor in its fingerprint', q13.newCampaign === true && q13a.newCampaign === false && q13a.budget === 30 &&
+        q13b.budget === 30 && q13b.fp === q13a.fp && q13a.fp === q13.fp, { q13: [q13.newCampaign, q13.fp], a: [q13a.newCampaign, q13a.budget, q13a.fp], b: [q13b.budget, q13b.fp] });
+
+      // a job of changes given up: its card says why, never „Făcută”; a decided card whose job left the code: „Scoasă”
+      const job10 = push({ id: 'chk-transit-act-2026-12-02', transit: true, why: 'Bugete de probă', notBefore: new Date(Date.now() + 3600e3).toISOString(), actions: [{ campaignId: '1200000000000009', name: 'C360 · TM · Proba', daily: 45 }] });
+      await yes((await cardsOf(job10)).w);
+      const o10 = onceNow(); o10.done[job10.id] = new Date().toISOString(); o10.log.push({ job: job10.id, at: new Date().toISOString(), expired: true, why: 'C360 · TM · Proba: bugetul refuzat' }); wr('data/ads-once.json', o10);
+      const job11 = push({ id: 'chk-transit-gone-2026-12-02', transit: true, why: 'Plecată', notBefore: new Date(Date.now() + 3600e3).toISOString(), site: site([camp('TM', 'Timișoara', 'Plecata', '1000000000000022')]) });
+      await yes((await cardsOf(job11)).w);
+      AO.JOBS.splice(AO.JOBS.indexOf(job11), 1);
+      const L10 = await api('admin', 'ads-transit'), d10 = (L10.decided || []).find((x) => x.job === job10.id) || {}, d11 = (L10.decided || []).find((x) => x.job === job11.id) || {};
+      check('TR', 'a job of changes given up: an error with why, never „Făcută”; a decided card whose job left the code: „Scoasă”', d10.state === 'error' && d10.final === true && /bugetul refuzat/.test(d10.error || '') &&
+        d11.state === 'gone' && d11.kind === 'gone', { d10: [d10.state, d10.error], d11: [d11.state, d11.kind] });
+
+      // a job that ended while a card of it still waited (its pixel refused, say): that card leaves the queue and the bell
+      const job14 = push({ id: 'chk-transit-closed-2026-12-02', transit: true, why: 'Închisă', site: site([camp('TM', 'Timișoara', 'Inchisa', '1000000000000024')]) });
+      const w14 = (await cardsOf(job14)).w;
+      const o14 = onceNow(); o14.done[job14.id] = new Date().toISOString(); o14.log.push({ job: job14.id, at: new Date().toISOString(), expired: true, why: 'pixelul: refuzat' }); wr('data/ads-once.json', o14);
+      const w14b = (await cardsOf(job14)).w;
+      check('TR', 'a job that ended while a card of it waited: that card leaves the queue (nothing of it can be made)', w14.length === 1 && w14b.length === 0 && !recs()[(w14[0] || {}).id], { before: w14.length, after: w14b.length });
+
+      // Activitate: a decision that decided nothing is no line; one that did names the ad
+      const job9 = push({ id: 'chk-transit-act-line-2026-12-02', transit: true, why: 'Linia', site: site([camp('TM', 'Timișoara', 'Activ', '1000000000000023')]) });
+      const w9 = (await cardsOf(job9)).w[0] || {};
+      await api('admin', 'ads-transit', { action: 'approve', items: [{ id: w9.id, fp: '111111111111' }] });
+      await api('admin', 'ads-transit', { action: 'reject', items: [{ id: w9.id, fp: w9.fp }] });
+      await new Promise((r) => setTimeout(r, 200));
+      const act = ((await api('admin', 'portal-activity', null, 'days=1')).lines || []).filter((l) => l.path === 'ads-transit');
+      check('TR', 'Activitate: no line for a decision that decided nothing; the line names the ad', !act.some((l) => l.action === 'approve' && /Activ/.test(l.subject)) && act.some((l) => l.action === 'reject' && l.subject === 'TM Activ'), act.map((l) => l.action + ': ' + l.subject));
+
+      // a look at the list tells nobody anything; only his page on screen (POST seen, from this site, his own session)
+      // marks what he sees as told; a request from elsewhere is refused, another admin's look tells him nothing
+      const job8 = push({ id: 'chk-transit-seen-2026-12-02', transit: true, why: 'Văzută', site: site([camp('TM', 'Timișoara', 'Vazuta', '1000000000000018')]) });
+      const w8 = (await cardsOf(job8)).w[0] || {};
+      await fetch('http://127.0.0.1:' + PORT + '/api/ads-transit', { headers: { cookie: cookieFor('admin', 'admin') } });
+      await api('admin', 'ads-transit', null, 'count=1');
+      const key8 = w8.id + '@' + w8.fp, told = () => ((rd('data/wait-push.json', {}).ads || {}).told || {})[key8];
+      const t8a = told(), body8 = { action: 'seen', items: [{ id: w8.id, fp: w8.fp }] }, SAME = { 'sec-fetch-site': 'same-origin' };
+      const cross = await raw('admin', 'admin', body8, { 'sec-fetch-site': 'cross-site' });
+      const other = await raw('e-adm', 'admin', body8, SAME);
+      const t8b = told();
+      const his = await raw('admin', 'admin', body8, SAME);
+      const t8c = told();
+      check('TR', 'a GET marks nothing seen (the list, the count); a seen from elsewhere is refused, another admin\'s tells nothing, his page marks it', !!w8.id && !t8a && cross._status === 403 && other._status === 200 && !t8b && his._status === 200 && !!t8c,
+        { t8a, cross: cross._status, other: other._status, t8b, his: his._status, t8c });
+
+      // his bell: one line per kind that counts what waits, replaced; reels too
+      const items = rd('data/content/items.json', []);
+      const [r1, r2, r3] = [1, 2, 3].map((i) => ({ id: '00000000-0000-4000-8000-00000000000' + i, kind: 'reel', state: 'ready', review: 'pending', topic: 'Reel de probă ' + i, readyAt: new Date(Date.now() - (9 - i) * 60e3).toISOString(), week: day(7), files: [], plan: [] }));
+      // what the Content Transit already holds in the seed counts too (the same queue as _lib/wait-push.js reels)
+      const waitingNow = (list) => list.filter((it) => it && it.state === 'ready' && (it.review || 'pending') === 'pending' && !it.removed && !it.dropped);
+      const lineFor = (list) => { const x = waitingNow(list); return WP.plural(x.length, ...(x.every((it) => it.kind === 'reel') ? ['reel', 'reel-uri'] : ['material', 'materiale'])) + ' de aprobat'; };
+      wr('data/content/items.json', items.concat([r1, r2]));
+      await WP.reels();
+      const rung = (rd('data/wait-push.json', {}).reels || {}).rungAt;
+      wr('data/content/items.json', items.concat([r1, r2, r3]));
+      await WP.reels(); await WP.reels();
+      const NK = rd('data/notifications.json', []), adsL = NK.filter((n) => n.tag === 'wait-ads'), reels = NK.filter((n) => n.tag === 'wait-reels');
+      check('TR', 'the bell: one line per kind, replaced as the count grows; a second within the round is quiet', adsL.length === 1 && /^\d+ (de )?reclam(ă|e) de aprobat$/.test(adsL[0].title) && adsL[0].go === 'transit' &&
+        reels.length === 1 && reels[0].title === lineFor(items.concat([r1, r2, r3])) && reels[0].go === 'continut/transit' && (rd('data/wait-push.json', {}).reels || {}).rungAt === rung,
+        { ads: adsL.map((n) => n.employeeId + ' ' + n.title), reels: reels.map((n) => n.employeeId + ' ' + n.title) });
+      // the night (22:00-07:30): a new one waits silently, then the first clock after 07:30 tells it, one ring
+      const r4 = Object.assign({}, r3, { id: '00000000-0000-4000-8000-000000000004', topic: 'Reel de probă 4', readyAt: new Date().toISOString() });
+      wr('data/content/items.json', items.concat([r1, r2, r3, r4]));
+      const nb = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels').map((n) => n.title).join('|');
+      process.env.C360_NIGHT = 'on';
+      const atNight = await WP.reels();
+      const wpN = rd('data/wait-push.json', {}).reels || {};
+      const na = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels').map((n) => n.title).join('|');
+      process.env.C360_NIGHT = 'off';
+      const morn = await WP.morning();
+      const nm = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels');
+      check('TR', 'the night: a new reel waits silently (not told, no ring), the morning clock tells it once', atNight.night === 1 && !!wpN.night && !(wpN.told || {})[r4.id + '@' + r4.readyAt] && na === nb &&
+        (morn.told || []).includes('reels') && nm.length === 1 && nm[0].title === lineFor(items.concat([r1, r2, r3, r4])) && !(rd('data/wait-push.json', {}).reels || {}).night, { atNight, morn, before: nb, night: na, after: nm.map((n) => n.title) });
+      // he went through some reels in Content: the next clock's line follows the count, without a sound (bell only)
+      wr('data/content/items.json', items.concat([r1, r2, Object.assign({}, r3, { review: 'approved' }), Object.assign({}, r4, { review: 'approved' })]));
+      await WP.morning();
+      const nr = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels');
+      check('TR', 'the bell line follows the count when it drops (the clock, quietly, bell only)', nr.length === 1 && nr[0].title === lineFor(items.concat([r1, r2])) && nr[0].bellOnly === true, nr.map((n) => n.title + (n.bellOnly ? ' (bell)' : '')));
+      wr('data/content/items.json', items);
+      // two callers at once ring once; nothing left: the line goes
+      const kA = { key: 'qa-wp-a@1', label: 'Proba A' }, kB = { key: 'qa-wp-b@1', label: 'Proba B' };
+      const both2 = await Promise.all([WP.tell('ads', [kA, kB]), WP.tell('ads', [kA, kB])]);
+      await WP.tell('ads', []);
+      check('TR', 'two callers at once ring his phone once; nothing left waiting: the line goes from his bell', both2.filter((x) => x && x.rung).length === 1 && !rd('data/notifications.json', []).some((n) => n.tag === 'wait-ads'), { both2 });
+
+      check('TR', 'the M2 ads of the code: never published, all along (no yes)', !calls().some((x) => x.fn === 'publish' && M2C.has(x.campaign)), calls().filter((x) => x.fn === 'publish').map((x) => x.campaign));
+    } finally {
+      global.fetch = fetch0; M.publish = pub0; M.videoUpload = vid0;
+      if (night0 === undefined) delete process.env.C360_NIGHT; else process.env.C360_NIGHT = night0;
+      if (cron0 === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = cron0;
+      mine.forEach((j) => { const i = AO.JOBS.indexOf(j); if (i >= 0) AO.JOBS.splice(i, 1); });
+    }
   }
 
   // CT. Content (the owner, 2.12): Transit's „Șterge (N)” drops only what waits for his look; „Cere content” is checked

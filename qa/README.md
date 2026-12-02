@@ -30,7 +30,9 @@ Iese cu codul 1 dacă o regulă nu se mai ține (`PORT=…`, `DATA=…` pentru a
 Transit reclame (Admin → Transit reclame): seed-ul pune câteva reclame inventate care așteaptă „da”-ul (joburi cu `transit`,
 în `qa/.data/qa-ads-jobs.json`), iar serverul de test nu ajunge niciodată la Meta: ce s-ar face (o reclamă, un video, un
 buget, o oprire) se scrie în `qa/.data/qa-meta-calls.json`, cu id-uri inventate. `api-checks.cjs` verifică poarta (TR): fără
-„da” nu se face nimic, ce e respins nu se face niciodată, „da”-ul o face pe loc, decide doar adminul.
+„da” nu se face nimic (nici reclamele M2 din cod), ce e respins nu se face niciodată, „da”-ul doar se notează și ceasul de
+5 minute o face, o poză schimbată sub același nume revine la el, o reclamă refuzată nu le oprește pe celelalte, două rulări
+odată fac o singură campanie, decide doar adminul, iar o privire pe listă nu oprește nicio notificare.
 
 Încărcările mari (fișierele din „Ce schimbăm?”, clipurile din Filmări, video-urile Academy) merg pe server ca pe Cloudflare:
 `/vendor/blob-upload.js` e `cf/blob-upload-r2.js`, iar bucățile de 8 MB se scriu în folderul de date.

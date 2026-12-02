@@ -69,6 +69,7 @@ const READS_IN = {
   'portal-contacts': ['orders'],
   'portal-content': ['results', 'gallery'],
   'portal-nuki': ['chat', 'reply', 'slot'],
+  'ads-transit': ['seen'], // his Transit page on screen (no change: his phone just doesn't ring for what he sees)
 };
 const SKIP = ['portal-prefs', 'portal-pulse', 'portal-impersonate', 'portal-creative-sso', 'portal-file', 'portal-leave-pdf', 'portal-avatar', 'portal-data', 'portal-login', 'portal-logout', 'portal-activity', 'portal-game'];
 
@@ -197,6 +198,15 @@ function describe(route, action, body, before, after, out) {
     subject = it.name || it.title || (a.remove ? 'un element' : '') || (a.manualId ? 'manualul ' + a.manualId : '') || (a.rules ? 'regulile ofertei' : '') || (a.paths ? 'drumul de început' : '') || 'Traininguri';
   }
   if (route === 'card-sarbatori' && b.code) subject = String(b.code);
+  // Transit reclame: the ads decided now, by name (the answer's lists), and how many
+  let verbN = '';
+  if (route === 'ads-transit' && out && Array.isArray(out.done)) {
+    const rows = [].concat(out.decided || [], out.waiting || []), n = out.done.length;
+    const names = out.done.map((id) => rows.find((x) => x && x.id === id)).filter(Boolean).map((x) => [x.cityShort, x.title].filter(Boolean).join(' '));
+    subject = names.slice(0, 3).join(', ') + (names.length > 3 ? ' și încă ' + (names.length - 3) : '');
+    const many = n % 100 >= 20 || (n % 100 === 0 && n > 0) ? n + ' de reclame' : n + ' reclame';
+    if (n > 1) verbN = { approve: 'a aprobat ' + many + ' noi', reject: 'a respins ' + many + ' noi', change: 'a cerut o schimbare la ' + many + ' noi', undo: 'a pus înapoi în Transit ' + many }[action] || '';
+  }
   let detail = '';
   if (route === 'card-sarbatori' && action === 'stock') detail = 'val de ' + (out && out.wave ? out.wave.size : b.wave) + ' · maxim ' + (out && out.wave ? out.wave.max : b.max) + (out && out.wave ? ' · valul ' + out.wave.n + ' din ' + out.wave.of : '');
   if (route === 'card-sarbatori' && action === 'open_wave' && out) detail = 'valul ' + out.opened;
@@ -228,7 +238,7 @@ function describe(route, action, body, before, after, out) {
   if (route === 'portal-incasari' && out && out.closedMonth) detail = ['luna ' + out.closedMonth + ' închisă', detail].filter(Boolean).join(' · ');
   // a booking that moved her break (Calendar, the booking form): said on the same line
   if (route === 'portal-appointments' && b.breakMove && (b.breakMove.from || b.breakMove.off)) detail = [detail, b.breakMove.off ? 'fără pauză în ziua aceea' : 'pauza mutată la ' + b.breakMove.from].filter(Boolean).join(' · ');
-  return { verb, subject: clip(subject, 80), detail: clip(detail, 160) };
+  return { verb: verbN || verb, subject: clip(subject, 80), detail: clip(detail, 160) };
 }
 
 // the day a line belongs to, the clinic's day (Bucharest)
@@ -277,8 +287,9 @@ function watch(req, res, session) {
     const orig = res.json.bind(res);
     res.json = (out) => {
       const status = res.statusCode || 200;
-      // nothing changed, nothing to tell: a failed call, or a contact that was already there (create answers existed: true)
-      if (status >= 300 || (out && (out.error || out.existed === true))) return orig(out);
+      // nothing changed, nothing to tell: a failed call, or a contact that was already there (create answers existed: true),
+      // or a Transit decision that decided nothing (a card changed meanwhile, already decided elsewhere)
+      if (status >= 300 || (out && (out.error || out.existed === true)) || (route === 'ads-transit' && !(out && Array.isArray(out.done) && out.done.length))) return orig(out);
       const job = (async () => {
         const before = await beforeP;
         const after = r.doc && id ? findById(await readJSON(r.doc, null), id) : null;

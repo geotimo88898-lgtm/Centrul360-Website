@@ -130,7 +130,8 @@ function grouped(list, ownerId, n, msg) {
   const kind = n.kind || 'info';
   if (!GROUP_TITLE[kind] || !Array.isArray(list)) return msg;
   const since = Date.now() - GROUP_MS;
-  const same = list.filter((x) => x.employeeId === ownerId && x.kind === kind && !x.bellOnly && Date.parse(x.at) > since);
+  // a line that counts what waits for his yes („3 reclame de aprobat”, _lib/wait-push.js) is its own line, never one of these
+  const same = list.filter((x) => x.employeeId === ownerId && x.kind === kind && !x.bellOnly && !/^wait-/.test(String(x.tag || '')) && Date.parse(x.at) > since);
   if (same.length < 2) return msg;
   // newest first: who (the first part of its text) and what (its title after the dash): „Maria, RF Gușă 119 · Ana, Lipo 640”
   const line = (x) => { const what = String(x.title || '').replace(/^[^-]*-\s*/, ''); const who = String(x.text || '').split(' · ')[0]; return who && what ? who + ', ' + what : what || who; };
@@ -140,6 +141,17 @@ function grouped(list, ownerId, n, msg) {
 
 const notify = (store, employeeId, n) => notifyMany(store, [employeeId], n);
 
+// a count that reached 0 („0 reclame de aprobat” is no news, _lib/wait-push.js): its line goes from these people's bells
+async function unlist(store, employeeIds, tag) {
+  if (!tag) return 0;
+  try {
+    const ids = new Set(employeeIds), list = await store.readJSON(KEY, []);
+    const left = list.filter((x) => !(x.tag === tag && ids.has(x.employeeId)));
+    if (left.length !== list.length) await store.writeJSON(KEY, left);
+    return list.length - left.length;
+  } catch (err) { console.error('notify unlist error:', err.message); return 0; }
+}
+
 const mine = async (store, employeeId) => (await store.readJSON(KEY, [])).filter((x) => x.employeeId === employeeId).slice(-40).reverse();
 
-module.exports = { notify, notifyMany, mine, KEY, adminIds, deskIds, ownerIds, isOwner, leiTxt, cityTag, payRef, claim, cut };
+module.exports = { notify, notifyMany, unlist, mine, KEY, adminIds, deskIds, ownerIds, isOwner, leiTxt, cityTag, payRef, claim, cut };

@@ -386,6 +386,7 @@ const jobs = [
     'Cârligul „Căutăm” a adus leaduri ieftine; aceeași idee pe alt fundal, ca să vedem dacă ține și cu altă poză'),
   { id: 'qa-site-vsl-2026-12-02', transit: true, why: 'Video-ul cu clienta noastră (înainte și după) pe site, în ambele orașe: pe formular a adus programări',
     site: { pixelId: '1000000000', goal: 'purchase', cta: 'BOOK_NOW', ages: [28, 64], placements: ['fb_feed', 'ig_feed'], urlTags: 'c360_ad={{ad.id}}',
+      pauseAfter: [{ campaignId: '1200000000000099', name: 'C360 · TM · VSL HIFU G · site, varianta veche cu numele foarte lung' }], // what its yes switches off at the end (on its cards)
       campaigns: [['Timișoara', 'TM', 'tm', 'timisoara'], ['Arad', 'AR', 'ar', 'arad']].map(([city, K, k, slug]) => ({ name: 'C360 · ' + K + ' · VSL HIFU G · site', adsetName: 'C360 · ' + K + ' · VSL HIFU G · site', utm: 'c360-' + k + '-vsl-site', city, budget: 50, radiusKm: 7,
         ads: [{ name: 'C360 · ' + K + ' · VSL HIFU G · site', video: { url: 'https://www.centrul360.com/brand_asset/ads/vsl29-a-' + k + '.mp4', thumb: 'https://www.centrul360.com/brand_asset/ads/vsl29-a-' + k + '.jpg' },
           path: 'tratament-hifu?zona=gusa&oras=' + slug, utmContent: 'vsl-gusa', text: (K === 'TM' ? 'TIMIȘOARA' : 'ARAD') + '! 📍 Liposucție pe gușă? Uite ce face o singură ședință de HIFU, pe o clientă de-a noastră.\n\n✅ Fără ace și fără operație\n✅ Îți alegi ora online, plătești pe site\n\n👉 Apasă pe „Rezervă”.\n\nRezultatele diferă de la o persoană la alta.',
@@ -401,18 +402,24 @@ const jobs = [
     ['FĂRĂ EFORT 👉', 'O SINGURĂ ȘEDINȚĂ ⏰💨', 'TE SUNĂM NOI 👉'], 'L1 a adus leaduri, dar scumpe'),
 ];
 fs.writeFileSync(path.join(DATA, 'qa-ads-jobs.json'), JSON.stringify(jobs));
+// the one on Meta: what ads-once wrote when it made it (its ad set as it was made)
+const n3 = jobs[3].site.campaigns[0];
+const once = { done: { [jobs[3].id]: iso(199) }, log: [{ job: jobs[3].id, at: iso(199), campaignId: 'qa-c0', campaignName: n3.name, adId: 'qa-a0', why: 'reclama ' + n3.name + ' publicată' }],
+  site: { [jobs[3].id]: { [n3.name]: { campaignId: 'qa-c0', adsetId: 'qa-s0', set: T.setOf(n3, jobs[3].site), ads: { [n3.name]: 'qa-a0' } } } } };
+// the fingerprints as the server makes them: the pictures and videos by their content (the site's files are this
+// repository's, as qa/server.cjs serves them)
+const REPO = path.join(__dirname, '..');
+const local = (u) => { const m = String(u).match(/^https:\/\/www\.centrul360\.com\/(brand_asset\/[\w./%-]+)$/); const f = m && path.join(REPO, decodeURIComponent(m[1])); return f && fs.existsSync(f) ? T.hashOf(fs.readFileSync(f)) : ''; };
+const ctx = { once, hash: local };
 // the records: the redone one and the three decided (the video and the budget change get theirs at the first look)
 const items = {};
-const rec = (j, status, o) => T.proposalsOf(j).forEach((p) => { items[p.id] = Object.assign({ id: p.id, job: j.id, campaign: p.campaign, ad: p.ad, fp: p.fp, status, at: iso(1500), history: [] }, o || {}); });
+const rec = (j, status, o) => T.proposalsOf(j, ctx).forEach((p) => { items[p.id] = Object.assign({ id: p.id, job: j.id, campaign: p.campaign, ad: p.ad, fp: p.fp, status, at: iso(1500), history: [] }, o || {}); });
 rec(jobs[0], 'pending', { redone: iso(30), note: 'Prețul mai mare, în primul rând, și scoate „până la sărbători”', history: [{ at: iso(300), what: 'change', by: 'e-adm', byName: 'Admin' }, { at: iso(30), what: 'redone', from: 'change' }] });
 rec(jobs[3], 'approved', { decidedAt: iso(200), by: 'e-adm', byName: 'Admin', note: '' });
 rec(jobs[4], 'change', { decidedAt: iso(90), by: 'e-adm', byName: 'Admin', note: 'Altă poză, cu o doamnă de 50+, și titlul fără „lunii”' });
 rec(jobs[5], 'rejected', { decidedAt: iso(60), by: 'e-adm', byName: 'Admin', note: '' });
 w('data/ads-transit.json', { items });
-// the one on Meta: what ads-once wrote when it made it
-const n3 = jobs[3].site.campaigns[0];
-w('data/ads-once.json', { done: { [jobs[3].id]: iso(199) }, log: [{ job: jobs[3].id, at: iso(199), campaignId: 'qa-c0', campaignName: n3.name, adId: 'qa-a0', why: 'reclama ' + n3.name + ' publicată' }],
-  site: { [jobs[3].id]: { [n3.name]: { campaignId: 'qa-c0', adsetId: 'qa-s0', ads: { [n3.name]: 'qa-a0' } } } } });
+w('data/ads-once.json', once);
 try { fs.unlinkSync(path.join(DATA, 'qa-meta-calls.json')); } catch (e) { /* none */ }
 console.log('Transit reclame seeded:', jobs.length, 'jobs,', Object.keys(items).length, 'records');
 })();

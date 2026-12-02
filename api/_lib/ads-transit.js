@@ -17,47 +17,151 @@
 //   - every ad of a `site` job is a card of its own: he approves, rejects or asks a change for each; any other job with
 //     transit (actions, b2b, …) is one card. The job makes only what he approved: an ad without his yes is never made,
 //     a campaign with none is never made; the job is done once nothing of it waits any more
-//   - he approves: the job runs at once (api/ads-transit.js, that job only, through run() as on the clock; a clock run in
-//     progress is waited for half a minute). Otherwise (the clock still busy, a video Meta still processes) the minute
-//     clock (api/ads-site-tick.js) makes it within 5 minutes; a job with notBefore starts at its moment, approved before
+//   - he approves: his yes is written down, and the 5-minute clock (api/ads-site-tick.js, inside the Worker's scheduled
+//     event, never cut short by an answer) makes it within 5 minutes; a job with notBefore starts at its moment, approved
+//     before. One ad that fails (Meta refuses it, its picture is missing) never holds the others: its card says why, it
+//     is tried again, and given up 3 days after his yes (or after notBefore, when that is later)
 //   - he rejects: never made. He asks a change (a short note): not made as it is; GET /api/ads-transit with the Bearer key
 //     lists the notes (decided, status 'change'). Change the ad in place (same names): as soon as what it shows is not
-//     what he saw, it comes back to him as „Refăcută”. The same after his yes while it is not made yet: only what he
-//     saw goes live. Changing only a `why` changes nothing
+//     what he saw (its words, or what its picture or video IS: the fingerprint pins the content, not the file's name), it
+//     comes back to him as „Refăcută”. The same after his yes while it is not made yet: only what he saw goes live.
+//     Changing only a `why` changes nothing
+//   - an ad joining a campaign already on Meta gets that campaign's ad set as it is (its budget, audience, placements):
+//     the card shows those, as they were made, and says the ad joins it; the code's own are for a new campaign only
+//   - site.pauseAfter (campaigns it replaces) and site.sharePixel are on each of its cards; the campaigns are switched off
+//     only once every new ad of the job is on Meta (one rejected: none is switched off, and that is written down)
 //   - never take `transit` off a job that waits: it would run at the next clock without him. Taking the job out of JOBS
 //     takes the proposal out of Transit
-//   - a job with transit that is already done is not asked about (nothing to approve)
+//   - a job with transit that is already done is closed: nothing of it is asked, nothing of it comes back (a new ad: a
+//     new job)
 //
 // data/ads-transit.json: { items: { <id>: { id, job, campaign, ad, fp (what he saw), status: pending | approved | rejected |
 //   change, at, redone, decidedAt, by, byName, note, history: [{ at, what, by, byName, note }] } } }
-// What was made and what Meta answered stays in data/ads-once.json (site.<job>.<campaign>.ads, done, lastError).
+// data/ads-transit-media.json: { <url>: { h (the content's hash), k (its ETag or length) } }
+// What was made and what Meta answered stays in data/ads-once.json (site.<job>.<campaign>.ads, adErrors, done, log).
 
 const crypto = require('crypto');
 const { readJSON, writeJSON, readJSONTagged, writeJSONIf } = require('./store');
 
 const KEY = 'data/ads-transit.json';
 const ONCE_KEY = 'data/ads-once.json';
+const MEDIA_KEY = 'data/ads-transit-media.json';
 const KEEP_MS = 60 * 864e5;
 const sha = (s) => crypto.createHash('sha1').update(String(s)).digest('hex');
 const idOf = (job, camp, ad) => sha([job, camp || '', ad || ''].join('\u0001')).slice(0, 12);
-// what he looks at and what is made; the reasons („why”) left out: a better line is not a new ad
-const fpOf = (x) => sha(JSON.stringify(x, (k, v) => (k === 'why' ? undefined : v))).slice(0, 12);
+// what he looks at and what is made; the reasons („why”) left out: a better line is not a new ad (a rule's RegExp as its text)
+const fpOf = (x) => sha(JSON.stringify(x, (k, v) => (k === 'why' ? undefined : v instanceof RegExp ? String(v) : v))).slice(0, 12);
 
-// the cards of a job: one per ad of a site job, one for any other job
-function proposalsOf(j) {
+// ------------------------------------------------------------------ the pictures and videos, by what they are
+// Read where the card and Meta read them (the site: the same Worker serves the card's /brand_asset/ads/ and
+// www.centrul360.com), hashed. A read that fails keeps the hash read before (a network hiccup never sends a card back to
+// him), and a big video is read whole again only when its ETag or length changes.
+const SITE_ADS = 'https://www.centrul360.com/brand_asset/ads/';
+const hashOf = (buf) => crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16);
+const urlOf = (file) => SITE_ADS + encodeURIComponent(String(file));
+// an ad's pictures and video (a site job's ad), or a B2B job's picture, as addresses
+function mediaOf(j, a) {
+  if (a) return [a.image ? urlOf(a.image) : '', a.story ? urlOf(a.story) : '', a.video && a.video.url ? String(a.video.url) : '', a.video && a.video.thumb ? String(a.video.thumb) : ''].filter(Boolean);
+  const c = j && j.b2b && j.b2b.campaign;
+  return c && c.image ? [urlOf(c.image)] : [];
+}
+const memo = new Map(); // this instance's last look at each address: { h, k, t }
+const tagOf = (r) => { const e = r.headers.get('etag') || '', n = r.headers.get('content-length') || '', m = r.headers.get('last-modified') || ''; return e ? 'e' + e : n && m ? 'n' + n + '|' + m : ''; };
+// its hash now, '' when it can't be read; prev: as stored; fresh: not from this instance's memory (right before Meta)
+async function look(url, prev, fresh) {
+  const m = memo.get(url);
+  if (!fresh && m && Date.now() - m.t < (m.k ? 60e3 : 30 * 60e3)) return m.h;
+  const known = m || prev || null;
+  let k = '';
+  try { const r = await fetch(url, { method: 'HEAD' }); if (r.ok) k = tagOf(r); } catch (e) { /* read whole, below */ }
+  if (k && known && known.k === k && known.h) { memo.set(url, { h: known.h, k, t: Date.now() }); return known.h; }
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return '';
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length) return '';
+    const h = hashOf(buf);
+    memo.set(url, { h, k: tagOf(r) || k, t: Date.now() });
+    return h;
+  } catch (e) { return ''; }
+}
+// the hashes of every picture and video the transit jobs name (url → hash): read now where they can be (opts.fresh: those
+// read again whatever this instance remembers), else as last known; opts.peek: as last known, nothing read
+async function mediaFor(jobs, opts) {
+  const o = opts || {};
+  const urls = new Set();
+  jobs.forEach((j) => {
+    if (j.site && Array.isArray(j.site.campaigns)) j.site.campaigns.forEach((c) => (c.ads || []).forEach((a) => mediaOf(j, a).forEach((u) => urls.add(u))));
+    else mediaOf(j).forEach((u) => urls.add(u));
+  });
+  const stored = (await readJSON(MEDIA_KEY, {})) || {};
+  const out = new Map();
+  if (o.peek) { urls.forEach((u) => { if (stored[u] && stored[u].h) out.set(u, stored[u].h); }); return out; }
+  const fresh = new Set(o.fresh || []);
+  let ch = false;
+  for (const u of urls) { // one at a time: a few big videos never sit in memory together
+    const h = await look(u, stored[u], fresh.has(u));
+    const k = (memo.get(u) || {}).k || '';
+    if (h) { out.set(u, h); if (!stored[u] || stored[u].h !== h || stored[u].k !== k) { stored[u] = { h, k }; ch = true; } }
+    else if (stored[u] && stored[u].h) out.set(u, stored[u].h); // not readable now: as it was
+  }
+  Object.keys(stored).forEach((u) => { if (!urls.has(u)) { delete stored[u]; ch = true; } });
+  if (ch) await writeJSON(MEDIA_KEY, stored, { quiet: true });
+  return out;
+}
+// right before an ad goes on Meta (ads-once.js run): these addresses are still what he approved (want: url → hash)
+async function verify(urls, want) {
+  const stored = (await readJSON(MEDIA_KEY, {})) || {};
+  for (const u of urls) {
+    const h = await look(u, stored[u], true);
+    if (!h) return { ok: false, why: 'nu se poate citi acum' };
+    if (h !== (want || {})[u]) return { ok: false, changed: [u], why: 's-a schimbat' };
+  }
+  return { ok: true };
+}
+
+// ------------------------------------------------------------------ the cards
+// what a new campaign takes from the code (its ad set: where, who, how much, where it shows) and an ad joining a campaign
+// already on Meta does not (meta-ads.js cleanSettings: that ad set's own); recorded when the campaign is made (sc.set)
+const SET_C = ['city', 'radiusKm', 'everyone', 'budget', 'adsetName', 'like', 'lal', 'minReach', 'audJob'];
+const SET_S = ['ages', 'placements', 'endTime'];
+const keep = (o, keys) => keys.reduce((m, k) => (o && o[k] !== undefined ? Object.assign(m, { [k]: o[k] }) : m), {});
+const drop = (o, keys) => { const x = Object.assign({}, o); keys.forEach((k) => { delete x[k]; }); return x; };
+const setOf = (c, S) => Object.assign(keep(c, SET_C), keep(S, SET_S));
+
+// the cards of a job: one per ad of a site job, one for any other job. ctx: { once (what is on Meta, data/ads-once.json),
+// hash (url → its content's hash) }; a picture or video not read yet gives no fingerprint (fp ''): nothing of that ad is
+// asked or made until it can be read
+function proposalsOf(j, ctx) {
   if (!j || !j.transit || !j.id) return [];
+  const x = ctx || {}, on = x.once || {}, hash = x.hash || (() => '');
+  const pin = (urls) => { const m = {}; let ok = true; urls.forEach((u) => { const h = hash(u); if (!h) ok = false; m[u] = h; }); return { m, ok }; };
   if (j.site && Array.isArray(j.site.campaigns)) {
-    const s = Object.assign({}, j.site, { campaigns: undefined }), out = [];
-    j.site.campaigns.forEach((c) => (c.ads || []).forEach((a) => out.push({ id: idOf(j.id, c.name, a.name), job: j.id, campaign: c.name, ad: a.name, c, a,
-      fp: fpOf({ s, c: Object.assign({}, c, { ads: undefined }), a, from: j.notBefore || '' }) })));
+    const S = j.site, s = drop(S, ['campaigns'].concat(SET_S)), out = [];
+    S.campaigns.forEach((c) => {
+      const sc = (((on.site || {})[j.id] || {})[c.name]) || {};
+      const set = sc.adsetId ? sc.set || { adset: sc.adsetId } : setOf(c, S), cc = drop(c, ['ads'].concat(SET_C));
+      (c.ads || []).forEach((a) => {
+        const md = pin(mediaOf(j, a));
+        out.push({ id: idOf(j.id, c.name, a.name), job: j.id, campaign: c.name, ad: a.name, c, a, set, joins: !!sc.adsetId, media: md.m,
+          fp: md.ok ? fpOf({ s, c: cc, a, from: j.notBefore || '', set, m: md.m }) : '' });
+      });
+    });
     return out;
   }
-  return [{ id: idOf(j.id), job: j.id, campaign: '', ad: '', fp: fpOf(Object.assign({}, j, { id: undefined, transit: undefined })) }];
+  const md = pin(mediaOf(j));
+  return [{ id: idOf(j.id), job: j.id, campaign: '', ad: '', media: md.m,
+    fp: md.ok ? fpOf(Object.assign({}, j, { id: undefined, transit: undefined }, Object.keys(md.m).length ? { m: md.m } : {})) : '' }];
 }
-// on Meta already: a site ad by its id written down, any other job when it is done
+// a job that ended without doing it (given up, or Google Ads refused it): its last word in the log
+function endOf(once, id) {
+  const l = (once.log || []).filter((e) => e.job === id), e = l[l.length - 1];
+  return e && (e.expired || e.gads === 'refused') ? e : null;
+}
+// on Meta already: a site ad by its id written down, any other job when it is done (and not given up)
 function made(once, j, p) {
   if (p.campaign || p.ad) { const sc = (((once.site || {})[j.id] || {})[p.campaign]) || {}; return (sc.ads || {})[p.ad] || ''; }
-  return (once.done || {})[j.id] ? 'done' : '';
+  return (once.done || {})[j.id] && !endOf(once, j.id) ? 'done' : '';
 }
 
 async function load() {
@@ -82,27 +186,34 @@ async function update(fn) {
 const jobsList = () => require('./ads-once').JOBS.filter((j) => j && j.transit && j.id); // (late: ads-once asks this module in run())
 
 // The jobs of the code against what waits here: a new proposal waits for him, one whose content changed since he looked
-// comes back as „Refăcută” (unless it is on Meta already), one whose job left the list goes. Then his phone (opts.silent:
-// he sees them on his page, nothing rings; opts.tell false: no word at all). → { doc, jobs, once }
+// comes back as „Refăcută” (unless it is on Meta already, or its job is done: a closed job's cards stay as they are), one
+// whose job left the list goes. opts.tell: his phone hears what is new (only the clock asks it; a look never counts as
+// told: his page on screen says so, seen()); opts.fresh: addresses read again now. → { doc, jobs, once, ctx }
 async function sync(opts) {
   const o = opts || {};
   const jobs = jobsList();
   const once = o.once || (await readJSON(ONCE_KEY, {})) || {};
+  const media = await mediaFor(jobs, { fresh: o.fresh });
+  const ctx = { once, hash: (u) => media.get(u) || '' };
   const now = new Date().toISOString(), live = new Set();
   const { doc } = await update((d) => {
     let ch = false;
     live.clear();
     for (const j of jobs) {
-      for (const p of proposalsOf(j)) {
+      const closed = !!(once.done || {})[j.id];
+      for (const p of proposalsOf(j, ctx)) {
         live.add(p.id);
         const r = d.items[p.id];
         if (!r) {
-          if ((once.done || {})[j.id] || made(once, j, p)) continue; // made before it ever waited here: nothing to ask
+          // made before it ever waited here, or its job closed: nothing to ask; its picture not readable yet: next time
+          if (closed || made(once, j, p) || !p.fp) continue;
           d.items[p.id] = { id: p.id, job: j.id, campaign: p.campaign, ad: p.ad, fp: p.fp, status: 'pending', at: now, history: [] };
           ch = true;
           continue;
         }
-        if (r.fp === p.fp || made(once, j, p)) continue;
+        // a closed job's cards stay as they are; one still waiting goes (nothing of the job can be made any more)
+        if (closed && r.status === 'pending') { delete d.items[p.id]; ch = true; continue; }
+        if (closed || !p.fp || r.fp === p.fp || made(once, j, p)) continue;
         if (r.status !== 'pending') {
           r.history = (r.history || []).concat({ at: now, what: 'redone', from: r.status }).slice(-20);
           r.status = 'pending'; r.redone = now;
@@ -119,45 +230,74 @@ async function sync(opts) {
     });
     return ch;
   });
-  if (o.tell !== false) await tellOwner(doc, jobs, !!o.silent).catch((e) => console.error('ads-transit tell:', e.message));
-  return { doc, jobs, once };
+  if (o.tell) await tellOwner(doc, jobs, ctx).catch((e) => console.error('ads-transit tell:', e.message));
+  return { doc, jobs, once, ctx };
+}
+// what waits for him (oldest first), as his phone and his bell count it: [{ key: the card and its version, label }]
+function waitList(doc, jobs, ctx) {
+  const byId = new Map(jobs.map((j) => [j.id, j]));
+  return Object.values(doc.items).filter((r) => r.status === 'pending' && byId.has(r.job)).sort((a, b) => String(a.at).localeCompare(String(b.at)))
+    .map((r) => ({ key: r.id + '@' + r.fp, label: labelOf(byId.get(r.job), r, ctx) }));
 }
 // his phone and his bell: what waits, one line that counts it (_lib/wait-push.js)
-async function tellOwner(doc, jobs, silent) {
-  const byId = new Map(jobs.map((j) => [j.id, j]));
-  const list = Object.values(doc.items).filter((r) => r.status === 'pending' && byId.has(r.job)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
-  return require('./wait-push').tell('ads', list.map((r) => ({ key: r.id + '@' + r.fp, label: labelOf(byId.get(r.job), r) })), { silent });
+const tellOwner = (doc, jobs, ctx) => require('./wait-push').tell('ads', waitList(doc, jobs, ctx));
+// his page on screen (portal-transit.js POST seen, api/ads-transit.js checks it is his): the cards he has in front of him
+// count as told, so his phone doesn't ring for them. items: [{ id, fp }] as drawn
+async function seen(items) {
+  const keys = new Set((Array.isArray(items) ? items : []).slice(0, 200).map((x) => String((x && x.id) || '') + '@' + String((x && x.fp) || '')));
+  const { doc, jobs, ctx } = await sync();
+  return require('./wait-push').tell('ads', waitList(doc, jobs, ctx), { seen: keys });
 }
 
 // The gate of ads-once.js run(): what may be made now. opts.peek: read what is here, no sync and no word (the clock's
-// status, the minute clock's question). A store that can't be read holds every transit job (never made without him).
+// status, the minute clock's question, the Google Ads script's work). A store that can't be read holds every transit job
+// (never made without him).
 async function gate(jobsIn, once, opts) {
   const o = opts || {}, on = once || {};
-  let doc = null;
-  try { doc = o.peek ? await load() : (await sync({ once: on })).doc; } catch (e) { console.error('ads-transit gate:', e.message); }
-  const memo = new Map();
-  const ps = (j) => { if (!memo.has(j.id)) memo.set(j.id, proposalsOf(j)); return memo.get(j.id); };
+  let doc = null, ctx = { once: on, hash: () => '' };
+  try {
+    if (o.peek) {
+      doc = await load();
+      const media = await mediaFor(jobsList(), { peek: true });
+      ctx = { once: on, hash: (u) => media.get(u) || '' };
+    } else ({ doc, ctx } = await sync({ once: on }));
+  } catch (e) { doc = null; console.error('ads-transit gate:', e.message); }
+  const cards = new Map();
+  const ps = (j) => { if (!cards.has(j.id)) cards.set(j.id, proposalsOf(j, ctx)); return cards.get(j.id); };
+  const pOf = (j, c, a) => (c && a ? ps(j).find((x) => x.campaign === c.name && x.ad === a.name) : ps(j)[0]) || null;
   const rec = (p) => (doc && doc.items[p.id]) || null;
-  const approved = (p) => { const r = rec(p); return !!r && r.status === 'approved' && r.fp === p.fp; };
+  const approved = (p) => { const r = rec(p); return !!r && !!p.fp && r.status === 'approved' && r.fp === p.fp; };
   // waits for his look (or for a change he asked): a card without a record yet counts as waiting
   const waits = (p) => { const r = rec(p); return !r || r.status === 'pending' || r.status === 'change' || (r.status === 'approved' && r.fp !== p.fp); };
+  // given up for this yes (ads-once.js: 3 days of failures after it): not tried again, its card says why
+  const quit = (j, p) => {
+    const r = rec(p), e = p.ad ? ((((on.site || {})[j.id] || {})[p.campaign] || {}).adErrors || {})[p.ad] : null;
+    return !!(r && e && e.gaveUp && (Date.parse(e.gaveUp) || 0) >= (Date.parse(r.decidedAt || 0) || 0));
+  };
   const G = {
-    adOk(j, c, a) { if (!j.transit) return true; const p = ps(j).find((x) => x.campaign === c.name && x.ad === a.name); return !!p && approved(p); },
+    adOk(j, c, a) { if (!j.transit) return true; const p = pOf(j, c, a); return !!p && approved(p); },
     campaignOk(j, c) { return !j.transit || (c.ads || []).some((a) => G.adOk(j, c, a)); },
     // something of the job still waits for him: the job stays open (not done) after making what he approved
     open(j) { return !!j.transit && ps(j).some((p) => !made(on, j, p) && waits(p)); },
+    // every card of the job is on Meta (none rejected, none given up): its last steps (pauseAfter) may run
+    allMade(j) { return !j.transit || ps(j).every((p) => !!made(on, j, p)); },
+    gaveUp(j, c, a) { const p = j.transit && pOf(j, c, a); return !!p && quit(j, p); },
+    // what he approved of the ad's pictures and video (url → hash): only these go on Meta
+    media(j, c, a) { const p = j.transit && pOf(j, c, a); return (p && p.media) || {}; },
     // the job has work now: something approved not made yet, or (all he approved made, nothing waiting) its last steps
     runnable(j) {
       if (!j.transit) return true;
       if (!doc) return false;
       const ok = ps(j).filter(approved);
       if (!ok.length) return false;
-      return ok.some((p) => !made(on, j, p)) || !G.open(j);
+      return ok.some((p) => !made(on, j, p) && !quit(j, p)) || !G.open(j);
     },
-    // a refusal that lasts: given up 3 days after his newest yes (not after the job's date: he may say yes days later)
-    late(j) {
-      const last = ps(j).map(rec).filter((r) => r && r.status === 'approved').reduce((m, r) => Math.max(m, Date.parse(r.decidedAt || 0) || 0), 0);
-      return !!last && Date.now() - last > 3 * 864e5;
+    // a failure that lasts is given up 3 days after his yes (that ad's; the job's newest without one), counted from the
+    // job's notBefore when that is later (approved days ahead: its first try is then)
+    late(j, c, a) {
+      const list = c && a ? [pOf(j, c, a)] : ps(j);
+      const last = list.map((p) => p && rec(p)).filter((r) => r && r.status === 'approved').reduce((m, r) => Math.max(m, Date.parse(r.decidedAt || 0) || 0), 0);
+      return !!last && Date.now() - Math.max(last, Date.parse(j.notBefore || '') || 0) > 3 * 864e5;
     },
   };
   return G;
@@ -198,14 +338,17 @@ function viewOf(j, p, once, defaults) {
   const d = defaults || {};
   if (j.site && p.c) {
     const c = p.c, a = p.a, S = j.site;
-    const sc = (((once.site || {})[j.id] || {})[c.name]) || {};
-    const km = c.radiusKm || d.radiusKm || 7, ages = S.ages || [];
+    // where, who and how much: the code's for a new campaign; the ad set's as it was made for an ad that joins one
+    const k = p.set || setOf(c, S);
+    const km = k.radiusKm || d.radiusKm || 7, ages = k.ages || [];
     const v = a.video && a.video.url ? { type: 'video', src: local(a.video.url), poster: local(a.video.thumb) } : picture(a.image) ? { type: 'image', src: picture(a.image), story: picture(a.story) } : null;
-    return { kind: 'ad', title: shortName(a.name), name: a.name, city: c.city || '', cityShort: CITY_SHORT[c.city] || '', budget: Number(c.budget) || 0, inCampaign: (c.ads || []).length,
-      campaign: c.name, adset: c.adsetName || (c.city + ' ' + km + ' km · ' + (c.everyone ? 'femei și bărbați ' : 'femei ') + ages.join('-')), newCampaign: !sc.campaignId,
-      audience: { women: !c.everyone, ages, km, warm: !!c.audJob }, dest: c.formId || c.formJob ? { kind: 'form' } : { kind: 'site', path: String(a.path || c.path || '').split('?')[0] },
+    return { kind: 'ad', title: shortName(a.name), name: a.name, city: c.city || '', cityShort: CITY_SHORT[c.city] || '', budget: Number(k.budget) || 0, inCampaign: (c.ads || []).length,
+      campaign: c.name, adset: k.adsetName || (k.city ? k.city + ' ' + km + ' km · ' + (k.everyone ? 'femei și bărbați ' : 'femei ') + ages.join('-') : ''), newCampaign: !p.joins,
+      audience: k.city ? { women: !k.everyone, ages, km, warm: !!k.audJob } : null, dest: c.formId || c.formJob ? { kind: 'form' } : { kind: 'site', path: String(a.path || c.path || '').split('?')[0] },
       creative: v, text: String(a.text || ''), headlines: (a.headlines || []).filter(Boolean).map(String), description: String(a.description || ''), cta: a.cta || S.cta || '',
-      why: String(a.why || c.why || j.why || ''), from: j.notBefore || '', until: S.endTime || '' };
+      why: String(a.why || c.why || j.why || ''), from: j.notBefore || '', until: k.endTime || '',
+      // what his yes also does, at the end of the job: the campaigns it switches off, the pixel it shares
+      pauseAfter: (Array.isArray(S.pauseAfter) ? S.pauseAfter : []).map((x) => String((x && (x.name || x.campaignId)) || '')).filter(Boolean), sharePixel: !!S.sharePixel };
   }
   if (j.b2b && j.b2b.campaign) {
     const c = j.b2b.campaign;
@@ -216,63 +359,77 @@ function viewOf(j, p, once, defaults) {
   const changes = Array.isArray(j.actions) ? j.actions.map(actionLine) : Object.keys(OTHER).filter((k) => j[k]).map((k) => OTHER[k]);
   return { kind: 'changes', title: String(j.why || j.id), changes, why: String(j.why || ''), from: j.notBefore || '' };
 }
-function labelOf(j, r) {
-  const p = j && proposalsOf(j).find((x) => x.id === r.id);
+function labelOf(j, r, ctx) {
+  const p = j && proposalsOf(j, ctx).find((x) => x.id === r.id);
   if (!p) return '';
   const v = viewOf(j, p, {}, {});
   return v.kind === 'ad' ? [v.cityShort, v.title.replace(/\s*·\s*/g, ' '), v.budget ? v.budget + ' lei/zi' : ''].filter(Boolean).join(', ') : v.title.slice(0, 80);
 }
-// an approved one: on Meta, being made, or refused (Meta's words); read from the record itself (its job, campaign and ad),
-// so one whose job has since left the code still says what happened
+// an approved one: on Meta, being made, or why it is not (its own reason, never a refusal that did not happen); read from
+// the record itself (its job, campaign and ad), so one whose job has since left the code still says what happened
 function stateOf(r, once, from) {
   if (r.status !== 'approved') return { state: r.status === 'pending' ? 'waiting' : r.status };
   const m = made(once, { id: r.job }, r);
   if (m) return { state: 'made', adId: m === 'done' ? '' : String(m) };
-  const st = (once.site || {})[r.job] || {}, sc = st[r.campaign] || {};
   const ME = require('./meta-error'); // never Meta's raw words on a page
-  if ((once.done || {})[r.job]) {
-    const end = (once.log || []).filter((e) => e.job === r.job && e.expired).pop();
-    return { state: 'error', error: ME.action((end && end.why) || sc.error || 'nu s-a putut face'), final: true };
+  const words = (why) => (String(why || '').trim() ? ME.action(why) : 'Nu s-a făcut.');
+  const at = Date.parse(r.decidedAt || 0) || 0, after = (x) => !!x && (Date.parse(x.at) || 0) >= at;
+  if (r.campaign || r.ad) {
+    const sc = (((once.site || {})[r.job] || {})[r.campaign]) || {}, e = (sc.adErrors || {})[r.ad];
+    if (e && e.gaveUp && (Date.parse(e.gaveUp) || 0) >= at) return { state: 'error', error: words(e.why), final: true };
+    if (after(e)) return { state: 'error', error: words(e.why) };
+    if (after(sc.failed)) return { state: 'error', error: words(sc.failed.why) };
   }
-  const last = st.lastError && Date.parse(st.lastError.at) >= Date.parse(r.decidedAt || 0) ? st.lastError.why : '';
-  if (last) return { state: 'error', error: ME.action(last) };
+  if ((once.done || {})[r.job]) {
+    const end = (once.log || []).filter((e) => e.job === r.job && (e.expired || e.gads === 'refused') && (!e.ad || e.ad === r.ad)).pop();
+    return { state: 'error', error: words(end && (end.why || [end.error, end.message].filter(Boolean).join(' '))), final: true };
+  }
   // approved, its moment not come yet (notBefore): it starts then, on its own
   return from && Date.parse(from) > Date.now() ? { state: 'scheduled', from } : { state: 'publishing' };
 }
 
-// His page: what waits (oldest first) and what he decided (newest first). opts.silent: he sees them, nothing rings.
-async function list(opts) {
-  const o = opts || {};
-  const { doc, jobs, once } = await sync({ silent: !!o.silent, tell: o.tell });
+// His page: what waits (oldest first) and what he decided (newest first). Reading it tells nobody anything.
+async function list() {
+  const { doc, jobs, once, ctx } = await sync();
   let defaults = {};
   try { defaults = await require('./meta-ads').loadDefaults(readJSON); } catch (e) { /* the usual radius */ }
-  const byId = new Map(jobs.map((j) => [j.id, j]));
+  const byId = new Map(jobs.map((j) => [j.id, j])), cards = new Map();
+  const psOf = (j) => { if (!cards.has(j.id)) cards.set(j.id, proposalsOf(j, ctx)); return cards.get(j.id); };
   const items = Object.values(doc.items).map((r) => {
-    const j = byId.get(r.job), p = j && proposalsOf(j).find((x) => x.id === r.id);
+    const j = byId.get(r.job), p = j && psOf(j).find((x) => x.id === r.id);
     const v = j && p ? viewOf(j, p, once, defaults) : { kind: 'gone', title: shortName(r.ad || r.job) };
-    return Object.assign(v, { id: r.id, job: r.job, fp: r.fp, status: r.status, at: r.at, redone: r.redone || '', decidedAt: r.decidedAt || '', byName: r.byName || '', note: r.note || '' }, stateOf(r, once, j && j.notBefore));
+    // one whose job left the code: on Meta, rejected, or taken out (nothing more happens to it); one approved whose
+    // picture or video was never read yet: not made until it can be (said so, not „Se publică”)
+    const s = !(j && p) ? (r.status === 'rejected' ? { state: 'rejected' } : made(once, { id: r.job }, r) ? stateOf(r, once) : { state: 'gone' })
+      : r.status === 'approved' && !p.fp && !made(once, j, p) ? { state: 'error', error: 'Poza sau videoul nu se poate citi acum.' } : stateOf(r, once, j.notBefore);
+    // closed: its job is done, so it can't come back to waiting („Înapoi” and „Anulează” are not offered)
+    return Object.assign(v, { id: r.id, job: r.job, fp: r.fp, status: r.status, at: r.at, redone: r.redone || '', decidedAt: r.decidedAt || '', byName: r.byName || '', note: r.note || '', closed: !!(once.done || {})[r.job] }, s);
   });
   const waiting = items.filter((x) => x.status === 'pending' && x.kind !== 'gone').sort((a, b) => String(a.at).localeCompare(String(b.at)));
   const decided = items.filter((x) => x.status !== 'pending').sort((a, b) => String(b.decidedAt).localeCompare(String(a.decidedAt))).slice(0, 30);
   return { waiting, decided, count: waiting.length };
 }
-const count = async () => (await list({})).count;
+const count = async () => (await list()).count;
 
 // His decision on cards: items [{ id, fp }] (fp: the version he saw; a yes needs it to be the one that would go live).
-// what: approve | reject | change | undo (a rejected one or a change asked: back to waiting). → { done, changed, jobs }
+// what: approve | reject | change | undo (a rejected one or a change asked: back to waiting). Only written down: the
+// 5-minute clock makes what he approved. A card of a job already done never comes back (undo: 409). → { done, changed, jobs }
 async function decide(items, what, note, who) {
   if (!['approve', 'reject', 'change', 'undo'].includes(what)) throw Object.assign(new Error('invalid_action'), { status: 400 });
   const want = new Map((Array.isArray(items) ? items : []).slice(0, 100).map((x) => [String((x && x.id) || ''), String((x && x.fp) || '')]).filter(([id]) => /^[0-9a-f]{12}$/.test(id)));
   if (!want.size) throw Object.assign(new Error('invalid_items'), { status: 400 });
-  await sync({ tell: false }); // the code's latest first: a card whose content changed since he looked is not decided blind
+  const { once } = await sync(); // the code's latest first: a card whose content changed since he looked is not decided blind
+  const closed = (r) => !!(once.done || {})[r.job];
   const now = new Date().toISOString(), w = { id: (who && who.id) || '', name: (who && who.name) || '' };
   const STATUS = { approve: 'approved', reject: 'rejected', change: 'change' };
   const out = { done: [], changed: [], jobs: [] };
   await update((d) => {
     out.done = []; out.changed = []; out.jobs = [];
+    if (what === 'undo' && [...want.keys()].some((id) => d.items[id] && closed(d.items[id]))) throw Object.assign(new Error('job_done'), { status: 409 });
     for (const [id, fp] of want) {
       const r = d.items[id];
       if (!r) { out.changed.push(id); continue; }
+      if (closed(r)) continue;
       if (what === 'undo') {
         if (r.status !== 'rejected' && r.status !== 'change') continue;
         r.history = (r.history || []).concat({ at: now, what, by: w.id, byName: w.name }).slice(-20);
@@ -292,4 +449,4 @@ async function decide(items, what, note, who) {
   return out;
 }
 
-module.exports = { KEY, proposalsOf, idOf, made, load, sync, gate, due, list, count, decide, viewOf, shortName };
+module.exports = { KEY, MEDIA_KEY, proposalsOf, idOf, made, load, sync, seen, gate, due, list, count, decide, viewOf, shortName, setOf, hashOf, urlOf, mediaOf, verify };

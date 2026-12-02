@@ -83,14 +83,18 @@ Module._load = function (req, parent, isMain) {
   return origLoad.apply(this, arguments);
 };
 // no outbound network from the API in the harness; the site's own files (brand_asset/…, as ads-once.js asks GitHub or the
-// site for an ad's picture) come from this repository
+// site for an ad's picture) come from this repository, as Cloudflare's asset server gives them (an ETag, the length, HEAD)
 const realFetch = global.fetch;
 global.fetch = async (u, o) => {
   const s = String(u && u.url || u);
   if (/^http:\/\/127\.0\.0\.1/.test(s)) return realFetch(u, o);
   const own = s.match(/^https:\/\/(?:www\.centrul360\.com|raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/main)\/(brand_asset\/[\w./-]+)$/);
   const file = own && path.join(REPO, decodeURIComponent(own[1]));
-  if (file && file.startsWith(path.join(REPO, 'brand_asset')) && fs.existsSync(file)) return new Response(fs.readFileSync(file), { status: 200 });
+  if (file && file.startsWith(path.join(REPO, 'brand_asset')) && fs.existsSync(file)) {
+    const st = fs.statSync(file), head = String((o && o.method) || (u && u.method) || 'GET').toUpperCase() === 'HEAD';
+    const headers = { etag: '"' + st.size.toString(16) + '-' + Math.floor(st.mtimeMs).toString(16) + '"', 'content-length': String(st.size) };
+    return new Response(head ? null : fs.readFileSync(file), { status: 200, headers });
+  }
   throw new Error('offline harness: ' + s.slice(0, 60));
 };
 // Transit reclame (api/_lib/ads-transit.js): the seed's made-up ad jobs (qa/seed.cjs, qa-ads-jobs.json) join ads-once's list
@@ -103,7 +107,7 @@ if (fs.existsSync(QA_JOBS)) {
     const M = require(path.join(REPO, 'api/_lib/meta-ads.js')), calls = path.join(DATA, 'qa-meta-calls.json');
     const note = (x) => { const l = fs.existsSync(calls) ? JSON.parse(fs.readFileSync(calls, 'utf8')) : []; l.push(Object.assign({ at: new Date().toISOString() }, x)); fs.writeFileSync(calls, JSON.stringify(l)); return l.length; };
     M.publish = async (conn, media, s) => { const n = note({ fn: 'publish', campaign: s.campaignName, adset: s.adsetId || s.adsetName, ad: s.adName, budget: s.budget, city: s.city, formId: s.formId, link: s.link, video: !!media.videoId, picture: !!media.base64 });
-      return { campaignId: s.adsetId ? '' : 'qa-c' + n, adsetId: s.adsetId || 'qa-s' + n, adId: 'qa-a' + n, started: true }; };
+      return { campaignId: s.adsetId ? '' : String(91000000 + n), adsetId: s.adsetId || String(92000000 + n), adId: String(93000000 + n), started: true }; }; // (ids of digits, as Meta's: the next ad joins its ad set)
     M.videoUpload = async (conn, url) => { note({ fn: 'videoUpload', url }); return { videoId: 'qa-v' + Date.now() }; };
     M.act = async (conn, a) => { note({ fn: 'act', action: a.action, id: a.id, status: a.status, daily: a.daily }); return { ok: true }; };
     M.budgetOf = async (conn, id) => ({ id: 'qa-b' + id, daily: 50 });

@@ -4,10 +4,12 @@
 //   gușă campaigns get +30% (at most 150 lei a day).
 // data/ads-once.json: { done: { <job id>: <when> }, log: [{ job, at, campaignId, campaignName, budgetId, from, to }] }
 // A NEW AD waits for the owner's yes (the owner, 2.12): give its job `transit: true` and it shows in Admin → Transit
-// reclame; nothing of it is made before he approves, a rejected ad is never made, his yes runs the job at once. The exact
-// shape and the rules: api/_lib/ads-transit.js (the top of the file).
+// reclame; nothing of it is made before he approves, a rejected ad is never made, and what he approved is made by the
+// 5-minute clock (api/ads-site-tick.js) within 5 minutes. The exact shape and the rules: api/_lib/ads-transit.js (the top
+// of the file).
 
-const { readJSON, writeJSON } = require('./store');
+const crypto = require('crypto');
+const { readJSON, writeJSON, readJSONTagged, writeJSONIf } = require('./store');
 const { loadConnection } = require('./facebook');
 const ads = require('./meta-ads');
 const AC = require('./ads-cache');
@@ -1789,19 +1791,96 @@ const expiredById = (j) => !!dayOf(j) && Date.now() - Date.parse(dayOf(j) + 'T00
 const short = (s) => String(s || '').replace(/^(TM|AR) /, '').slice(0, 40);
 const same = (a, b) => Math.round(Number(a) * 100) === Math.round(Number(b) * 100);
 
-// a picture of brand_asset/ads/ (this repository, public): from GitHub's raw files, else from the site itself
+// a picture of brand_asset/ads/ (this repository, public): from the site itself (the same file the Transit card shows),
+// else from GitHub's raw files; with its hash (a transit ad goes on Meta only as he approved it, ads-transit.js)
 async function sitePicture(file) {
-  const tries = ['https://raw.githubusercontent.com/geotimo88898-lgtm/centrul360-website/main/brand_asset/ads/', 'https://www.centrul360.com/brand_asset/ads/'];
+  const tries = ['https://www.centrul360.com/brand_asset/ads/', 'https://raw.githubusercontent.com/geotimo88898-lgtm/centrul360-website/main/brand_asset/ads/'];
   let why = '';
   for (const base of tries) {
     try {
       const r = await fetch(base + encodeURIComponent(file));
       const buf = r.ok ? Buffer.from(await r.arrayBuffer()) : null;
-      if (buf && buf.length > 10000 && buf[0] === 0xff && buf[1] === 0xd8) return { base64: buf.toString('base64') };
+      if (buf && buf.length > 10000 && buf[0] === 0xff && buf[1] === 0xd8) return { base64: buf.toString('base64'), hash: require('./ads-transit').hashOf(buf) };
       why = 'poza ' + r.status;
     } catch (e) { why = 'poza: ' + e.message; }
   }
   return { error: why || 'poza lipsește' };
+}
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+// One run at a time (two clocks landing together would apply a job twice): data/ads-once.json `running` (when) and
+// `runBy` (which run), taken with a compare-and-set before anything else, so two runs never both pass; renewed after each
+// ad made, given back at the end, each time only while it is still this run's (no save ever undoes another run's claim).
+// A run quiet for longer than this is gone (the Worker's scheduled event lives 15 minutes at most).
+const LOCK_MS = 15 * 60e3;
+async function lockTake(me) {
+  const { data, etag } = await readJSONTagged(KEY, {});
+  const d = data && typeof data === 'object' ? data : {};
+  if (d.running && Date.now() - Date.parse(d.running) < LOCK_MS) return false;
+  d.running = new Date().toISOString(); d.runBy = me;
+  return writeJSONIf(KEY, d, etag, { quiet: true });
+}
+// renewed: its new time; '' when another run holds it now
+async function lockTouch(me) {
+  for (let i = 0; i < 6; i++) {
+    const { data, etag } = await readJSONTagged(KEY, {});
+    if (!data || data.runBy !== me) return '';
+    data.running = new Date().toISOString();
+    if (await writeJSONIf(KEY, data, etag, { quiet: true })) return data.running;
+    await sleep(40 + Math.random() * 120);
+  }
+  return '';
+}
+async function lockFree(me) {
+  for (let i = 0; i < 6; i++) {
+    const { data, etag } = await readJSONTagged(KEY, {});
+    if (!data || data.runBy !== me) return;
+    data.running = null; delete data.runBy;
+    if (await writeJSONIf(KEY, data, etag, { quiet: true })) return;
+    await sleep(40 + Math.random() * 120);
+  }
+}
+// The second guard: each ad, and each new campaign, is claimed right before it is made (a compare-and-set on
+// data/ads-once-claims.json), so not even two runs at once (one that took over the lock from a run that hung) make it
+// twice. A claim stays a run's lock time; after that its run is gone, and what it made is found on Meta first, by name.
+const CLAIMS = 'data/ads-once-claims.json';
+async function claim(keys, me) {
+  for (let i = 0; i < 6; i++) {
+    const { data, etag } = await readJSONTagged(CLAIMS, {});
+    const d = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    const now = Date.now();
+    if (keys.some((k) => d[k] && d[k].by !== me && now - Date.parse(d[k].at) < LOCK_MS)) return false;
+    Object.keys(d).forEach((k) => { if (now - Date.parse(d[k].at) > 7 * 864e5) delete d[k]; });
+    keys.forEach((k) => { d[k] = { at: new Date(now).toISOString(), by: me }; });
+    if (await writeJSONIf(CLAIMS, d, etag, { quiet: true })) return true;
+    await sleep(40 + Math.random() * 120);
+  }
+  return false;
+}
+// given back when Meta refused it (publish() takes back what it made): the next clock tries it again
+async function unclaim(keys, me) {
+  for (let i = 0; i < 6; i++) {
+    const { data, etag } = await readJSONTagged(CLAIMS, {});
+    const d = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+    const ours = keys.filter((k) => d[k] && d[k].by === me);
+    if (!ours.length) return;
+    ours.forEach((k) => { delete d[k]; });
+    if (await writeJSONIf(CLAIMS, d, etag, { quiet: true })) return;
+    await sleep(40 + Math.random() * 120);
+  }
+}
+// a campaign a run cut short began (its ids never written down): on Meta by its name, made since that attempt began, with
+// its ad set; { none } when there is none, null when Meta can't be asked now (then nothing new is made: never twice)
+async function twinOf(conn, c, adsetName, since) {
+  const tok = conn.userToken;
+  const ex = await ads.call('GET', '/' + conn.adAccountId + '/campaigns', tok, { fields: 'id,name,created_time', limit: '500', effective_status: JSON.stringify(ads.LIVE) }).catch(() => null);
+  if (!ex || !ex.ok) return null;
+  const t = (ex.j.data || []).find((x) => x.name === c.name && (Date.parse(String(x.created_time || '')) || 0) >= since);
+  if (!t) return { none: true };
+  const sets = await ads.call('GET', '/' + t.id + '/adsets', tok, { fields: 'id,name', limit: '25' }).catch(() => null);
+  if (!sets || !sets.ok) return null;
+  const list = sets.j.data || [];
+  const set = list.find((x) => x.name === adsetName) || (list.length === 1 ? list[0] : null);
+  return { campaignId: String(t.id), adsetId: set ? String(set.id) : '' };
 }
 // the site's pixel shared with the connected ad account (the call of api/_lib/pixel-share.js), by the pixel's business;
 // Meta's own words when it refuses
@@ -1880,27 +1959,39 @@ function b2bTargeting(c, hints, v) {
   return t;
 }
 
-// opts.only: these jobs and no other (the owner's yes in Transit reclame runs its job at once, api/ads-transit.js)
+// opts.only: these jobs and no other. opts.clock: the 5-minute clock's run (api/ads-site-tick.js, inside the Worker's
+// scheduled event): only it makes what the owner approved in Transit reclame (a run riding on an answer, as
+// api/portal-pulse.js's, may be cut 30 s after it, in the middle of making a campaign)
 async function run(opts) {
-  const only = opts && Array.isArray(opts.only) && opts.only.length ? new Set(opts.only.map(String)) : null;
-  // a read that fails throws: nothing is applied and nothing overwritten this hour (a doc read as empty would apply
-  // every job again, on an account that is already as the owners want it)
-  const doc = Object.assign({ done: {}, log: [] }, (await readJSON(KEY, {})) || {});
+  const o = opts || {};
+  const only = Array.isArray(o.only) && o.only.length ? new Set(o.only.map(String)) : null;
   // Transit reclame (the owner, 2.12): a job with transit makes only what he approved (api/_lib/ads-transit.js), and a
   // refusal that lasts is given up 3 days after his yes, not after the job's date; a store that can't be read holds them
-  const G = JOBS.some((j) => j.transit) ? await require('./ads-transit').gate(JOBS, doc)
-    : { runnable: () => true, adOk: () => true, campaignOk: () => true, open: () => false, late: () => false };
-  const expired = (j) => (j.transit ? G.late(j) : expiredById(j));
+  const TA = require('./ads-transit'), transit = JOBS.some((j) => j.transit);
+  const ALL = { runnable: () => true, adOk: () => true, campaignOk: () => true, open: () => false, allMade: () => true, gaveUp: () => false, media: () => ({}), late: () => false };
   // (a job with notBefore waits for that moment: e.g. an offer's campaigns stopped when the offer ends)
-  const todo = JOBS.filter((j) => !doc.done[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)) && (!only || only.has(j.id)) && G.runnable(j));
-  if (!todo.length) return { skipped: 'nothing' };
-  // one run at a time: two clocks landing together (GitHub's late run and Vercel's cron) would apply a job twice
-  if (doc.running && Date.now() - Date.parse(doc.running) < 5 * 60e3) return { skipped: 'running' };
-  doc.running = new Date().toISOString();
-  await writeJSON(KEY, doc, { quiet: true });
+  const may = (d, G) => (j) => !(d.done || {})[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)) && (!only || only.has(j.id)) && (!j.transit || o.clock) && G.runnable(j);
+  // a first look, without a word or a write: most runs find nothing to do and take nothing
+  const first = (await readJSON(KEY, {})) || {};
+  if (!JOBS.some(may(first, transit ? await TA.gate(JOBS, first, { peek: true }) : ALL))) return { skipped: 'nothing' };
+  const me = crypto.randomBytes(6).toString('hex');
+  if (!(await lockTake(me))) return { skipped: 'running' };
+  let doc = null;
   const save = () => writeJSON(KEY, doc, { quiet: true });
+  // after each ad made: the lock renewed; taken by another run meanwhile (this one hung): this one stops here
+  const renew = async () => { const t = await lockTouch(me); if (!t) throw new Error('ads-once: the run lock went to another run'); doc.running = t; };
   const out = [], problems = [];
   try {
+    // a read that fails throws: nothing is applied and nothing overwritten this hour (a doc read as empty would apply
+    // every job again, on an account that is already as the owners want it); the object as read, so every save lands on
+    // the version it read (_lib/store.js)
+    doc = (await readJSON(KEY, {})) || {};
+    doc.done = doc.done || {}; doc.log = doc.log || [];
+    // the gate after the lock: what he approved, as he saw it, synced now
+    const G = transit ? await TA.gate(JOBS, doc) : ALL;
+    const expired = (j) => (j.transit ? G.late(j) : expiredById(j));
+    const todo = JOBS.filter(may(doc, G));
+    if (!todo.length) return { skipped: 'nothing' };
     const conn = await loadConnection(readJSON);
     if (!conn.userToken || !conn.adAccountId) return { skipped: 'not_connected' };
     const ids = await ownerIds({ readJSON });
@@ -2206,12 +2297,16 @@ async function run(opts) {
       await save();
       await tell({ tone: 'good', tag: 'once-done-' + j.id, title: 'FĂCUT ✅ - ' + j.why, text: f.name + ' (' + st.newId + ')' + (f.adId ? ' · reclama ' + short(f.campaign) + ' trimite acum în el' : '') + (st.moved ? ' · reclame mutate: ' + Object.values(st.moved).filter((x) => x.ok).length : '') });
     }
-    // ads of ours to a page of the site (23.11): the pictures from the repository, each ad made by publish() (the first one
-    // makes the campaign and its ad set, the next ones join that ad set); every id written down the moment Meta gives it,
-    // so a run cut short never makes a second campaign; a refusal is told once a day and tried again next hour
+    // ads of ours to a page of the site or to a lead form (23.11): the pictures from the repository, each ad made by
+    // publish() (the first one makes the campaign and its ad set, the next ones join that ad set); every id written down the
+    // moment Meta gives it, and a campaign a run cut short began is found on Meta by its name, so none is made twice. Each ad
+    // on its own (2.12): one that fails (Meta refuses it, its picture is missing) is written down on that ad, told once a
+    // day and tried again, and the next ads and campaigns go on; a campaign that can't be made yet (its form, its
+    // audiences) is written down on it and waits, the next campaign goes on
     for (const j of todo.filter((x) => x.site)) {
       doc.site = doc.site || {};
       const st = doc.site[j.id] = doc.site[j.id] || {};
+      delete st.lastError; // (before 2.12: one refusal for the whole job)
       // the pixel shared with the connected ad account first (once: a refusal ends the job with Meta's words)
       if (j.site.sharePixel && !st.pixel) {
         const px = await sharePixel(conn, j.site.pixelId, j.site.sharePixel);
@@ -2226,21 +2321,50 @@ async function run(opts) {
         st.pixel = new Date().toISOString(); await save();
       }
       const d = await ads.loadDefaults(readJSON);
-      let failed = '', waiting = false;
+      const fails = [], changed = [];
+      const now = () => new Date().toISOString();
+      // (Transit) an ad failing 3 days after his yes (after notBefore, when that is later): given up, said once
+      const giveUp = async (c, sc, a) => {
+        const e = sc.adErrors[a.name];
+        e.gaveUp = now();
+        doc.log.push({ job: j.id, at: e.gaveUp, campaignName: c.name, ad: a.name, expired: true, why: e.why });
+        await save();
+        await tell({ tone: 'bad', tag: 'once-expired-' + TA.idOf(j.id, c.name, a.name), title: 'NEFĂCUT ⚠️ - ' + a.name, text: 'Nu a mers 3 zile la rând, renunț: ' + e.why });
+      };
+      // an ad that failed: written down on it (its card says why, not another ad's), the next one goes on
+      const adFail = async (c, sc, a, why) => {
+        sc.adErrors = sc.adErrors || {};
+        sc.adErrors[a.name] = { at: now(), why: String(why).slice(0, 300) };
+        fails.push(a.name + ': ' + why);
+        if (j.transit && G.late(j, c, a)) await giveUp(c, sc, a); else await save();
+      };
       for (const c of j.site.campaigns) {
         if (!G.campaignOk(j, c)) continue; // (Transit) none of its ads approved: the campaign is not made
-        if (!ads.ours(conn, c.name)) { failed = c.name + ': numele nu e al nostru în contul conectat'; break; }
         const sc = st[c.name] = st[c.name] || { ads: {} };
+        sc.ads = sc.ads || {};
+        // the campaign can't be made now: written down on it (an approved ad of it waiting 3 days: given up), the next goes on
+        const campFail = async (why) => {
+          sc.failed = { at: now(), why: String(why).slice(0, 300) };
+          fails.push(c.name + ': ' + why);
+          for (const a of c.ads) {
+            if (sc.ads[a.name] || !j.transit || !G.adOk(j, c, a) || G.gaveUp(j, c, a) || !G.late(j, c, a)) continue;
+            sc.adErrors = sc.adErrors || {};
+            sc.adErrors[a.name] = { at: now(), why: sc.failed.why };
+            await giveUp(c, sc, a);
+          }
+          await save();
+        };
+        if (!ads.ours(conn, c.name)) { await campFail('numele nu e al nostru în contul conectat'); continue; }
         // a lead-form campaign (c.formJob): the form a formSite job above made, once it's there; else a page of the site
         const formId = c.formId || (c.formJob ? ((doc.forms || {})[c.formJob] || {}).newId || '' : '');
-        if (c.formJob && !formId) { failed = c.name + ': formularul nu e gata încă'; break; }
+        if (c.formJob && !formId) { await campFail('formularul nu e gata încă'); continue; }
         // c.path: another page of the site (the card's own page, 23.11), else the home page
         const link = formId ? '' : 'https://www.centrul360.com/' + (c.path || '') + '?utm_source=facebook&utm_medium=paid&utm_campaign=' + c.utm;
         // the audience of a running campaign (c.like), exactly (women only), for the new ad set; with the smallest lookalike
         // of c.lal whose reach Meta estimates at c.minReach at least, else without one (written down why)
         if (c.like && !sc.adsetId && !sc.targeting) {
           const w = await ads.targetingOf(conn, c.like);
-          if (w.error) { failed = c.name + ': publicul: ' + w.error; break; }
+          if (w.error) { await campFail('publicul: ' + w.error); continue; }
           const t = w.targeting;
           t.genders = [2];
           if (!t.targeting_automation) t.targeting_automation = { advantage_audience: 0 };
@@ -2262,95 +2386,163 @@ async function run(opts) {
         }
         // warm women only (c.audJob, 30.11): the retargeting audiences an audience job made; that job not done yet: wait
         const warm = c.audJob ? Object.values((((doc.aud || {})[c.audJob]) || {}).ids || {}) : [];
-        if (c.audJob && !doc.done[c.audJob]) { failed = c.name + ': publicurile calde nu sunt gata încă'; break; }
-        if (c.audJob && !warm.length) { failed = c.name + ': niciun public cald făcut'; break; }
+        if (c.audJob && !doc.done[c.audJob]) { await campFail('publicurile calde nu sunt gata încă'); continue; }
+        if (c.audJob && !warm.length) { await campFail('niciun public cald făcut'); continue; }
+        if (sc.failed) { delete sc.failed; await save(); }
+        const adsetName = c.adsetName || (c.city + ' ' + (c.radiusKm || d.radiusKm) + ' km · ' + (c.everyone ? 'femei și bărbați ' : 'femei ') + j.site.ages.join('-'));
+        // an attempt a run cut short left behind (sc.making, its ids never written down): what it made is found on Meta by
+        // its name and taken, never made a second time; Meta not answering now: tried again at the next clock
+        if (!sc.adsetId && sc.making) {
+          const tw = await twinOf(conn, c, adsetName, Date.parse(sc.making) - 10 * 60e3);
+          if (!tw) continue;
+          if (tw.adsetId) {
+            sc.campaignId = tw.campaignId; sc.adsetId = tw.adsetId; sc.set = TA.setOf(c, j.site); sc.twin = now();
+            doc.log.push({ job: j.id, at: sc.twin, campaignId: sc.campaignId, campaignName: c.name, why: 'campania începută de o rulare întreruptă, găsită pe Meta și folosită' });
+          } else if (tw.campaignId) doc.log.push({ job: j.id, at: now(), campaignId: tw.campaignId, campaignName: c.name, why: 'o campanie goală (fără set), rămasă oprită de la o rulare întreruptă' });
+          delete sc.making;
+          await save();
+        }
+        // a campaign taken over that way goes on once its ad is there, as publish() switches on a new one
+        const startTwin = async () => {
+          if (!sc.twin || !Object.keys(sc.ads).length) return;
+          for (const id of [sc.adsetId, sc.campaignId]) {
+            const r = await ads.act(conn, { action: 'status', id, status: 'ACTIVE' });
+            if (r.error) { sc.warning = (sc.warning ? sc.warning + ' · ' : '') + 'pornirea: ' + r.error; break; }
+          }
+          await AC.switched(sc.campaignId, 'ACTIVE').catch(() => {});
+          delete sc.twin;
+          await save();
+        };
         for (const a of c.ads) {
           if (sc.ads[a.name]) continue;
           if (!G.adOk(j, c, a)) continue; // (Transit) only what the owner approved, exactly as he saw it
-          if (sc.making && Date.now() - Date.parse(sc.making) < 10 * 60e3) { failed = c.name + ': se face deja'; break; }
+          if (G.gaveUp(j, c, a)) continue; // (Transit) given up for this yes: its card says why
           // an ad of this name already in the ad set (made by a run cut short before it was written down): taken, not made again
           if (sc.adsetId) {
-            const have = await ads.call('GET', '/' + sc.adsetId + '/ads', conn.userToken, { fields: 'id,name', limit: '50' });
-            const same = have.ok && (have.j.data || []).find((x) => x.name === a.name);
-            if (same) { sc.ads[a.name] = same.id; await save(); continue; }
+            const have = await ads.call('GET', '/' + sc.adsetId + '/ads', conn.userToken, { fields: 'id,name', limit: '50' }).catch(() => null);
+            const same = have && have.ok && (have.j.data || []).find((x) => x.name === a.name);
+            if (same) { sc.ads[a.name] = String(same.id); delete sc.making; await save(); await startTwin(); continue; }
+            if (!(have && have.ok) && sc.making) continue; // a cut attempt may have made it and Meta can't be asked now: not twice
           }
-          // a video (a reel of Conținut, by its public link): into the account once, shared by the job's ads, and Meta's
-          // processing waited on; still processing: tried again next hour without a word (it isn't a refusal)
+          // (Transit) its pictures and video exactly as he approved them, by their content: one changed since goes back to
+          // him as „Refăcută”, one that can't be read now waits (never published unchecked)
+          const want = G.media(j, c, a);
           let media;
           if (a.video) {
+            if (j.transit) {
+              const ok = await TA.verify([a.video.url, a.video.thumb].filter(Boolean), want);
+              if (!ok.ok) { if (ok.changed) changed.push(...ok.changed); else await adFail(c, sc, a, 'videoul ' + ok.why); continue; }
+            }
+            // a video (a reel of Conținut, by its public link): into the account once, shared by the job's ads, and Meta's
+            // processing waited on; still processing: tried again at the next clock without a word (it isn't a refusal, and
+            // is never given up as one)
             st.videos = st.videos || {};
             const vu = await ads.videoUpload(conn, a.video.url, a.name, st.videos[a.video.url]);
-            if (vu.error) { delete st.videos[a.video.url]; await save(); failed = a.name + ': ' + vu.error; break; }
+            if (vu.error) { delete st.videos[a.video.url]; await adFail(c, sc, a, vu.error); continue; }
             st.videos[a.video.url] = vu.videoId; await save();
-            if (vu.pending) { failed = a.name + ': videoul se procesează încă la Meta'; waiting = true; break; }
+            if (vu.pending) continue;
             media = { videoId: vu.videoId, thumbUrl: a.video.thumb || '' };
           } else {
             const pic = await sitePicture(a.image);
-            if (pic.error) { failed = a.name + ': ' + pic.error; break; }
+            if (pic.error) { await adFail(c, sc, a, pic.error); continue; }
+            if (j.transit && pic.hash !== want[TA.urlOf(a.image)]) { changed.push(TA.urlOf(a.image)); continue; }
             media = { base64: pic.base64, name: a.image };
             // its 9:16 for stories and reels, in the same ad (a.story, 25.11)
-            if (a.story) { const p2 = await sitePicture(a.story); if (p2.error) { failed = a.name + ' (story): ' + p2.error; break; } media.story = p2.base64; }
+            if (a.story) {
+              const p2 = await sitePicture(a.story);
+              if (p2.error) { await adFail(c, sc, a, '(story) ' + p2.error); continue; }
+              if (j.transit && p2.hash !== want[TA.urlOf(a.story)]) { changed.push(TA.urlOf(a.story)); continue; }
+              media.story = p2.base64;
+            }
           }
           // each ad its own utm_content (23.11, the card: which ad brought whom), after the campaign's tags
           // an ad to its own page (a.path, 25.11: each zone's product page, the zone and the city chosen), else the campaign's
           const own = a.path && !formId ? 'https://www.centrul360.com/' + a.path + (a.path.includes('?') ? '&' : '?') + 'utm_source=facebook&utm_medium=paid&utm_campaign=' + c.utm : link;
           const adLink = own && a.utmContent ? own + '&utm_content=' + encodeURIComponent(a.utmContent) : own;
           const v = ads.cleanSettings({
-            adsetId: sc.adsetId || '', campaignName: c.name, adsetName: c.adsetName || (c.city + ' ' + (c.radiusKm || d.radiusKm) + ' km · ' + (c.everyone ? 'femei și bărbați ' : 'femei ') + j.site.ages.join('-')), adName: a.name,
+            adsetId: sc.adsetId || '', campaignName: c.name, adsetName, adName: a.name,
             city: c.city, radiusKm: c.radiusKm || d.radiusKm, women: !c.everyone, ageMin: j.site.ages[0], ageMax: j.site.ages[1], placements: j.site.placements || d.placements, budget: c.budget,
             link: adLink, formId, goal: formId ? '' : (j.site.goal || 'purchase'), pixelId: j.site.pixelId, urlTags: j.site.urlTags || '', primaryText: a.text, headline: a.headlines[0], headline2: a.headlines[1], headline3: a.headlines[2],
             description: a.description, cta: a.cta || j.site.cta, startNow: true, endTime: j.site.endTime || '', audiences: warm,
           });
-          if (v.error) { failed = a.name + ': ' + v.error; break; }
+          if (v.error) { await adFail(c, sc, a, v.error); continue; }
           if (sc.targeting && !sc.adsetId) v.s.rawTargeting = sc.targeting;
-          sc.making = new Date().toISOString(); await save();
+          // claimed right before it is made: a new campaign by one run only, each ad by one run only (another run on it now:
+          // left to it)
+          const fresh = !sc.adsetId, keys = [JSON.stringify([j.id, c.name, a.name])].concat(fresh ? [JSON.stringify([j.id, c.name, ''])] : []);
+          if (!(await claim(keys, me))) continue;
+          sc.making = now(); await save();
           const r = await ads.publish(conn, media, v.s);
           delete sc.making;
-          if (r.error) { sc.error = r.error; await save(); failed = a.name + ': ' + r.error; break; }
+          if (r.error) { sc.error = r.error; await unclaim(keys, me); await adFail(c, sc, a, r.error); await renew(); continue; }
           if (r.campaignId) sc.campaignId = r.campaignId;
           sc.adsetId = r.adsetId;
+          // the ad set as it was made: the next ads of the campaign join it as it is (Transit shows these for them)
+          if (fresh) sc.set = TA.setOf(c, j.site);
           sc.ads[a.name] = r.adId;
           if (r.warning) sc.warning = (sc.warning ? sc.warning + ' · ' : '') + r.warning;
           delete sc.error;
+          if (sc.adErrors) delete sc.adErrors[a.name];
           doc.log.push({ job: j.id, at: new Date().toISOString(), campaignId: sc.campaignId, campaignName: c.name, adId: r.adId, why: 'reclama ' + a.name + ' publicată' + (r.texts ? ' (' + r.texts + ' texte)' : '') });
           await save();
           out.push(r.adId);
-        }
-        if (failed) break;
-      }
-      // the campaigns these replace go off, once every new ad is made (nothing of it waits for the owner any more)
-      if (!failed && !G.open(j) && Array.isArray(j.site.pauseAfter)) {
-        st.paused = st.paused || {};
-        for (const p of j.site.pauseAfter) {
-          if (st.paused[p.campaignId]) continue;
-          const r = await ads.act(conn, { action: 'status', id: p.campaignId, status: 'PAUSED' });
-          if (r.error) { failed = p.name + ': ' + r.error; break; }
-          await AC.switched(p.campaignId, 'PAUSED').catch(() => {});
-          st.paused[p.campaignId] = new Date().toISOString();
-          doc.log.push({ job: j.id, at: new Date().toISOString(), campaignId: p.campaignId, campaignName: p.name, status: 'PAUSED', why: p.why || 'înlocuită de campania refăcută cu pixelul' });
-          await save();
+          await startTwin();
+          await renew();
         }
       }
-      if (!failed && G.open(j)) {
-        // (Transit) ads of the job still wait for the owner, or for the change he asked: the job stays open for them
-        if (st.lastError) { delete st.lastError; await save(); }
-      } else if (!failed) {
-        delete st.lastError;
+      // (Transit) a picture or video changed since his yes: read again now, its card goes back to him as „Refăcută”
+      if (changed.length) await TA.sync({ once: doc, fresh: changed }).catch((e) => console.error('ads-once transit:', e.message));
+      const mine = (c) => (st[c.name] || {}).ads || {};
+      // what he approved (without transit: every ad) not on Meta yet and not given up: the job stays open for it
+      const left = j.site.campaigns.some((c) => (c.ads || []).some((a) => !mine(c)[a.name] && G.adOk(j, c, a) && !G.gaveUp(j, c, a)));
+      if (!j.transit && (fails.length || left) && expired(j)) {
+        // (without transit) still not all made 3 days after the job's date: given up, as before
+        const why = fails.join(' · ') || 'nu s-a terminat în 3 zile';
         doc.done[j.id] = new Date().toISOString();
+        doc.log.push({ job: j.id, at: new Date().toISOString(), expired: true, why: why.slice(0, 600) });
         await save();
-        await tell({ tone: 'good', tag: 'once-done-' + j.id, title: 'FĂCUT ✅ - ' + j.why, text: j.site.campaigns.map((c) => c.name + ': ' + Object.keys((st[c.name] || {}).ads || {}).length + ' reclame').join(' · ') });
-      } else if (expired(j)) {
-        doc.done[j.id] = new Date().toISOString();
-        doc.log.push({ job: j.id, at: new Date().toISOString(), expired: true, why: failed });
-        await save();
-        await tell({ tone: 'bad', tag: 'once-expired-' + j.id, title: 'NEFĂCUT ⚠️ - ' + j.why, text: failed });
+        await tell({ tone: 'bad', tag: 'once-expired-' + j.id, title: 'NEFĂCUT ⚠️ - ' + j.why, text: why });
+      } else if (left || G.open(j)) {
+        // something still to make, or still waiting for the owner (or for the change he asked): the job stays open for it
+        if (fails.length) {
+          problems.push(...fails);
+          await tell({ tone: 'bad', tag: 'once-fail-' + j.id, title: 'NU ÎNCĂ ⚠️ - ' + j.why, text: 'Mai încerc: ' + fails.join(' · ') });
+        }
       } else {
-        problems.push(failed);
-        if (waiting) continue;
-        // the last refusal, for the card in Transit reclame (Meta's words, until it goes through)
-        st.lastError = { at: new Date().toISOString(), why: failed.slice(0, 300) };
-        await save();
-        await tell({ tone: 'bad', tag: 'once-fail-' + j.id, title: 'NU ÎNCĂ ⚠️ - ' + j.why, text: 'Meta a refuzat, mai încerc din oră în oră: ' + failed });
+        // nothing of it left to make: the campaigns these replace go off. A transit job's only once every one of its new
+        // ads is on Meta (none rejected, none given up): his „no” to a new ad never switches off the one it was to replace
+        const names = (j.site.pauseAfter || []).map((p) => p.name || p.campaignId).join(', ');
+        let pauseFail = '';
+        if (Array.isArray(j.site.pauseAfter) && j.site.pauseAfter.length) {
+          if (!G.allMade(j)) {
+            if (!st.pauseSkipped) { st.pauseSkipped = now(); doc.log.push({ job: j.id, at: st.pauseSkipped, why: 'nu am oprit ' + names + ': nu toate reclamele noi sunt pe Meta' }); await save(); }
+          } else {
+            st.paused = st.paused || {};
+            for (const p of j.site.pauseAfter) {
+              if (st.paused[p.campaignId]) continue;
+              const r = await ads.act(conn, { action: 'status', id: p.campaignId, status: 'PAUSED' });
+              if (r.error) { pauseFail = p.name + ': ' + r.error; break; }
+              await AC.switched(p.campaignId, 'PAUSED').catch(() => {});
+              st.paused[p.campaignId] = new Date().toISOString();
+              doc.log.push({ job: j.id, at: new Date().toISOString(), campaignId: p.campaignId, campaignName: p.name, status: 'PAUSED', why: p.why || 'înlocuită de campania refăcută cu pixelul' });
+              await save();
+            }
+          }
+        }
+        if (pauseFail && !expired(j)) {
+          problems.push(pauseFail);
+          await tell({ tone: 'bad', tag: 'once-fail-' + j.id, title: 'NU ÎNCĂ ⚠️ - ' + j.why, text: 'Mai încerc: ' + pauseFail });
+        } else {
+          doc.done[j.id] = new Date().toISOString();
+          if (pauseFail) doc.log.push({ job: j.id, at: new Date().toISOString(), expired: true, why: pauseFail });
+          await save();
+          // (all he rejected: nothing made, nothing to say)
+          if (j.site.campaigns.some((c) => Object.keys(mine(c)).length)) {
+            await tell({ tone: pauseFail ? 'bad' : 'good', tag: 'once-done-' + j.id, title: (pauseFail ? 'NEFĂCUT ⚠️ - ' : 'FĂCUT ✅ - ') + j.why,
+              text: j.site.campaigns.map((c) => c.name + ': ' + Object.keys(mine(c)).length + ' reclame').join(' · ') +
+                (pauseFail ? ' · nu am oprit: ' + pauseFail : st.pauseSkipped ? ' · nu am oprit ' + names + ' (nu toate reclamele noi sunt pe Meta)' : '') });
+          }
+        }
       }
     }
     // a B2B sale (24.11, ELYSION): its own form on the Page (registered as kind 'b2b'), then the campaign; every id written
@@ -2459,6 +2651,12 @@ async function run(opts) {
               if (!st.hash) {
                 const pic = await sitePicture(c.image);
                 if (pic.error) { delete st.making; await fail('poza: ' + pic.error); continue; }
+                // (Transit) the picture as he approved it, by its content: changed since, it goes back to him („Refăcută”)
+                if (j.transit && pic.hash !== G.media(j)[TA.urlOf(c.image)]) {
+                  delete st.making; await save();
+                  await TA.sync({ once: doc, fresh: [TA.urlOf(c.image)] }).catch((e) => console.error('ads-once transit:', e.message));
+                  continue;
+                }
                 const img = await ads.call('POST', '/' + act + '/adimages', tok, { bytes: pic.base64, name: c.image });
                 const imgs = (img.ok && img.j.images) || {};
                 st.hash = (imgs[Object.keys(imgs)[0]] || {}).hash || '';
@@ -2488,6 +2686,7 @@ async function run(opts) {
           await save();
           doc.log.push({ job: j.id, at: new Date().toISOString(), campaignId: st.campaignId, campaignName: c.name, adId: st.adId, why: 'reclama făcută (' + (st.titles || '?') + ' titluri)' });
           await save();
+          await renew();
         }
         // the ad is there: the ad set on, then the campaign
         for (const id of [st.adsetId, st.campaignId]) {
@@ -2566,8 +2765,8 @@ async function run(opts) {
     }
     return { changed: out.length, failed: problems.length || undefined };
   } finally {
-    doc.running = null;
-    await save().catch((e) => console.error('ads-once save:', e.message));
+    if (doc) await save().catch((e) => console.error('ads-once save:', e.message));
+    await lockFree(me).catch((e) => console.error('ads-once lock:', e.message));
     if (out.length) await AC.clear().catch(() => {});
   }
 }
