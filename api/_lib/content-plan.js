@@ -446,24 +446,32 @@ function nextSlot(items, it, e, settings, now, from) {
 //  - Never moved: what is out (posted), on its way (posting), De postat (todo), failed (error), taken off a network
 //    (skipped), anything tried, and an approved entry due within the next 2 hours or up to 75 minutes late (the poster
 //    still takes it). Everything else is free to move; a past slot that never went out is freed and filled again.
-//  - One reel a day per network, each reel once per network, never one reel on two networks the same day.
-//  - A network with a week of approved reels or more gets one every day at its first time (its second time too when
-//    its weekly quota asks for more than 7 and the 14 days are full). With fewer, they are spread over a week (3 reels:
-//    days 0, 3, 5), the first at least 7/N days after its last post, the networks staggered so every day has posts on
-//    as many networks as the stock allows. That spread, a "run" (`run: '<first day>/<how many>'` on its entries), is
-//    kept while nothing changes: posts going out as planned move nothing; an approval, a deletion, a skip, a failure,
-//    a missed post or one posted now changes a run, and then the whole future is planned again. A day he skipped on a
-//    network („Sari peste”) stays empty there, and that item goes out another day.
+//  - Each reel once per network, never one reel on two networks the same day, one reel a day per network; two (or
+//    three) only at the times the network's weekly quota asks for (TikTok 14: every day; YouTube 10: 3 days a week),
+//    and only when the approved reels are more than the 14 days hold. A network's times are taken one by one (a day
+//    with its 13:00 post already fixed still gets its 20:30 one).
+//  - A network with a week of approved reels or more gets one every day at its first time. With fewer (N), they are
+//    spread over a week, the days ceil(7k/N) apart in some turn (3 reels: days 0, 3, 5 or 0, 2, 4 …), so its gaps are
+//    never longer than ceil(7/N) days (from its last post too). Among its first days and those spreads, each network
+//    takes the one that (in this order) never needs more reels a day than there are, keeps its gaps that short, leaves
+//    the fewest days of the coming week with nothing anywhere, starts no sooner than 7/N days after its last post
+//    (a wish: it starts earlier only to fill a day that would be empty), puts the most of its posts in the coming week,
+//    and evens out the week (the least sum of the squares of the posts a day: the networks skip different days), then
+//    starts the soonest. That spread, a "run" (`run: '<first day>/<how many>'` on its entries), is kept while nothing
+//    changes: posts going out as planned move nothing; an approval, a deletion, a skip, a failure, a missed post or one
+//    posted now changes a run, and then the whole future is planned again. A day he skipped on a network („Sari
+//    peste”) stays empty there, and that item goes out another day.
 //  - The reels go to the days by a matching (augmenting paths) per day: a kept run keeps its reels, then a reel that
 //    would no longer fit in the days left, then the oldest approved.
 //  - Pending reels (waiting for his look) take the free days after the approved ones: tentative, never posted (due and
 //    appDue take only approved ones), and they give way to an approved reel at every re-plan.
 //  - Carousels: the earliest free photo time, at most the weekly quota (1 a week: 7 days apart), one network a day;
 //    up to two days later when that day has no reel on the network (its posts spread over the week).
-//  - Repost, the last resort (settings.repost, on by default): a network whose next slot within 24 hours would be
-//    empty and that has no approved reel left reposts the best approved reel it posted 45 days ago or more; the old
-//    post goes to `it.reposts` with its numbers. A repost still planned is undone at every run and made again if still
-//    needed (so it gives way to an approved reel at once); one taken off a network is never offered there again.
+//  - Repost, the last resort (settings.repost, on by default): a network that has no approved reel left to post and
+//    whose next slot within 24 hours would be empty reposts the best approved reel it posted 45 days ago or more; the
+//    old post goes to `it.reposts` with its numbers. A repost still planned is undone at every run and made again if
+//    still needed (so it gives way to an approved reel at once); one he takes off a network („Sari peste”: its skip
+//    stays on the old post, with its reason) is never offered there again.
 // Changes `items` in place; returns how many items changed (0: nothing moved, nothing to write).
 const FEED = ['reel', 'carousel', 'slideshow'];
 const isFeed = (it) => !!it && FEED.includes(it.kind) && !it.evergreen;
@@ -484,8 +492,8 @@ function kept(it, e, now) {
   const t = Date.parse(e.at);
   return feedable(it) && review(it) === 'approved' && t >= now - STALE_MS && t <= now + FREEZE_MS;
 }
-// a repost not out yet is undone: the old post comes back with its numbers (taken off a network: never offered there
-// again)
+// a repost not out yet is undone: the old post comes back with its numbers; one he took off a network („Sari peste”)
+// is never offered there again, and its skip (the day, the reason) stays on the old post
 function unrepost(it, e) {
   it.plan = it.plan.filter((x) => x !== e);
   const list = it.reposts || [];
@@ -498,7 +506,9 @@ function unrepost(it, e) {
   if (r.stats) { it.stats = it.stats || {}; it.stats[e.net] = r.stats; }
   if (r.snaps) { it.snaps = it.snaps || {}; it.snaps[e.net] = r.snaps; }
   delete r.stats; delete r.snaps;
-  if (e.state === 'skipped') r.noRepost = true;
+  const skips = e.skips || [];
+  if (e.state === 'skipped' || skips.length) r.noRepost = true;
+  if (skips.length) r.skips = (r.skips || []).concat(skips).slice(-6);
   it.plan.push(r);
 }
 // a short stock's spreads over a week: the days ceil(7k/N) apart (3 reels: 0, 3, 5) and the same gaps turned around (0,
@@ -514,37 +524,13 @@ function shapes(N) {
   }
   return out;
 }
-// the days a run takes: N of 7 or more, every free day from B (more than the 14 days hold: the second times the quota
-// asks for, from the day after B, then the days after); fewer, B plus the spread's offsets. A day the network has
-// something else on moves the post to the next free day.
-function runDays(st, net, B, N, block, offs) {
-  const out = [], free = (d) => !block.has(d);
-  if (N < WEEK) {
-    let prev = '';
-    (offs || shapes(N)[0]).forEach((o) => {
-      let d = addDays(B, o);
-      if (prev && d <= prev) d = addDays(prev, 1);
-      for (let g = 0; !free(d) && g < FAR; g++) d = addDays(d, 1);
-      out.push({ day: d, slot: 0 });
-      prev = d;
-    });
-    return out;
-  }
-  const win = [];
-  for (let i = 0; i < HORIZON; i++) { const d = addDays(B, i); if (free(d)) win.push(d); }
-  win.slice(0, N).forEach((d) => out.push({ day: d, slot: 0 }));
-  let left = N - out.length;
-  const n = (st.times[net] || []).length;
-  if (left > 0 && n > 1) {
-    win.filter((d) => d !== B).forEach((d) => {
-      const x = Math.min(((quotasFor(mondayOf(d), st)[net] || {}).reel || 0) - WEEK, WEEK * (n - 1));
-      if (x <= 0) return;
-      const per = spread(x, n - 1, 2 * NETS.indexOf(net))[(dow(d) + 6) % 7];
-      for (let s = 1; s <= per && left > 0; s++) { out.push({ day: d, slot: s }); left--; }
-    });
-  }
-  for (let d = addDays(B, HORIZON), g = 0; left > 0 && g < 4 * FAR; d = addDays(d, 1), g++) if (free(d)) { out.push({ day: d, slot: 0 }); left--; }
-  return out.sort((a, b) => a.day.localeCompare(b.day) || a.slot - b.slot);
+// how many more reels than one a network may post on a day by its weekly quota (its second times): TikTok 14 a week,
+// one more every day; YouTube 10, one more on 3 days
+function extra(st, net, d) {
+  const k = (st.times[net] || []).length;
+  if (k < 2) return 0;
+  const x = Math.min(((quotasFor(mondayOf(d), st)[net] || {}).reel || 0) - WEEK, WEEK * (k - 1));
+  return x > 0 ? spread(x, k - 1, 2 * NETS.indexOf(net))[(dow(d) + 6) % 7] : 0;
 }
 const posKey = (p) => p.day + '#' + p.slot;
 
@@ -553,24 +539,24 @@ function plan(items, settings, now) {
   const feed = list.filter((it) => isFeed(it) && Array.isArray(it.plan));
   const snap = (it) => JSON.stringify([it.plan, it.reposts || null]);
   const before = new Map(feed.map((it) => [it, snap(it)]));
-  // 1. a repost not out yet goes back (made again below when still needed); the loose entries leave the plan, kept
-  //    for reuse (an entry keeps its history: the skips, the holds)
+  // 1. the days he skipped („Sari peste”, today or later), read first (a repost's too, before it is undone); a repost not
+  //    out yet goes back (made again below when still needed); the loose entries leave the plan, kept for reuse (an
+  //    entry keeps its history: the skips, the holds)
   const pool = new Map(), skipped = [];
   feed.forEach((it) => {
+    it.plan.forEach((e) => (e.skips || []).forEach((x) => { const d = roDay(Date.parse(x.at)); if (d >= today) skipped.push({ it, n: e.net, d, reel: classOf(e.kind || kindOn(it, e.net)) === 'reel' }); }));
     it.plan.filter((e) => e.repost && (e.state === 'skipped' || !kept(it, e, now))).forEach((e) => unrepost(it, e));
     const keep = [];
     it.plan.forEach((e) => {
-      // a slot he skipped today or later („Sari peste”, content-app.js)
-      (e.skips || []).forEach((x) => { const d = roDay(Date.parse(x.at)); if (d >= today) skipped.push({ it, n: e.net, d, reel: classOf(e.kind || kindOn(it, e.net)) === 'reel' }); });
       if (kept(it, e, now)) keep.push(e);
       else if (feedable(it) && ['approved', 'pending'].includes(review(it)) && !pool.has(it.id + '|' + e.net)) pool.set(it.id + '|' + e.net, e);
     });
     it.plan = keep;
   });
-  // 2. what stays: who is where, which days each network has, the posts per day (the reels)
+  // 2. what stays: who is where, which days and times each network has, the posts per day (the reels)
   const has = new Set(), used = new Set(), load = new Map();
-  const taken = { reel: {}, photo: {} }, last = { reel: {}, photo: {} }, keptOn = {};
-  NETS.forEach((n) => { taken.reel[n] = new Map(); taken.photo[n] = new Map(); keptOn[n] = []; });
+  const taken = { reel: {}, photo: {} }, last = { reel: {}, photo: {} }, keptOn = {}, slots = {}, skipDay = {};
+  NETS.forEach((n) => { taken.reel[n] = new Map(); taken.photo[n] = new Map(); keptOn[n] = []; slots[n] = new Set(); skipDay[n] = new Set(); });
   feed.forEach((it) => it.plan.forEach((e) => {
     has.add(it.id + '|' + e.net);
     if (!holds(e) || !taken.reel[e.net]) return;
@@ -578,17 +564,32 @@ function plan(items, settings, now) {
     used.add(it.id + '|' + d);
     taken[cls][e.net].set(d, (taken[cls][e.net].get(d) || 0) + 1);
     if (!last[cls][e.net] || d > last[cls][e.net]) last[cls][e.net] = d;
-    if (cls === 'reel') { load.set(d, (load.get(d) || 0) + 1); keptOn[e.net].push({ it, e }); }
+    if (cls !== 'reel') return;
+    load.set(d, (load.get(d) || 0) + 1);
+    keptOn[e.net].push({ it, e });
+    // the time it holds: by its slot, and by the clock (times changed since)
+    slots[e.net].add(d + '#' + (e.slot || 0));
+    if (d >= today) (st.times[e.net] || []).forEach((hm, s) => { if (atRo(d, hm) === Date.parse(e.at)) slots[e.net].add(d + '#' + s); });
   }));
   // a day he skipped stays so: that item goes nowhere that day, and no other reel takes that network's day
-  skipped.forEach(({ it, n, d, reel }) => {
-    used.add(it.id + '|' + d);
-    if (reel && taken.reel[n] && !taken.reel[n].get(d)) taken.reel[n].set(d, 1);
-  });
+  skipped.forEach(({ it, n, d, reel }) => { used.add(it.id + '|' + d); if (reel && skipDay[n]) skipDay[n].add(d); });
   const timeOf = (n, slot) => (slot === 'p' ? st.photoTime[n] : st.times[n][slot]);
   const ok = (n, slot, d) => !!timeOf(n, slot) && atRo(d, timeOf(n, slot)) >= now + LEAD_MS;
-  const free = (cls, n, d) => !taken[cls][n].get(d);
-  const firstFree = (cls, n, from) => { for (let i = 0; i < FAR; i++) { const d = addDays(from, i); if (free(cls, n, d) && ok(n, cls === 'reel' ? 0 : 'p', d)) return d; } return ''; };
+  const nTimes = (n) => (st.times[n] || []).length;
+  const loadOf = (n, d) => taken.reel[n].get(d) || 0;
+  // the reels a network may post on a day (its quota's times), a day with nothing on it, a time free and ahead
+  const capOf = (n, d) => Math.min(nTimes(n), 1 + extra(st, n, d));
+  const vacant = (n, d) => !loadOf(n, d) && !skipDay[n].has(d);
+  const can = (n, d, s) => !!timeOf(n, s) && !slots[n].has(d + '#' + s) && !skipDay[n].has(d) && ok(n, s, d);
+  // the first day a network can still take a reel: room left by its quota and a time free
+  const firstDay = (n, from) => {
+    for (let i = 0; i < FAR; i++) {
+      const d = addDays(from, i);
+      if (skipDay[n].has(d) || loadOf(n, d) >= capOf(n, d)) continue;
+      for (let s = 0; s < nTimes(n); s++) if (can(n, d, s)) return d;
+    }
+    return '';
+  };
   // an entry put on a day (an old one reused: its day and time follow, the rest of its story stays)
   const place = (it, n, d, slot, run) => {
     const k = it.id + '|' + n, cls = slot === 'p' ? 'photo' : 'reel';
@@ -605,65 +606,109 @@ function plan(items, settings, now) {
     it.plan.push(e);
     used.add(it.id + '|' + d);
     taken[cls][n].set(d, (taken[cls][n].get(d) || 0) + 1);
+    if (cls === 'reel') slots[n].add(d + '#' + slot);
     return e;
+  };
+  // the days a run takes. N of 7 or more: a reel every free day from B at the first time; more than the 14 days hold:
+  // the other times the quota asks for (a day whose 13:00 post is already fixed gets its 20:30 one too), then the days
+  // after. Fewer: B plus the spread's offsets. A day the network has something else on moves the post to the next free
+  // day. → { pos: [{ day, slot }], two: the run takes more than one a day }
+  const runDays = (n, B, N, block, offs) => {
+    const out = [], free = (d) => !block.has(d);
+    if (N < WEEK) {
+      let prev = '';
+      (offs || shapes(N)[0]).forEach((o) => {
+        let d = addDays(B, o);
+        if (prev && d <= prev) d = addDays(prev, 1);
+        for (let g = 0; !free(d) && g < FAR; g++) d = addDays(d, 1);
+        out.push({ day: d, slot: 0 });
+        prev = d;
+      });
+      return { pos: out, two: false };
+    }
+    const at = new Set(), per = new Map();
+    const put = (d, s) => { out.push({ day: d, slot: s }); at.add(d + '#' + s); per.set(d, (per.get(d) || 0) + 1); };
+    for (let i = 0; i < HORIZON && out.length < N; i++) { const d = addDays(B, i); if (free(d) && can(n, d, 0)) put(d, 0); }
+    const two = out.length < N && nTimes(n) > 1;
+    if (two) {
+      for (let i = 0; i < HORIZON && out.length < N; i++) {
+        const d = addDays(B, i);
+        for (let s = 0; s < nTimes(n) && out.length < N && loadOf(n, d) + (per.get(d) || 0) < capOf(n, d); s++) if (!at.has(d + '#' + s) && can(n, d, s)) put(d, s);
+      }
+    }
+    for (let d = addDays(B, HORIZON), g = 0; out.length < N && g < 4 * FAR; d = addDays(d, 1), g++) if (free(d) && can(n, d, 0)) put(d, 0);
+    return { pos: out.sort((a, b) => a.day.localeCompare(b.day) || a.slot - b.slot), two };
   };
 
   // 3. the reels: per network the approved ones it still needs, and its run
-  const reelNets = NETS.filter((n) => live(st, n, 'reel') && ((q[n] || {}).reel || 0) > 0 && (st.times[n] || []).length);
+  const reelNets = NETS.filter((n) => live(st, n, 'reel') && ((q[n] || {}).reel || 0) > 0 && nTimes(n));
   const approved = feed.filter((it) => feedable(it) && it.kind === 'reel' && review(it) === 'approved').sort(byApproval);
   const first = {}, stock = {}, runs = {};
+  const none = () => ({ tag: '', pos: [], fixed: new Map(), two: false });
   reelNets.forEach((n) => {
-    first[n] = firstFree('reel', n, today);
+    first[n] = firstDay(n, today);
     stock[n] = first[n] ? approved.filter((it) => !has.has(it.id + '|' + n) && promoOk(it, first[n])) : [];
   });
   // a run kept while nothing changed: every approved reel the network still needs is planned in it (with the ones of it
-  // out already, as many as it was made for), each still on a valid day of its own
+  // out already, as many as it was made for), each still at a free time of a valid day of its own, never more on a day
+  // than the run allows (one; its quota's times in a run made for more than one a day)
   const keptRun = (n) => {
     const S = stock[n];
-    if (!S.length) return { tag: '', pos: [], fixed: new Map() };
+    if (!S.length) return none();
     const mine = S.map((it) => ({ it, e: pool.get(it.id + '|' + n) }));
     if (mine.some((x) => !x.e || x.e.state !== 'planned' || !x.e.run)) return null;
     const tags = new Set(mine.map((x) => x.e.run));
     const m = tags.size === 1 ? /^(\d{4}-\d{2}-\d{2})\/(\d+)$/.exec([...tags][0]) : null;
     if (!m) return null;
-    const tag = m[0];
-    if (keptOn[n].filter(({ e }) => e.run === tag).length + S.length !== Number(m[2])) return null;
-    const pos = [], fixed = new Map();
+    const tag = m[0], mates = keptOn[n].filter(({ e }) => e.run === tag);
+    if (mates.length + S.length !== Number(m[2])) return null;
+    const pos = [], fixed = new Map(), per = new Map();
     for (const { it, e } of mine) {
       const p = { day: dayOf(e), slot: e.slot || 0 };
-      if (fixed.has(posKey(p)) || taken.reel[n].get(p.day) || used.has(it.id + '|' + p.day) || !ok(n, p.slot, p.day) || !promoOk(it, p.day)) return null;
+      if (fixed.has(posKey(p)) || !can(n, p.day, p.slot) || used.has(it.id + '|' + p.day) || !promoOk(it, p.day)) return null;
       fixed.set(posKey(p), it);
       pos.push(p);
+      per.set(p.day, (per.get(p.day) || 0) + 1);
     }
-    return { tag, pos: pos.sort((a, b) => a.day.localeCompare(b.day) || a.slot - b.slot), fixed };
+    const two = pos.some((p) => p.slot > 0) || mates.some(({ e }) => (e.slot || 0) > 0);
+    for (const [d, c] of per) if (loadOf(n, d) + c > (two ? capOf(n, d) : 1)) return null;
+    return { tag, pos: pos.sort((a, b) => a.day.localeCompare(b.day) || a.slot - b.slot), fixed, two };
   };
-  // a new run: from the first free day, at least 7/N days after the last post. A short one takes, among its first days
-  // and its spreads, the one that never needs more reels a day than there are, leaves the fewest days of the week with
-  // nothing, the lowest peak, then starts the soonest (the networks take turns, each starting as early as it can)
+  // a new run, from the first free day. A short one (fewer than 7) takes, among its first days of the coming week and
+  // its spreads, the best by the score in the header: [more reels a day than there are, gaps longer than 7/N, days of
+  // the week with nothing anywhere, days sooner than 7/N after its last post, - its posts in the week, the sum of the
+  // squares of the posts a day, its first day, its spread]
   const reels = new Set();
   reelNets.forEach((n) => stock[n].forEach((it) => reels.add(it)));
-  const week = new Set([0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i)));
+  // the coming week: from the first day a network can still post (tomorrow, once today's times are gone)
+  const w0 = reelNets.map((n) => first[n]).filter(Boolean).sort()[0] || today;
+  const week = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(w0, i)), inWeek = new Set(week);
+  const less = (a, b) => { const k = a.findIndex((v, j) => v !== b[j]); return k >= 0 && a[k] < b[k]; };
   const newRun = (n) => {
     const S = stock[n], N = S.length;
-    if (!N) return { tag: '', pos: [], fixed: new Map() };
-    const block = new Set(taken.reel[n].keys());
-    let lo = first[n];
-    if (last.reel[n]) { const after = addDays(last.reel[n], N >= WEEK ? 1 : Math.floor(WEEK / N)); if (after > lo) lo = firstFree('reel', n, after) || lo; }
-    if (N >= WEEK) return { tag: lo + '/' + N, pos: runDays(st, n, lo, N, block), fixed: new Map() };
+    if (!N) return none();
+    const block = new Set([...taken.reel[n].keys(), ...skipDay[n]]), lo = first[n];
+    if (N >= WEEK) { const r = runDays(n, lo, N, block); return { tag: lo + '/' + N, pos: r.pos, fixed: new Map(), two: r.two }; }
+    const span = Math.ceil(WEEK / N), was = last.reel[n] || '';
+    const want = was ? addDays(was, Math.floor(WEEK / N)) : lo, prev = was && was >= addDays(lo, -1) ? was : addDays(lo, -1);
     let best = null;
-    const all = shapes(N), less = (a, b) => { const k = a.findIndex((v, j) => v !== b[j]); return k >= 0 && a[k] < b[k]; };
-    for (let i = 0; i < Math.ceil(WEEK / N); i++) {
+    for (let i = 0; i < WEEK; i++) {
       const B = addDays(lo, i);
-      if (!free('reel', n, B) || !ok(n, 0, B)) continue;
-      all.forEach((offs, r) => {
-        const pos = runDays(st, n, B, N, block, offs), mine = new Set(pos.map((p) => p.day));
+      if (!vacant(n, B) || !can(n, B, 0)) continue;
+      const close = Math.max(0, dayDiff(B, want));
+      shapes(N).forEach((offs, r) => {
+        const pos = runDays(n, B, N, block, offs).pos, mine = new Set(pos.map((p) => p.day));
         const over = pos.reduce((s, p) => s + Math.max(0, (load.get(p.day) || 0) + 1 - reels.size), 0);
-        const empty = [...week].filter((d) => !(load.get(d) || mine.has(d))).length;
-        const score = [over, empty, Math.max(...pos.map((p) => (load.get(p.day) || 0) + 1)), i, r];
+        let long = 0, p0 = prev;
+        pos.forEach((p) => { long += Math.max(0, dayDiff(p0, p.day) - span); p0 = p.day; });
+        const empty = week.filter((d) => !(load.get(d) || mine.has(d))).length;
+        const posts = pos.filter((p) => inWeek.has(p.day)).length;
+        const sq = week.reduce((s, d) => { const v = (load.get(d) || 0) + (mine.has(d) ? 1 : 0); return s + v * v; }, 0);
+        const score = [over, long, empty, close, -posts, sq, i, r];
         if (!best || less(score, best.score)) best = { B, pos, score };
       });
     }
-    return best ? { tag: best.B + '/' + N, pos: best.pos, fixed: new Map() } : { tag: '', pos: [], fixed: new Map() };
+    return best ? { tag: best.B + '/' + N, pos: best.pos, fixed: new Map(), two: false } : none();
   };
   // nothing changed on any network: every run stays; a change anywhere: the whole future is planned again
   const addLoad = (r) => r.pos.forEach((p) => load.set(p.day, (load.get(p.day) || 0) + 1));
@@ -678,20 +723,40 @@ function plan(items, settings, now) {
     const it = runs[n].fixed.get(posKey(p));
     if (it && !used.has(it.id + '|' + p.day) && !onNet.has(it.id + '|' + n)) assign(n, p, it);
   }));
-  const open = [];
-  reelNets.forEach((n) => runs[n].pos.forEach((p) => { if (!at.has(n + '|' + posKey(p))) open.push({ n, p }); }));
-  const days = [...new Set(open.map((x) => x.p.day))].sort();
+  const open = [], byDay = new Map();
+  reelNets.forEach((n) => runs[n].pos.forEach((p) => {
+    if (at.has(n + '|' + posKey(p))) return;
+    open.push({ n, p });
+    if (!byDay.has(p.day)) byDay.set(p.day, []);
+    byDay.get(p.day).push({ n, p });
+  }));
+  const days = [...byDay.keys()].sort();
+  // the days left with open posts from each day on, per set of networks (a bit mask): counted once, not per reel
+  const dayIdx = new Map(days.map((d, i) => [d, i])), bit = (n) => 1 << NETS.indexOf(n);
+  const onDay = days.map(() => 0);
+  open.forEach((x) => { onDay[dayIdx.get(x.p.day)] |= bit(x.n); });
+  const leftOf = [];
+  for (let m = 0; m < 1 << NETS.length; m++) {
+    const a = new Array(days.length + 1).fill(0);
+    for (let i = days.length - 1; i >= 0; i--) a[i] = a[i + 1] + (onDay[i] & m ? 1 : 0);
+    leftOf.push(a);
+  }
+  const inStock = {};
+  reelNets.forEach((n) => { inStock[n] = new Set(stock[n]); });
+  // where each loose entry was (its day and time), read once
+  const wasAt = new Map();
+  pool.forEach((e, k) => { if (e.state === 'planned' && e.at) wasAt.set(k, dayOf(e) + '#' + (e.slot || 0)); });
   for (const d of days) {
-    const P = open.filter((x) => x.p.day === d).sort((a, b) => NETS.indexOf(a.n) - NETS.indexOf(b.n) || a.p.slot - b.p.slot);
+    const P = byDay.get(d).slice().sort((a, b) => NETS.indexOf(a.n) - NETS.indexOf(b.n) || a.p.slot - b.p.slot);
     // a reel that would no longer fit: it still needs as many networks as there are days left with open posts on them
     const later = (it) => {
-      const nets = reelNets.filter((n) => stock[n].includes(it) && !onNet.has(it.id + '|' + n));
-      const left = new Set(open.filter((x) => x.p.day >= d && nets.includes(x.n) && !at.has(x.n + '|' + posKey(x.p))).map((x) => x.p.day));
-      return nets.length >= left.size;
+      let m = 0, k = 0;
+      reelNets.forEach((n) => { if (inStock[n].has(it) && !onNet.has(it.id + '|' + n)) { m |= bit(n); k++; } });
+      return k >= leftOf[m][dayIdx.get(d)];
     };
     const cands = P.map(({ n, p }) => {
       const c = stock[n].filter((it) => !onNet.has(it.id + '|' + n) && !used.has(it.id + '|' + d) && promoOk(it, d));
-      const was = (it) => { const e = pool.get(it.id + '|' + n); return !!e && e.state === 'planned' && dayOf(e) === d && (e.slot || 0) === p.slot; };
+      const was = (it) => wasAt.get(it.id + '|' + n) === posKey(p);
       const rank = new Map(c.map((it, i) => [it, (was(it) ? 0 : later(it) ? 1 : 2) * 1e4 + i]));
       return c.sort((a, b) => rank.get(a) - rank.get(b));
     });
@@ -711,17 +776,22 @@ function plan(items, settings, now) {
     P.forEach((x, i) => { if (!pick[i]) tryIt(i, new Set()); });
     P.forEach(({ n, p }, i) => { if (pick[i]) assign(n, p, pick[i]); });
   }
-  // what the matching couldn't seat: the first free day after its run, never with itself on another network
+  // what the matching couldn't seat: the first free day after its run (a free time of it, as many a day as the run
+  // allows), never with itself on another network
   reelNets.forEach((n) => {
-    const r = runs[n], posDays = new Set(r.pos.map((p) => p.day));
+    const r = runs[n], keys = new Set(r.pos.map(posKey)), per = new Map();
+    r.pos.forEach((p) => per.set(p.day, (per.get(p.day) || 0) + 1));
+    const times = r.two ? [...Array(nTimes(n)).keys()] : [0];
     stock[n].forEach((it) => {
       if (onNet.has(it.id + '|' + n)) return;
       const from = r.pos.length ? addDays(r.pos[r.pos.length - 1].day, 1) : first[n];
       for (let i = 0; i < FAR; i++) {
         const d = addDays(from, i);
-        if (!free('reel', n, d) || posDays.has(d) || used.has(it.id + '|' + d) || !promoOk(it, d) || !ok(n, 0, d)) continue;
-        const p = { day: d, slot: 0 };
-        r.pos.push(p); posDays.add(d); assign(n, p, it);
+        if (used.has(it.id + '|' + d) || !promoOk(it, d) || loadOf(n, d) + (per.get(d) || 0) >= (r.two ? capOf(n, d) : 1)) continue;
+        const s = times.find((x) => !keys.has(d + '#' + x) && can(n, d, x));
+        if (s == null) continue;
+        const p = { day: d, slot: s };
+        r.pos.push(p); keys.add(posKey(p)); per.set(d, (per.get(d) || 0) + 1); assign(n, p, it);
         break;
       }
     });
@@ -734,7 +804,7 @@ function plan(items, settings, now) {
     if (stock[n].length) return;
     [today, addDays(today, 1)].forEach((d) => {
       const t = atRo(d, st.times[n][0]);
-      if (t < now + LEAD_MS || t > now + 864e5 || !free('reel', n, d)) return;
+      if (t < now + LEAD_MS || t > now + 864e5 || !vacant(n, d)) return;
       const cands = approved.map((it) => ({ it, e: it.plan.find((e) => e.net === n && e.state === 'posted') }))
         .filter(({ it, e }) => e && !e.noRepost && Date.parse(e.postedAt || e.at) <= now - REPOST_MS && !used.has(it.id + '|' + d) && promoOk(it, d))
         .sort((a, b) => weight((b.it.stats || {})[n]) - weight((a.it.stats || {})[n]) || String(a.e.postedAt || a.e.at).localeCompare(String(b.e.postedAt || b.e.at)) || String(a.it.id).localeCompare(String(b.it.id)));
@@ -752,14 +822,14 @@ function plan(items, settings, now) {
   // 6. the pending reels: after the approved ones, a day each, in the order they were handed in (as they would follow)
   const after = {};
   reelNets.forEach((n) => {
-    const lastDay = [...taken.reel[n].keys()].sort().pop();
+    const lastDay = [...taken.reel[n].keys(), ...skipDay[n]].sort().pop();
     after[n] = first[n] && lastDay && addDays(lastDay, 1) > first[n] ? addDays(lastDay, 1) : first[n];
   });
   feed.filter((it) => feedable(it) && it.kind === 'reel' && review(it) === 'pending').sort(byReady).forEach((it) => reelNets.forEach((n) => {
     if (has.has(it.id + '|' + n) || !after[n]) return;
     for (let i = 0; i < FAR; i++) {
       const d = addDays(after[n], i);
-      if (!free('reel', n, d) || used.has(it.id + '|' + d) || !promoOk(it, d) || !ok(n, 0, d)) continue;
+      if (!vacant(n, d) || used.has(it.id + '|' + d) || !promoOk(it, d) || !ok(n, 0, d)) continue;
       place(it, n, d, 0, '');
       break;
     }
@@ -780,7 +850,7 @@ function plan(items, settings, now) {
     let d = '';
     for (let i = 0; i < FAR && !d; i++) if (fits(addDays(today, i))) d = addDays(today, i);
     if (!d) return;
-    for (let i = 0; i <= Math.min(2, apart(n) - 1); i++) { const x = addDays(d, i); if (fits(x) && free('reel', n, x)) { d = x; break; } }
+    for (let i = 0; i <= Math.min(2, apart(n) - 1); i++) { const x = addDays(d, i); if (fits(x) && vacant(n, x)) { d = x; break; } }
     place(it, n, d, 'p', '');
     photoDays[n].push(d);
   }));
@@ -794,32 +864,43 @@ function plan(items, settings, now) {
   return changed;
 }
 
-// How many days ahead each network that posts reels is covered by approved reels, at one a day (the stock warning,
-// content.js stockWatch; the producer's status): per network the approved reels still to go there (planned, De postat,
-// on their way, or not placed yet), the day the next one goes (`from`) and the first day they no longer cover (`gap`);
-// `min` the fewest days, `gap` the earliest such day, `pending` the reels waiting for his look.
+// How far ahead each network that posts reels is covered by approved reels (the stock warning, content.js stockWatch;
+// the producer's status). Per network: `n` the approved reels still to go there (planned, De postat, on their way, or
+// not placed yet) and `days` the same at one a day (at most 14: the warning's count); from the plan itself, `gap` the
+// first day it has no approved reel (planned, De postat, on its way or out; a repost not out yet doesn't count),
+// looked for from today while its first time is still ahead, else from tomorrow, and `until` the last day an approved
+// reel is planned there. `min` the fewest days, `gap` the earliest such day of all, `until` the last planned day of the
+// network with the fewest, `pending` the reels waiting for his look.
 function coverage(items, settings, now) {
   const st = settingsOf(settings), list = items || [], today = roDay(now), q = quotasFor(weekOf(now), st);
   const reels = list.filter((it) => feedable(it) && it.kind === 'reel');
   const approved = reels.filter((it) => review(it) === 'approved');
-  const out = { nets: {}, min: null, gap: '', pending: reels.filter((it) => review(it) === 'pending').length };
+  const out = { nets: {}, min: null, gap: '', until: '', pending: reels.filter((it) => review(it) === 'pending').length };
+  let low = null;
   NETS.filter((n) => live(st, n, 'reel') && ((q[n] || {}).reel || 0) > 0 && (st.times[n] || []).length).forEach((n) => {
-    let k = 0, done = false, todays = false;
+    let k = 0, done = false, todays = false, until = '';
+    const on = new Set();
     approved.forEach((it) => {
+      (it.plan || []).forEach((x) => { if (x.net === n && x.at && ['planned', 'todo', 'posting', 'posted'].includes(x.state) && !(x.repost && x.state !== 'posted')) on.add(dayOf(x)); });
       const e = (it.plan || []).find((x) => x.net === n && x.state !== 'missed' && !(x.repost && x.state !== 'posted'));
       const r = (it.reposts || []).some((x) => x.net === n);
       if (!e && !r) { if (promoOk(it, today)) k++; return; }
       if (!e) return;
       const d = dayOf(e);
       if (e.state === 'posted' && d === today) done = true;
-      if (['planned', 'todo', 'posting'].includes(e.state) && d >= today) { k++; if (d === today) todays = true; }
+      if (['planned', 'todo', 'posting'].includes(e.state) && d >= today) { k++; if (d === today) todays = true; if (d > until) until = d; }
     });
     const from = todays || (!done && atRo(today, st.times[n][0]) >= now) ? today : addDays(today, 1);
-    const days = Math.min(k, HORIZON), gap = addDays(from, k);
-    out.nets[n] = { n: k, days, from, gap };
+    const start = atRo(today, st.times[n][0]) >= now ? today : addDays(today, 1);
+    let gap = start;
+    for (let i = 0; i < HORIZON && on.has(gap); i++) gap = addDays(gap, 1);
+    const days = Math.min(k, HORIZON);
+    out.nets[n] = { n: k, days, from, gap, until };
     if (out.min == null || days < out.min) out.min = days;
     if (!out.gap || gap < out.gap) out.gap = gap;
+    if (!low || days < low.days || (days === low.days && until < low.until)) low = { days, until };
   });
+  if (low) out.until = low.until;
   return out;
 }
 
