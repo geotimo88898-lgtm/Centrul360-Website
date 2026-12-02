@@ -449,7 +449,8 @@ function png(W, Hh, a, b) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 const COLORS = [[[214, 160, 122], [70, 40, 52]], [[120, 150, 190], [28, 34, 60]], [[190, 120, 150], [60, 24, 44]], [[140, 180, 150], [22, 48, 40]], [[226, 190, 120], [84, 52, 30]], [[170, 140, 210], [40, 30, 70]], [[110, 170, 190], [20, 50, 62]], [[220, 140, 110], [74, 32, 30]]];
-const st = { on: true, nets: { tt: true, yt: true, ig: true, fb: true }, modes: { tt: 'auto', yt: 'auto', ig: 'app', fb: 'app' }, startWeek: '2026-11-16' };
+// (the one-time change of 2.12 already made: the maximum per network, production paused; content.js ONCE)
+const st = { on: true, nets: { tt: true, yt: true, ig: true, fb: true }, modes: { tt: 'auto', yt: 'auto', ig: 'app', fb: 'app' }, startWeek: '2026-11-16', applied: { 'max-2026-12-02': new Date(now).toISOString() } };
 w('data/content/settings.json', st);
 const S = P.settingsOf(st);
 const week = P.weekOf(now), prev = P.addDays(week, -7), next = P.addDays(week, 7);

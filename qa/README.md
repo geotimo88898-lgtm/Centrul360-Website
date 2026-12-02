@@ -26,7 +26,8 @@ node qa/api-checks.cjs               # neprezentări, consultații cu upsell, re
                                      # bune, epilarea laser care nu se mai postează, reel-ul zilnic (planul continuu pe 30
                                      # de zile, cazul din captura lui, stocul scurt de 5 și 6, de două ori pe zi la
                                      # TikTok, viteza, ștergerea a jumătate, cererea și notificarea de stoc, repostarea și
-                                     # „Sari peste” pe o repostare) (CT)
+                                     # „Sari peste” pe o repostare), maximul pe rețea (3 pe zi la TikTok și YouTube, 2 la
+                                     # Instagram și Facebook, o singură dată în setări) și producția în pauză (CT)
 ```
 
 Iese cu codul 1 dacă o regulă nu se mai ține (`PORT=…`, `DATA=…` pentru altă copie; `DATA_KEEP=1` păstrează copia temporară).
