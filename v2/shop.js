@@ -1373,9 +1373,9 @@
   // cu o poză sus… vreau să nu mai fie așa îngrămădit și sufocant, totul să fie clean, mai mic, ca să poți vedea mai multe pachete
   // dintr-un singur scroll… începe cu cel mai mic, după mijlociu și după pachetul cel mai mare”; „să fie tot așa flyer/banner
   // ca la cardurile de sărbători… foarte clean, doar cu ce trebuie”). The flyer of the Holiday Card's ads, low: the words on the
-  // left (its name, „Plătești X lei.” in white, „Primești Y lei.” in gold script, one line of what is in it, one button), its
-  // small figure in a column of its own on the right (the words never run over it), the discount as a gold sticker on the top
-  // edge, „Recomandat” only on the recommended one (lit in gold). Start, Recomandat, Complet, in this order everywhere: the
+  // left (its name, its price big with the crossed one beside it, one line of what is in it, one button), its picture on the
+  // right, from the top to the bottom, fading into the banner on its left, the discount as a gold sticker on the top edge,
+  // „Recomandat” only on the recommended one (lit in gold). Start, Recomandat, Complet, in this order everywhere: the
   // offers page, a treatment's page, the cart.
   // one name per treatment in the line of what is in it (HIFU on a zone and on the full face are both HIFU sessions there)
   var PART_W = { hifu: 'HIFU', 'hifu-full-face': 'HIFU', 'hifu-corp': 'HIFU corporal', biolifting: 'BioLifting', 'biolifting-full-face': 'BioLifting', restart: 'Restart', hidratare: 'Hidratare', antirid: 'Antirid', liposonix: 'Liposonix', cavitatie: '40K Slim', radiofrecventa: 'Red Sculpt' };
@@ -1396,7 +1396,10 @@
   }
   // the discount as it really is (pctOf: never rounded up)
   var stickerHtml = function (full, price) { var p = pctOf(full, price); return p ? '<span class="pst-pct">-' + p + '%</span>' : ''; };
-  // „Plătești X lei.” then „Primești Y lei.” (the owner, 21.11: always what she pays first, then what she gets)
+  // a package's price: the price, big, and the crossed price beside it (the owner, 2.12: „nu scrie ca la carduri, în loc de
+  // aia cu plătești / primești scrie doar prețul și prețul tăiat”); the crossed one is its sessions one by one at the price list
+  var priceHtml = function (price, full) { return '<p class="pst-pz"><b>' + lei(price) + '</b>' + (full > price ? '<s><span class="pst-vh">în loc de </span>' + lei(full) + '</s>' : '') + '</p>'; };
+  // a card's: „Plătești X lei.” then „Primești Y lei.” (the owner, 21.11: always what she pays first, then what she gets)
   var dealHtml = function (pay, get) { return '<p class="pst-pay">Plătești ' + lei(pay) + '.</p><p class="pst-get">Primești ' + lei(get) + '.</p>'; };
   // the button's words: what it does, or that it is in the cart already
   var goHtml = function (on, word) { return on ? I.check + '<span>În coș</span>' : '<span>' + word + '</span>' + I.arrow; };
@@ -1405,7 +1408,7 @@
     return '<article class="pst t' + k.tier + (rec ? ' rec' : '') + '">' +
       '<span class="pst-fx" aria-hidden="true">' + (k.pic ? '<img class="pst-fig" src="/brand_asset/pachete/' + esc(k.pic) + '.webp" alt="" loading="lazy" decoding="async">' : '') + '</span>' +
       (rec ? '<p class="pst-tag">' + I.star + 'Recomandat</p>' : '') + stickerHtml(k.full, k.price) +
-      '<div class="pst-b"><p class="pst-n">' + esc(PST_N[k.id] || k.name) + '</p>' + dealHtml(k.price, k.full) +
+      '<div class="pst-b"><p class="pst-n">' + esc(PST_N[k.id] || k.name) + '</p>' + priceHtml(k.price, k.full) +
       '<p class="pst-inc">' + esc(incLine(k)) + '</p>' +
       '<button type="button" class="pst-go' + (on ? ' in' : '') + '" data-poster="' + esc(k.id) + '" data-poster-z="' + esc(z) + '"' + (from ? ' data-poster-from="' + esc(from) + '"' : '') + '>' +
       goHtml(on, 'Aleg pachetul') + '</button></div></article>';

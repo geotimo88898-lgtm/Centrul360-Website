@@ -1,27 +1,24 @@
 #!/usr/bin/env python3
-"""The packages' small figures (v2/shop.js posterHtml, the owner 2.12: „o siluetă diferită la fiecare pachet”, small, at the
-banner's side): brand_asset/pachete/<pic>.webp, at most 400 x 480 px (a figure is at most about 135 x 160 px on a phone, x3), from the
-cutout v3/img/cut/<pic>.webp of every package of api/_lib/shop.js LADDER (its `pic`), trimmed to what is drawn.
-  python3 v2/tools/pack-pics.py
-Run it again after a package gets another picture."""
-import os, re
+"""The packages' pictures on the offers page, the treatments' pages and the cart (brand_asset/pachete/<area>-<tier>.webp).
+
+The owner, 2.12: „ai grijă la poze… nu sunt clean deloc, poate poți genera… să fie super clean și nice”. Generated on 2.12
+(gemini-3-pro-image, 3:4): one woman per package on a plain black background, a warm gold rim light, no device, no text, the
+face looking left (to the words), the body ones without a face. They illustrate the package; they are never a result (the
+before and after pictures stay only the clinic's real ones).
+
+  python3 v2/tools/pack-pics.py DIR    DIR holds gusa-1.png … corp-3.png; writes 480×640 WebP copies here
+"""
+import sys, os
 from PIL import Image
-
-ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
-SRC = os.path.join(ROOT, 'api', '_lib', 'shop.js')
-OUT = os.path.join(ROOT, 'brand_asset', 'pachete')
-W, H = 400, 480
-
-lad = open(SRC, encoding='utf-8').read().split('const LADDER = [', 1)[1].split('];', 1)[0]
-pics = sorted(set(re.findall(r"pic: '([\w-]+)'", lad)))
-os.makedirs(OUT, exist_ok=True)
-for p in pics:
-    im = Image.open(os.path.join(ROOT, 'v3', 'img', 'cut', p + '.webp')).convert('RGBA')
-    box = im.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox()
-    if box:
-        im = im.crop(box)
-    k = min(W / im.width, H / im.height)
-    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
-    dst = os.path.join(OUT, p + '.webp')
-    im.save(dst, 'WEBP', quality=78, method=6, alpha_quality=80)
-    print(os.path.relpath(dst, ROOT), im.size, os.path.getsize(dst), 'bytes')
+src = sys.argv[1]
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'brand_asset', 'pachete')
+os.makedirs(out, exist_ok=True)
+for area in ('gusa', 'fata', 'corp'):
+    for tier in (1, 2, 3):
+        name = '%s-%d' % (area, tier)
+        im = Image.open(os.path.join(src, name + '.png')).convert('RGB')
+        w, h = im.size
+        if abs(w / h - .75) > .01:  # (3:4, centred)
+            nw = min(w, int(h * .75)); nh = int(nw / .75); im = im.crop(((w - nw) // 2, (h - nh) // 2, (w - nw) // 2 + nw, (h - nh) // 2 + nh))
+        im.resize((480, 640), Image.LANCZOS).save(os.path.join(out, name + '.webp'), 'WEBP', quality=82, method=6)
+        print(name, os.path.getsize(os.path.join(out, name + '.webp')))
