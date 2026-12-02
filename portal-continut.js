@@ -1932,7 +1932,7 @@
     const body = '<section class="cn-set"><h5>Cum postează fiecare rețea acum</h5>' + netsRow() + '</section>' +
       '<section class="cn-set"><h5>Rețele, ore și cote pe săptămână</h5><p class="cn-set-p">Din aplicație: la ora din program primești o notificare și postezi tu, cu sunetul din aplicație. Automat: se postează singur, prin API.</p>' +
       '<p class="cn-set-p">Reels: unul pe zi pe fiecare rețea, la prima oră, cât sunt reel-uri aprobate; când sunt puține, la 2-3 zile, pe rând. Peste 7 pe săptămână, și la a doua oră. 0 oprește reels pe rețea.</p>' + NETS.map(card).join('') + '</section>' +
-      '<section class="cn-set"><h5>Repostare</h5><div class="cn-setr cn-api"><span>Când o rețea n-ar avea niciun reel aprobat a doua zi, repostează cel mai bun reel postat acolo acum cel puțin 45 de zile</span>' + K.toggle('ct_repost', st.repost !== false) + '</div></section>' +
+      '<section class="cn-set"><h5>Repostare</h5><div class="cn-setr cn-api"><span>Când o rețea nu mai are niciun reel aprobat de postat, repostează cel mai bun reel postat acolo acum cel puțin 45 de zile.</span>' + K.toggle('ct_repost', st.repost !== false) + '</div></section>' +
       '<section class="cn-set"><h5>Prima săptămână</h5><label class="k-field"><span>Luni</span><input type="date" data-ctstart value="' + esc(st.startWeek) + '"></label></section>' +
       '<section class="cn-set"><h5>Concurenți</h5><label class="k-field"><span>Nu apar în texte</span><input type="text" data-ctcomp maxlength="600" placeholder="Nume, despărțite prin virgulă" value="' + esc((st.competitors || []).join(', ')) + '"></label></section>';
     // Ținte lunare: the followers gained per network, the views, the organic leads (empty: no goal)

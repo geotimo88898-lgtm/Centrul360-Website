@@ -25,7 +25,9 @@ niciodată în fișiere, commituri sau loguri.
   (`shoots` cu `state: "de_montat"`). Vezi „Cererile” și „Filmările” mai jos.
 - **Reel-ul zilnic** (2.12): când reel-urile aprobate ajung pe o rețea pentru mai puțin de 4 zile, adminul îți lasă
   singur o cerere în `requests`, marcată `"daily": true` („Pentru reel-ul zilnic …”, de la „Automat”), o dată pe gol.
-  O faci prima, imediat după `redo`, ca pe ale proprietarului. `daily` din stare îți arată câte zile are fiecare rețea.
+  Dacă cererea s-a încheiat (reel-urile ei aprobate sau șterse de el, ori închisă de tine cu mai puține) și tot lipsesc,
+  primești încă una, cel mult una pe zi. O faci prima, imediat după `redo`, ca pe ale proprietarului. `daily` din stare
+  îți arată câte zile are fiecare rețea.
 
 ## Starea: ce faci
 ```bash
@@ -68,8 +70,10 @@ Răspunsul (prescurtat):
                "more_like": [ { "id": "…", "topic": "…", "topicTag": "…", "rubric": "…", "hook": "…", "hookType": "…", "score": 2.7 } ] } }
 ```
 - `daily`: reel-ul zilnic. `nets.<rețea>.days`: pentru câte zile ajung reel-urile aprobate pe rețeaua aceea, câte unul
-  pe zi (cel mult 14); `gap`: prima zi fără; `min`: rețeaua cea mai descoperită; `pending`: câte așteaptă aprobarea lui;
-  `request`: cererea făcută de admin pentru golul de acum (o găsești în `requests`, cu `"daily": true`).
+  pe zi (cel mult 14); `gap`: prima zi din calendar în care rețeaua n-are niciun reel aprobat (cu puține reel-uri,
+  planul le împarte pe săptămână, deci golul vine mai devreme decât `days`); `min`: rețeaua cea mai descoperită;
+  `pending`: câte așteaptă aprobarea lui; `request`: cererea făcută de admin pentru golul de acum (o găsești în
+  `requests`, cu `"daily": true`).
 - `next.missing`: **exact câte faci** pentru săptămâna care vine (`reel` reels și `carousel` carusele). Zero și zero:
   lotul e complet, nu mai faci nimic pentru ea.
 - `need`: cât cere săptămâna (rețeaua cu cea mai mare cotă: TikTok are 7 reels în săptămânile 1-2, 14 de la a 3-a).
@@ -550,8 +554,9 @@ octeți, verifică-l). Merge și pe bucăți, cu `Range`.
   săptămână: la 7 zile), de preferat într-o zi în care rețeaua n-are reel (cel mult două zile mai târziu).
 - Fiecare reel merge o dată pe fiecare rețea, niciodată pe două rețele în aceeași zi; în fiecare zi rețelele arată
   materiale diferite. Cele care așteaptă aprobarea apar în calendar după cele aprobate și nu pleacă până nu le aprobă.
-- Ultima soluție (Setări → Repostare, pornită): dacă o rețea n-ar avea a doua zi niciun reel aprobat, se repostează cel
-  mai bun reel postat acolo acum cel puțin 45 de zile („Repostare” în calendar).
+- Ultima soluție (Setări → Repostare, pornită): când o rețea nu mai are niciun reel aprobat de postat și n-ar avea nimic
+  în următoarele 24 de ore, se repostează cel mai bun reel postat acolo acum cel puțin 45 de zile („Repostare” în
+  calendar). Unul pe care proprietarul îl scoate de acolo („Sari peste”) nu mai e propus pe rețeaua aceea.
 - Nimic nu se postează până nu aprobă proprietarul. TikTok și YouTube primesc locurile lor („așteaptă acces”) până
   se leagă postarea acolo.
 - Ceasul (la :17 în fiecare oră) postează ce e aprobat și la rând, citește cifrele zilnic și lunea trimite
