@@ -2617,6 +2617,41 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
         /lock/.test(String(r1F.error || '')) && runs(/Agatat/) === 'Agatat F1: Text nou F1' && f1HF.text === 'Text nou F1' && !!onceNow().done[jobHF.id] &&
         /lock/.test(String(r1J.error || '')) && runs(/Atarnat/) === 'Atarnat J0: Text de probă, Atarnat J0 | Atarnat J1: Text nou J1' && j1HJ.text === 'Text nou J1' && !!onceNow().done[jobHJ.id],
         { r1F, runsF: runs(/Agatat/), f1: f1HF.text, r1J, runsJ: runs(/Atarnat/), j1: j1HJ.text, done: [onceNow().done[jobHF.id], onceNow().done[jobHJ.id]] });
+      // cut while joining an ad set that runs, then changed: Meta never answers for that ad set, so what it left can't be
+      // settled. The clock runs the job for it until 3 days after the cut, then gives it up, says so once and runs it no
+      // more. Another, its campaign renamed in the code since the cut: what it left there goes off at the next clock
+      const TRd = require('../api/_lib/ads-transit');
+      const jobU = push({ id: 'chk-transit-cut-unread-2026-12-02', transit: true, why: 'Tăiată, setul nu se citește', site: site([camp('TM', 'Timișoara', 'Uitat', '1000000000000047', [ad('TM', 'Uitat B0'), ad('TM', 'Uitat B1')])]) });
+      await yes((await cardsOf(jobU)).w.filter((x) => /B0/.test(x.name)));
+      await AO.run({ clock: true, only: [jobU.id] });
+      await yes((await cardsOf(jobU)).w.filter((x) => /B1/.test(x.name)));
+      await cutIn(jobU, 'C360 · TM · Uitat B1');
+      jobU.site.campaigns[0].ads[1].text = 'Text nou B1';
+      const scU = () => ((onceNow().site || {})[jobU.id] || {})['C360 · TM · Uitat'] || {};
+      const setU = scU().adsetId, callU = M.call;
+      M.call = async (method, p, tok, params) => (method === 'GET' && p === '/' + setU + '/ads' ? { ok: false, j: { error: { message: 'Meta nu răspunde' } } } : callU(method, p, tok, params));
+      await AO.run({ clock: true, only: [jobU.id] });
+      const dueU1 = (await TRd.due()).includes(jobU.id), heldU = !!scU().makingAd;
+      const oU = onceNow(), mU = ((oU.site || {})[jobU.id] || {})['C360 · TM · Uitat'];
+      if (mU && mU.makingAd) { mU.makingAd.at = new Date(Date.now() - 4 * 864e5).toISOString(); wr('data/ads-once.json', oU); } // 4 days later
+      await AO.run({ clock: true, only: [jobU.id] });
+      await AO.run({ clock: true, only: [jobU.id] });
+      M.call = callU;
+      const toldU = Object.keys(onceNow().told || {}).filter((k) => k === 'once-left-' + TRd.idOf(jobU.id, 'C360 · TM · Uitat', 'C360 · TM · Uitat B1')).length;
+      const logU = (onceNow().log || []).filter((e) => e.job === jobU.id && /nu mai încerc/.test(e.why || '')).length, dueU2 = (await TRd.due()).includes(jobU.id);
+      const jobN = push({ id: 'chk-transit-cut-renamed-2026-12-02', transit: true, why: 'Tăiată, redenumită', site: site([camp('TM', 'Timișoara', 'Redenumit', '1000000000000048', [ad('TM', 'Redenumit B0'), ad('TM', 'Redenumit B1')])]) });
+      await yes((await cardsOf(jobN)).w.filter((x) => /B0/.test(x.name)));
+      await AO.run({ clock: true, only: [jobN.id] });
+      await yes((await cardsOf(jobN)).w.filter((x) => /B1/.test(x.name)));
+      await cutIn(jobN, 'C360 · TM · Redenumit B1');
+      const runN0 = runs(/Redenumit/);
+      jobN.site.campaigns[0].ads[1].text = 'Text nou B1'; jobN.site.campaigns[0].name = 'C360 · TM · Redenumit 2';
+      await AO.run({ clock: true, only: [jobN.id] });
+      const leftN = !!(((onceNow().site || {})[jobN.id] || {})['C360 · TM · Redenumit'] || {}).makingAd, dueN = (await TRd.due()).includes(jobN.id);
+      check('TR', '… what it left can\'t be settled (Meta never answers for its ad set): given up 3 days after the cut, said once, the job runs no more for it; left in a campaign renamed since: it goes off',
+        dueU1 && heldU && !scU().makingAd && toldU === 1 && logU === 1 && !dueU2 &&
+        runN0 === 'Redenumit B0: Text de probă, Redenumit B0 | Redenumit B1: Text de probă, Redenumit B1' && runs(/Redenumit/) === 'Redenumit B0: Text de probă, Redenumit B0' && !leftN && !dueN,
+        { dueU1, heldU, makingAd: !!scU().makingAd, toldU, logU, dueU2, runN0, runN: runs(/Redenumit/), leftN, dueN });
       M.call = call0; M.act = act0; M.publish = pub0;
 
       // the Google Ads script: a change with transit is neither served nor claimable before his yes
