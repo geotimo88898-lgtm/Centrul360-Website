@@ -309,10 +309,13 @@ async function run(opts) {
   const t0 = Date.now(), budget = opts.budgetMs || 30e3;
   const st = await C.settings();
   await C.items(); // the items from before the weekly model get their week (once)
-  // the plans follow the switch, the networks and the time (stale approved entries to the next free slot of their week)
+  // the plans follow the switch, the networks and the time: the reels and carousels re-planned (content-plan.js plan(),
+  // a slot that passed without a post filled again), the stories by their week
   await C.update((list) => (P.reflow(list, st, Date.now()) ? undefined : false));
   // the owner hears when next week's batch is ready, on Sunday what still waits for him, and when redone items are back
   const told = await C.notices().catch((e) => { console.error('content notices:', e.message); return []; });
+  // the daily reel's stock: under 4 days on a network, the producer is asked (and the owner, when reels wait for him)
+  await C.stockWatch().catch((e) => console.error('content stock:', e.message));
   if (!st.on) return Object.assign({ off: true }, told.length ? { told } : {});
   // the 'app' networks: what came due goes in De postat, one push each (nothing is posted)
   const app = await require('./content-app').run(st, Date.now()).catch((e) => { console.error('content app:', e.message); return { error: e.message }; });
@@ -378,7 +381,8 @@ async function now(id, net) {
     if (e.state === 'posted') throw C.fail('already_posted', 409);
     if (e.state === 'posting') return true;
     Object.assign(e, { state: 'planned', at: new Date().toISOString(), tries: 0, error: '' });
-    delete e.retryAt; delete e.notified; delete e.hold;
+    // out of its run (content-plan.js): the plan of its network is made again around it
+    delete e.retryAt; delete e.notified; delete e.hold; delete e.run;
     along();
     return true;
   });

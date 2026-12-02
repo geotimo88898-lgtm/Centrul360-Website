@@ -4,6 +4,15 @@ Sesiunea producătorului face reels și carusele cu `reels/engine` și le predă
 (decizia proprietarului, 12.11). Adminul le împarte pe rețele, proprietarul le verifică duminica în Admin → Content →
 Transit, unul câte unul („Aprobă” sau „De refăcut” cu ce vrea schimbat) și ceasul postează **doar ce e aprobat**, cât timp postarea automată e pornită.
 
+**Planul e continuu (din 2.12, „să avem tot timpul reeluri zilnice”):** `week` doar numește lotul. Un reel aprobat ia
+primele zile libere pe fiecare rețea, oricare i-ar fi săptămâna; adminul reface singur tot calendarul la fiecare
+schimbare (o aprobare, o ștergere, o refacere, o postare ratată) și la fiecare 5 minute. Fiecare rețea are un reel pe zi
+cât sunt reel-uri aprobate pentru o săptămână; când sunt mai puține, se împart egal pe săptămână, pe rând pe rețele.
+Nu mai muți materiale între săptămâni ca să umpli calendarul.
+
+**Producția de reel-uri în pauză** (Setări, 2.12; în stare `"produce": false`): nu faci reel-uri sau carusele noi
+(`next.missing` e 0 și 0, nu vin cereri `daily`), faci doar `redo` și ce cere el cu „Cere content”.
+
 Adresa: `https://admin.centrul360.com/api/content-intake`
 Cheia: antetul `Authorization: Bearer $CREATIVE_SSO_SECRET` (aceeași cheie ca la `/api/lead-health`). Nu o scrie
 niciodată în fișiere, commituri sau loguri.
@@ -14,10 +23,14 @@ niciodată în fișiere, commituri sau loguri.
   Proprietarul primește „SĂPTĂMÂNA E GATA DE VERIFICAT 🎬” când tot ce trebuie e urcat, iar duminică la 12:00 i se
   amintește ce n-a aprobat încă.
 - **În orice zi**: materialele trimise înapoi la refăcut (`redo` din stare). Le refaci cât mai repede: până le refaci,
-  locurile lor din săptămână stau goale.
+  zilele lor le iau celelalte reel-uri aprobate, iar stocul zilnic scade.
 - **La fiecare rulare** (2.12): ce a cerut proprietarul cu „Cere content” (`requests`) și filmările gata de montat
   (`shoots` cu `state: "de_montat"`). Vezi „Cererile” și „Filmările” mai jos.
-- Nu faci nimic altceva între timp: nu există coadă de umplut zilnic.
+- **Reel-ul zilnic** (2.12): când reel-urile aprobate ajung pe o rețea pentru mai puțin de 4 zile, adminul îți lasă
+  singur o cerere în `requests`, marcată `"daily": true` („Pentru reel-ul zilnic …”, de la „Automat”), o dată pe gol.
+  Dacă cererea s-a încheiat (reel-urile ei aprobate sau șterse de el, ori închisă de tine cu mai puține) și tot lipsesc,
+  primești încă una, cel mult una pe zi. O faci prima, imediat după `redo`, ca pe ale proprietarului. `daily` din stare
+  îți arată câte zile are fiecare rețea.
 
 ## Starea: ce faci
 ```bash
@@ -28,6 +41,8 @@ curl -s -H "$H" "$U?action=status"
 Răspunsul (prescurtat):
 ```json
 { "on": true, "today": "2026-11-14",
+  "daily":   { "min": 3, "gap": "2026-11-17", "pending": 2, "request": "…",
+               "nets": { "tt": { "days": 3, "gap": "2026-11-17" }, "yt": { "days": 5, "gap": "2026-11-19" }, "...": {} } },
   "next":    { "week": "2026-11-16", "n": 1, "need": { "reel": 7, "carousel": 1 }, "have": { "reel": 4, "carousel": 0 },
                "missing": { "reel": 3, "carousel": 1 }, "drafts": 0, "approved": 0, "pending": 4, "redo": 0,
                "slots": { "tt": { "reel": { "quota": 7, "planned": 4 }, "slideshow": { "quota": 1, "planned": 0 } }, "...": {} },
@@ -57,9 +72,15 @@ Răspunsul (prescurtat):
                "hours":     { "ig": [ { "at": "12:30", "score": 1.3, "n": 9 } ] },
                "more_like": [ { "id": "…", "topic": "…", "topicTag": "…", "rubric": "…", "hook": "…", "hookType": "…", "score": 2.7 } ] } }
 ```
+- `daily`: reel-ul zilnic. `nets.<rețea>.days`: pentru câte zile ajung reel-urile aprobate pe rețeaua aceea, câte unul
+  pe zi (cel mult 14); `gap`: prima zi din calendar în care rețeaua n-are niciun reel aprobat (cu puține reel-uri,
+  planul le împarte pe săptămână, deci golul vine mai devreme decât `days`); `min`: rețeaua cea mai descoperită;
+  `pending`: câte așteaptă aprobarea lui; `request`: cererea făcută de admin pentru golul de acum (o găsești în
+  `requests`, cu `"daily": true`).
 - `next.missing`: **exact câte faci** pentru săptămâna care vine (`reel` reels și `carousel` carusele). Zero și zero:
   lotul e complet, nu mai faci nimic pentru ea.
-- `need`: cât cere săptămâna (rețeaua cu cea mai mare cotă: TikTok are 7 reels în săptămânile 1-2, 14 de la a 3-a).
+- `need`: cât cere săptămâna (rețeaua cu cea mai mare cotă: TikTok și YouTube au 21 de reels, 3 pe zi; 0 și 0 cât
+  timp producția e în pauză, `paused: true`).
   `have`: câte sunt deja gata. `n`: a câta săptămână e (1 și 2 sunt de încălzire, cu cote mai mici).
 - `redo`: ce a trimis proprietarul înapoi, cu cererea lui întreagă (nota, zonele, linkurile și fișierele de referință;
   detaliile la „Refacerea”). Le refaci (pașii de mai jos), nu faci altele noi în locul lor: `have` le numără deja.
@@ -79,7 +100,8 @@ Adminul învață singur din cifre: fiecare postare primește un scor (vizualiz�
 comentarii), împărțit la mediana rețelei ei, ca TikTok, YouTube, Instagram și Facebook să se compare. `score` 1 e o
 postare obișnuită, 2 e de două ori mai bună. Doar postările de cel puțin 3 zile intră în socoteală.
 1. **`redo`**: tot ce a trimis proprietarul înapoi, primul.
-1b. **`requests`** și **`shoots`** gata de montat: ce a cerut el acum, înaintea lotului săptămânii (mai jos).
+1b. **`requests`** și **`shoots`** gata de montat: ce a cerut el acum (și cererile `daily` ale adminului pentru
+   reel-ul zilnic), înaintea lotului săptămânii (mai jos).
 2. **`analysis`**: primul lucru pe care îl citești după `redo`. Aplici fiecare punct din `analysis.changes` pe tot
    lotul (cârlige, lungimi, rubrici, ore, subiecte); când contrazice `learn`, câștigă analiza (e mai nouă și a citit
    tot: cifrele pe postare, pâlnia, publicul, comentariile). Lipsește (`null`): treci mai departe.
@@ -335,7 +357,7 @@ curl -s -H "$H" -X PUT -H 'Content-Type: video/mp4' --data-binary @out/<id>.mp4 
 curl -s -H "$H" -X PUT -H 'Content-Type: video/mp4' --data-binary @out/<id>-clean.mp4 "$U?action=file&id=$ID&name=clean.mp4&role=clean"
 curl -s -H "$H" -X PUT -H 'Content-Type: image/jpeg' --data-binary @out/<id>.jpg "$U?action=file&id=$ID&name=cover.jpg"
 
-# 3. gata: se verifică și intră în săptămâna lui
+# 3. gata: se verifică și intră în plan (în Transit, cu zilele pe care le-ar lua, după cele aprobate)
 curl -s -H "$H" -H 'Content-Type: application/json' -X POST "$U" -d "{\"action\":\"ready\",\"id\":\"$ID\"}"
 # → { ok, plan:[{net,kind,at,state}], week, info:{need,have,missing,…} }   sau 422 { error:"invalid_item", problems:[...] }
 ```
@@ -346,16 +368,17 @@ limitele (TikTok și Instagram 2200 de caractere, Instagram 30 de hashtag-uri, F
 clinice, „Ai gușă?”, preț, ofertă, programare, link, concurenți, liniuțe lungi, text fără diacritice. Textul nu se
 taie: unul prea lung e refuzat și îl scrii din nou. `warnings` din răspunsul lui `ready` nu opresc nimic, dar le
 repari când poți („slăbit”, „instant”, prea multe hashtag-uri, cazul de pe TikTok fără „Rezultatele diferă…”). `week` lipsă înseamnă săptămâna care vine; o dată din mijlocul săptămânii se mută pe lunea ei; o săptămână
-trecută e refuzată (`past_week`).
+trecută e refuzată (`past_week`). Săptămâna doar numește lotul: zilele le dă planul (un reel aprobat ia primele zile
+libere pe fiecare rețea, oricare i-ar fi săptămâna).
 
-## Controlul calendarului după un val de aprobări (regula proprietarului, 15.11)
-După fiecare val mare de aprobări (și înainte, când intră multe materiale noi) verifici tot calendarul:
-`python3 engine/plan-check.py`. Regulile: fiecare postare la o oră din setările rețelei (orele alese din datele
-noastre: Instagram 20:00, Facebook 19:30, TikTok 20:30 și 13:00, YouTube 18:30 și 12:30); niciodată două postări pe
-aceeași rețea la aceeași oră; același reel niciodată pe două rețele în aceeași zi; nicio rețea peste cota săptămânii;
-două piese de brand (logo, manifest, demo, tur) nu una după alta pe aceeași rețea; săptămânile fără goluri cât avem
-materiale aprobate. Ce nu e în regulă se mută: `replace` cu `"week"` nou (sau alte texte), apoi `ready`. Îi spui
-proprietarului într-un rând ce ai mutat și de ce.
+## Controlul calendarului (regula proprietarului, 15.11; din 2.12 îl face adminul singur)
+Adminul reface tot calendarul la fiecare schimbare și la fiecare 5 minute (Admin → Content → Calendar): un reel pe zi
+pe fiecare rețea, la prima ei oră, cât ajung reel-urile aprobate; când sunt puține, la 2-3 zile, rețelele pe rând, ca
+în fiecare zi să fie ceva; niciodată două pe aceeași rețea în aceeași zi cât timp rețeaua are zile goale; același reel
+niciodată pe două rețele în aceeași zi și o singură dată pe fiecare rețea. Nu se mută ce a plecat, ce e „De postat”, ce
+s-a încercat și ce are ora în următoarele 2 ore. Nu mai muți materiale între săptămâni. `python3 engine/plan-check.py`
+rămâne doar ca să te uiți (de ex. două piese de brand, logo, manifest, demo, tur, una după alta pe aceeași rețea): ce nu
+e în regulă îi spui proprietarului într-un rând.
 
 ## Refacerea (`redo`)
 Proprietarul trimite un material înapoi din Admin → Content → Transit („De refăcut”, sau trage cardul la stânga). Ce
@@ -390,7 +413,7 @@ Cum citești cererea:
 # 1. îl deschizi din nou (textele noi pot veni aici; "clear":true șterge întâi toate fișierele vechi)
 curl -s -H "$H" -H 'Content-Type: application/json' -X POST "$U" -d "{\"action\":\"replace\",\"id\":\"$ID\",\"captions\":{\"tt\":\"…\"}}"
 # 2. urci fișierele refăcute cu ACELEAȘI nume (reel.mp4, clean.mp4, cover.jpg / 01.jpg …): le înlocuiesc pe cele vechi
-# 3. ready → intră înapoi în Transit, la proprietar („Refăcut”, cu nota lui deasupra), în aceleași locuri din săptămână
+# 3. ready → intră înapoi în Transit, la proprietar („Refăcut”, cu nota lui deasupra), cu zilele pe care le-ar lua
 ```
 Dacă nota cere doar alt text, sari peste pasul 2. Când ai terminat toate refacerile, proprietarul primește
 „Am refăcut N materiale”. Cât timp n-ai dat `replace`, el poate anula trimiterea („Anulează”), iar materialul dispare
@@ -473,7 +496,9 @@ real) sau `poze` (carusel, story), câte (1-10) și, uneori, despre ce. În star
   (proprietarul vede „În lucru” și nu o mai poate anula).
 - Fiecare material făcut pentru ea poartă `"requestId": "<id>"` la `create`; când e gata intră în Transit și el vede
   „În Transit”. `left` spune câte mai sunt: fiecare material făcut pentru ea contează (gata, în lucru sau șters de el
-  în Transit; unul șters nu se mai face o dată). Săptămâna: cea curentă dacă are locuri libere, altfel următoarea.
+  în Transit; unul șters nu se mai face o dată). Săptămâna: cea curentă (planul îi dă oricum primele zile libere).
+- O cerere cu `"daily": true` e a adminului (`by`: „Automat”), pentru reel-ul zilnic: reel-uri, câte zile lipsesc până
+  la 14 pe rețeaua cea mai descoperită (fără cele care așteaptă aprobarea), 1-10. O faci la fel, cu `requestId`.
 - `about` e tema lui: o urmezi, cu regulile obișnuite (fără preț, ofertă sau programare în organic).
 - `video`: dacă materialul iese mai bine filmat de echipă, răspunzi cu o filmare (`"requestId"` pe ea, mai jos).
 - Când nu se poate face cât a cerut: `{"action":"request","id":"…","state":"gata","note":"De ce, pe scurt"}`. El vede
@@ -530,12 +555,17 @@ octeți, verifică-l). Merge și pe bucăți, cu `Range`.
   liniuțe lungi (le înlocuiește oricum adminul).
 
 ## Ce face adminul după
-- Cotele pe săptămână (Admin → Content → Setări): săptămânile 1-2 TikTok 7 reels + 1 slideshow, YouTube 7,
-  Instagram 5 + 1 carusel, Facebook 5 + 1 carusel; de la săptămâna 3: TikTok 14 + 1, YouTube 10, Instagram 7 + 1,
-  Facebook 7 + 1. Orele: TikTok 19:30 (a doua pe zi 12:30), YouTube 17:00 (12:00), Instagram 12:30, Facebook 13:00;
-  caruselele și slideshow-ul la ora lor.
-- Fiecare reel merge o dată pe fiecare rețea care are loc pentru el, niciodată pe două rețele în aceeași zi; în
-  fiecare zi rețelele arată materiale diferite; fiecare rețea își primește cota împărțită egal pe zile.
+- Reel-ul zilnic (din 2.12): fiecare rețea cu reels (cota pe săptămână peste 0) primește un reel pe zi la prima ei oră,
+  cât sunt reel-uri aprobate pentru o săptămână; cu mai puține, se împart egal pe săptămână (3 reel-uri: o zi da, una-două
+  nu), rețelele pe rând, ca în fiecare zi să fie ceva. Peste 7 pe săptămână în cotă (TikTok și YouTube 21: 3 pe zi,
+  Instagram și Facebook 14: 2 pe zi), și la a doua oră, apoi la a treia, doar după ce cele 14 zile sunt pline; orele
+  unei rețele sunt la cel puțin 3 ore una de alta. Caruselele și slideshow-ul la ora lor, cel mult cât cere cota (1 pe
+  săptămână: la 7 zile), de preferat într-o zi în care rețeaua n-are reel (cel mult două zile mai târziu).
+- Fiecare reel merge o dată pe fiecare rețea, niciodată pe două rețele în aceeași zi; în fiecare zi rețelele arată
+  materiale diferite. Cele care așteaptă aprobarea apar în calendar după cele aprobate și nu pleacă până nu le aprobă.
+- Ultima soluție (Setări → Repostare, pornită): când o rețea nu mai are niciun reel aprobat de postat și n-ar avea nimic
+  în următoarele 24 de ore, se repostează cel mai bun reel postat acolo acum cel puțin 45 de zile („Repostare” în
+  calendar). Unul pe care proprietarul îl scoate de acolo („Sari peste”) nu mai e propus pe rețeaua aceea.
 - Nimic nu se postează până nu aprobă proprietarul. TikTok și YouTube primesc locurile lor („așteaptă acces”) până
   se leagă postarea acolo.
 - Ceasul (la :17 în fiecare oră) postează ce e aprobat și la rând, citește cifrele zilnic și lunea trimite

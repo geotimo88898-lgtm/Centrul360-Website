@@ -310,14 +310,16 @@ function recommend(lr, aud, st) {
     const rec = [];
     for (const x of scored) {
       if (rec.length >= k) break;
-      if (x.t === photo || rec.some((y) => Math.abs(minutes(y.t) - minutes(x.t)) < 120)) continue;
+      // (a network's reel times at least 3 hours apart, content-plan.js GAP_MIN)
+      if (x.t === photo || P.timesClose(rec.map((y) => y.t).concat(x.t))) continue;
       rec.push(x);
     }
     if (!rec.length) return;
     // fewer good times than the network takes: its own times fill the rest (never fewer slots than now)
-    const far = (t) => t !== photo && !rec.some((y) => Math.abs(minutes(y.t) - minutes(t)) < 120);
+    const far = (t) => t !== photo && !rec.some((y) => y.t === t) && !P.timesClose(rec.map((y) => y.t).concat(t));
     cur.filter(okHM).forEach((t) => { if (rec.length < k && far(t)) rec.push({ t, own: false, ol: null, keep: true }); });
-    cur.filter(okHM).forEach((t) => { if (rec.length < k && !rec.some((y) => y.t === t) && t !== photo) rec.push({ t, own: false, ol: null, keep: true }); });
+    // still fewer than now: no recommendation for it (its times stay as they are)
+    if (rec.length < k) return;
     const times = rec.map((x) => x.t);
     const why = rec.some((x) => x.own) && online ? 'ambele' : online ? 'online' : 'postari';
     out[net] = { now: cur.slice(), rec: times, why, n, same: times.length === cur.length && times.every((t, i) => t === cur[i]) };
@@ -336,11 +338,19 @@ async function applyHours(nowMs) {
   await replanAll(next);
   return { applied: times };
 }
-// a change of settings: the plans follow (a network on or off, new times, new quotas)
+// a change of settings: the plans follow (a network on or off, new times, new quotas): the stories by their week, the
+// reels and carousels by the continuous plan (reflow)
 async function replanAll(st) {
   await C().items();
   const now = Date.now();
-  await C().update((list) => { let n = P.reflow(list, st, now) + P.retime(list, st, now); const before = JSON.stringify(list.map((x) => x.plan)); P.replanFrom(list, st, now); n += before === JSON.stringify(list.map((x) => x.plan)) ? 0 : 1; return n ? undefined : false; });
+  await C().update((list) => {
+    let n = P.retime(list, st, now);
+    const before = JSON.stringify(list.map((x) => x.plan));
+    P.replanFrom(list, st, now);
+    n += before === JSON.stringify(list.map((x) => x.plan)) ? 0 : 1;
+    n += P.reflow(list, st, now);
+    return n ? undefined : false;
+  });
 }
 
 // ---------------------------------------------------------------- what people say
