@@ -98,6 +98,7 @@
 <link rel="stylesheet" href="/portal-summit.css">
 <link rel="stylesheet" href="/portal-kpi.css">
 <link rel="stylesheet" href="/portal-content.css">
+<link rel="stylesheet" href="/portal-transit.css">
 <link rel="stylesheet" href="/portal-followups.css">
 <link rel="stylesheet" href="/portal-carduri.css">
 <link rel="stylesheet" href="/portal-cardlink.css">
@@ -153,6 +154,7 @@
 <script src="/portal-carduri.js" defer></script>
 <script src="/portal-defacut.js" defer></script>
 <script src="/portal-continut.js" defer></script>
+<script src="/portal-transit.js" defer></script>
 <script src="/portal-nou-money.js" defer></script>
 <script src="/portal-nou-prism.js" defer></script>
 <script src="/portal-summit.js" defer></script>
@@ -220,6 +222,8 @@
       <button data-tab="leadfilter" class="admin-only hidden"><svg></svg>Formular pachete</button>
       <button data-tab="continut" class="admin-only hidden"><svg></svg>Conținut</button>
       <button data-tab="creative" data-route="/" data-routes="/ /convertor /video /referinte /cunostinte" class="admin-only hidden"><svg></svg>Ad Engine</button>
+      <!-- the new ads waiting for his yes before they go on Meta (the owner, 2.12; portal-transit.js) -->
+      <button data-tab="transit" class="admin-only hidden"><svg></svg>Transit reclame</button>
       <button data-tab="creative" data-route="/setari" class="admin-only hidden"><svg></svg>Setări marketing</button>
       <div class="nav-group-label admin-only hidden">Echipă</div>
       <button data-tab="angajati" class="admin-only hidden"><svg></svg>Echipa</button>
@@ -267,6 +271,7 @@
       <section class="panel admin-only hidden" id="panel-reclame"></section>
       <section class="panel admin-only hidden" id="panel-transformare"></section>
       <section class="panel admin-only hidden" id="panel-leadfilter"></section>
+      <section class="panel admin-only hidden" id="panel-transit"></section>
       <!-- CREATIVE (admin), the creative machine, opened inside the portal with single sign-on -->
       <section class="panel admin-only hidden" id="panel-creative">
         <p id="creativeMsg">Se deschide mașina de creative…</p>

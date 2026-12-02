@@ -42,9 +42,33 @@ Module._load = function (req, parent, isMain) {
   if (req === 'web-push') return { setVapidDetails() {}, sendNotification: async () => ({}), generateVAPIDKeys: () => ({ publicKey: 'x', privateKey: 'y' }) };
   return origLoad.apply(this, arguments);
 };
-// no outbound network from the API in the harness
+// no outbound network from the API in the harness; the site's own files (brand_asset/…, as ads-once.js asks GitHub or the
+// site for an ad's picture) come from this repository
 const realFetch = global.fetch;
-global.fetch = async (u, o) => { const s = String(u && u.url || u); if (/^http:\/\/127\.0\.0\.1/.test(s)) return realFetch(u, o); throw new Error('offline harness: ' + s.slice(0, 60)); };
+global.fetch = async (u, o) => {
+  const s = String(u && u.url || u);
+  if (/^http:\/\/127\.0\.0\.1/.test(s)) return realFetch(u, o);
+  const own = s.match(/^https:\/\/(?:www\.centrul360\.com|raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/main)\/(brand_asset\/[\w./-]+)$/);
+  const file = own && path.join(REPO, decodeURIComponent(own[1]));
+  if (file && file.startsWith(path.join(REPO, 'brand_asset')) && fs.existsSync(file)) return new Response(fs.readFileSync(file), { status: 200 });
+  throw new Error('offline harness: ' + s.slice(0, 60));
+};
+// Transit reclame (api/_lib/ads-transit.js): the seed's made-up ad jobs (qa/seed.cjs, qa-ads-jobs.json) join ads-once's list
+// in this harness only, and making an ad never reaches Meta: a publish, a video, a budget or a switch is written down in
+// qa-meta-calls.json and answered with made-up ids
+const QA_JOBS = path.join(DATA, 'qa-ads-jobs.json');
+if (fs.existsSync(QA_JOBS)) {
+  try {
+    require(path.join(REPO, 'api/_lib/ads-once.js')).JOBS.push(...JSON.parse(fs.readFileSync(QA_JOBS, 'utf8')));
+    const M = require(path.join(REPO, 'api/_lib/meta-ads.js')), calls = path.join(DATA, 'qa-meta-calls.json');
+    const note = (x) => { const l = fs.existsSync(calls) ? JSON.parse(fs.readFileSync(calls, 'utf8')) : []; l.push(Object.assign({ at: new Date().toISOString() }, x)); fs.writeFileSync(calls, JSON.stringify(l)); return l.length; };
+    M.publish = async (conn, media, s) => { const n = note({ fn: 'publish', campaign: s.campaignName, adset: s.adsetId || s.adsetName, ad: s.adName, budget: s.budget, city: s.city, formId: s.formId, link: s.link, video: !!media.videoId, picture: !!media.base64 });
+      return { campaignId: s.adsetId ? '' : 'qa-c' + n, adsetId: s.adsetId || 'qa-s' + n, adId: 'qa-a' + n, started: true }; };
+    M.videoUpload = async (conn, url) => { note({ fn: 'videoUpload', url }); return { videoId: 'qa-v' + Date.now() }; };
+    M.act = async (conn, a) => { note({ fn: 'act', action: a.action, id: a.id, status: a.status, daily: a.daily }); return { ok: true }; };
+    M.budgetOf = async (conn, id) => ({ id: 'qa-b' + id, daily: 50 });
+  } catch (e) { console.error('qa transit jobs:', e.message); }
+}
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
 function wrapRes(res) {

@@ -1,0 +1,481 @@
+// Centrul360 portal, Marketing → „Transit reclame” (the owner, 2.12: „La Ad Engine să avem tot așa o parte de Transit, ca la
+// Content… cum le aprob eu, le urci imediat pe Meta”). The new ads Claude proposes (code jobs with transit,
+// api/_lib/ads-transit.js) wait here for his yes, one card at a time as in Content → Transit: the creative (the video
+// plays), the texts as Meta shows them, the budget a day, who sees it, the campaign, one line „De ce”.
+//   ✓ / a swipe right / →   approved: on Meta at once (the answer says when it is there)
+//   ✕ / a swipe left / ←    rejected: never made („Anulează” brings it back)
+//   ✎                       a change, in a short note: it comes back here as „Refăcută”
+// „Aprobă tot (N)”, and the switch to the grid of covers: a tap opens one as the card, the check chooses several, then
+// „Aprobă” or „Respinge” for all of them. Under it, what he decided: on Meta, being made, Meta's refusal, rejected, a change
+// asked. The push „N reclame de aprobat” opens it (#transit). Admin only; API: api/ads-transit.js.
+(function () {
+  'use strict';
+  const K = window.K;
+  if (!K) return;
+  const { esc, icon } = K;
+  const VIEW_KEY = 'c360_atx_view';
+  const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'card'; } catch (e) { return 'card'; } };
+  const saveView = (v) => { try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* this visit only */ } };
+  // d: the server's lists; local: decisions on their way (the card moves on at once); last: the last reject / change
+  const S = { d: null, err: '', view: readView(), focus: '', skip: [], sel: new Set(), local: new Map(), last: null, seen: 0, sound: false, pollT: 0, polls: 0, loading: false, countAt: 0 };
+  let panel = null;
+  const reduced = () => K.reduceMotion || document.documentElement.classList.contains('c360-reduce');
+  const isAdmin = () => !!(K.data && K.data.isAdmin);
+
+  const CTA = { SIGN_UP: 'Înscrie-te', BOOK_NOW: 'Rezervă', SHOP_NOW: 'Cumpără', BUY_NOW: 'Cumpără', ORDER_NOW: 'Comandă', LEARN_MORE: 'Află mai multe', GET_OFFER: 'Vezi oferta', APPLY_NOW: 'Aplică', GET_QUOTE: 'Cere o ofertă' };
+  const MI = {
+    grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
+    card: '<rect x="6" y="2.5" width="12" height="19" rx="3"/>',
+    play: '<path d="M8 5.5v13a.6.6 0 0 0 .9.5l10.2-6.5a.6.6 0 0 0 0-1L8.9 5a.6.6 0 0 0-.9.5z"/>',
+  };
+  const mi = (n) => '<svg class="k-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + MI[n] + '</svg>';
+  const SPK = {
+    off: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>',
+    on: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  };
+  const TZ = 'Europe/Bucharest';
+  const fDay = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }), fTime = new Intl.DateTimeFormat('ro-RO', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+  const when = (iso) => {
+    if (!iso) return '';
+    const t = Date.parse(iso), d = fDay.format(new Date(t)), today = fDay.format(new Date()), yday = fDay.format(new Date(Date.now() - 864e5));
+    return (d === today ? 'azi' : d === yday ? 'ieri' : d.slice(8, 10) + '.' + d.slice(5, 7)) + ', ' + fTime.format(new Date(t));
+  };
+  const pl = (n, one, many) => (n === 1 ? '1 ' + one : n + (n % 100 >= 20 || (n % 100 === 0 && n > 0) ? ' de ' : ' ') + many);
+
+  // ------------------------------------------------------------------ the lists
+  const waiting = () => ((S.d && S.d.waiting) || []).filter((x) => !S.local.has(x.id));
+  const STATE_OF = { approve: 'publishing', reject: 'rejected', change: 'change' };
+  function decided() {
+    const mine = [...S.local.values()].map((l) => Object.assign({}, l.item, { status: l.what === 'approve' ? 'approved' : STATE_OF[l.what], state: STATE_OF[l.what], decidedAt: l.at, note: l.note, byName: '' }));
+    return mine.reverse().concat(((S.d && S.d.decided) || []).filter((x) => !S.local.has(x.id)));
+  }
+  function current() {
+    const q = waiting();
+    if (S.focus) { const f = q.find((x) => x.id === S.focus); if (f) return f; }
+    const f = q.find((x) => !S.skip.includes(x.id));
+    if (f) return f;
+    if (q.length) S.skip = [];
+    return q[0] || null;
+  }
+  const count = () => (S.d ? waiting().length : 0);
+  const badge = () => { if (S.d) K.badge('transit', count(), 'hot'); };
+
+  // ------------------------------------------------------------------ the page
+  function mount(p) {
+    panel = p;
+    p.classList.add('k-panel', 'atx');
+    p.innerHTML = '<div class="k-head"><div><div class="k-eyebrow">Marketing</div><h2>Transit reclame</h2></div></div><div data-atx-body><div class="k-skel" style="height:420px;border-radius:28px"></div></div>';
+    p.addEventListener('click', onClick);
+  }
+  async function load(quiet) {
+    if (S.loading) return;
+    S.loading = true;
+    try { S.d = await K.api('/api/ads-transit'); S.err = ''; }
+    catch (err) { if (!S.d) S.err = K.errText(err, 'Nu am putut încărca reclamele.'); }
+    finally { S.loading = false; }
+    if (quiet && S.d) refresh(); else paint();
+    badge();
+    poll();
+  }
+  function paint() {
+    const body = panel && panel.querySelector('[data-atx-body]');
+    if (!body) return;
+    if (!S.d) { body.innerHTML = S.err ? '<section class="k-card">' + K.empty('alert', 'Nu s-a putut încărca', esc(S.err), '<button type="button" class="k-btn is-outline" data-atx-retry>' + icon('refresh') + 'Încearcă din nou</button>') + '</section>' : '<div class="k-skel" style="height:420px;border-radius:28px"></div>'; return; }
+    stopMedia();
+    if (!waiting().length) S.seen = 0; // the next ones count from 1 again
+    body.innerHTML = '<div data-atx-q>' + queue() + '</div><div data-atx-hist>' + history() + '</div>';
+    wireMedia(body);
+    wireSwipe(body);
+  }
+  // after an answer from the server: the card on screen stays (its video keeps playing) when it is still the one to show
+  function refresh() {
+    const host = panel && panel.querySelector('[data-atx-q]');
+    if (!host) return paint();
+    const cur = current(), shown = host.querySelector('[data-atx-c]');
+    if (S.view === 'grid' && waiting().length > 1) return paint();
+    if (!shown || !cur || shown.dataset.atxC !== cur.id) return paint();
+    const bar = host.querySelector('[data-atx-bar]');
+    if (bar) bar.outerHTML = barHtml(cur);
+    const h = panel.querySelector('[data-atx-hist]');
+    if (h) h.innerHTML = history();
+  }
+
+  // ------------------------------------------------------------------ one card at a time
+  function queue() {
+    const q = waiting(), it = current();
+    const undo = S.last ? '<button type="button" class="k-btn is-ghost is-sm atx-undo" data-atx-undo-last>' + icon('undo') + 'Anulează</button>' : '';
+    if (!it) {
+      return '<section class="atx-done">' + (undo ? '<div class="atx-bar"><span class="k-grow"></span>' + undo + '</div>' : '') +
+        '<span class="atx-done-ic">' + icon('checkCircle') + '</span><b>Nimic de aprobat</b><p>Reclamele noi apar aici. Primești o notificare pe telefon când apare una.</p></section>';
+    }
+    if (S.view === 'grid' && q.length > 1) return grid(q);
+    const peek = q.length > 1 ? '<div class="atx-peek" aria-hidden="true"></div>' : '';
+    return '<section class="atx-q">' + barHtml(it) + '<div class="atx-stage">' + peek + card(it) + '</div>' +
+      '<div class="atx-acts"><div class="atx-dock">' +
+      '<span class="atx-act"><button type="button" class="atx-b is-no" data-atx-no aria-label="Respinge (săgeata stânga)">' + icon('x') + '</button><small>Respinge</small></span>' +
+      '<span class="atx-act"><button type="button" class="atx-b is-ch" data-atx-ch aria-label="Cere o schimbare">' + icon('pen') + '</button><small>Schimbare</small></span>' +
+      '<span class="atx-act"><button type="button" class="atx-b is-ok" data-atx-ok aria-label="Aprobă (săgeata dreapta)">' + icon('check') + '</button><small>Aprobă</small></span></div></div>' +
+      '<p class="atx-keys"><kbd>←</kbd> Respinge <kbd>→</kbd> Aprobă <kbd>↓</kbd> Următoarea <kbd>Z</kbd> Anulează</p></section>';
+  }
+  function barHtml(it) {
+    const q = waiting();
+    const undo = S.last ? '<button type="button" class="k-btn is-ghost is-sm atx-undo" data-atx-undo-last>' + icon('undo') + 'Anulează</button>' : '';
+    const all = q.length > 1 ? '<button type="button" class="k-btn is-ghost is-sm atx-all" data-atx-all>' + icon('checkCircle') + 'Aprobă tot (' + q.length + ')</button>' : '';
+    const sw = q.length > 1 ? viewSwitch() : '';
+    const skipB = q.length > 1 ? '<button type="button" class="k-btn is-ghost is-sm" data-atx-skip aria-label="Următoarea, fără decizie (săgeata jos)">Următoarea' + icon('right') + '</button>' : '';
+    const total = S.seen + q.length, pos = Math.min(total, S.seen + 1 + Math.max(0, q.indexOf(it)));
+    const dots = total <= 12 ? '<span class="atx-dots" aria-hidden="true">' + Array.from({ length: total }, (_, i) => '<i class="' + (i < S.seen ? 'is-done' : i === pos - 1 ? 'is-on' : '') + '"></i>').join('') + '</span>' : '';
+    return '<div class="atx-bar" data-atx-bar><span class="atx-n"><b>' + pos + '</b> din ' + total + '</span>' + dots + '<span class="k-grow"></span>' + undo +
+      (skipB || all ? '<span class="atx-ba">' + skipB + all + '</span>' : '') + sw + '</div>';
+  }
+  function viewSwitch() {
+    const b = (v, ic, label) => '<button type="button" class="' + (S.view === v ? 'is-on' : '') + '" data-atx-view="' + v + '" aria-pressed="' + (S.view === v) + '" aria-label="' + label + '" title="' + label + '">' + mi(ic) + '</button>';
+    return '<span class="atx-vw" role="group" aria-label="Cum arată">' + b('card', 'card', 'Una câte una') + b('grid', 'grid', 'Toate, în grilă') + '</span>';
+  }
+  const cover = (x) => (x.creative ? (x.creative.type === 'video' ? x.creative.poster : x.creative.src) || '' : '');
+  function media(x) {
+    const c = x.creative;
+    if (x.kind === 'changes' || !c) return '<div class="atx-m is-plain"><span class="atx-m-ic">' + icon(x.kind === 'changes' ? 'sliders' : 'image') + '</span>' + stamps() + '</div>';
+    return '<div class="atx-m">' +
+      (c.type === 'video' ? '<video data-atx-vid src="' + esc(c.src) + '"' + (c.poster ? ' poster="' + esc(c.poster) + '"' : '') + ' muted playsinline loop preload="metadata"></video>' +
+        '<button type="button" class="atx-snd' + (S.sound ? ' is-on' : '') + '" data-atx-snd aria-label="Sunet">' + (S.sound ? SPK.on : SPK.off) + '</button>'
+        : '<img class="atx-img" src="' + esc(c.src) + '" alt="" draggable="false">') + stamps() + '</div>';
+  }
+  const stamps = () => '<span class="atx-stamp is-ok" aria-hidden="true">' + icon('check') + 'Aprobă</span><span class="atx-stamp is-no" aria-hidden="true">' + icon('x') + 'Respinge</span>';
+  const destOf = (x) => (!x.dest ? '' : x.dest.kind === 'site' ? 'centrul360.com' + (x.dest.path ? '/' + x.dest.path : '') : 'Formular Facebook');
+  function whoSees(x) {
+    const a = x.audience || {}, ages = (a.ages || []).length ? ' ' + a.ages.join('-') : '';
+    return [(x.city || '') + (a.km ? ', ' + a.km + ' km' : ''), (a.women ? 'femei' : 'femei și bărbați') + ages, a.warm ? 'doar cine ne știe deja' : ''].filter(Boolean).join(' · ');
+  }
+  function card(x) {
+    const id = esc(x.id);
+    const redone = x.redone ? '<p class="atx-f">' + icon('refresh') + '<span><b>Refăcută</b>' + (x.note ? 'Ai cerut: „' + esc(x.note) + '”' : 'După ce ai cerut o schimbare.') + '</span></p>' : '';
+    const why = x.why ? '<p class="atx-why"><b>De ce</b><span>' + esc(x.why) + '</span></p>' : '';
+    if (x.kind === 'changes') {
+      return '<article class="atx-c" data-atx-c="' + id + '">' + media(x) + '<div class="atx-i"><div class="atx-h"><small>Schimbări în cont</small><h3>' + esc(x.title) + '</h3></div>' + redone +
+        '<ul class="atx-chg">' + (x.changes || []).map((c) => '<li>' + icon('right') + '<span>' + esc(c) + '</span></li>').join('') + '</ul>' +
+        (x.from ? '<dl class="atx-facts"><div><dt>Pornește</dt><dd>' + esc(when(x.from)) + '</dd></div></dl>' : '') + '</div></article>';
+    }
+    const long = x.text.length > 220 || (x.text.match(/\n/g) || []).length > 4;
+    const hs = x.headlines || [];
+    const ad = '<div class="atx-ad"><p class="atx-pt' + (long ? ' is-cut' : '') + '">' + esc(x.text) + '</p>' + (long ? '<button type="button" class="atx-more" data-atx-more>Tot textul</button>' : '') +
+      '<div class="atx-lk"><span class="atx-lk-t"><small>' + esc(destOf(x)) + '</small><b>' + esc(hs[0] || '') + '</b>' + (x.description ? '<em>' + esc(x.description) + '</em>' : '') + '</span>' +
+      (x.cta ? '<span class="atx-cta">' + esc(CTA[x.cta] || x.cta) + '</span>' : '') + '</div>' +
+      (hs.length > 1 ? '<div class="atx-hs"><small>Meta încearcă și titlurile</small><ul>' + hs.slice(1).map((h) => '<li>' + esc(h) + '</li>').join('') + '</ul></div>' : '') + '</div>';
+    const facts = '<dl class="atx-facts">' +
+      '<div><dt>Bugetul</dt><dd>' + (x.budget ? x.budget + ' lei/zi' + (x.inCampaign > 1 ? ', pe campanie (' + x.inCampaign + ' reclame)' : '') : '-') + '</dd></div>' +
+      '<div><dt>Cine o vede</dt><dd>' + esc(whoSees(x)) + '</dd></div>' +
+      '<div><dt>Campania</dt><dd>' + esc(x.campaign) + '<i>' + (x.newCampaign ? 'nouă' : 'existentă') + '</i></dd></div>' +
+      (x.from ? '<div><dt>Pornește</dt><dd>' + esc(when(x.from)) + '</dd></div>' : '') + (x.until ? '<div><dt>Se oprește</dt><dd>' + esc(when(x.until)) + '</dd></div>' : '') + '</dl>';
+    return '<article class="atx-c" data-atx-c="' + id + '">' + media(x) + '<div class="atx-i"><div class="atx-h"><small>' + esc([x.city, x.dest && x.dest.kind === 'site' ? 'pe site' : 'pe formular'].filter(Boolean).join(' · ')) + '</small><h3>' + esc(x.title) + '</h3></div>' +
+      redone + why + ad + facts + '</div></article>';
+  }
+
+  // ------------------------------------------------------------------ the grid: every cover, several chosen at once
+  function grid(q) {
+    const n = S.sel.size;
+    const all = '<button type="button" class="k-btn is-ghost is-sm atx-all" data-atx-all>' + icon('checkCircle') + 'Aprobă tot (' + q.length + ')</button>';
+    const pick = '<button type="button" class="k-btn is-ghost is-sm" data-atx-selall>' + icon('listCheck') + (n === q.length ? 'Niciuna' : 'Alege tot') + '</button>';
+    const undo = S.last ? '<button type="button" class="k-btn is-ghost is-sm atx-undo" data-atx-undo-last>' + icon('undo') + 'Anulează</button>' : '';
+    const bar = '<div class="atx-bar"><span class="atx-n"><b>' + q.length + '</b> de aprobat</span><span class="k-grow"></span>' + undo + '<span class="atx-ba">' + pick + all + '</span>' + viewSwitch() + '</div>';
+    const selbar = n ? '<div class="atx-selbar" role="toolbar" aria-label="Cele alese"><span class="atx-sel-n"><b>' + n + '</b> ' + (n === 1 ? 'aleasă' : 'alese') + '</span><span class="k-grow"></span>' +
+      '<button type="button" class="k-btn is-sm atx-sb-no" data-atx-bulk="reject">' + icon('x') + 'Respinge</button><button type="button" class="k-btn is-sm atx-sb-ok" data-atx-bulk="approve">' + icon('check') + 'Aprobă</button>' +
+      '<button type="button" class="k-icon-btn" data-atx-selx aria-label="Renunță la alegere">' + icon('x') + '</button></div>' : '';
+    return '<section class="atx-q is-grid">' + bar + '<div class="atx-g" role="list">' + q.map(tile).join('') + '</div>' + selbar + '</section>';
+  }
+  function tile(x) {
+    const id = esc(x.id), img = cover(x), on = S.sel.has(x.id);
+    const tags = (x.cityShort ? '<i>' + esc(x.cityShort) + '</i>' : '') + (x.budget ? '<i>' + x.budget + ' lei/zi</i>' : '') + (x.redone ? '<i class="is-re" title="Refăcută">' + icon('refresh') + '</i>' : '');
+    const sub = x.kind === 'changes' ? 'Schimbări în cont' : (x.dest && x.dest.kind === 'site' ? 'Pe site' : 'Pe formular') + (x.newCampaign ? ' · campanie nouă' : '');
+    return '<div class="atx-gt' + (on ? ' is-sel' : '') + '" role="listitem"><button type="button" class="atx-gt-b" data-atx-open="' + id + '" aria-label="' + esc(x.title) + '"><span class="atx-gt-c' + (img ? '' : ' is-plain') + '">' +
+      (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '<span class="atx-gt-ph">' + icon(x.kind === 'changes' ? 'sliders' : 'image') + '</span>') +
+      (tags ? '<span class="atx-gt-tags">' + tags + '</span>' : '') + (x.creative && x.creative.type === 'video' ? '<span class="atx-gt-v">' + mi('play') + '</span>' : '') + '</span>' +
+      '<span class="atx-gt-i"><b>' + esc(x.title) + '</b><small>' + esc(sub) + '</small></span></button>' +
+      '<button type="button" class="atx-gt-s' + (on ? ' is-on' : '') + '" data-atx-sel="' + id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Scoate din alese' : 'Alege') + '">' + icon('check') + '</button></div>';
+  }
+
+  // ------------------------------------------------------------------ what he decided
+  const TAG = {
+    made: ['is-good', 'check', 'Pe Meta'], publishing: ['is-info', 'refresh', 'Se publică'], scheduled: ['is-info', 'calendar', 'Programată'], error: ['is-bad', 'alert', 'Refuzată de Meta'],
+    rejected: ['', 'x', 'Respinsă'], change: ['is-warn', 'pen', 'Se reface'], gone: ['', 'x', 'Scoasă'],
+  };
+  function history() {
+    const list = decided().slice(0, 12);
+    if (!list.length) return '';
+    return '<section class="atx-hist"><h3>Decise</h3><div class="atx-rows">' + list.map(row).join('') + '</div></section>';
+  }
+  function row(x) {
+    const st = x.state === 'made' && x.kind === 'changes' ? ['is-good', 'check', 'Făcută'] : TAG[x.state] || TAG.gone, mine = S.local.has(x.id);
+    // a mark of what it is, not the picture (a creative decoded whole for a 44 px square, twenty times, weighs on a phone)
+    const kind = x.kind === 'changes' ? 'sliders' : x.creative && x.creative.type === 'video' ? 'video' : 'image';
+    const back = !mine && (x.state === 'rejected' || x.state === 'change') && x.kind !== 'gone';
+    const err = x.state === 'error' ? '<em class="is-bad">' + esc(x.error || '') + (x.final ? '' : ' Mai încerc din oră în oră.') + '</em>' : '';
+    return '<div class="atx-row' + (mine ? ' is-mine' : '') + '" data-atx-row="' + esc(x.id) + '"><span class="atx-th">' + icon(kind) + '</span>' +
+      '<span class="atx-main"><b>' + esc(x.title) + '</b><small>' + esc([x.cityShort, when(x.decidedAt), x.byName, x.state === 'scheduled' ? 'pornește ' + when(x.from) : ''].filter(Boolean).join(' · ')) + '</small>' + (x.note ? '<em>„' + esc(x.note) + '”</em>' : '') + err + '</span>' +
+      '<span class="atx-rt"><span class="k-tag ' + st[0] + '">' + icon(st[1]) + st[2] + '</span>' + (back ? '<button type="button" class="k-btn is-ghost is-sm atx-back" data-atx-back="' + esc(x.id) + '" title="Înapoi în Transit">' + icon('undo') + '<span>Înapoi</span></button>' : '') + '</span></div>';
+  }
+
+  // ------------------------------------------------------------------ deciding
+  // each decision goes at once (it is kept on the server before anything runs: closing the app a second later loses
+  // nothing); the server waits for a run already going (api/ads-transit.js)
+  const send = (body) => K.api('/api/ads-transit', body, { timeout: 70000 });
+  async function decide(ids, what, note) {
+    const list = waiting().filter((x) => ids.includes(x.id));
+    if (!list.length) return;
+    const at = new Date().toISOString();
+    list.forEach((x) => S.local.set(x.id, { what, note: note || '', at, item: x }));
+    S.seen += list.length; S.focus = ''; S.sel.clear(); S.last = null;
+    if (what === 'reject') K.ui().toast(list.length === 1 ? 'Respinsă. Nu pleacă pe Meta.' : pl(list.length, 'respinsă', 'respinse') + '.', 'info');
+    if (what === 'change') K.ui().toast('Trimisă la refăcut. Revine aici.', 'success');
+    paint(); badge();
+    try {
+      const r = await send(Object.assign({ action: what, items: list.map((x) => ({ id: x.id, fp: x.fp })) }, note ? { note } : {}));
+      list.forEach((x) => S.local.delete(x.id));
+      S.d = r;
+      // „Anulează” once the server has it (an undo can never overtake the decision it undoes)
+      const kept = list.map((x) => x.id).filter((id) => (r.done || []).includes(id));
+      if (what !== 'approve' && kept.length) S.last = { ids: kept, what };
+      if (r.stale && r.stale.length) { S.seen = Math.max(0, S.seen - r.stale.length); K.ui().toast(r.stale.length === 1 ? 'Reclama s-a schimbat între timp: uite varianta nouă.' : 'Unele s-au schimbat între timp: uite variantele noi.', 'info'); }
+      if (what === 'approve') told(list, r);
+      refresh(); badge(); poll();
+    } catch (err) {
+      list.forEach((x) => S.local.delete(x.id));
+      S.seen = Math.max(0, S.seen - list.length);
+      K.ui().toast(K.errText(err, 'Nu am putut salva. Încearcă din nou.'), 'error');
+      load(true);
+    }
+  }
+  // after a yes: on Meta, being made, or Meta's refusal (one line)
+  function told(list, r) {
+    const by = new Map((r.decided || []).map((x) => [x.id, x])), mine = list.map((x) => by.get(x.id)).filter(Boolean);
+    const bad = mine.find((x) => x.state === 'error'), slow = mine.some((x) => x.state === 'publishing'), later = mine.find((x) => x.state === 'scheduled');
+    if (bad) K.ui().toast('Meta a refuzat: ' + (bad.error || 'încerc din nou'), 'error');
+    else if (later && !slow) K.ui().toast('Aprobată. Pornește ' + when(later.from) + '.', 'success');
+    else if (slow) K.ui().toast(list.length === 1 ? 'Aprobată. Se pune pe Meta în câteva minute.' : 'Aprobate. Se pun pe Meta în câteva minute.', 'success');
+    else if (mine.length) K.ui().toast(list.length === 1 ? 'Aprobată. E pe Meta.' : pl(list.length, 'reclamă aprobată', 'reclame aprobate') + '. Sunt pe Meta.', 'success');
+  }
+  // the card flies to its side, then the next one comes forward
+  function fly(id, side) {
+    const c = panel && panel.querySelector('[data-atx-c="' + id + '"]');
+    if (!c || reduced()) return Promise.resolve();
+    c.classList.add(side === 'ok' ? 'is-out-ok' : 'is-out-no');
+    c.style.transform = '';
+    return new Promise((ok) => setTimeout(ok, 240));
+  }
+  async function act(what, x, btn) {
+    if (!x || S.flying) return;
+    if (what === 'change') return askChange(x, btn);
+    S.flying = true;
+    try { await fly(x.id, what === 'approve' ? 'ok' : 'no'); } finally { S.flying = false; }
+    decide([x.id], what);
+  }
+  function askChange(x, btn) {
+    const dr = K.drawer({
+      title: 'Ce schimbăm?', subtitle: esc(x.title + (x.city ? ', ' + x.city : '')), icon: 'pen', width: 480, from: btn || undefined,
+      body: '<div class="atx-rq"><p>Reclama nu pleacă așa. Varianta nouă apare aici, ca „Refăcută”.</p><label class="k-field"><span>Ce ai vrea altfel</span><textarea data-atx-note rows="4" maxlength="1000" placeholder="Ex.: altă poză, prețul mai mare în titlu"></textarea></label></div>',
+      footer: '<button type="button" class="k-btn is-ghost" data-atx-cancel>Renunță</button><span class="k-grow"></span><button type="button" class="k-btn is-primary" data-atx-send>' + icon('check') + 'Trimite</button>',
+      onMount(el) {
+        el.querySelector('[data-atx-cancel]').addEventListener('click', () => dr.close());
+        el.querySelector('[data-atx-send]').addEventListener('click', async () => {
+          const t = el.querySelector('[data-atx-note]'), note = t.value.trim();
+          if (note.length < 2) { K.ui().toast('Scrie pe scurt ce schimbăm.', 'error'); t.focus(); return; }
+          dr.close();
+          await fly(x.id, 'no');
+          decide([x.id], 'change', note);
+        });
+      },
+    });
+  }
+  async function approveAll() {
+    const q = waiting();
+    if (!q.length) return;
+    const ok = await K.ui().confirm({ title: q.length === 1 ? 'Aprobi reclama?' : 'Aprobi toate cele ' + q.length + '?', message: 'Pleacă pe Meta acum, fiecare cu bugetul ei.', confirmText: 'Aprobă tot' });
+    if (ok) decide(q.map((x) => x.id), 'approve');
+  }
+  async function bulk(what) {
+    const ids = waiting().filter((x) => S.sel.has(x.id)).map((x) => x.id);
+    if (!ids.length) return;
+    const n = ids.length;
+    const ok = what === 'approve'
+      ? await K.ui().confirm({ title: n === 1 ? 'Aprobi reclama aleasă?' : 'Aprobi cele ' + n + ' alese?', message: 'Pleacă pe Meta acum, fiecare cu bugetul ei.', confirmText: 'Aprobă' })
+      : await K.ui().confirm({ title: n === 1 ? 'Respingi reclama aleasă?' : 'Respingi cele ' + n + ' alese?', message: 'Nu pleacă pe Meta.', confirmText: 'Respinge', danger: true });
+    if (ok) decide(ids, what);
+  }
+  async function undo(ids) {
+    try {
+      S.d = await send({ action: 'undo', items: ids.map((id) => ({ id })) });
+      if (S.last && ids.some((id) => S.last.ids.includes(id))) S.last = null;
+      S.seen = Math.max(0, S.seen - ids.length); S.focus = ids[0]; S.view = waiting().length > 1 ? S.view : 'card';
+      K.ui().toast('E din nou de aprobat.', 'success');
+      paint(); badge();
+    } catch (err) { K.ui().toast(K.errText(err, 'Nu am putut anula.'), 'error'); }
+  }
+  // the answer to a yes may come before Meta has it (a video being processed, the clock busy): asked again, a while
+  function poll() {
+    clearTimeout(S.pollT);
+    const busy = ((S.d && S.d.decided) || []).some((x) => x.state === 'publishing');
+    if (!busy) { S.polls = 0; return; }
+    if (S.polls++ > 45) return;
+    S.pollT = setTimeout(async () => {
+      if (document.hidden || !K.isActive('transit')) return poll();
+      const was = new Map(((S.d && S.d.decided) || []).map((x) => [x.id, x.state]));
+      try { S.d = await K.api('/api/ads-transit'); } catch (e) { return poll(); }
+      const now = (S.d.decided || []).filter((x) => was.get(x.id) === 'publishing' && x.state !== 'publishing');
+      if (now.length) {
+        const bad = now.find((x) => x.state === 'error');
+        K.ui().toast(bad ? 'Meta a refuzat: ' + (bad.error || '') : now.length === 1 ? 'E pe Meta: ' + now[0].title : pl(now.length, 'reclamă', 'reclame') + ' pe Meta.', bad ? 'error' : 'success');
+      }
+      refresh(); badge(); poll();
+    }, 4000);
+  }
+
+  // ------------------------------------------------------------------ taps
+  function onClick(e) {
+    const t = e.target;
+    if (t.closest('[data-atx-retry]')) return load();
+    const c = panel.querySelector('[data-atx-c]'), x = c && waiting().find((y) => y.id === c.dataset.atxC);
+    if (t.closest('[data-atx-ok]')) return act('approve', x);
+    if (t.closest('[data-atx-no]')) return act('reject', x);
+    const ch = t.closest('[data-atx-ch]'); if (ch) return act('change', x, ch);
+    if (t.closest('[data-atx-skip]')) { if (x) { S.skip = S.skip.filter((y) => y !== x.id).concat(x.id); S.focus = ''; paint(); } return; }
+    if (t.closest('[data-atx-all]')) return approveAll();
+    if (t.closest('[data-atx-undo-last]')) { if (S.last) undo(S.last.ids); return; }
+    const bk = t.closest('[data-atx-back]'); if (bk) return undo([bk.dataset.atxBack]);
+    const more = t.closest('[data-atx-more]');
+    if (more) { const p = more.previousElementSibling; if (p) { p.classList.toggle('is-cut'); more.textContent = p.classList.contains('is-cut') ? 'Tot textul' : 'Mai puțin'; } return; }
+    const vw = t.closest('[data-atx-view]'); if (vw) return setView(vw.dataset.atxView);
+    const op = t.closest('[data-atx-open]'); if (op) return openTile(op);
+    const sl = t.closest('[data-atx-sel]');
+    if (sl) { const id = sl.dataset.atxSel; if (S.sel.has(id)) S.sel.delete(id); else S.sel.add(id); return repaintGrid(); }
+    if (t.closest('[data-atx-selall]')) { const q = waiting(); if (S.sel.size === q.length) S.sel.clear(); else q.forEach((y) => S.sel.add(y.id)); return repaintGrid(); }
+    if (t.closest('[data-atx-selx]')) { S.sel.clear(); return repaintGrid(); }
+    const bl = t.closest('[data-atx-bulk]'); if (bl) return bulk(bl.dataset.atxBulk);
+    // a tap on the video: sound on or off
+    const sn = t.closest('[data-atx-snd], .atx-m');
+    const v = sn && (sn.closest('.atx-m') || sn).querySelector('video[data-atx-vid]');
+    if (v) { if (S.moved) { S.moved = false; return; } sound(v); }
+  }
+  function repaintGrid() {
+    const host = panel.querySelector('[data-atx-q]');
+    if (!host) return;
+    const y = window.scrollY;
+    host.innerHTML = queue();
+    window.scrollTo(0, y);
+  }
+  // the grid ↔ the card: a cover grows into the card, the card goes back into its cover
+  function setView(v) {
+    v = v === 'grid' ? 'grid' : 'card';
+    if (v === S.view) return;
+    const m = panel.querySelector('[data-atx-c] .atx-m'), from = m ? m.getBoundingClientRect() : null, id = (current() || {}).id;
+    S.view = v; saveView(v);
+    paint();
+    if (v === 'grid' && from && id) {
+      const tc = panel.querySelector('[data-atx-open="' + id + '"] .atx-gt-c');
+      if (tc) { tc.scrollIntoView({ block: 'nearest' }); morph(tc, from); }
+    }
+  }
+  function openTile(btn) {
+    const cv = btn.querySelector('.atx-gt-c'), from = cv ? cv.getBoundingClientRect() : null;
+    S.focus = btn.dataset.atxOpen; S.view = 'card';
+    paint();
+    const c = panel.querySelector('[data-atx-c]');
+    if (!c) return;
+    const top = c.getBoundingClientRect().top;
+    if (top < 60 || top > window.innerHeight * 0.45) window.scrollTo({ top: Math.max(0, top + window.scrollY - 76), behavior: 'auto' });
+    const m = c.querySelector('.atx-m');
+    if (m && from) morph(m, from);
+  }
+  // el is drawn where it belongs; it starts at `from` (another box's place and size) and settles (transform only)
+  function morph(el, from) {
+    if (reduced() || !el.animate) return;
+    const to = el.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    const sx = from.width / to.width, sy = from.height / to.height;
+    el.animate([{ transformOrigin: '0 0', transform: 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(' + sx + ',' + sy + ')' }, { transformOrigin: '0 0', transform: 'none' }],
+      { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)' });
+  }
+
+  // ------------------------------------------------------------------ the video: plays muted while on screen, a tap for sound
+  let io = null;
+  function wireMedia(root) {
+    const vids = root.querySelectorAll('video[data-atx-vid]');
+    if (!vids.length) return;
+    if (!('IntersectionObserver' in window)) { if (!reduced()) vids.forEach((v) => v.play().catch(() => {})); return; }
+    if (!io) io = new IntersectionObserver((list) => list.forEach((x) => {
+      const v = x.target;
+      if (x.isIntersecting && x.intersectionRatio >= 0.5) { if (reduced()) return; if (S.sound) v.muted = false; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
+      else if (!v.paused) v.pause();
+    }), { threshold: [0, 0.5] });
+    vids.forEach((v) => io.observe(v));
+  }
+  // before a repaint: the videos stop and let go of their decoder now (not whenever the page is collected)
+  function stopMedia() {
+    if (io) io.disconnect();
+    if (panel) panel.querySelectorAll('video[data-atx-vid]').forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* gone */ } });
+  }
+  function sound(v) {
+    const on = v.muted;
+    v.muted = !on; S.sound = on;
+    const b = v.parentElement.querySelector('[data-atx-snd]');
+    if (b) { b.innerHTML = on ? SPK.on : SPK.off; b.classList.toggle('is-on', on); }
+    if (v.paused) v.play().catch(() => {});
+  }
+
+  // ------------------------------------------------------------------ the swipe: the card follows the finger
+  function wireSwipe(root) {
+    const card = root.querySelector('[data-atx-c]');
+    if (!card) return;
+    let x0 = 0, y0 = 0, dx = 0, on = false, locked = '', t0 = 0, pid = null;
+    const set = (v) => { card.style.transform = v ? 'translateX(' + v + 'px) rotate(' + (v / 22).toFixed(2) + 'deg)' : ''; card.style.setProperty('--ok', Math.max(0, Math.min(1, v / 110)).toFixed(2)); card.style.setProperty('--no', Math.max(0, Math.min(1, -v / 110)).toFixed(2)); };
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button || e.target.closest('button, a, textarea, input, .atx-i')) return;
+      on = true; locked = ''; x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = Date.now(); pid = e.pointerId; S.moved = false;
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!on || e.pointerId !== pid) return;
+      const mx = e.clientX - x0, my = e.clientY - y0;
+      if (!locked) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; locked = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; if (locked === 'x') { card.setPointerCapture(pid); card.classList.add('is-drag'); } }
+      if (locked !== 'x') return;
+      e.preventDefault(); dx = mx; S.moved = true; set(dx);
+    });
+    const end = () => {
+      if (!on) return;
+      on = false;
+      card.classList.remove('is-drag');
+      if (locked !== 'x') return;
+      const fast = Math.abs(dx) / Math.max(1, Date.now() - t0) > 0.6 && Math.abs(dx) > 50;
+      const x = waiting().find((y) => y.id === card.dataset.atxC);
+      const go = (what, cls) => { S.flying = true; card.classList.add(cls); card.style.transform = ''; setTimeout(() => { S.flying = false; decide([x.id], what); }, reduced() ? 0 : 240); };
+      if (x && !S.flying && (dx > 110 || (fast && dx > 0))) return go('approve', 'is-out-ok');
+      if (x && !S.flying && (dx < -110 || (fast && dx < 0))) return go('reject', 'is-out-no');
+      set(0);
+      setTimeout(() => { S.moved = false; }, 0);
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+  }
+  // ← → ↓ and Z on a keyboard, only while this page is on screen and nothing else is open
+  document.addEventListener('keydown', (e) => {
+    if (!panel || !S.d || !K.isActive('transit') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (document.querySelector('.k-drawer-root.is-open, .c360-dialog-root, .c360-palette-root')) return;
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    const x = S.view === 'grid' && waiting().length > 1 ? null : current();
+    if (e.key === 'ArrowRight' && x) { e.preventDefault(); act('approve', x); }
+    else if (e.key === 'ArrowLeft' && x) { e.preventDefault(); act('reject', x); }
+    else if (e.key === 'ArrowDown' && x && waiting().length > 1) { e.preventDefault(); S.skip = S.skip.filter((y) => y !== x.id).concat(x.id); S.focus = ''; paint(); }
+    else if ((e.key === 'z' || e.key === 'Z') && S.last) { e.preventDefault(); undo(S.last.ids); }
+  });
+
+  // ------------------------------------------------------------------ the number on the menu
+  // fresh with the portal's data (a save anywhere, a proposal that came) and every 2 minutes; his page asks the whole list
+  async function countNow() {
+    if (!isAdmin() || Date.now() - S.countAt < 15000) return;
+    S.countAt = Date.now();
+    if (K.isActive('transit')) { if (!S.local.size) load(true); return; }
+    try { const r = await K.api('/api/ads-transit?count=1'); K.badge('transit', Math.max(0, (r.count || 0) - S.local.size), 'hot'); } catch (e) { /* the number only */ }
+  }
+  K.on('data', () => { countNow(); });
+  setInterval(() => { if (!document.hidden) { S.countAt = 0; countNow(); } }, 120000);
+
+  K.section('transit', { mount, show() { S.countAt = Date.now(); load(!!S.d); } });
+})();

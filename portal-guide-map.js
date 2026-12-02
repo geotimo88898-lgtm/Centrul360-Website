@@ -83,6 +83,7 @@
     transformare: P('Campanii', [A], { tab: 'transformare' }),
     leadfilter: P('Lead filter', [A], { tab: 'leadfilter' }),
     continut: P('Content', [A], { tab: 'continut' }),
+    transit: P('Transit reclame', [A], { tab: 'transit' }),
   };
 
   // ------------------------------------------------------------------ the lessons

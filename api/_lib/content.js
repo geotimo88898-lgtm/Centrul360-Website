@@ -726,6 +726,8 @@ const writeState = (s) => writeJSON(STATE_KEY, s, { quiet: true });
 //  - Sunday from 12:00, items of next week still waiting for his look: once;
 //  - items sent back to redo are made again: once per round, when the producer has finished (none in the works,
 //    the last one 10 minutes ago).
+// The week ready and the redone ones stay in his bell only (2.12): what enters Transit rings his phone once per round as
+// „N reel-uri de aprobat” (_lib/wait-push.js reels, at each item ready), one push for the same news, not two.
 const roHour = (ms) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', hour: '2-digit', hour12: false }).format(new Date(ms)));
 const plural = (n, one, many) => (n === 1 ? '1 ' + one : n + ((n % 100 >= 20 || (n % 100 === 0 && n > 0)) ? ' de ' : ' ') + many);
 // a week as the owner reads it: 16-22.11, 30.11-6.12
@@ -735,11 +737,11 @@ async function notices(nowMs) {
   const [list, st, s] = await Promise.all([items(), settings(), readState()]);
   const next = P.addDays(P.weekOf(now), 7), info = P.weekInfo(list, st, next);
   const out = [];
-  const tell = async (tag, title, text, tone) => {
+  const tell = async (tag, title, text, tone, bellOnly) => {
     try {
       const N = require('./notify'), store = { readJSON, writeJSON };
       // the batch's notices open Content → Transit (the queue to approve; „continut/program” still opens it)
-      await N.notifyMany(store, await N.ownerIds(store), { kind: 'alert', tone: tone || 'info', go: 'continut/transit', tag, title, text });
+      await N.notifyMany(store, await N.ownerIds(store), Object.assign({ kind: 'alert', tone: tone || 'info', go: 'continut/transit', tag, title, text }, bellOnly ? { ownerPush: false } : {}));
     } catch (e) { console.error('content notify:', e.message); }
     out.push(tag);
   };
@@ -747,7 +749,7 @@ async function notices(nowMs) {
   if (info.complete && s.readyWeek !== next) {
     const what = [plural(info.have.reel, 'reel', 'reels'), info.have.carousel ? plural(info.have.carousel, 'carusel', 'carusele') : ''].filter(Boolean).join(' și ');
     s.readyWeek = next; save = true;
-    await tell('ct-ready-' + next, 'SĂPTĂMÂNA E GATA DE VERIFICAT 🎬', what + ' pentru ' + range(next) + '.' + (info.redo ? ' ' + plural(info.redo, 'material', 'materiale') + ' de refăcut.' : ''));
+    await tell('ct-ready-' + next, 'SĂPTĂMÂNA E GATA DE VERIFICAT 🎬', what + ' pentru ' + range(next) + '.' + (info.redo ? ' ' + plural(info.redo, 'material', 'materiale') + ' de refăcut.' : ''), '', true);
   }
   if (P.dow(P.roDay(now)) === 0 && roHour(now) >= 12 && s.remindWeek !== next && info.pending > 0) {
     s.remindWeek = next; save = true;
@@ -759,7 +761,7 @@ async function notices(nowMs) {
   if (redone.length && !busy && now - last >= 10 * 60e3) {
     const ids = new Set(redone.map((it) => it.id));
     await update((l) => { l.forEach((it) => { if (ids.has(it.id)) it.replacedTold = true; }); });
-    await tell('ct-redone-' + last, 'CONTENT REFĂCUT 🎬', 'Am refăcut ' + plural(redone.length, 'material', 'materiale') + '.');
+    await tell('ct-redone-' + last, 'CONTENT REFĂCUT 🎬', 'Am refăcut ' + plural(redone.length, 'material', 'materiale') + '.', '', true);
   }
   // the safety net: Saturday from 20:00 (or Sunday, if the clock missed it) next week still incomplete, once a week
   const d = P.dow(P.roDay(now)), miss = info.missing.reel + info.missing.carousel;

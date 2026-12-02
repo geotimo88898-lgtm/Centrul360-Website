@@ -3,6 +3,9 @@
 //   24.10: Timișoara has more bookings than room (done the same day: 7 campaigns -40%); Arad has room, so its LipoSonix /
 //   gușă campaigns get +30% (at most 150 lei a day).
 // data/ads-once.json: { done: { <job id>: <when> }, log: [{ job, at, campaignId, campaignName, budgetId, from, to }] }
+// A NEW AD waits for the owner's yes (the owner, 2.12): give its job `transit: true` and it shows in Admin → Transit
+// reclame; nothing of it is made before he approves, a rejected ad is never made, his yes runs the job at once. The exact
+// shape and the rules: api/_lib/ads-transit.js (the top of the file).
 
 const { readJSON, writeJSON } = require('./store');
 const { loadConnection } = require('./facebook');
@@ -1728,7 +1731,7 @@ const { ownerIds } = require('./notify');
 const day = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date(t));
 // a job's day is in its id; one still undone 3 days later is given up (its intent is stale by then), with a word
 const dayOf = (j) => (String(j.id).match(/\d{4}-\d{2}-\d{2}/) || [''])[0];
-const expired = (j) => !!dayOf(j) && Date.now() - Date.parse(dayOf(j) + 'T00:00:00+02:00') > 3 * 864e5;
+const expiredById = (j) => !!dayOf(j) && Date.now() - Date.parse(dayOf(j) + 'T00:00:00+02:00') > 3 * 864e5;
 const short = (s) => String(s || '').replace(/^(TM|AR) /, '').slice(0, 40);
 const same = (a, b) => Math.round(Number(a) * 100) === Math.round(Number(b) * 100);
 
@@ -1757,13 +1760,15 @@ async function sharePixel(conn, pixel, business) {
   if (!r.ok || r.j.error) return { ok: false, error: words(r.j) || 'Meta n-a răspuns' };
   return { ok: true, answer: r.j, seen: await has() };
 }
-// what the site ads job made (ids, ads counted, the last refusal), for /api/clock-status
+// what the site ads job made (ids, ads counted, the last refusal), for /api/clock-status; held: a Transit job with nothing
+// of the owner's yes to make now (api/ads-site-tick.js leaves it alone)
 async function siteSummary() {
   const doc = (await readJSON(KEY, {})) || {};
+  const G = JOBS.some((x) => x.transit) ? await require('./ads-transit').gate(JOBS, doc, { peek: true }) : null;
   const out = {};
   for (const j of JOBS.filter((x) => x.site)) {
     const st = (doc.site || {})[j.id] || {};
-    out[j.id] = { done: !!(doc.done || {})[j.id], campaigns: j.site.campaigns.map((c) => { const sc = st[c.name] || {}; return { name: c.name, campaignId: sc.campaignId || '', adsetId: sc.adsetId || '', ads: sc.ads || {}, error: sc.error || '', warning: sc.warning || '', lal: sc.lal || undefined, reach: sc.reach || undefined }; }), pixel: st.pixelAnswer || null, paused: st.paused || null };
+    out[j.id] = { done: !!(doc.done || {})[j.id], held: !!j.transit && !(G && G.runnable(j)), campaigns: j.site.campaigns.map((c) => { const sc = st[c.name] || {}; return { name: c.name, campaignId: sc.campaignId || '', adsetId: sc.adsetId || '', ads: sc.ads || {}, error: sc.error || '', warning: sc.warning || '', lal: sc.lal || undefined, reach: sc.reach || undefined }; }), pixel: st.pixelAnswer || null, paused: st.paused || null };
   }
   return out;
 }
@@ -1821,12 +1826,19 @@ function b2bTargeting(c, hints, v) {
   return t;
 }
 
-async function run() {
+// opts.only: these jobs and no other (the owner's yes in Transit reclame runs its job at once, api/ads-transit.js)
+async function run(opts) {
+  const only = opts && Array.isArray(opts.only) && opts.only.length ? new Set(opts.only.map(String)) : null;
   // a read that fails throws: nothing is applied and nothing overwritten this hour (a doc read as empty would apply
   // every job again, on an account that is already as the owners want it)
   const doc = Object.assign({ done: {}, log: [] }, (await readJSON(KEY, {})) || {});
+  // Transit reclame (the owner, 2.12): a job with transit makes only what he approved (api/_lib/ads-transit.js), and a
+  // refusal that lasts is given up 3 days after his yes, not after the job's date; a store that can't be read holds them
+  const G = JOBS.some((j) => j.transit) ? await require('./ads-transit').gate(JOBS, doc)
+    : { runnable: () => true, adOk: () => true, campaignOk: () => true, open: () => false, late: () => false };
+  const expired = (j) => (j.transit ? G.late(j) : expiredById(j));
   // (a job with notBefore waits for that moment: e.g. an offer's campaigns stopped when the offer ends)
-  const todo = JOBS.filter((j) => !doc.done[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)));
+  const todo = JOBS.filter((j) => !doc.done[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)) && (!only || only.has(j.id)) && G.runnable(j));
   if (!todo.length) return { skipped: 'nothing' };
   // one run at a time: two clocks landing together (GitHub's late run and Vercel's cron) would apply a job twice
   if (doc.running && Date.now() - Date.parse(doc.running) < 5 * 60e3) return { skipped: 'running' };
@@ -2162,6 +2174,7 @@ async function run() {
       const d = await ads.loadDefaults(readJSON);
       let failed = '', waiting = false;
       for (const c of j.site.campaigns) {
+        if (!G.campaignOk(j, c)) continue; // (Transit) none of its ads approved: the campaign is not made
         if (!ads.ours(conn, c.name)) { failed = c.name + ': numele nu e al nostru în contul conectat'; break; }
         const sc = st[c.name] = st[c.name] || { ads: {} };
         // a lead-form campaign (c.formJob): the form a formSite job above made, once it's there; else a page of the site
@@ -2199,6 +2212,7 @@ async function run() {
         if (c.audJob && !warm.length) { failed = c.name + ': niciun public cald făcut'; break; }
         for (const a of c.ads) {
           if (sc.ads[a.name]) continue;
+          if (!G.adOk(j, c, a)) continue; // (Transit) only what the owner approved, exactly as he saw it
           if (sc.making && Date.now() - Date.parse(sc.making) < 10 * 60e3) { failed = c.name + ': se face deja'; break; }
           // an ad of this name already in the ad set (made by a run cut short before it was written down): taken, not made again
           if (sc.adsetId) {
@@ -2250,8 +2264,8 @@ async function run() {
         }
         if (failed) break;
       }
-      // the campaigns these replace go off, once every new ad is made
-      if (!failed && Array.isArray(j.site.pauseAfter)) {
+      // the campaigns these replace go off, once every new ad is made (nothing of it waits for the owner any more)
+      if (!failed && !G.open(j) && Array.isArray(j.site.pauseAfter)) {
         st.paused = st.paused || {};
         for (const p of j.site.pauseAfter) {
           if (st.paused[p.campaignId]) continue;
@@ -2263,7 +2277,11 @@ async function run() {
           await save();
         }
       }
-      if (!failed) {
+      if (!failed && G.open(j)) {
+        // (Transit) ads of the job still wait for the owner, or for the change he asked: the job stays open for them
+        if (st.lastError) { delete st.lastError; await save(); }
+      } else if (!failed) {
+        delete st.lastError;
         doc.done[j.id] = new Date().toISOString();
         await save();
         await tell({ tone: 'good', tag: 'once-done-' + j.id, title: 'FĂCUT ✅ - ' + j.why, text: j.site.campaigns.map((c) => c.name + ': ' + Object.keys((st[c.name] || {}).ads || {}).length + ' reclame').join(' · ') });
@@ -2275,6 +2293,9 @@ async function run() {
       } else {
         problems.push(failed);
         if (waiting) continue;
+        // the last refusal, for the card in Transit reclame (Meta's words, until it goes through)
+        st.lastError = { at: new Date().toISOString(), why: failed.slice(0, 300) };
+        await save();
         await tell({ tone: 'bad', tag: 'once-fail-' + j.id, title: 'NU ÎNCĂ ⚠️ - ' + j.why, text: 'Meta a refuzat, mai încerc din oră în oră: ' + failed });
       }
     }

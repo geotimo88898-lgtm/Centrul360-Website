@@ -125,6 +125,8 @@ module.exports = async (req, res) => {
       const r = await C.ready(String(body.id || ''));
       // the owner hears at once when next week's batch is complete
       await C.notices().catch((e) => console.error('content notices:', e.message));
+      // it is in Transit now: his phone, once per round, „2 reel-uri de aprobat” (the owner, 2.12; _lib/wait-push.js)
+      await require('./_lib/wait-push').reels().catch((e) => console.error('content wait push:', e.message));
       res.status(200).json(Object.assign({ ok: true }, r));
       return;
     }

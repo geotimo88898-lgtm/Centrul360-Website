@@ -87,10 +87,13 @@ async function notifyMany(store, employeeIds, n) {
   if (!ids.length) return 0;
   const title = cut(dedash(String(n.title || '')), 80), text = cut(dedash(String(n.text || '')), 160);
   try {
-    const list = await store.readJSON(KEY, []);
+    let list = await store.readJSON(KEY, []);
     const at = new Date().toISOString();
+    // a count that changes („3 reclame de aprobat”, _lib/wait-push.js, n.replace): one line per tag, the new one in the
+    // old one's place, in the bell and on the phone (the same tag), never held back
+    if (n.tag && n.replace) list = list.filter((x) => !(x.tag === n.tag && ids.includes(x.employeeId)));
     // a lead alerted by the portal and again by an automation (same tag, minutes apart): once
-    if (n.tag) {
+    else if (n.tag) {
       const since = Date.now() - SAME_WITHIN;
       ids = ids.filter((id) => !list.some((x) => x.employeeId === id && x.tag === n.tag && Date.parse(x.at) > since));
       if (!ids.length) return 0;
@@ -112,7 +115,7 @@ async function notifyMany(store, employeeIds, n) {
   const owners = await ownerSet(store);
   const own = ids.filter((id) => owners.has(id)), rest = ids.filter((id) => !owners.has(id));
   let sent = rest.length ? await sendPush(store, rest, msg) : 0;
-  if (own.length && n.ownerPush !== false) sent += await sendPush(store, own, grouped(recent, own[0], n, msg));
+  if (own.length && n.ownerPush !== false) sent += await sendPush(store, own, n.replace ? msg : grouped(recent, own[0], n, msg));
   return sent;
 }
 

@@ -26,3 +26,8 @@ node qa/api-checks.cjs               # neprezentări, consultații cu upsell, re
 
 Iese cu codul 1 dacă o regulă nu se mai ține (`PORT=…`, `DATA=…` pentru altă copie; `DATA_KEEP=1` păstrează copia temporară).
 
+Transit reclame (Admin → Transit reclame): seed-ul pune câteva reclame inventate care așteaptă „da”-ul (joburi cu `transit`,
+în `qa/.data/qa-ads-jobs.json`), iar serverul de test nu ajunge niciodată la Meta: ce s-ar face (o reclamă, un video, un
+buget, o oprire) se scrie în `qa/.data/qa-meta-calls.json`, cu id-uri inventate. `api-checks.cjs` verifică poarta (TR): fără
+„da” nu se face nimic, ce e respins nu se face niciodată, „da”-ul o face pe loc, decide doar adminul.
+

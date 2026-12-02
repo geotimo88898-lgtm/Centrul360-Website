@@ -365,3 +365,54 @@ w('data/pay-open.json', open);
 w('data/pay-winback.json', { sent: [{ p9: '722000907', id: 'C360-qapo7x0', at: iso(120), city: 'Timișoara', msgId: 'm', by: 'toate' }], failed: [], gifts: [{ p9: '722000901', id: 'C360-qapo1x0', at: iso(19) }] });
 console.log('Site orders seeded:', L.length);
 })();
+
+// 12. Transit reclame (2.12): made-up ads waiting for the owner's yes (api/_lib/ads-transit.js), as code jobs with transit;
+// qa/server.cjs adds them to ads-once's list in this harness only and records the publishing instead of calling Meta
+// (qa-meta-calls.json). Waiting: one redone after a change he asked (long texts), a video in both cities, a budget change;
+// decided: one on Meta, one sent back with a note, one rejected
+(() => {
+const f = (p) => path.join(DATA, p.replace(/\//g, '__'));
+const w = (p, d) => fs.writeFileSync(f(p), JSON.stringify(d));
+const T = require('../api/_lib/ads-transit');
+const now = Date.now(), iso = (m) => new Date(now - m * 60e3).toISOString();
+const lead = (id, city, k, name, image, budget, text, headlines, why) => ({ id, transit: true, why, site: { cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [{ name, adsetName: name, city, radiusKm: 7, budget, formId: k === 'tm' ? '1000000000000001' : '1000000000000002', ads: [{ name, image, text, headlines, description: 'O singură ședință' }] }] } });
+const T1 = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care vor o bărbie și un gât mai definite până la sărbători, fără operație și fără ace.\n\n' +
+  '✅ O singură ședință de HIFU, 10-15 minute, apoi te întorci la treburile tale\n✅ Plătești 190 lei în loc de 290, doar pentru primele 5 programări\n✅ 5,0 pe Google, din peste 300 de recenzii\n\n' +
+  '⏰ Mai sunt locuri joi și vineri după-amiază.\n👉 Completează formularul și te sunăm noi, în aceeași zi.\n\nRezultatele diferă de la o persoană la alta.';
+const jobs = [
+  lead('qa-leads-b4-tm-2026-12-02', 'Timișoara', 'tm', 'C360 · TM · HIFU G · B4 Căutăm 5 doamne din Timișoara, bărbie și gât', 'lot28-w3-cautam-tm.jpg', 40, T1,
+    ['CĂUTĂM 5 DOAMNE DIN TIMIȘOARA CARE VOR O BĂRBIE MAI DEFINITĂ 👉', 'DOAR 5 LOCURI LA 190 LEI ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'],
+    'Cârligul „Căutăm” a adus leaduri ieftine; aceeași idee pe alt fundal, ca să vedem dacă ține și cu altă poză'),
+  { id: 'qa-site-vsl-2026-12-02', transit: true, why: 'Video-ul cu clienta noastră (înainte și după) pe site, în ambele orașe: pe formular a adus programări',
+    site: { pixelId: '1000000000', goal: 'purchase', cta: 'BOOK_NOW', ages: [28, 64], placements: ['fb_feed', 'ig_feed'], urlTags: 'c360_ad={{ad.id}}',
+      campaigns: [['Timișoara', 'TM', 'tm', 'timisoara'], ['Arad', 'AR', 'ar', 'arad']].map(([city, K, k, slug]) => ({ name: 'C360 · ' + K + ' · VSL HIFU G · site', adsetName: 'C360 · ' + K + ' · VSL HIFU G · site', utm: 'c360-' + k + '-vsl-site', city, budget: 50, radiusKm: 7,
+        ads: [{ name: 'C360 · ' + K + ' · VSL HIFU G · site', video: { url: 'https://www.centrul360.com/brand_asset/ads/vsl29-a-' + k + '.mp4', thumb: 'https://www.centrul360.com/brand_asset/ads/vsl29-a-' + k + '.jpg' },
+          path: 'tratament-hifu?zona=gusa&oras=' + slug, utmContent: 'vsl-gusa', text: (K === 'TM' ? 'TIMIȘOARA' : 'ARAD') + '! 📍 Liposucție pe gușă? Uite ce face o singură ședință de HIFU, pe o clientă de-a noastră.\n\n✅ Fără ace și fără operație\n✅ Îți alegi ora online, plătești pe site\n\n👉 Apasă pe „Rezervă”.\n\nRezultatele diferă de la o persoană la alta.',
+          headlines: ['O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE 👉', 'ÎȚI ALEGI ORA ONLINE ⏰💨', 'REZULTAT REAL, DIN CLINICĂ 👉'], description: 'Plătești online, îți alegi ziua' }] })) } },
+  { id: 'qa-budget-lipo-2026-12-02', transit: true, why: 'Liposonix Timișoara aduce programări: mai mult buget; testul G1 din Arad n-a adus niciun lead, se oprește', actions: [
+    { campaignId: '1200000000000001', name: 'C360 · TM · Liposonix · L2', daily: 60 },
+    { campaignId: '1200000000000002', name: 'C360 · AR · HIFU G · G1 test fundal simplu, varianta cu numele foarte lung', status: 'PAUSED' }] },
+  lead('qa-leads-n3-ar-2026-12-01', 'Arad', 'ar', 'C360 · AR · HIFU G · N3 Injecții', 'lot29-n1-injectii-ar.jpg', 35, 'ARAD! 📍 Injecții pentru gușă? Există o variantă fără ace.\n\n✅ HIFU, o singură ședință\n\n👉 Completează formularul.',
+    ['FĂRĂ ACE 👉', 'O SINGURĂ ȘEDINȚĂ ⏰💨', 'TE SUNĂM NOI 👉'], 'N1 a adus cele mai ieftine leaduri din Arad'),
+  lead('qa-leads-w4-tm-2026-12-01', 'Timișoara', 'tm', 'C360 · TM · HIFU G · W4 Copertă', 'lot28-w2-coperta-tm.jpg', 40, 'TIMIȘOARA! 📍 Coperta lunii: bărbia ta, mai definită.\n\n👉 Completează formularul.',
+    ['COPERTA LUNII 👉', 'DOAR ÎN DECEMBRIE ⏰💨', 'TE SUNĂM NOI 👉'], 'Coperta W2 a mers bine la doamnele 50+'),
+  lead('qa-leads-l3-ar-2026-12-01', 'Arad', 'ar', 'C360 · AR · Liposonix · L3', 'lot28-lipo-l1-ar.jpg', 30, 'ARAD! 📍 Talie mai definită fără efort.\n\n👉 Completează formularul.',
+    ['FĂRĂ EFORT 👉', 'O SINGURĂ ȘEDINȚĂ ⏰💨', 'TE SUNĂM NOI 👉'], 'L1 a adus leaduri, dar scumpe'),
+];
+fs.writeFileSync(path.join(DATA, 'qa-ads-jobs.json'), JSON.stringify(jobs));
+// the records: the redone one and the three decided (the video and the budget change get theirs at the first look)
+const items = {};
+const rec = (j, status, o) => T.proposalsOf(j).forEach((p) => { items[p.id] = Object.assign({ id: p.id, job: j.id, campaign: p.campaign, ad: p.ad, fp: p.fp, status, at: iso(1500), history: [] }, o || {}); });
+rec(jobs[0], 'pending', { redone: iso(30), note: 'Prețul mai mare, în primul rând, și scoate „până la sărbători”', history: [{ at: iso(300), what: 'change', by: 'e-adm', byName: 'Admin' }, { at: iso(30), what: 'redone', from: 'change' }] });
+rec(jobs[3], 'approved', { decidedAt: iso(200), by: 'e-adm', byName: 'Admin', note: '' });
+rec(jobs[4], 'change', { decidedAt: iso(90), by: 'e-adm', byName: 'Admin', note: 'Altă poză, cu o doamnă de 50+, și titlul fără „lunii”' });
+rec(jobs[5], 'rejected', { decidedAt: iso(60), by: 'e-adm', byName: 'Admin', note: '' });
+w('data/ads-transit.json', { items });
+// the one on Meta: what ads-once wrote when it made it
+const n3 = jobs[3].site.campaigns[0];
+w('data/ads-once.json', { done: { [jobs[3].id]: iso(199) }, log: [{ job: jobs[3].id, at: iso(199), campaignId: 'qa-c0', campaignName: n3.name, adId: 'qa-a0', why: 'reclama ' + n3.name + ' publicată' }],
+  site: { [jobs[3].id]: { [n3.name]: { campaignId: 'qa-c0', adsetId: 'qa-s0', ads: { [n3.name]: 'qa-a0' } } } } });
+try { fs.unlinkSync(path.join(DATA, 'qa-meta-calls.json')); } catch (e) { /* none */ }
+console.log('Transit reclame seeded:', jobs.length, 'jobs,', Object.keys(items).length, 'records');
+})();

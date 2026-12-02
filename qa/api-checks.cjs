@@ -2017,6 +2017,71 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     const m1 = AM.dayRange({ since: '2020-01-01', until: day(-1) }), m2 = AM.dayRange({ from: day(-3), to: day(-2) });
     check('per', 'Reclame: a day older than Meta\'s 37 months starts at its first day (and says it was cut); ?from=&to= like ?since=&until=', m1.since > '2023-01-01' && m1.cut === '2020-01-01' && m1.until === day(-1) && m2.since === day(-3) && m2.until === day(-2) && !m2.cut, { m1, cut: m1.cut, m2 });
   }
+  // TR. Transit reclame (the owner, 2.12): a new ad (a job with transit, api/_lib/ads-transit.js) waits for his yes. The clock
+  // never makes it before (the gate in ads-once.js run), a rejected one never, a changed one goes back to him; his yes makes
+  // it at once through qa/server.cjs's publish stub (never Meta); only the owner sees and decides; what waits is one line
+  // per kind in his bell („N reclame de aprobat”, „N reel-uri de aprobat”, _lib/wait-push.js)
+  {
+    const AO = require('../api/_lib/ads-once'), WP = require('../api/_lib/wait-push');
+    const calls = () => { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'qa-meta-calls.json'), 'utf8')); } catch (e) { return []; } };
+    const pubs = (n) => calls().slice(n).filter((c) => c.fn === 'publish');
+    const ad = (k, name) => ({ name: 'C360 · ' + k + ' · ' + name, image: 'lot28-w3-cautam-tm.jpg', text: 'Text de probă, ' + name, headlines: ['T1', 'T2', 'T3'], description: 'Descriere' });
+    const camp = (k, city, name, form) => ({ name: 'C360 · ' + k + ' · ' + name, city, budget: 30, formId: form, ads: [ad(k, name)] });
+    const job = { id: 'chk-transit-2026-12-02', transit: true, why: 'Verificarea porții', site: { cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed'],
+      campaigns: [camp('TM', 'Timișoara', 'Poarta A', '1000000000000009'), camp('AR', 'Arad', 'Poarta B', '1000000000000010')] } };
+    AO.JOBS.push(job);
+    const n0 = calls().length;
+    const r0 = await AO.run({ only: [job.id] });
+    const once0 = rd('data/ads-once.json', {});
+    check('TR', 'not approved: the clock never makes it (nothing published, the job not done)', !pubs(n0).length && !((once0.site || {})[job.id]) && !(once0.done || {})[job.id], { r0, calls: calls().slice(n0) });
+    const L = await api('admin', 'ads-transit');
+    const a = (L.waiting || []).find((x) => x.name === 'C360 · TM · Poarta A'), b = (L.waiting || []).find((x) => x.name === 'C360 · AR · Poarta B');
+    const rcp = await api('receptie', 'ads-transit'), mgr = await api('manager', 'ads-transit', { action: 'approve', items: a ? [{ id: a.id, fp: a.fp }] : [] });
+    check('TR', 'the owner sees each ad as a card; reception and the manager get 403, nothing published', !!a && !!b && rcp._status === 403 && mgr._status === 403 && !pubs(n0).length, { a: !!a, b: !!b, rcp: rcp._status, mgr: mgr._status });
+    const stale = await api('admin', 'ads-transit', { action: 'approve', items: [{ id: a.id, fp: '000000000000' }] });
+    check('TR', 'a yes on another version than the one that would go live: not taken', (stale.stale || []).includes(a.id) && !pubs(n0).length, stale.stale);
+    await api('admin', 'ads-transit', { action: 'reject', items: [{ id: b.id, fp: b.fp }] });
+    const yes = await api('admin', 'ads-transit', { action: 'approve', items: [{ id: a.id, fp: a.fp }] });
+    const recA = (rd('data/ads-transit.json', {}).items || {})[a.id] || {};
+    check('TR', 'his yes: made at once through the publish stub, only the ad he approved', pubs(n0).length === 1 && pubs(n0)[0].campaign === 'C360 · TM · Poarta A' && ((yes.decided || []).find((x) => x.id === a.id) || {}).state === 'made', { pubs: pubs(n0), ran: yes.ran });
+    check('TR', 'the record: who, when, the history', recA.status === 'approved' && recA.by === 'e-adm' && !!recA.decidedAt && (recA.history || []).some((h) => h.what === 'approve'), recA);
+    await AO.run({ only: [job.id] });
+    const once1 = rd('data/ads-once.json', {});
+    check('TR', 'rejected: never made; the job closed once nothing of it waits', pubs(n0).length === 1 && !!(once1.done || {})[job.id] && !(((once1.site || {})[job.id] || {})['C360 · AR · Poarta B'] || {}).ads, { done: (once1.done || {})[job.id] });
+    // approved but not made yet (it starts in an hour), then changed in the code: back to him, nothing made
+    const job2 = { id: 'chk-transit2-2026-12-02', transit: true, why: 'A doua', notBefore: new Date(Date.now() + 3600e3).toISOString(), site: { cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed'], campaigns: [camp('TM', 'Timișoara', 'Poarta C', '1000000000000011')] } };
+    AO.JOBS.push(job2);
+    const c = ((await api('admin', 'ads-transit')).waiting || []).find((x) => x.job === job2.id);
+    const yes2 = await api('admin', 'ads-transit', { action: 'approve', items: [{ id: c.id, fp: c.fp }] });
+    job2.site.campaigns[0].ads[0].text = 'Alt text, după aprobare';
+    await AO.run({ only: [job2.id] });
+    const rec2 = (rd('data/ads-transit.json', {}).items || {})[c.id] || {};
+    check('TR', 'changed after his yes, before it was made: back to him as „Refăcută”, nothing made', (yes2.done || []).includes(c.id) && rec2.status === 'pending' && !!rec2.redone && pubs(n0).length === 1, rec2);
+    // the change he asks: a note needed, kept for Claude (Bearer key: read only)
+    const noNote = await api('admin', 'ads-transit', { action: 'change', items: [{ id: c.id, fp: rec2.fp }] });
+    const asked = await api('admin', 'ads-transit', { action: 'change', note: 'Altă poză', items: [{ id: c.id, fp: rec2.fp }] });
+    const hadKey = process.env.CREATIVE_SSO_SECRET;
+    process.env.CREATIVE_SSO_SECRET = hadKey || 'qa-claude-key';
+    const asClaude = await fetch('http://127.0.0.1:' + PORT + '/api/ads-transit', { headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET } }).then((r) => r.json());
+    const byClaude = await fetch('http://127.0.0.1:' + PORT + '/api/ads-transit', { method: 'POST', headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'undo', items: [{ id: c.id }] }) });
+    if (!hadKey) delete process.env.CREATIVE_SSO_SECRET;
+    check('TR', 'a change: needs a note, Claude reads it (Bearer), only the owner decides', noNote._status === 400 && (asked.done || []).includes(c.id) &&
+      ((asClaude.decided || []).find((x) => x.id === c.id) || {}).note === 'Altă poză' && byClaude.status === 401, { noNote: noNote._status, claudePost: byClaude.status });
+    // his bell: one line per kind that counts what waits, replaced; reels too
+    const items = rd('data/content/items.json', []);
+    const [r1, r2, r3] = [1, 2, 3].map((i) => ({ id: '00000000-0000-4000-8000-00000000000' + i, kind: 'reel', state: 'ready', review: 'pending', topic: 'Reel de probă ' + i, readyAt: new Date(Date.now() - (9 - i) * 60e3).toISOString(), week: day(7), files: [], plan: [] }));
+    wr('data/content/items.json', items.concat([r1, r2]));
+    await WP.reels();
+    const rung = (rd('data/wait-push.json', {}).reels || {}).rungAt;
+    wr('data/content/items.json', items.concat([r1, r2, r3]));
+    await WP.reels(); await WP.reels();
+    const NK = rd('data/notifications.json', []), ads = NK.filter((n) => n.tag === 'wait-ads'), reels = NK.filter((n) => n.tag === 'wait-reels');
+    check('TR', 'the bell: one line per kind, replaced as the count grows; a second within the round is quiet', ads.length === 1 && /^\d+ reclam(ă|e) de aprobat$/.test(ads[0].title) && ads[0].go === 'transit' &&
+      reels.length === 1 && reels[0].title === '3 reel-uri de aprobat' && reels[0].go === 'continut/transit' && (rd('data/wait-push.json', {}).reels || {}).rungAt === rung,
+      { ads: ads.map((n) => n.employeeId + ' ' + n.title), reels: reels.map((n) => n.employeeId + ' ' + n.title) });
+    wr('data/content/items.json', items);
+    AO.JOBS.splice(AO.JOBS.indexOf(job), 1); AO.JOBS.splice(AO.JOBS.indexOf(job2), 1);
+  }
 
   // the independent second reading agrees with production on the harness's data
   {
