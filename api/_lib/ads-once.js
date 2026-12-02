@@ -850,6 +850,15 @@ const GP = require('./gads-plan');
 const GADS_CONV = { id: 'gads-conv-2026-12-01', why: 'Google Ads: conversiile (cumpărare online, programare)', gads: { ops: GP.conversions() } };
 const GADS_TM = { id: 'gads-search-tm-2026-12-01', why: 'Google Ads: campania de căutare din Timișoara (oprită până la „da”)', gads: { ops: GP.gsearch('tm') } };
 const GADS_AR = { id: 'gads-search-ar-2026-12-01', why: 'Google Ads: campania de căutare din Arad (oprită până la „da”)', gads: { ops: GP.gsearch('ar') } };
+// 2.12, 14:15 (George: „în rest e perfect cum ai spus tu… doar să ai mare grijă la pixeli”, then „pune 75 lei cu 50 lei”):
+// the two search campaigns start, Timișoara at 75 lei a day and Arad at 50, at most 3 lei a click as made; deployed with the
+// new tag on the site (AW-18608794841), so the first click already counts; they serve once his card is in the account
+const GADS_START = { id: 'gads-start-2026-12-02', why: 'Google Ads: căutarea pornește, Timișoara 75 lei pe zi, Arad 50 (George, 2.12)', gads: { ops: [
+  { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16144094788', amountMicros: '75000000' }, updateMask: 'amountMicros' } },
+  { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16138979880', amountMicros: '50000000' }, updateMask: 'amountMicros' } },
+  { campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/24592666276', status: 'ENABLED' }, updateMask: 'status' } },
+  { campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/24586415201', status: 'ENABLED' }, updateMask: 'status' } },
+] } };
 // 1.12, dimineața (the rule: under 13 lei a lead, with bookings = +20% a day): the iPad video (B3, TM), 30.11: 10 leads at 4,3 lei and
 // a booking, 43 of its 48 lei spent
 const B3_UP2 = { id: 'leads-b3-up-2026-12-01', act: 'act_4502494523405059', why: 'Video-ul iPad (TM): 10 leaduri la 4,3 lei și o programare, +20% după plan', actions: [
@@ -912,6 +921,7 @@ const LEADS_M2_REELS = { id: 'leads-m2-reels-2026-12-02', transit: true, why: 'R
       why: 'Același reel pentru Arad (banner „ARAD! Căutăm 8 doamne”), în Reels și Stories' }),
   ] } };
 const JOBS = [
+  GADS_START,
   B3_UP3,
   LEADS_M2_FEED,
   LEADS_M2_REELS,
