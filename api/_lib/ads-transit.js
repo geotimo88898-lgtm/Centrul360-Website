@@ -26,6 +26,7 @@
 //     what he saw (its words, or what its picture or video IS: the fingerprint pins the content, not the file's name), it
 //     comes back to him as „Refăcută”. The same after his yes while it is not made yet: only what he saw goes live.
 //     Changing only a `why` changes nothing
+//   - one limit: Meta downloads a video and its poster from their address after the check; a new version, a new file name
 //   - an ad joining a campaign already on Meta gets that campaign's ad set as it is (its budget, audience, placements):
 //     the card shows those, as they were made, and says the ad joins it; the code's own are for a new campaign only. A
 //     change he asks there for the campaign (its budget, its audience) is a job of its own (actions, with transit: its
