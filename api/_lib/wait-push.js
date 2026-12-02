@@ -14,6 +14,16 @@
 const { readJSON, writeJSON } = require('./store');
 
 const KEY = 'data/wait-push.json';
+// the night (2.12): between 22:00 and 07:30, Romania's time, nothing rings on his phone; what came in the night is told in the
+// morning, at the first clock after 07:30 (api/ads-site-tick.js every 5 minutes: morning()). The bell's line waits with it.
+const NIGHT_FROM = 22 * 60, NIGHT_TO = 7 * 60 + 30;
+function minuteRO(ms) {
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
+  const v = (t) => Number((p.find((x) => x.type === t) || {}).value || 0);
+  return v('hour') * 60 + v('minute');
+}
+// C360_NIGHT=off|on: only the QA harness sets it (its checks run at any hour); unset in production
+const isNight = (ms) => { const q = process.env.C360_NIGHT; if (q === 'off') return false; if (q === 'on') return true; const m = minuteRO(ms); return m >= NIGHT_FROM || m < NIGHT_TO; };
 const RING_GAP = 2 * 3600e3;
 const KEEP_MS = 30 * 864e5;
 const KINDS = {
@@ -38,6 +48,8 @@ async function tell(kind, list, opts) {
   if (!fresh.length) { if (pruned) await writeJSON(KEY, doc, { quiet: true }); return { sent: 0 }; }
   fresh.forEach((x) => { s.told[x.key] = iso; });
   if (o.silent) { await writeJSON(KEY, doc, { quiet: true }); return { sent: 0, silent: fresh.length }; }
+  // the night: not told yet (so the morning finds it new and rings once), only remembered for morning()
+  if (isNight(o.now || now)) { fresh.forEach((x) => { delete s.told[x.key]; }); s.night = iso; await writeJSON(KEY, doc, { quiet: true }); return { sent: 0, night: fresh.length }; }
   // a new round: nothing told before still waits (he went through it), or the last ring was a while ago
   const ring = fresh.length === list.length || !s.rungAt || now - Date.parse(s.rungAt) >= RING_GAP;
   if (ring) s.rungAt = iso;
@@ -61,4 +73,19 @@ async function reels(opts) {
   return tell('reels', list.map((it) => ({ key: it.id + '@' + (it.replacedAt || it.readyAt || ''), label: it.topic || it.rubric || '' })), Object.assign({ words }, opts));
 }
 
-module.exports = { KEY, KINDS, tell, reels, plural };
+// after the night: each kind that waited is told now (the ads by api/_lib/ads-transit.js sync on the same clock; the reels have
+// no clock of their own, so they are asked here). Cheap when nothing waited: one small read.
+async function morning(opts) {
+  const o = opts || {}, now = o.now || Date.now();
+  if (isNight(now)) return { night: true };
+  const doc = (await readJSON(KEY, {})) || {};
+  const kinds = Object.keys(KINDS).filter((k) => doc[k] && doc[k].night);
+  if (!kinds.length) return { told: [] };
+  kinds.forEach((k) => { delete doc[k].night; });
+  await writeJSON(KEY, doc, { quiet: true });
+  // the ads: the same clock's sync (api/ads-site-tick.js, just before) already told them; the reels are asked here
+  if (kinds.includes('reels')) await reels({ now }).catch((e) => console.error('wait push morning:', e.message));
+  return { told: kinds };
+}
+
+module.exports = { KEY, KINDS, tell, reels, morning, isNight, plural };

@@ -14,6 +14,8 @@ module.exports = async (req, res) => {
     const AO = require('./_lib/ads-once'), T = require('./_lib/ads-transit');
     const transit = AO.JOBS.some((j) => j.transit);
     if (transit) await T.sync().catch((e) => console.error('ads-site-tick transit:', e.message));
+    // what waited for the morning (the night is quiet on his phone, _lib/wait-push.js): told at the first clock after 07:30
+    await require('./_lib/wait-push').morning().catch((e) => console.error('ads-site-tick morning:', e.message));
     const sum = await AO.siteSummary();
     const pending = Object.keys(sum).filter((id) => !sum[id].done && !sum[id].held);
     const due = transit ? await T.due().catch(() => []) : [];

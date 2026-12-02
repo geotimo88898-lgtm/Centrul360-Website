@@ -2023,6 +2023,7 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
   // per kind in his bell („N reclame de aprobat”, „N reel-uri de aprobat”, _lib/wait-push.js)
   {
     const AO = require('../api/_lib/ads-once'), WP = require('../api/_lib/wait-push');
+    const night0 = process.env.C360_NIGHT; process.env.C360_NIGHT = 'off'; // the day's rules first (the checks run at any hour)
     const calls = () => { try { return JSON.parse(fs.readFileSync(path.join(DATA, 'qa-meta-calls.json'), 'utf8')); } catch (e) { return []; } };
     const pubs = (n) => calls().slice(n).filter((c) => c.fn === 'publish');
     const ad = (k, name) => ({ name: 'C360 · ' + k + ' · ' + name, image: 'lot28-w3-cautam-tm.jpg', text: 'Text de probă, ' + name, headlines: ['T1', 'T2', 'T3'], description: 'Descriere' });
@@ -2079,6 +2080,20 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     check('TR', 'the bell: one line per kind, replaced as the count grows; a second within the round is quiet', ads.length === 1 && /^\d+ reclam(ă|e) de aprobat$/.test(ads[0].title) && ads[0].go === 'transit' &&
       reels.length === 1 && reels[0].title === '3 reel-uri de aprobat' && reels[0].go === 'continut/transit' && (rd('data/wait-push.json', {}).reels || {}).rungAt === rung,
       { ads: ads.map((n) => n.employeeId + ' ' + n.title), reels: reels.map((n) => n.employeeId + ' ' + n.title) });
+    // the night (22:00-07:30): a new one waits silently, then the first clock after 07:30 tells it, one ring
+    const r4 = Object.assign({}, r3, { id: '00000000-0000-4000-8000-000000000004', topic: 'Reel de probă 4', readyAt: new Date().toISOString() });
+    wr('data/content/items.json', items.concat([r1, r2, r3, r4]));
+    const nb = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels').map((n) => n.title).join('|');
+    process.env.C360_NIGHT = 'on';
+    const atNight = await WP.reels();
+    const wpN = rd('data/wait-push.json', {}).reels || {};
+    const na = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels').map((n) => n.title).join('|');
+    process.env.C360_NIGHT = 'off';
+    const morn = await WP.morning();
+    const nm = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels');
+    check('TR', 'the night: a new reel waits silently (not told, no ring), the morning clock tells it once', atNight.night === 1 && !!wpN.night && !(wpN.told || {})[r4.id + '@' + r4.readyAt] && na === nb &&
+      (morn.told || []).includes('reels') && nm.length === 1 && nm[0].title === '4 reel-uri de aprobat' && !(rd('data/wait-push.json', {}).reels || {}).night, { atNight, morn, before: nb, night: na, after: nm.map((n) => n.title) });
+    if (night0 === undefined) delete process.env.C360_NIGHT; else process.env.C360_NIGHT = night0;
     wr('data/content/items.json', items);
     AO.JOBS.splice(AO.JOBS.indexOf(job), 1); AO.JOBS.splice(AO.JOBS.indexOf(job2), 1);
   }
