@@ -52,7 +52,11 @@ const zoneIn = (zones, z) => (zones.includes(z) ? z : zones.find((x) => famOf(x)
 const ZF = ['Gușă', 'Gât', 'Contur mandibular', 'Pomeți', 'Frunte'];
 // HIFU on the face also on the décolleté (the owner, 2.12: „decolteu să fie 400 lei”, then 249 reduced from 400), a zone of its own:
 // BioLifting and the packages keep ZF
-const ZH = ZF.concat(['Decolteu']);
+// HIFU on the eyes and on the mouth too (the owner, 3.12: „Zona ochilor (laba gâștei)”, „Zona gurii (riduri cod de bare)”), zones of
+// their own, apart from Full Face like Gât and Decolteu; their price (the owner, 3.12): 145 lei online, crossed 290, in
+// shop-prices.json zones
+const ZH_EYES_MOUTH = ['Zona ochilor (laba gâștei)', 'Zona gurii (riduri cod de bare)'];
+const ZH = ZF.concat(ZH_EYES_MOUTH, ['Decolteu']);
 // the price list row's id (its 1 session) → the product
 const P = {
   'liposonix-o-zona-corporala-1-sedinta': { id: 'liposonix', name: 'Liposonix', zones: ZB, need: 'corp', ph: 'concern-grasime.webp', b: ['Distruge celulele de grăsime', 'Fără ace, fără recuperare'] },
@@ -150,6 +154,9 @@ const BODYZ = [...new Set(ZB.concat(ZHB))];
 // the laser's inghinal total and axile package, 8 sessions: its price in one place (the owner, 2.12: „un pachet cu 190 de lei per
 // ședință la inghinal plus axile, 8 ședințe”: 1.520 lei)
 const EPI_IA = 1520;
+// under every laser name (the owner, 3.12: „oriunde avem epilare laser să fie scris epilare laser și mai jos certificat medical”):
+// the packages carry it (cert), the pages show it under the name
+const CERT = 'Aparat certificat medical';
 const LADDER = [
   // (2.12, the check of the cart: 1 HIFU and 4 BioLifting cost 485 in the cart, BioLifting × 4 being its 340 lei package: one more
   // BioLifting, so the package is always the better deal; never dearer than its contents bought in the cart, catalog's guard)
@@ -172,12 +179,12 @@ const LADDER = [
   // lei tot pachetul de epilare laser full body. Aici e valabil doar la plata pe site”, then „pornește”): Full Body × 8, 3.120 lei,
   // the crossed price its 8 sessions at the price list (8 × 920 = 7.360). Only in Timișoara (the laser's clinic) and only here, in
   // the online shop, paid on the site like every cart
-  { id: 'scara-epilare', area: 'epilare', tier: 2, price: 3120, name: 'Epilare laser Full Body · 8 ședințe', b: 'Tot corpul, fără față', parts: [['epilare-full-body', 8]], zones: [], pic: 'epilare-1' },
+  { id: 'scara-epilare', area: 'epilare', tier: 2, price: 3120, name: 'Epilare laser Full Body · 8 ședințe', cert: CERT, b: 'Tot corpul, fără față', parts: [['epilare-full-body', 8]], zones: [], pic: 'epilare-1' },
   // the second laser package (the owner, 2.12: „să vindem doar pachete. Pachete la full body și la înghinar plus axilă”; the price:
   // „190 de lei per ședință la inghinal plus axile, 8 ședințe”): both zones in the same visit, 8 visits, EPI_IA lei,
   // crossed 2.720 (8 × (220 + 120), the price list). oneVisit: its parts are done together, so its sessions are 8 (not 16) and its
   // first visit lasts both zones
-  { id: 'scara-epilare-ia', area: 'epilare', tier: 1, price: EPI_IA, name: 'Epilare laser inghinal total și axile · 8 ședințe', b: 'Inghinal total și axile, în aceeași vizită', parts: [['epilare-inghinal-total', 8], ['epilare-axile', 8]], zones: [], pic: 'epilare-2', oneVisit: true },
+  { id: 'scara-epilare-ia', area: 'epilare', tier: 1, price: EPI_IA, name: 'Epilare laser inghinal total și axile · 8 ședințe', cert: CERT, b: 'Inghinal total și axile, în aceeași vizită', parts: [['epilare-inghinal-total', 8], ['epilare-axile', 8]], zones: [], pic: 'epilare-2', oneVisit: true },
 ];
 for (const L of LADDER) BUNDLES.push(Object.assign({ need: L.area, ladder: L.area }, L));
 // laser epilation: not sold from 25.11 (the owner: „probabil o să vând aparatul”), sold again from 2.12 (the owner: „pornește”,
@@ -239,13 +246,20 @@ const ownPrice = (id, full, at) => (bfOn(at) && Number(OWN[id]) > 0 && Number(OW
 // above its crossed price. The catalog gives it to the pages as zp; the cart's quote and the payment take it, N sessions of the
 // zone = N × its price (no price list package of a HIFU zone)
 const ZONEP = (() => { try { return require('./shop-prices.json').zones || {}; } catch (e) { return {}; } })();
+// a zone's price while the discount lasts (shop-prices.json bfzones; the owner, 3.12, Liposonix and HIFU corporal: „să fie o varietate
+// de preț… par calculate și mult mai trustworthy”): product id → zone → what she pays, crossed the treatment's list price; „Full Body”:
+// its all-zones option's price (2.100). After the discount the usual online price, like every other
+const BFZ = (() => { try { return require('./shop-prices.json').bfzones || {}; } catch (e) { return {}; } })();
+const bfAll = (id, at) => { const b = bfOn(at) && BFZ[id], v = b && Number(b[ALLZ_NAME]); return v > 0 ? v : 0; };
 const COVERS = (() => { try { return require('./shop-prices.json').covers || {}; } catch (e) { return {}; } })();
-function zonePrices(id, zones) {
-  const z = ZONEP[id], out = {};
-  if (!z) return null;
+function zonePrices(id, zones, at, list) {
+  const z = ZONEP[id], b = bfOn(at) ? BFZ[id] : null, out = {};
+  if (!z && !b) return null;
   for (const k of zones || []) {
-    const o = z[k], price = o && Number(o.price), full = o && Number(o.full);
-    if (price > 0 && full >= price) out[k] = { price, full };
+    const o = z && z[k], price = o && Number(o.price), full = o && Number(o.full);
+    if (price > 0 && full >= price) { out[k] = { price, full }; continue; }
+    const bp = b && Number(b[k]);
+    if (bp > 0 && bp < list) out[k] = { price: bp, full: list };
   }
   return Object.keys(out).length ? out : null;
 }
@@ -253,6 +267,34 @@ function zonePrices(id, zones) {
 const zoneUnit = (p, zone) => (p && !p.pack && !p.bundle && p.zp && p.zp[zone]) || { price: p.price, full: p.full };
 // the discount a price really is, never rounded up (the badge on a card, the cart's line)
 const pctOf = (full, price) => (full > 0 && price < full ? Math.floor((full - price) * 100 / full + 1e-6) : 0);
+// ---- more in the cart, a little less on each (the owner, 3.12: „să adăugăm reduceri dacă iau mai multe… nu cu mult, dar să se
+// vadă, să împingem omul dacă adaugă mai multe proceduri în coș să primească reducere extra”): each zone of each treatment in the
+// cart counts once (its sessions do not; a Full Body counts its zones, HIFU Full Face the four it holds): 2 → -10%, 3 → -15%,
+// 4 or more → -20% off those lines, during the site's discount and after it. The packages (the posters, the older problem
+// packages) and the Card de Sărbători neither count nor get it: they have their own price. Never more than 50% off a line's list
+// price (its sessions one by one at the price list) in all (the owner, 26.11). The quote decides; terms().extra gives the steps
+// to the pages (v2/shop.js extraOf, the same rule, only to show it)
+const EXTRA = { steps: [[2, 10], [3, 15], [4, 20]], cap: 50 };
+const extraPct = (n) => EXTRA.steps.reduce((p, s) => (n >= s[0] ? s[1] : p), 0);
+// the zones a line holds, for the count: '<treatment>|<zone>'; none for a package
+function unitsOf(p, zone, by) {
+  if (!p || p.bundle) return [];
+  const b = p.pack ? by.get(p.base) || p : p, root = FULL_OF[b.base || b.id] || b.base || b.id;
+  return (b.allOf || b.covers || [zone || '']).map((z) => root + '|' + z);
+}
+// a line's list price, its sessions one by one (a package of the price list: its sessions at the session's list price)
+const listOfLine = (p, l, by) => (p && p.pack ? (by.get(p.base) || p).full * p.pack * l.qty : l.full);
+// what the extra takes off one line at pct, never past half its list price (not rounded: the cart's sum is, once)
+const offOf = (price, list, pct) => Math.max(0, Math.min(price * pct / 100, price - list * (100 - EXTRA.cap) / 100));
+// a cart's extra: lines [{ id, zone, qty, price, full }] → { n: the zones counted, pct, off: lei, word: „2 zone”, next: the next step }
+const roN = (n, w) => n + (n % 100 === 0 || n % 100 >= 20 ? ' de ' : ' ') + w;
+function extraOf(lines, by) {
+  const keys = new Set(), on = [];
+  for (const l of lines) { const p = by.get(l.id), u = unitsOf(p, l.zone, by); if (!u.length) continue; u.forEach((k) => keys.add(k)); on.push([l, p]); }
+  const n = keys.size, pct = extraPct(n), nx = EXTRA.steps.find((s) => s[0] > n);
+  const off = Math.floor(on.reduce((s, [l, p]) => s + offOf(l.price, listOfLine(p, l, by), pct), 0) + 1e-6);
+  return { n, pct, off, word: roN(n, [...keys].every((k) => !/\|$/.test(k)) ? 'zone' : 'tratamente'), next: n && nx ? { n: nx[0], pct: nx[1] } : null };
+}
 
 // the catalog of a city (or both), at this moment's prices: one session each
 function catalog(city, at) {
@@ -262,7 +304,7 @@ function catalog(city, at) {
     const p = productOf(t);
     if (!p || out.has(p.id)) continue;
     // half: what it counts for in a problem package while it has a price of its own (the packages keep their -50%)
-    const own = ownPrice(p.id, t.price, at), half = priceOf(t.price, at), zp = zonePrices(p.id, p.zones);
+    const own = ownPrice(p.id, t.price, at), half = priceOf(t.price, at), zp = zonePrices(p.id, p.zones, at, t.price);
     out.set(p.id, Object.assign(p, { ref: t.id, cities: t.cities.slice(), minutes: t.minutes, full: t.price, price: own }, own !== half ? { half } : {}, zp ? { zp } : {}));
   }
   // an all-zones option is never dearer than the zones it holds (HIFU Full Face after Black Friday: 918 against Gușă 190 + Contur
@@ -273,12 +315,15 @@ function catalog(city, at) {
   // „Toate zonele” (the owner, 25.11: „la Liposonix să avem și opțiunea toate zonele, lucruri mai costisitoare, mai simplu de ales”): a body
   // treatment with zones is also sold for all its zones at once, as its own product <id>-toate (one session on every zone, the sum of
   // the zones' prices); its first visit is booked at most 90 minutes, the desk plans the rest
+  // (its price: its zones' sum, or its own while the discount lasts, never dearer than its zones: Liposonix and HIFU corporal
+  // Full Body 2.100, 3.12)
+  const allPrice = (p, at) => { const sum = p.zones.reduce((s, z) => s + zoneUnit(p, z).price, 0), own = bfAll(p.id, at); return own && own < p.full * p.zones.length ? Math.min(own, sum) : sum; };
   for (const p of out.values()) {
     list.push(p);
     if (!ALLZ.has(p.id) || p.zones.length < 2) continue;
     const n = p.zones.length;
     list.push(Object.assign({}, p, { id: p.id + '-toate', base: p.id, name: p.name + ' ' + ALLZ_NAME, zones: [], allOf: p.zones.slice(), b: ['Toate cele ' + n + ' zone, o ședință', p.b[0]],
-      minutes: Math.min(p.minutes * n, 90), full: p.full * n, price: p.price * n, half: p.half ? p.half * n : undefined, zp: undefined }));
+      minutes: Math.min(p.minutes * n, 90), full: p.full * n, price: allPrice(p, at), half: p.half ? p.half * n : undefined, zp: undefined }));
   }
   // the price list's packages (the owner, 25.11: „-50% și la pachete”; in the cart „în ce pachet se regăsește ședința”, instead of
   // „merge super cu”): N sessions of a treatment, at the package's list price minus the same discount, as its own product
@@ -321,7 +366,7 @@ function catalog(city, at) {
     const fullB = parts.reduce((t, x) => t + u1(x).full * x.n, 0);
     if (B.price && !(B.price < fullB)) continue;
     const k = { id: B.id, name: B.name, need: B.need, bundle: true, tier: B.tier || 2, niche: !!B.niche, home: first.base || first.id, for: forIds, zones, cities, ref: first.ref, minutes, ses,
-      ...(B.ladder ? { ladder: B.ladder, pic: B.pic || '' } : {}),
+      ...(B.ladder ? { ladder: B.ladder, pic: B.pic || '' } : {}), ...(B.cert ? { cert: B.cert } : {}),
       inc: parts.map(word).join(' + '), parts: parts.map((x) => Object.assign({ id: x.p.id, n: x.n }, x.z ? { z: x.z } : {})), full: fullB, price: B.price || parts.reduce((s, x) => s + u1(x).price * x.n, 0),
       b: [B.b, ses + ' ședințe în total'], photo: first.photo, pairs: [] };
     // a poster is never dearer than what it holds bought in the cart, on any zone it allows (cartFloor): else it is not sold. (The
@@ -336,7 +381,8 @@ function catalog(city, at) {
 
 async function terms(at) {
   const now = at || Date.now();
-  return { now, bf: bfOn(now), end: BF.end, start: BF.start, pct: bfOn(now) ? BF.pct : require('./pay').BONUS_PCT, tiers: await tiers(), needs: NEEDS, impulse: IMPULSE, show: SHOW, epiStock: await epiStock() };
+  return { now, bf: bfOn(now), end: BF.end, start: BF.start, pct: bfOn(now) ? BF.pct : require('./pay').BONUS_PCT, tiers: await tiers(), needs: NEEDS, impulse: IMPULSE, show: SHOW, epiStock: await epiStock(),
+    extra: { steps: EXTRA.steps.map((s) => s.slice()), cap: EXTRA.cap } };
 }
 
 // the cart, priced here. items: [{ id: product id, qty: 1-10, zone }] → { lines, full, amount, saved, main }
@@ -372,7 +418,8 @@ async function quote(city, items, at) {
   // (the laser's packages: only while the 30 last, 2.12)
   const en = epiN(lines);
   if (en) { const st = await epiStock(); if (en > st.left) return { error: 'sold_out', id: lines.find((l) => isEpiPack(l.id)).id, left: st.left }; }
-  const full = lines.reduce((s, l) => s + l.full, 0), amount = lines.reduce((s, l) => s + l.price, 0);
+  // (the extra for more in the cart, 3.12: sub the lines' sum, amount what she pays)
+  const full = lines.reduce((s, l) => s + l.full, 0), sub = lines.reduce((s, l) => s + l.price, 0), extra = extraOf(lines, all), amount = sub - extra.off;
   const tl = await tiers();
   const reached = tl.filter((x) => amount >= x.at), next = tl.find((x) => amount < x.at) || null;
   // the visit she books: the main treatment (the dearest session) is her first session, with the other zones of its procedure
@@ -382,30 +429,56 @@ async function quote(city, items, at) {
   const procOf = (id) => { const p = all.get(id) || {}; if (p.bundle) return 'k:' + p.id; const b = p.base || p.id; return 'p:' + (FULL_OF[b] || b); };
   const zoneMin = lines.filter((l) => procOf(l.id) === procOf(main.id)).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
   const minutes = Math.max(Number(main.minutes) || 0, Math.min(90, zoneMin));
-  // the discount this cart really has (some sessions have a price of their own, 2.12): -50% only when it is
-  return { city, lines, full, amount, saved: full - amount, bf: bfOn(now), pct: bfOn(now) ? pctOf(full, amount) : require('./pay').BONUS_PCT, end: BF.end, reached, next: next ? Object.assign({ missing: next.at - amount }, next) : null, main: { id: main.ref, name: main.name, minutes } };
+  // the discount this cart really has (some sessions have a price of their own, 2.12): -50% only when it is; its lines' (the extra
+  // apart, said on its own)
+  return { city, lines, full, sub, extra, amount, saved: full - amount, bf: bfOn(now), pct: bfOn(now) ? pctOf(full, sub) : require('./pay').BONUS_PCT, end: BF.end, reached, next: next ? Object.assign({ missing: next.at - amount }, next) : null, main: { id: main.ref, name: main.name, minutes } };
 }
 // the least a cart costs for what a package holds, as the cart prices it (quote: N sessions of a treatment on a zone are single
 // sessions at that zone's price or the price list's packages of it; any mix, the cheapest), on the cheapest zone the package allows:
 // a part on a zone of its own on that zone, a part on her zone on the package's zone, a part of a package with no zone on its own
 // cheapest zone. → { cost, zone }
+// The extra for more in the cart (3.12) counted too: every part is at least one line, so the zones counted (and the extra's step)
+// are the package's own; each line gets its share, never past half its list price. A part's n sessions on a zone are packages of
+// the price list (lines of their own) and at most one line of r single sessions (r a size no package has: N sessions that are a
+// package become it, quote); the cart's sum is rounded once, as the quote does.
 function cartFloor(k, list) {
   const by = new Map(list.map((p) => [p.id, p]));
-  const cost = (q, n, zone) => {
-    const u = zoneUnit(q, zone).price, ks = list.filter((y) => y.pack && y.base === q.id), c = [0];
-    for (let m = 1; m <= n; m++) { c[m] = c[m - 1] + u; for (const y of ks) if (y.pack <= m) c[m] = Math.min(c[m], c[m - y.pack] + y.price); }
-    return c[n];
+  // → { price, off } of n sessions of q on a zone at pct, the cheapest way
+  const cost = (q, n, zone, pct) => {
+    const u = zoneUnit(q, zone), ks = list.filter((y) => y.pack && y.base === q.id), c = [{ price: 0, off: 0 }];
+    const val = (x) => x.price - x.off;
+    for (let m = 1; m <= n; m++) {
+      c[m] = { price: Infinity, off: 0 };
+      for (const y of ks) if (y.pack <= m && c[m - y.pack].price < Infinity) {
+        const v = { price: c[m - y.pack].price + y.price, off: c[m - y.pack].off + offOf(y.price, q.full * y.pack, pct) };
+        if (val(v) < val(c[m])) c[m] = v;
+      }
+    }
+    let best = { price: Infinity, off: 0 };
+    for (let r = 0; r <= n; r++) {
+      if ((r && ks.some((y) => y.pack === r)) || c[n - r].price === Infinity) continue;
+      const v = { price: c[n - r].price + u.price * r, off: c[n - r].off + offOf(u.price * r, u.full * r, pct) };
+      if (val(v) < val(best)) best = v;
+    }
+    return best;
   };
   let best = Infinity, at = '';
   for (const Z of k.zones.length ? k.zones : ['']) {
-    const t = k.parts.reduce((s, x) => {
+    const ps = k.parts.map((x) => {
       let q = by.get(x.id), n = x.n;
       if (q && q.pack) { n = x.n * q.pack; q = by.get(q.base); }
-      if (!q) return Infinity;
-      const zs = x.z ? [x.z] : !q.zones.length ? [''] : Z ? [zoneIn(q.zones, Z) || q.zones[0]] : q.zones;
-      return s + Math.min(...zs.map((z) => cost(q, n, z)));
-    }, 0);
-    if (t < best) { best = t; at = Z; }
+      return q ? { q, n, zs: x.z ? [x.z] : !q.zones.length ? [''] : Z ? [zoneIn(q.zones, Z) || q.zones[0]] : q.zones } : null;
+    });
+    if (ps.some((x) => !x)) continue;
+    const keys = new Set();
+    ps.forEach((x) => unitsOf(x.q, x.zs[0], by).forEach((u) => keys.add(u)));
+    const pct = extraPct(keys.size);
+    const t = ps.reduce((s, x) => {
+      const o = x.zs.map((z) => cost(x.q, x.n, z, pct)).sort((a, b) => (a.price - a.off) - (b.price - b.off))[0];
+      return { price: s.price + o.price, off: s.off + o.off };
+    }, { price: 0, off: 0 });
+    const v = t.price - Math.floor(t.off + 1e-6);
+    if (v < best) { best = v; at = Z; }
   }
   return { cost: best, zone: at };
 }
@@ -414,6 +487,10 @@ function ladderCart(city, at) { const l = catalog(city, at); return l.filter((p)
 // Full Face is the all-zones option of a procedure (HIFU Full Face: HIFU on every zone of the face), on the same card in her cart
 const FULL_OF = { 'hifu-full-face': 'hifu', 'biolifting-full-face': 'biolifting' };
 const summary = (q) => q.lines.map((l) => l.name + (l.qty > 1 ? ' × ' + l.qty : '')).join(' + ');
+// the extra in words, after the discount's: „, -79 lei pentru 2 zone” (none: '')
+const extraWords = (q) => (q && q.extra && q.extra.off > 0 ? ', -' + q.extra.off.toLocaleString('ro-RO') + ' lei pentru ' + q.extra.word : '');
+// the line of the desk's order list: „Reducere pentru 2 zone: -79 lei”
+const extraLine = (q) => (q && q.extra && q.extra.off > 0 ? 'Reducere pentru ' + q.extra.word + ': -' + q.extra.off.toLocaleString('ro-RO') + ' lei' : '');
 const giftsOf = (q) => q.reached.map((x) => x.title + (x.sub ? ' ' + x.sub : '')).join('; ');
 
 // pay.js kind 'shop' (ref = the hold): the sum, from the cart the hold carries, at this moment's prices
@@ -445,15 +522,17 @@ async function payQuote({ ref, input }) {
     return {
       amount: dep, full: dep, title: ('Avans · ' + summary(q)).slice(0, 120), city: h.city, deposit: { paid: dep, total: q.amount, rest: q.amount - dep },
       name: (h.contact || {}).name || '', phone: (h.contact || {}).phone || '', src: h.src, cookie: h.cookie, app: h.app,
-      bonus: { type: 'pct', pct: q.pct, line: q.bf ? '-' + q.pct + '% Black Friday' : '-' + q.pct + '% la plata online' },
+      bonus: { type: 'pct', pct: q.pct, line: (q.bf ? '-' + q.pct + '% Black Friday' : '-' + q.pct + '% la plata online') + extraWords(q) },
       bonusText: 'Avans · restul de ' + (q.amount - dep).toLocaleString('ro-RO') + ' lei la clinică',
     };
   }
+  // (the extra for more in the cart, 3.12: said on the payment, the order and the booking, „-79 lei pentru 2 zone”)
+  const xw = extraWords(q);
   return {
     amount: q.amount + (card ? card.amount : 0), full: q.full + (card ? card.full : 0), title: ('Comandă online: ' + summary(q) + (card ? ' + ' + card.title : '')).slice(0, 120), city: h.city,
     name: (h.contact || {}).name || '', phone: (h.contact || {}).phone || '', src: h.src, cookie: h.cookie, app: h.app,
-    bonus: gifts ? { type: 'gift', gift: gifts, line: q.bf ? '-' + q.pct + '% Black Friday + cadouri' : '-' + q.pct + '% la plata online' } : { type: 'pct', pct: q.pct, line: q.bf ? '-' + q.pct + '% Black Friday' : '-' + q.pct + '% la plata online' },
-    bonusText: q.bf ? '-' + q.pct + '% Black Friday, plătit online' : '-' + q.pct + '% la plata online',
+    bonus: gifts ? { type: 'gift', gift: gifts, line: (q.bf ? '-' + q.pct + '% Black Friday + cadouri' : '-' + q.pct + '% la plata online') + xw } : { type: 'pct', pct: q.pct, line: (q.bf ? '-' + q.pct + '% Black Friday' : '-' + q.pct + '% la plata online') + xw },
+    bonusText: (q.bf ? '-' + q.pct + '% Black Friday' + (xw ? '' : ', plătit online') : '-' + q.pct + '% la plata online') + xw,
     // her page may offer the 990 lei deposit if this whole payment is refused
     ...(!card && q.amount > BIG ? { canDeposit: true } : {}),
   };
@@ -528,6 +607,6 @@ function offered(p) {
   return true;
 }
 
-module.exports = { DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf, ownPrice, pctOf, OWN, ZONEP, COVERS, zoneUnit, cartFloor, ladderCart, REC_MIN, offered, sold, EPI_IA, EPI_STOCK, epiStock, epiMark, epiRecount };
+module.exports = { CERT, ZH_EYES_MOUTH, BFZ, DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, extraWords, extraLine, EXTRA, giftsOf, payQuote, productOf, priceOf, ownPrice, pctOf, OWN, ZONEP, COVERS, zoneUnit, cartFloor, ladderCart, REC_MIN, offered, sold, EPI_IA, EPI_STOCK, epiStock, epiMark, epiRecount };
 // the card and the treatments in one payment work on the server (payQuote above, api/_lib/pay.js shop.paid): the cart may mix them
 module.exports.CARD_MIX = true;
