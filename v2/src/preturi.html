@@ -162,7 +162,7 @@ description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, 
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var lei = function (n) { return Math.round(n).toLocaleString('ro-RO') + ' lei'; };
   var CH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  var G = [['corp', 'Corp'], ['gusa', 'Gușă și contur'], ['fata', 'Față'], ['epilare', 'Epilare laser · Elysion Pro']];
+  var G = [['corp', 'Corp'], ['gusa', 'Gușă și contur'], ['fata', 'Față'], ['epilare', 'Epilare laser · Elysion Pro U']];
   var row = function (p) {
     var url = B + 'tratament-' + (p.need === 'epilare' ? 'epilare' : p.id);
     // (zones with a price of their own, HIFU Gât 350 and Decolteu 400, the owner 2.12: each price with its zones, „de la” the lowest)
@@ -294,7 +294,7 @@ description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, 
   </div>
 
   <div class="prt-grp" id="epilare">
-    <div class="prt-gh rv"><h3>Epilare laser · Elysion Pro <small class="prt-cert">aparat certificat medical</small> <span class="prt-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Doar Timișoara</span></h3><p>Prețuri per ședință. Pentru rezultat progresiv definitiv sunt necesare în general 6-8 ședințe, în funcție de tipul de păr și de piele.</p><a class="more prt-go" href="{{base}}tratament-epilare">Despre epilarea laser{{arrow}}</a></div>
+    <div class="prt-gh rv"><h3>Epilare laser · Elysion Pro U <small class="prt-cert">aparat certificat medical</small> <span class="prt-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Doar Timișoara</span></h3><p>Prețuri per ședință. Pentru rezultat progresiv definitiv sunt necesare în general 6-8 ședințe, în funcție de tipul de păr și de piele.</p><a class="more prt-go" href="{{base}}tratament-epilare">Despre epilarea laser{{arrow}}</a></div>
     <div class="prt-seg rv" role="group" aria-label="Arată prețurile pentru"><button type="button" data-g="f" aria-pressed="true">Femei</button><button type="button" data-g="m" aria-pressed="false">Bărbați</button></div>
     <div class="card prt-list prt-epi rv" data-g="f">
       <div class="prt-cap">Zone corporale</div>

@@ -67,7 +67,7 @@ path: preturi
       if (!l.length) return '';
       if (g[0] !== 'epilare') return group(g[1], '', l.map(row).join(''));
       var w = l.filter(function (p) { return !/ bărbați$/.test(p.name); }), m = l.filter(function (p) { return / bărbați$/.test(p.name); });
-      return group(g[1], 'Elysion Pro, doar în Timișoara.', w.map(row).join('') + (m.length ? '<h3>Bărbați</h3>' + m.map(row).join('') : ''));
+      return group(g[1], 'Elysion Pro U, doar în Timișoara.', w.map(row).join('') + (m.length ? '<h3>Bărbați</h3>' + m.map(row).join('') : ''));
     }).join('');
     if (!html) throw new Error('empty');
     box.innerHTML = html;

@@ -93,7 +93,7 @@ async function ingestLead(lead, leadgenId, pageAccessToken, formIdHint) {
     await writeJSON(FORMS_KEY, doc);
     return require('./leadfilter').testResult(formId, form, lf, answerPairs(lead.field_data, form.questions));
   }
-  // a form selling one of the clinic's machines (the owner, 24.11: the Elysion Pro laser, to salons): its leads are the
+  // a form selling one of the clinic's machines (the owner, 24.11: the Elysion Pro U laser, to salons): its leads are the
   // owner's only, in Pipeline → Aparate; no welcome, no offer, no team alert (portal-leads.js isDeviceLead)
   const device = /v[aâ]nzare|vand|vând/i.test(String(form.name || '')) && /elysion|aparat|laser/i.test(String(form.name || ''));
   const offers = (await loadOffers(readJSON, writeJSON)).filter((o) => o.active !== false);

@@ -12,7 +12,7 @@
  "keyword": "",
  "post": "Câte ședințe, dacă doare și unde ne găsiți: Nuki răspunde pe scurt. Epilarea laser se face doar în clinica din Timișoara.",
  "ctaType": "comment",
- "sources": "v2/src/epilare-laser.html: „În general 6-8 ședințe, la interval de câteva săptămâni, pentru a trata părul în fiecare fază de creștere.”; „Părul crește în cicluri.”; „Răcire activă”; „Datorită sistemului de răcire al Elysion Pro, senzația este mult mai blândă decât la epilarea clasică.”; „Epilarea laser se face doar în clinica din Timișoara.”; adresa „Str. Bucegi 7”, Timișoara (index.html, timisoara.html). Pozele: brand_asset/g-tm-laser.webp, g-tm-810.webp (reale, din clinică); pagina de pe telefon: captură reală a secțiunii #cum de pe centrul360.com/epilare-laser (site.cjs).",
+ "sources": "v2/src/epilare-laser.html: „În general 6-8 ședințe, la interval de câteva săptămâni, pentru a trata părul în fiecare fază de creștere.”; „Părul crește în cicluri.”; „Răcire activă”; „Datorită sistemului de răcire al Elysion Pro U, senzația este mult mai blândă decât la epilarea clasică.”; „Epilarea laser se face doar în clinica din Timișoara.”; adresa „Str. Bucegi 7”, Timișoara (index.html, timisoara.html). Pozele: brand_asset/g-tm-laser.webp, g-tm-810.webp (reale, din clinică); pagina de pe telefon: captură reală a secțiunii #cum de pe centrul360.com/epilare-laser (site.cjs).",
  "concept": {
   "who": "Femeile din Timișoara care se gândesc la epilarea laser și au exact aceste trei întrebări: câte ședințe, dacă doare și unde ne găsesc.",
   "oneThing": "Întrebările despre epilarea laser au răspunsuri simple, iar clinica e la un mesaj distanță.",
@@ -201,7 +201,7 @@
     },
     {
      "img": "g-tm-810.webp",
-     "label": "Elysion Pro · răcire activă",
+     "label": "Elysion Pro U · răcire activă",
      "b": 27
     }
    ],

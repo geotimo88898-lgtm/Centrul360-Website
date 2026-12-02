@@ -207,9 +207,9 @@ function productOf(t) {
   if (!t || t.sessions !== 1) return null;
   if (t.group === 'epilare') {
     if (!EPI_SALE) return null;
-    const parts = t.title.split(' · '); // Epilare laser · [Elysion Pro ·] Zona · femei|bărbați · 1 ședință
+    const parts = t.title.split(' · '); // Epilare laser · [Elysion Pro U ·] Zona · femei|bărbați · 1 ședință
     const men = parts.includes('bărbați');
-    const zone = parts.filter((x) => !/^(Epilare laser|Elysion Pro|femei|bărbați|1 ședință)$/.test(x))[0] || '';
+    const zone = parts.filter((x) => !/^(Epilare laser|Elysion Pro U|femei|bărbați|1 ședință)$/.test(x))[0] || '';
     const z = zone.replace(/ \(.*\)/, '');
     return { id: fold('epilare ' + z + (men ? ' barbati' : '')), name: 'Epilare ' + z + (men ? ' bărbați' : ''), need: 'epilare', zones: [],
       // (the owner, 25.11: „la epilare scrie aparat certificat medical”)

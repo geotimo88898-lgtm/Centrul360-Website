@@ -49,7 +49,7 @@ const SALON = [
   { id: 'dsp-aparate', group: 'dsp', title: 'Confirmare scrisă de la DSP: aparatele pot fi folosite în salon',
     who: 'DSP Timiș (avize@dsptimis.ro) și DSP Arad (avize@dsparad.ro); pentru clasificarea aparatelor, ANMDMR',
     basis: 'OMS 1648/2024: art. 7 interzice în salon procedurile cu produse clasificate ca dispozitive medicale; art. 5 lit. H și art. 8 permit laser, RF, ultrasunete și electrostimulare cu aparatură certificată pentru salon',
-    docs: ['Declarația de conformitate a fiecărui aparat (Elysion Pro, LipoSonix, HIFU, RF, EMS)', 'Întrebarea scrisă către DSP, cu declarațiile atașate, și răspunsul lor'],
+    docs: ['Declarația de conformitate a fiecărui aparat (Elysion Pro U, LipoSonix, HIFU, RF, EMS)', 'Întrebarea scrisă către DSP, cu declarațiile atașate, și răspunsul lor'],
     note: 'Normele se contrazic: dacă declarația de conformitate a unui aparat spune „medical device”, DSP îl poate considera interzis în salon (altfel e nevoie de cabinet medical, cu medic și autorizație sanitară). Merită lămurit în scris înainte de un control.',
     src: ['https://www.dsptimis.ro/public/data_files/media/2026/202605051422-0205052026.pdf', 'https://intern.anc.edu.ro/virtualanc/crud/standarde/standarde_ocupationale_2014_prezent/brain/upload/1635928567.pdf'] },
   { id: 'dsp-norme', group: 'dsp', title: 'Condițiile de igienă verificate la control', who: 'DSP (control în sănătate publică)',

@@ -484,7 +484,7 @@ const SCHEMES = [
     what: 'Ultrasunete focalizate pentru fermitate pe corp: abdomen, brațe, coapse, genunchi.', forWho: ['Piele lăsată pe corp, după slăbit sau după sarcină.'],
     contra: C_GENERAL.concat(C_BODY), steps: ['Curățarea zonei.', 'Marcare.', 'Gel conductor.', 'Treceri după protocolul aparatului.', 'Hidratare.'],
     say: ['Energia strânge straturile adânci, iar pielea devine mai fermă în lunile următoare.'], after: AFTER_BODY, sessions: '1-2', combos: ['ems', 'rf-corp'] }),
-  S({ id: 'epilare', name: 'Epilare laser Elysion Pro', group: 'epilare', city: 'tm', prices: ['epi-fb', 'epi-axile', 'epi-inghinal', 'epi-picior-lung'],
+  S({ id: 'epilare', name: 'Epilare laser Elysion Pro U', group: 'epilare', city: 'tm', prices: ['epi-fb', 'epi-axile', 'epi-inghinal', 'epi-picior-lung'],
     what: 'Laser cu diodă care oprește firul să mai crească, din rădăcină.', forWho: ['Păr nedorit pe orice zonă, la fototip și păr compatibile.'],
     contra: C_GENERAL.concat(C_LASER),
     steps: ['Verifici tenul și firul (fototip, culoare, grosime).', 'Setezi parametrii după tipul de piele și zonă.', 'La prima ședință, test pe o porțiune mică.', 'Treceri după protocol.', 'Gel calmant după.'],

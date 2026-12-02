@@ -27,7 +27,7 @@ META = {
     'impachetare': ('Împachetare *la cald*', 'liniste', 'flame', 'cincizeci de minute', 'șase până la opt', ''),
     'rf-corp': ('Radiofrecvență *corp*', 'prezinta', 'thermometer', 'treizeci de minute', 'șase până la opt', 'una sau două pe săptămână'),
     'hifu-corp': ('HIFU *corp*', 'hifu-fata', 'radio', 'cincizeci de minute', 'una sau două', ''),
-    'epilare': ('Epilare laser *Elysion Pro*', 'laser', 'zap', '', 'șase până la opt', 'la patru până la șase săptămâni'),
+    'epilare': ('Epilare laser *Elysion Pro U*', 'laser', 'zap', '', 'șase până la opt', 'la patru până la șase săptămâni'),
 }
 STEP_IC = ['1', '2', '3', '4', '5', '6', '7', '8']
 

@@ -106,7 +106,7 @@ def epi_list():
         if t.get('group') != 'epilare' or t.get('sessions') != 1: continue
         parts = t['title'].split(' · ')
         men = 'bărbați' in parts
-        zone = [p for p in parts if p not in ('Epilare laser', 'Elysion Pro', 'femei', 'bărbați', '1 ședință')][0]
+        zone = [p for p in parts if p not in ('Epilare laser', 'Elysion Pro U', 'femei', 'bărbați', '1 ședință')][0]
         z = re.sub(r' \(.*\)', '', zone)
         out.append({'id': fold('epilare ' + z + (' barbati' if men else '')), 'key': fold(z), 'label': z, 'g': 'm' if men else 'f', 'full': t['price'], 'minutes': t['minutes'],
                     'both': fold(z) == 'full-body'})
@@ -690,9 +690,9 @@ def buybox(x, zones, sess, full, epi):
 H1NAME = {'epilare': 'Epilare laser'}
 # the laser's device, said plainly wherever the laser is (the owner, 3.12: „Oriunde avem epilare laser să fie scris epilare laser și
 # mai jos certificat medical”; „Aparat certificat medical”, his words since 25.11)
-CERT_LINE = 'Elysion Pro · aparat certificat medical'
-CERT = 'Epilare laser cu Elysion Pro, aparat certificat medical'
-# the laser's written guarantee, word for word as the site stated it until 1.12 (the Elysion Pro page, Politica de garanție)
+CERT_LINE = 'Elysion Pro U · aparat certificat medical'
+CERT = 'Epilare laser cu Elysion Pro U, aparat certificat medical'
+# the laser's written guarantee, word for word as the site stated it until 1.12 (the Elysion Pro U page, Politica de garanție)
 GUARANTEE = 'Dacă, după protocolul complet recomandat de noi, părul crește la loc ca înainte, continuăm gratuit până nu mai e nevoie.'
 # (George, 3.12: the guarantee holds for both 8-session packages)
 GUARANTEE_PK = 'Garanția se aplică pachetelor Full Body și inghinal + axile, de 8 ședințe.'
@@ -792,7 +792,7 @@ PROC = {
         'aria': '40K Slim trimite unde de ultrasunete de joasă frecvență prin piele, până în stratul de grăsime; depozitele din zona tratată sunt lucrate, iar corpul elimină treptat grăsimea în săptămânile următoare.',
         'steps': [('1 · Undele de joasă frecvență', 'ajung în stratul de grăsime'), ('2 · Depozitele de grăsime', 'din zona tratată sunt lucrate'), ('3 · Corpul', 'elimină treptat grăsimea, în săptămânile următoare')]}),
     'ems': ('tonifiere-musculara', {}),
-    # (the laser, 3.12: the Elysion Pro page's own explainer, kept in v2/src/_proc/epilare.html since that page went on 1.12)
+    # (the laser, 3.12: the Elysion Pro U page's own explainer, kept in v2/src/_proc/epilare.html since that page went on 1.12)
     'epilare': ('_proc/epilare', {}),
     'radiofrecventa': ('celulita', {}),
     'hifu': ('gusa-barbie-dubla', {}),
@@ -992,7 +992,7 @@ def price_list_txt(x):
 def online_fixed_txt(x):
     """the online prices that do not end with Black Friday (a zone's own price, the laser's packages), in a sentence, or ''"""
     if x['id'] == 'epilare':
-        return ('Epilarea laser (Elysion Pro, aparat certificat medical) se vinde doar în pachete de %d ședințe, cu plata online pe site: %s.' % (EPI_PK[0]['n'], '; '.join(
+        return ('Epilarea laser (Elysion Pro U, aparat certificat medical) se vinde doar în pachete de %d ședințe, cu plata online pe site: %s.' % (EPI_PK[0]['n'], '; '.join(
             '%s, %s în loc de %s (%s ședința)' % (k['word'], nlei(k['price']), nlei(k['full']), nlei(k['price'] / k['n'])) for k in EPI_PK)))
     zp = ZONEP.get(x.get('pp') or x['id']) or {}
     if not zp: return ''
@@ -1058,7 +1058,7 @@ def offers_of(x, c=None):
     o = lambda name, price: {'@type': 'Offer', 'name': name, 'price': '%d' % round(price), 'priceCurrency': 'RON', 'url': url,
                              'availability': 'https://schema.org/InStock', 'areaServed': area}
     if x['id'] == 'epilare':
-        return [o('Epilare laser %s, %d ședințe, plata online (Elysion Pro, aparat certificat medical)' % (k['label'] if k['label'] == 'Full Body' else k['word'], k['n']), k['price']) for k in EPI_PK]
+        return [o('Epilare laser %s, %d ședințe, plata online (Elysion Pro U, aparat certificat medical)' % (k['label'] if k['label'] == 'Full Body' else k['word'], k['n']), k['price']) for k in EPI_PK]
     u = unit_of(x)
     out = [o('%s, o ședință%s (preț de listă)' % (x['name'], ', ' + u if u else ''), x['full'])]
     out += [o('%s, %d ședințe (preț de listă)' % (x['name'], n), p) for n, p in packs_of(x)]
@@ -1124,7 +1124,7 @@ def home_ld():
     """the home page: the business and both clinics (the AI assistants and Google read who, where, when, how to reach them)"""
     org = {'@type': 'Organization', '@id': SITE + '#org', 'name': 'Centrul360', 'url': SITE, 'logo': SITE + 'brand_asset/brand/icon-512.png',
            'description': 'Clinici de estetică non-invazivă în Timișoara și Arad: HIFU, Liposonix, Red Sculpt, 40K Slim, BioLifting, EMS, '
-                          'epilare laser cu Elysion Pro (aparat certificat medical) și tratamente faciale.',
+                          'epilare laser cu Elysion Pro U (aparat certificat medical) și tratamente faciale.',
            'sameAs': SOCIAL, 'aggregateRating': {'@type': 'AggregateRating', 'ratingValue': '4.9', 'bestRating': '5', 'reviewCount': '400'},
            'subOrganization': [{'@id': SITE + CLINICS[c]['slug'] + '#clinica'} for c in CLINICS]}
     graph = [org] + [clinic_ld(c) for c in CLINICS]
@@ -1159,7 +1159,7 @@ def llms():
             ses = 'Câte ședințe: ' + ses[:1].lower() + ses[1:] if ses else ''
             dur = 'O ședință: %s.' % ro_min(x.get('minutesLabel') or x['minutes']) if x.get('minutes') and i != 'epilare' else \
                   'O ședință: aproximativ 30 de minute pentru inghinal și axile, 90 de minute pentru Full Body.' if i == 'epilare' else ''
-            dev = ' Aparat: Elysion Pro, laser diodă cu răcire activă, aparat certificat medical.' if i == 'epilare' else ''
+            dev = ' Aparat: Elysion Pro U, laser diodă cu răcire activă, aparat certificat medical.' if i == 'epilare' else ''
             if x.get('guarantee'): dev += ' Garanție scrisă: ' + GUARANTEE[0].lower() + GUARANTEE[1:]
             L.append('- [%s](%stratament-%s): %s. %s%s %s %s' % (LNAME.get(i, x['name']), SITE, i, 'doar în Timișoara' if x['cities'] == ['Timișoara'] else 'în Timișoara și Arad',
                      dur, dev, ' '.join(p for p in (online_fixed_txt(x), price_list_txt(x)) if p), ses))
@@ -1246,7 +1246,7 @@ def page(x):
             head('Cum funcționează', x['how']['h'], x['how']['text']), loop, a, svg, leg, steps, vid))
 
     # ---- (the laser, 3.12: „Trebuie pusă epilarea înapoi pe site, cum era înainte, foarte trustworthy, cu garanția, cu totul”):
-    #      the Elysion Pro page's own sections, word for word (v2/src/_proc/epilare-laser.html): the device that turns, a real
+    #      the Elysion Pro U page's own sections, word for word (v2/src/_proc/epilare-laser.html): the device that turns, a real
     #      session on film, why more sessions, how the sessions go
     if epi:
         xs = open(os.path.join(SRC, '_proc', 'epilare-laser.html'), encoding='utf-8').read()
@@ -1303,7 +1303,7 @@ def page(x):
     for c in cities_of(x):
         k = CLINICS[c]
         facts.append(('pin', c, '%s. De luni până vineri, %s-%s. Telefon <a href="tel:%s">%s</a>.' % (e('Centrul360, ' + k['street']), k['open'], k['close'], k['tel'], k['tel_h'])))
-    if epi: facts.append(('laser', 'Aparatul', 'Elysion Pro: laser diodă cu răcire activă, <b>aparat certificat medical</b>.'))
+    if epi: facts.append(('laser', 'Aparatul', 'Elysion Pro U: laser diodă cu răcire activă, <b>aparat certificat medical</b>.'))
     if x.get('guarantee'): facts.append(('shield', 'Garanția', 'Garanție scrisă. ' + e(GUARANTEE) + ' ' + e(GUARANTEE_PK) + ' <a href="#garantie">Condițiile</a>'))
     if epi: facts.append(('clock', 'Durata', 'Aproximativ 30 de minute pentru inghinal și axile, 90 de minute pentru Full Body.'))
     elif x.get('minutes'): facts.append(('clock', 'Durata', e('O ședință durează ' + ro_min(x.get('minutesLabel') or x['minutes']) + '.')))
@@ -1312,14 +1312,14 @@ def page(x):
     for k, ic, lab in (('feel', 'feel', 'Ce simți'), ('recovery', 'refresh', 'Recuperarea'), ('when', 'calendar', 'Când se vede')):
         if ses.get(k): facts.append((ic, lab, e(ses[k])))
     lead = '%s se face la Centrul360 %s.' % (cap(qname(x)), 'în Timișoara și în Arad' if len(cities_of(x)) > 1 else 'doar în ' + cities_of(x)[0])
-    # (the laser: the Elysion Pro page's own first words)
-    if epi: lead = CERT + ', doar în Timișoara. Scapi de firele nedorite cu laserul diodă Elysion Pro și sistemul lui de răcire: confortabil, sigur pe orice tip de piele și eficient ședință după ședință.'
+    # (the laser: the Elysion Pro U page's own first words)
+    if epi: lead = CERT + ', doar în Timișoara. Scapi de firele nedorite cu laserul diodă Elysion Pro U și sistemul lui de răcire: confortabil, sigur pe orice tip de piele și eficient ședință după ședință.'
     out.append('<section class="tp-s tp-ses" id="pe-scurt"><div class="wrap">%s<dl class="tp-facts">%s</dl></div></section>' % (
         head('Pe scurt', '%s în <em>%s.</em>' % (e(LNAME.get(i, x['name'])), e(in_cities(x))), lead),
         ''.join('<div class="rv"><dt>%s<span>%s</span></dt><dd>%s</dd></div>' % (icon(ic), e(a_), b_) for ic, a_, b_ in facts)))
     if LEAN and who: out.append(who)
 
-    # ---- (laser only) the written guarantee, word for word as the Elysion Pro page stated it (live until 1.12; the owner, 3.12:
+    # ---- (laser only) the written guarantee, word for word as the Elysion Pro U page stated it (live until 1.12; the owner, 3.12:
     #      „cu garanția, cu totul”), its terms as in Politica de garanție și returnare
     if x.get('guarantee'):
         tick = '<i aria-hidden="true">%s</i>' % icon('check')
@@ -1392,9 +1392,9 @@ if __name__ == '__main__':
         # laser epilation, not sold for now (the owner, 25.11; api/_lib/shop.js EPI_SALE): its shop page leads to the device's page
         if x['id'] == 'epilare' and not EPI_SALE:
             continue  # laser epilation is off the site (the owner, 1.12): no page; /tratament-epilare leads to /oferte (vercel.json)
-            s = ('<!--meta\ntitle: Epilare laser · Elysion Pro · Centrul360\ndescription: Epilare laser cu Elysion Pro, la Centrul360 Timișoara.\n'
+            s = ('<!--meta\ntitle: Epilare laser · Elysion Pro U · Centrul360\ndescription: Epilare laser cu Elysion Pro U, la Centrul360 Timișoara.\n'
                  'robots: noindex,follow\ndock: off\n-->\n<script>location.replace("{{base}}epilare-laser" + location.search + location.hash)</script>\n'
-                 '<section class="s"><div class="wrap"><p class="lead"><a href="{{base}}epilare-laser">Epilare laser · Elysion Pro</a></p></div></section>\n')
+                 '<section class="s"><div class="wrap"><p class="lead"><a href="{{base}}epilare-laser">Epilare laser · Elysion Pro U</a></p></div></section>\n')
         if '—' in s or '–' in s: raise SystemExit(x['id'] + ': a long dash slipped in')
         open(os.path.join(SRC, 'tratament-%s.html' % x['id']), 'w', encoding='utf-8').write(s)
     write_cities()

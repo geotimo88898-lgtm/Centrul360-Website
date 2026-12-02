@@ -47,7 +47,7 @@ function defaultConfig() {
     resources: {
       upsellPackages: [
         'HIFU full face → propune pachet de 3 ședințe cu reducere 10% la achiziția integrală; menționează rezultatul vizibil progresiv la 2-3 luni.',
-        'Epilare laser (Elysion Pro) → upsell firesc spre pachet de zonă extinsă (ex: subsuori + bikini + picior inferior) cu discount pe pachet față de ședințe separate.',
+        'Epilare laser (Elysion Pro U) → upsell firesc spre pachet de zonă extinsă (ex: subsuori + bikini + picior inferior) cu discount pe pachet față de ședințe separate.',
         'Liposonix / RF Sculpt → recomandă cură completă (4-6 ședințe) + produs de îngrijire post-tratament (cremă fermitate) ca upsell retail.',
         'Microneedling → combinație cu ser cu acid hialuronic sau vitamina C vândut acasă pentru client, explicând rolul lui în recuperare.',
         'Tratamente faciale (hidratare / ten problematic / anti-pigmentare) → propune abonament lunar de întreținere (1 ședință/lună) cu preț preferențial.',
@@ -70,7 +70,7 @@ function defaultConfig() {
         'Liposonix: evaluare zonă țintă și grosime strat adipos → marcaj grilă de tratament → aplicare conform protocolului aparatului → hidratare zonă. Recomandare: minim 8-12 săptămâni între ședințe pe aceeași zonă.',
         'EMS tonifiere: poziționare electrozi pe grupele musculare țintă → selectare program/intensitate progresivă → ședință 20-30 min → hidratare post-ședință. Recomandare: 2 ședințe/săptămână pentru rezultate vizibile.',
         'RF Sculpt (radiofrecvență): curățare + gel conductor → treceri circulare pe zona țintă la temperatura recomandată de aparat → menținere temperatură constantă câteva minute per zonă → calmare. Se poate combina cu masaj drenant.',
-        'Epilare laser (Elysion Pro): verificare ten/păr compatibil → setare parametri pe tip de piele și zonă → test pe porțiune mică dacă e primă ședință → treceri conform protocolului → calmare cu gel post-epilare.',
+        'Epilare laser (Elysion Pro U): verificare ten/păr compatibil → setare parametri pe tip de piele și zonă → test pe porțiune mică dacă e primă ședință → treceri conform protocolului → calmare cu gel post-epilare.',
         'Microneedling: dezinfectare → anestezic topic (timp de acțiune conform produsului) → treceri cu dispozitivul pe adâncimea potrivită zonei → aplicare ser activ → mască calmantă. Se evită expunerea la soare 48h.',
       ],
       // Per-treatment reference cards for the phone/reception desk. Rendered as a block
@@ -79,7 +79,7 @@ function defaultConfig() {
       // plain text from Setări → Conținut, same one-line-per-bullet convention as the
       // sections above, no code changes needed to update these.
       treatmentReference: [
-        '## Epilare laser (Elysion Pro)',
+        '## Epilare laser (Elysion Pro U)',
         'Durată: 10-45 min în funcție de zonă (ex: subsuori ~10 min, picior întreg ~40-45 min).',
         'Pentru cine: păr nedorit pe orice zonă a corpului, ten și fototip compatibile cu laserul cu diodă.',
         'Cât durează o cură? De obicei 6-8 ședințe la 4-6 săptămâni interval, pentru reducere permanentă vizibilă.',

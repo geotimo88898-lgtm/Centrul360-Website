@@ -28,7 +28,7 @@ const BRIEFS = {
   },
   'epilare-full-body': {
     ads: true, locations: ['timisoara'], adName: 'Epilare laser · Full Body', includes: 'toate zonele de corp, fără față (axile, inghinal total, brațe total, picioare lung)',
-    device: 'Elysion Pro, laser certificat medical', dreamOutcome: 'piele fină permanent, fără ras, fără ceară, fără iritații',
+    device: 'Elysion Pro U, laser certificat medical', dreamOutcome: 'piele fină permanent, fără ras, fără ceară, fără iritații',
     mechanism: 'laser medical cu diodă care distruge foliculul', objections: ['nedureros', 'certificat medical', 'pentru ea și el'],
     guarantee: 'Garanția banilor înapoi.', notes: 'DOAR Timișoara. Se poate face și pentru bărbați.',
   },

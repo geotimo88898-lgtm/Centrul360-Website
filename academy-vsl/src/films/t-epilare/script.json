@@ -1,24 +1,24 @@
 {
  "id": "t-epilare",
- "title": "Epilare laser *Elysion Pro*",
- "short": "Epilare laser Elysion Pro",
- "chap": "Epilare laser Elysion Pro",
+ "title": "Epilare laser *Elysion Pro U*",
+ "short": "Epilare laser Elysion Pro U",
+ "chap": "Epilare laser Elysion Pro U",
  "verified": false,
  "scenes": [
   {
    "type": "intro",
    "kicker": "Tratament · Training",
-   "title": "Epilare laser *Elysion Pro*",
+   "title": "Epilare laser *Elysion Pro U*",
    "sub": "Laser cu diodă care oprește firul să mai crească, din rădăcină.",
    "pose": "salut-pa",
-   "chap": "Epilare laser Elysion Pro",
+   "chap": "Epilare laser Elysion Pro U",
    "beats": [
     {
      "say": "Bună! Eu sunt Nuki.",
      "pose": "salut-pa"
     },
     {
-     "say": "Azi învățăm Epilare laser Elysion Pro.",
+     "say": "Azi învățăm Epilare laser Elysion Pro U.",
      "pose": "prezinta"
     },
     {
@@ -355,7 +355,7 @@
    ],
    "beats": [
     {
-     "say": "Bravo! Acum știi Epilare laser Elysion Pro.",
+     "say": "Bravo! Acum știi Epilare laser Elysion Pro U.",
      "pose": "bucurie"
     },
     {

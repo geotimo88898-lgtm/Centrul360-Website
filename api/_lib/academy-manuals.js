@@ -109,7 +109,7 @@ Structura apelului nu se schimbă. Se schimbă doar recomandarea, după ce a bif
 - Riduri, lifting facial: HIFU Full Face.
 - Grăsime localizată, abdomen: Liposonix 2 zone.
 - Celulită: Anticelulită (radiofrecvență).
-- Epilare laser: Full Body Elysion Pro, doar în Timișoara.
+- Epilare laser: Full Body Elysion Pro U, doar în Timișoara.
 - Retenție de apă, detox: Împachetare la cald + EMS, doar în Timișoara.
 Pachetele (Mini Belly, Abdomen 360, Gușă 360 și celelalte) le recomandă specialista în salon. Nu le pomenești la telefon.
 ! Mini Belly, Detox, Celulită & Lifting, Celulită 360 și Abdomen 360 sunt doar în Timișoara.

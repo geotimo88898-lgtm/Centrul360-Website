@@ -221,9 +221,9 @@ if __name__ == '__main__':
     for x in t2.ITEMS:
         if x['id'] == 'epilare':
             # laser epilation, not sold for now (the owner, 25.11): its shop page leads to the device's page
-            s = ('<!--meta\ntitle: Epilare laser, Elysion Pro | Centrul360\ndescription: Epilare laser cu Elysion Pro, la Centrul360 Timișoara.\n'
+            s = ('<!--meta\ntitle: Epilare laser, Elysion Pro U | Centrul360\ndescription: Epilare laser cu Elysion Pro U, la Centrul360 Timișoara.\n'
                  'robots: noindex,follow\ndock: off\n-->\n<style>@view-transition{navigation:none}</style><script>location.replace("{{base}}epilare-laser" + location.search + location.hash)</script>\n'
-                 '<section class="s"><div class="wrap"><p class="lead"><a class="lk" href="{{base}}epilare-laser">Epilare laser, Elysion Pro</a></p></div></section>\n')
+                 '<section class="s"><div class="wrap"><p class="lead"><a class="lk" href="{{base}}epilare-laser">Epilare laser, Elysion Pro U</a></p></div></section>\n')
         else:
             s = page(x)
         if '—' in s or '–' in s: raise SystemExit(x['id'] + ': a long dash slipped in')

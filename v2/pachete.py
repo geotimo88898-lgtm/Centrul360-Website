@@ -62,7 +62,7 @@ assert PAYW in open(os.path.join(SRC, 'card-sarbatori.html'), encoding='utf-8').
 PAYONLY = 'Plata doar online, cu cardul. Programarea se confirmă după plată.'   # the cart's last line
 assert PAYONLY in SHOPJS
 BOOKW = 'Alegi ziua și ora, apoi plătești online, în siguranță.'                  # the treatment pages' buy box
-LASER = 'Elysion Pro · aparat certificat medical'                                # the owner, 3.12
+LASER = 'Elysion Pro U · aparat certificat medical'                                # the owner, 3.12
 # the real Google ratings (3.12): Timișoara 4,9 from 210, Arad 5,0 from 153; together 4,9 from 363
 RATE, RATEN, RATE_LD = '4,9', '360+', {'@type': 'AggregateRating', 'ratingValue': '4.9', 'reviewCount': '363', 'bestRating': '5'}
 # the approved before/after set (the owner, 21.11): only these cases, only a package's own treatments' (products-content results)
@@ -245,7 +245,7 @@ def page(k):
         ses = c.get('session') or {}
         st = ''.join('<li><b>%d · %s</b> %s</li>' % (i + 1, e(s['b']), e(s['t'])) for i, s in enumerate(how.get('steps') or []))
         facts = [('Aparatul', LASER), ('Ce simți', ses.get('feel', '')), ('Recuperarea', ses.get('recovery', '')), ('Câte ședințe', ses.get('sessions', '')), ('Când se vede', ses.get('when', ''))]
-        o.append('<section class="tp-s pk-dev" id="aparatul"><div class="wrap"><header class="tp-head"><p class="tp-eye">Aparatul și ședințele</p><h2>Elysion Pro, <em>certificat medical.</em></h2>'
+        o.append('<section class="tp-s pk-dev" id="aparatul"><div class="wrap"><header class="tp-head"><p class="tp-eye">Aparatul și ședințele</p><h2>Elysion Pro U, <em>certificat medical.</em></h2>'
                  '<p class="tp-lead">%s</p></header><ol class="pk-steps">%s</ol><dl class="tp-facts">%s</dl></div></section>'
                  % (e(how.get('text', '')), st, ''.join('<div class="rv"><dt><span>%s</span></dt><dd>%s</dd></div>' % (e(a), e(b)) for a, b in facts if b)))
     # ---- 4. trust: the clinics, the payment, a visit moved
