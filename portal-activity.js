@@ -6,7 +6,7 @@
   'use strict';
   const K = window.K;
   const { esc, icon } = K;
-  const A = { who: '', area: '', q: '', lines: [], loaded: false, cut: '' };
+  const A = { who: '', area: '', q: '', lines: [], loaded: false, cut: '', seq: 0 };
   let panel, timer = 0;
   // the period: the portal's one control (portal-range.js, 2.12); the log starts on 14 oct 2026
   const R = K.range.use('activitate', { def: 'today', min: '2026-10-14', minNote: 'Activitatea se ține de pe', onChange: () => { A.loaded = false; load(); } });
@@ -34,15 +34,19 @@
     });
   }
 
+  // the answer of the last reading only (a period picked meanwhile, or a newer reading: theirs is the one drawn)
   async function load() {
+    const my = ++A.seq;
     try {
       const r = R.get();
       const j = await K.api('/api/portal-activity?' + (r.p === 'max' ? 'period=max' : 'since=' + r.since + '&until=' + r.until));
+      if (my !== A.seq) return;
       A.lines = j.lines || [];
       A.cut = [j.cut, j.more ? 'Se văd primele 3.000 de modificări ale perioadei.' : ''].filter(Boolean).join(' ');
       A.loaded = true;
       paint();
     } catch (err) {
+      if (my !== A.seq) return;
       panel.querySelector('[data-acfeed]').innerHTML = K.empty('alert', 'Nu am putut încărca activitatea', K.errText(err));
     }
   }

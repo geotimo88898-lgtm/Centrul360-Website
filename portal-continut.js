@@ -1394,21 +1394,25 @@
     }).join('') + '</ol>';
   }
   // the period (the owner, 2.12: the portal's one control, exact days, Tot timpul; portal-range.js): Luna asta and Luna trecută
-  // come with Insights, any other days are asked for (api/portal-content.js funnel)
-  const RF = K.range.use('continut.palnie', { def: 'month', onChange: () => paint(true) });
-  const FN = { key: '', d: null, busy: '' };
+  // come with Insights, any other days are asked for (api/portal-content.js funnel). An answer is kept until Insights is read
+  // again (days up to today: read again then, behind the numbers on screen); a failed one is not kept: tried again when
+  // Insights is read again or a period is picked (the same one too)
+  const RF = K.range.use('continut.palnie', { def: 'month', onChange: () => { FN.err = ''; paint(true); } });
+  const FN = { key: '', d: null, at: 0, busy: '', err: '', errAt: 0 };
   function fnOf(F) {
     const r = RF.get();
     if (r.p === 'month' && F.month) return F.month;
     if (r.p === 'lastmonth' && F.prev) return F.prev;
     const key = r.p === 'max' ? 'max' : r.since + '_' + r.until;
-    if (FN.key === key) return FN.d;
-    if (FN.busy !== key) {
+    const have = FN.key === key, failed = !have && FN.err === key && FN.errAt >= (S.rAt || 0);
+    const old = have && (r.p === 'max' || r.until >= r.today) && FN.at < (S.rAt || 0);
+    if (!failed && (!have || old) && FN.busy !== key) {
       FN.busy = key;
       K.api('/api/portal-content', r.p === 'max' ? { action: 'funnel', period: 'max' } : { action: 'funnel', since: r.since, until: r.until })
-        .then((j) => j.funnel || null, () => null).then((d) => { if (FN.busy !== key) return; FN.d = d; FN.key = key; FN.busy = ''; paint(true); }); // a newer pick wins
+        .then((j) => { if (FN.busy !== key) return; FN.busy = ''; FN.d = j.funnel || null; FN.key = key; FN.at = Date.now(); FN.err = ''; paint(true); }, // a newer pick wins
+          () => { if (FN.busy !== key) return; FN.busy = ''; if (FN.key === key) FN.at = Date.now(); else { FN.err = key; FN.errAt = Date.now(); paint(true); } }); // numbers on screen stay
     }
-    return undefined;
+    return failed ? null : have ? FN.d : undefined;
   }
   function funnelBlock(R) {
     const F = R.funnel;

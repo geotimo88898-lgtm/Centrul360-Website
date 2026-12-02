@@ -40,22 +40,13 @@
 
   // ------------------------------------------------------------------ the period (the owner, 22.11; 2.12: the portal's one control)
   // Acum = the live page (globe, who is on the site, today); the others: every number of the section over those days, Azi …
-  // Tot timpul or exact days (portal-range.js). Remembered on this device. The days are Bucharest's. The site is counted from
-  // 7 nov 2026 (no day before that is offered).
+  // Tot timpul or exact days (portal-range.js). It opens on Acum (20.10: every page on its default); a period picked stays
+  // while the portal is open. The days are Bucharest's. The site is counted from 7 nov 2026 (no day before that is offered).
   var SITE_FIRST = '2026-11-07';
   var roDay = function (ms) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms)); };
   var calAdd = function (day, n) { var t = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) + n * 864e5; return new Date(t).toISOString().slice(0, 10); };
-  var okDay = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')); };
-  // the choice kept before (c360.site.period) carried over once
-  try {
-    var was = JSON.parse(localStorage.getItem('c360.site.period') || 'null');
-    if (was && !localStorage.getItem('c360.range.site')) {
-      var map = { now: 'now', today: 'today', yday: 'yesterday', '7': '7d', '30': '30d' };
-      var st = was.p === 'range' && okDay(was.from) && okDay(was.to) ? { p: 'custom', since: was.from, until: was.to } : map[was.p] ? { p: map[was.p] } : null;
-      if (st) localStorage.setItem('c360.range.site', JSON.stringify(st));
-    }
-    localStorage.removeItem('c360.site.period');
-  } catch (e) { /* this device keeps nothing */ }
+  // the choice this device kept before (c360.site.period): gone
+  try { localStorage.removeItem('c360.site.period'); } catch (e) { /* this device keeps nothing */ }
   var RS = K().range.use('site', { def: 'now', min: SITE_FIRST, minNote: 'Site-ul se numără de pe', extra: [['now', 'Acum']], onChange: function () { perSet(); } });
   var per = function () { return RS.get(); };
   function perQuery() {

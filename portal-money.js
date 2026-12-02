@@ -45,8 +45,8 @@
   // =====================================================================================
   const S = { loc: 'all', method: '', q: '', day: '' };
   let panel;
-  // the period: the portal's one control (portal-range.js; the owner, 2.12: exact days, Tot timpul), remembered on this
-  // device; it opens on today the first time (the owner, 20.10). Tot timpul: from the first payment there is.
+  // the period: the portal's one control (portal-range.js; the owner, 2.12: exact days, Tot timpul); it opens on today (the
+  // owner, 20.10), a period picked stays while the portal is open. Tot timpul: from the first payment there is.
   const R = K.range.use('incasari', { def: 'today', onChange: () => { S.day = ''; if (panel) render(); } });
   const firstDay = () => { let f = ''; ((K.data && K.data.incasari) || []).forEach((s) => { if (s.date && (!f || s.date < f)) f = s.date; }); return f || K.today(); };
   function range() { const r = R.get(); return [r.since || firstDay(), r.until]; }
@@ -104,8 +104,8 @@
   const inLoc = (s) => S.loc === 'all' || s.location === S.loc;
   function periodRows() { const [a, b] = range(); return ((K.data && K.data.incasari) || []).filter((s) => s.date >= a && s.date <= b && inLoc(s)); }
 
-  // what the page shows (Coloane, 2.12: the same button everywhere): the numbers on top and the sections, for this person on
-  // this device; the first time, what she had picked before (K.prefs inc.kpis / inc.blocks, Personalizează)
+  // what the page shows (Coloane, 2.12: the same button everywhere): the numbers on top and the sections, kept on her account
+  // as with Personalizează before (K.prefs inc.kpis / inc.blocks: her phone and her computer the same)
   let incCtx = null;
   const INC_DEF = ['total', 'card', 'cash', 'transfer'];
   const INC_BLOCKS = { chart: 'Graficul pe zile', split: 'Pe categorii și pe persoane', dues: 'Rest de plată din pachete', list: 'Lista încasărilor' };
@@ -118,7 +118,7 @@
         { key: 'blocks', title: 'Secțiunile', min: 0, def: Object.keys(INC_BLOCKS), items: Object.keys(INC_BLOCKS).map((b) => ({ id: b, label: INC_BLOCKS[b] })) },
       ];
     },
-    seed: () => ({ kpis: K.prefs.get('inc.kpis', null), blocks: K.prefs.get('inc.blocks', null) }),
+    prefs: { kpis: 'inc.kpis', blocks: 'inc.blocks' },
     onChange: () => { if (!K.prefs.get('inc.duesSeen', false)) K.prefs.set('inc.duesSeen', true).catch(() => {}); if (panel) render(); },
   });
 
@@ -1105,11 +1105,13 @@
     w.document.close();
   }
 
-  K.section('incasari', { mount: mountIncasari, show() { K.prefs.load().then(render); }, data() { if (panel && K.isActive('incasari')) render(); } });
+  // shown again: her own period (a chart's day she opened it on, and that day, are not kept)
+  K.section('incasari', { mount: mountIncasari, show() { if (R.unpeek()) S.day = ''; K.prefs.load().then(render); }, data() { if (panel && K.isActive('incasari')) render(); } });
   K.on('incasari:new', (pre) => { if (K.frontDesk && K.frontDesk()) openNew(pre || {}); else K.ui().toast('Încasările le face recepția.', 'info'); });
+  // a day tapped on Panou's chart: its month up to today, that day picked; shown, never kept as Încasări's period
   K.on('incasari:day', (d) => {
     if (!d || !panel) return;
-    R.set({ p: 'custom', since: d.slice(0, 8) + '01', until: K.today() });
+    R.peek({ p: 'custom', since: d.slice(0, 8) + '01', until: K.today() });
     S.day = d;
     render();
   });

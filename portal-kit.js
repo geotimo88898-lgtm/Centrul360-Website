@@ -714,14 +714,19 @@
   // =====================================================================================
   // Each account arranges its own pages (api/portal-prefs.js): K.prefs.load() once, then get / set.
   // =====================================================================================
-  let prefsP = null, prefsData = null;
+  let prefsP = null, prefsData = null, prefsQ = Promise.resolve();
   const prefs = {
     load() {
       if (!prefsP) prefsP = api('/api/portal-prefs').then((j) => { prefsData = j.prefs || {}; return prefsData; }).catch(() => { prefsData = prefsData || {}; prefsP = null; return prefsData; });
       return prefsP;
     },
     get(k, d) { return prefsData && prefsData[k] !== undefined && prefsData[k] !== null ? prefsData[k] : d; },
-    async set(k, v) { const j = await api('/api/portal-prefs', { key: k, value: v }); prefsData = j.prefs || {}; return prefsData; },
+    // one write at a time: the server reads the account's document, changes one key and writes it all (two at once lose one)
+    set(k, v) {
+      const p = prefsQ.then(() => api('/api/portal-prefs', { key: k, value: v })).then((j) => { prefsData = j.prefs || {}; return prefsData; });
+      prefsQ = p.catch(() => {});
+      return p;
+    },
   };
 
   // "Personalizează": pick, order and remove what a page shows (cards, columns, KPIs).

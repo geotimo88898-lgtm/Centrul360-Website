@@ -24,8 +24,9 @@
   };
   var TONE = { paid: 'is-good', partial: 'is-warn', checking: 'is-warn', refused: 'is-bad', unfinished: 'is-bad', open: 'is-accent', later: '', clinic: '', double: '' };
   var FILTERS = [['all', 'Toate'], ['paid', 'Plătite'], ['lost', 'Neterminate'], ['checking', 'De verificat']];
-  // the period: the portal's one control (portal-range.js, 2.12), remembered on this device (the old choice carried over once)
-  (function () { var o = mem('c360.orders.days'), m = { '1': 'today', '7': '7d', '30': '30d' }; if (m[o] && !mem('c360.range.site.orders')) mem('c360.range.site.orders', JSON.stringify({ p: m[o] })); })();
+  // the period: the portal's one control (portal-range.js, 2.12), 7 days each time the page opens (20.10: every page on its
+  // default); the days this device kept before (c360.orders.days): gone
+  try { localStorage.removeItem('c360.orders.days'); } catch (e) { /* nothing kept */ }
   var RO = window.K.range.use('site.orders', { def: '7d', onChange: function () { S.d = null; draw(); load(); } });
   var roQuery = function () { var r = RO.get(); return r.p === 'max' ? 'period=max' : 'since=' + r.since + '&until=' + r.until; };
   var inFilter = function (r, f) { return f === 'all' || (f === 'paid' ? r.state === 'paid' : f === 'lost' ? ['unfinished', 'refused', 'open', 'partial'].indexOf(r.state) > -1 : r.state === 'checking'); };

@@ -6,9 +6,10 @@
   const K = window.K;
   if (!K) return;
   const { esc, icon } = K;
-  const S = { d: null };
+  const S = { d: null, seq: 0 };
   let panel = null;
-  // the period: the portal's one control (portal-range.js, 2.12), 7 days the first time; the forms started on 21 nov 2026
+  // the period: the portal's one control (portal-range.js, 2.12), 7 days each time the page opens; the forms started on
+  // 21 nov 2026
   const R = K.range.use('leadfilter', { def: '7d', min: '2026-11-21', minNote: 'Formularele cu pachete au pornit pe', onChange: () => load() });
   const lei = (t) => String(t).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '');
@@ -21,10 +22,11 @@
       '<div class="k-head-actions">' + R.html() + '</div></div>' +
       '<div data-lfbody><div class="k-skel" style="height:420px"></div></div>';
   }
+  // the answer of the period on the button only (another one picked meanwhile: its own answer is the one drawn)
   async function load() {
-    const r = R.get();
-    try { S.d = await K.api('/api/portal-leadfilter', r.p === 'max' ? { action: 'get', period: 'max' } : { action: 'get', since: r.since, until: r.until }); paint(); }
-    catch (err) { const b = panel && panel.querySelector('[data-lfbody]'); if (b) b.innerHTML = K.empty('alert', 'Nu am putut încărca lead filterul', esc(K.errText(err))); }
+    const r = R.get(), my = ++S.seq;
+    try { const d = await K.api('/api/portal-leadfilter', r.p === 'max' ? { action: 'get', period: 'max' } : { action: 'get', since: r.since, until: r.until }); if (my !== S.seq) return; S.d = d; paint(); }
+    catch (err) { if (my !== S.seq) return; const b = panel && panel.querySelector('[data-lfbody]'); if (b) b.innerHTML = K.empty('alert', 'Nu am putut încărca lead filterul', esc(K.errText(err))); }
   }
   function stat(tone, ic, label, value, sub) {
     return '<div class="k-stat ' + tone + '"><div class="k-stat-top"><span class="k-stat-ic">' + icon(ic) + '</span>' + esc(label) + '</div>' +

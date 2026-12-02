@@ -18,7 +18,7 @@
   // sel: the flows ticked; closed: the folders folded; h: the history filters
   const S = { d: null, tab: 'flows', loading: false, q: '', show: 'all', folder: '', trig: '', sel: new Set(), closed: new Set(),
     h: { wf: '', folder: '', form: '', status: '', q: '' } };
-  // the history's period: the portal's one control (portal-range.js, 2.12), today the first time, remembered on this device
+  // the history's period: the portal's one control (portal-range.js, 2.12), today each time the page opens (the owner, 20.10)
   const RH = K.range.use('automatizari.istoric', { def: 'today', onChange: () => { if (S.d) paintLog(); } });
   const roDayOf = (iso) => (iso ? K.range.roDay(Date.parse(iso) || 0) : '');
   let panel;
@@ -51,13 +51,13 @@
   const DEF_COLS = ['waiting', 'runs', 'runs7d', 'sent', 'lastRun'];
   const DEF_CARDS = ['activeCount', 'waiting', 'runs', 'runs7d', 'sent'];
   const okIds = (list, part) => (Array.isArray(list) ? list : []).filter((id) => M[id] && (!M[id].only || M[id].only.includes(part)));
-  // Coloane (2.12: the same button everywhere): the cards on top and the list's columns, for this person on this device; the first
-  // time, what was picked before (K.prefs wf.cards / wf.cols)
+  // Coloane (2.12: the same button everywhere): the cards on top and the list's columns, kept on the account as with „Coloane și
+  // KPI” before (K.prefs wf.cards / wf.cols: a phone and a computer the same)
   const itemsOf = (part) => Object.keys(M).filter((id) => !M[id].only || M[id].only.includes(part)).map((id) => ({ id, label: M[id].label, group: M[id].group, hint: M[id].hint }));
   const CW = K.cols.use('automatizari', {
     title: 'Coloane',
     parts: [{ key: 'cards', title: 'Cifrele de sus', min: 0, def: DEF_CARDS, items: itemsOf('cards') }, { key: 'cols', title: 'Coloanele listei', min: 0, def: DEF_COLS, items: itemsOf('cols') }],
-    seed: () => ({ cards: K.prefs.get('wf.cards', null), cols: K.prefs.get('wf.cols', null) }),
+    prefs: { cards: 'wf.cards', cols: 'wf.cols' },
     onChange: () => { if (S.d) render(); },
   });
   const cols = () => okIds(CW.get('cols'), 'cols');

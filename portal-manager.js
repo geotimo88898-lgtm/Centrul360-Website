@@ -199,13 +199,18 @@
   // ------------------------------------------------------------------ Reguli (Regulament intern, 18.11)
   // Read only, from what the portal already has (api/_lib/rules.js): per clinic, today or the last 7 days; each line opens
   // the place where it is fixed. Calm: what is in order is one quiet line, the rest a count with a short list.
-  // the period: the portal's one control (portal-range.js, 2.12), 7 days the first time; the regulation is in force from 18.11
+  // the period: the portal's one control (portal-range.js, 2.12), 7 days each time the page opens; the regulation is in force
+  // from 18.11
   const RR = K.range.use('manager.reguli', { def: '7d', min: '2026-11-18', minNote: 'Regulamentul se aplică de pe', onChange: () => { if (S.tab === 'reguli') body(); } });
   async function reguli(el) {
     el.innerHTML = skel(320);
-    const rr = RR.get();
-    try { S.rules = await K.api('/api/portal-manager', rr.p === 'max' ? { action: 'rules', period: 'max' } : { action: 'rules', since: rr.since, until: rr.until }); }
-    catch (e) { return fail(el, 'regulile'); }
+    S.rseq = (S.rseq || 0) + 1;
+    const rr = RR.get(), my = S.rseq;
+    let d;
+    try { d = await K.api('/api/portal-manager', rr.p === 'max' ? { action: 'rules', period: 'max' } : { action: 'rules', since: rr.since, until: rr.until }); }
+    catch (e) { if (my === S.rseq) fail(el, 'regulile'); return; }
+    if (my !== S.rseq) return; // another period was picked meanwhile: its answer is the one shown
+    S.rules = d;
     if (S.tab === 'reguli' && el.isConnected) el.innerHTML = reguliHtml();
   }
   const dayHm = (d, t) => K.dateShort(d) + (t ? ' ' + t : '');
@@ -215,7 +220,9 @@
     const head = '<div class="rl-top">' + RR.html() +
       // the days only when they aren't the ones on the button (the regulation counts from 18.11)
       '<p class="rl-span">' + (r.from !== RR.get().since || r.to !== RR.get().until ? icon('calendar') + (r.from === r.to ? esc(K.dateLong(r.to)) : esc(K.dateShort(r.from)) + ' - ' + esc(K.dateShort(r.to))) + ' · ' : '') +
-      '<a href="#regulament" class="rl-reg">Regulamentul</a></p></div>';
+      '<a href="#regulament" class="rl-reg">Regulamentul</a></p>' +
+      // more clients than one reading checks (a long period): which ones were checked, in one line
+      (r.cut ? '<p class="k-range-note" style="flex-basis:100%">' + icon('info') + '<span>' + esc(r.cut) + '</span></p>' : '') + '</div>';
     return head + cities().filter((c) => r.cities[c]).map((c) => rulesCard(c, r.cities[c])).join('');
   }
   function rulesCard(city, b) {

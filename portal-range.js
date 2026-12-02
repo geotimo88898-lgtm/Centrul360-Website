@@ -2,7 +2,9 @@
 // avem un date selector … să pot să selectez și date exacte … sau poate să vreau să văd all time-ul”, and the numbers
 // themselves chosen, „și asta nu e valabil doar la reclame, e valabil în tot sistemul”).
 //
-// K.range.use(key, { def, min, extra, onChange })   the period of a section, remembered on this device (per section)
+// K.range.use(key, { def, min, extra, onChange })   the period of a section. Every page opens on its default (the owner,
+//   20.10: „prima dată când îl deschid vreau să văd azi … și așa peste tot”): a period picked stays while the portal is open
+//   in this tab, never to the next opening, another tab or another person.
 //   .html()  the button (calendar, what is chosen, its days); it opens a small sheet from itself: Azi, Ieri, 7 zile,
 //            30 de zile, Luna asta, Luna trecută, Tot timpul, and „Alege datele”, a calendar (first day, last day, or
 //            one day). Days are Romania's (Europe/Bucharest). Nothing after today; nothing before `min` (the first day
@@ -10,10 +12,15 @@
 //   .get()   { p, since, until, label, sub, today }: p is the choice (today, yesterday, 7d, 30d, month, lastmonth, max,
 //            custom, or a section's own extra: [key, label] is today's days, [key, label, { none: true }] none), since / until
 //            its days (since is `min` or '' for Tot timpul)
-// K.cols.use(key, { parts: [{ key, title, items, def, min }], seed, onChange })   what a table or a row of tiles shows,
-//   remembered for this person on this device. .html() is the „Coloane” button; its sheet is a checklist (tick to show,
-//   the arrows to move, „Revino la implicit”); every change shows at once. .get(part) the ids, in order.
-// Both sheets are .k-menu, so portal-motion.js opens them out of their button and closes them back into it.
+//   .set(st) a choice made by the page itself (kept like hers); .peek(st) days shown for a tap elsewhere (a chart's day),
+//            never kept as the section's period: her next choice, or .unpeek() (true when there was one), goes back to it
+// K.cols.use(key, { parts: [{ key, title, items, def, min }], prefs, onChange })   what a table or a row of tiles shows,
+//   remembered for this person on this device, or on her account when `prefs` names its K.prefs keys ({ part: key }: the
+//   pages that kept it there before, so a phone and a computer show the same). .html() is the „Coloane” button; its sheet is
+//   a checklist (tick to show, the arrows to move, „Revino la implicit”); every change shows at once. .get(part) the ids,
+//   in order.
+// Both sheets are .k-menu, so portal-motion.js opens them out of their button and closes them back into it. From the
+// keyboard: the focus goes into a sheet, stays on what it was on while the sheet is drawn anew, and goes back to the button.
 (function () {
   'use strict';
   const K = window.K;
@@ -33,6 +40,8 @@
     get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
     set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* this visit only */ } },
   };
+  // the periods this browser kept between openings (2.12, before the rule of 20.10 was back): gone
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.indexOf('c360.range.') === 0) localStorage.removeItem(k); } } catch (e) { /* nothing kept */ }
   const toast = (m) => { try { K.ui().toast(m, 'error'); } catch (e) { /* no toasts yet */ } };
 
   // ------------------------------------------------------------------ the days of a choice
@@ -70,13 +79,14 @@
 
   // ------------------------------------------------------------------ the period of a section
   const RANGES = new Map();
-  const rkey = (key) => 'c360.range.' + key;
+  // this tab, this opening: her choice per section, and the days a tap elsewhere shows (never her choice)
+  const picked = new Map(), peeks = new Map();
   const choices = (cfg) => (cfg.extra || []).map((x) => x[0]).concat(QUICK.map((x) => x[0]), ['custom']);
   function current(key) {
     const cfg = RANGES.get(key) || {};
-    let st = mem.get(rkey(key));
+    let st = peeks.get(key) || picked.get(key);
     if (!st || !choices(cfg).includes(st.p) || (st.p === 'custom' && !(isDay(st.since) && isDay(st.until)))) st = { p: cfg.def || 'today' };
-    // a remembered interval that starts before the section's first day: from that day
+    // an interval that starts before the section's first day: from that day (one all before it: the default)
     if (st.p === 'custom' && cfg.min && st.until < cfg.min) st = { p: cfg.def || 'today' };
     if (st.p === 'custom' && cfg.min && st.since < cfg.min) st = { p: 'custom', since: cfg.min, until: st.until };
     return resolve(cfg, st);
@@ -84,9 +94,10 @@
   const inner = (r) => icon('calendar') + '<span class="k-range-t"><b>' + esc(r.label) + '</b>' + (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') + '</span>' + icon('down', 'k-range-v');
   const button = (key, cls) => '<button type="button" class="k-range' + (cls ? ' ' + cls : '') + '" data-k-range="' + esc(key) + '" aria-haspopup="dialog" aria-expanded="false" title="Alege perioada">' + inner(current(key)) + '</button>';
   function paintButtons(key) { const r = current(key); document.querySelectorAll('[data-k-range="' + key + '"]').forEach((b) => { b.innerHTML = inner(r); }); }
-  function choose(key, st) {
+  function choose(key, st, peek) {
     const cfg = RANGES.get(key) || {};
-    mem.set(rkey(key), st.p === 'custom' ? { p: 'custom', since: st.since, until: st.until } : { p: st.p });
+    const v = st.p === 'custom' ? { p: 'custom', since: st.since, until: st.until } : { p: st.p };
+    if (peek) peeks.set(key, v); else { peeks.delete(key); picked.set(key, v); }
     paintButtons(key);
     const r = current(key);
     if (cfg.onChange) { try { cfg.onChange(r); } catch (e) { console.error(e); } }
@@ -94,16 +105,26 @@
   }
   function useRange(key, cfg) {
     RANGES.set(key, Object.assign({ def: 'today' }, cfg || {}));
-    return { key, get: () => current(key), html: (cls) => button(key, cls), set: (st) => choose(key, st), paint: () => paintButtons(key) };
+    return { key, get: () => current(key), html: (cls) => button(key, cls), set: (st) => choose(key, st), peek: (st) => choose(key, st, true),
+      unpeek: () => { if (!peeks.delete(key)) return false; paintButtons(key); return true; }, paint: () => paintButtons(key) };
   }
 
   // ------------------------------------------------------------------ the sheets: one at a time, on <body>, from their button
   let sheet = null; // { el, btn, kind: 'range' | 'cols', key, ... }
+  // a sheet's button: drawn anew while the sheet is open (its section repainted the bar), the new one on screen takes it over
+  function btnOf(o) {
+    if (!o.btn.isConnected) {
+      const b = [...document.querySelectorAll(o.kind === 'range' ? '[data-k-range]' : '[data-k-cols]')]
+        .find((x) => (o.kind === 'range' ? x.dataset.kRange : x.dataset.kCols) === o.key && !x.closest('.k-sheet') && x.getClientRects().length);
+      if (b) { o.btn = b; if (sheet === o) { b.setAttribute('aria-expanded', 'true'); b.classList.add('is-open'); } }
+    }
+    return o.btn;
+  }
   // under its button (or above it); a sheet longer than the room there: the period's whole on the screen (it may cover
   // the button: Aplică must be in reach), the columns' list beside its button and scrolled inside
   function place(o) {
     const el = o.el, vw = window.innerWidth, vh = window.innerHeight;
-    const b = o.btn.isConnected ? o.btn.getBoundingClientRect() : o.at;
+    const btn = btnOf(o), b = btn.isConnected ? btn.getBoundingClientRect() : o.at;
     o.at = b;
     const phone = vw <= 640;
     const w = Math.min(phone ? vw - 32 : o.width, vw - 16);
@@ -141,20 +162,59 @@
     // after each change inside, placed again (the foot grows when a day is picked: Aplică stays on the screen)
     el.addEventListener('click', (e) => { o.click(e); if (sheet === o) place(o); });
     el.addEventListener('change', (e) => { if (o.change) o.change(e); if (sheet === o) place(o); });
-    // opened from the keyboard: the first choice takes the focus (a tap leaves it where it is)
-    const f = o.keys && (el.querySelector('.is-on') || el.querySelector('button:not([disabled]), input'));
+    // opened from the keyboard: the period chosen (else the first choice), the columns' first box, takes the focus (a tap
+    // leaves it where it is)
+    const f = o.keys && (el.querySelector('button.is-on') || el.querySelector('input, button:not([disabled])'));
     if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { /* fine */ } }, 30);
   }
+  // → true when the focus was in the sheet and went back to its button
   function closeSheet(fast) {
     const o = sheet;
-    if (!o) return;
+    if (!o) return false;
     sheet = null;
-    o.btn.setAttribute('aria-expanded', 'false');
-    o.btn.classList.remove('is-open');
+    const btn = btnOf(o);
+    btn.setAttribute('aria-expanded', 'false');
+    btn.classList.remove('is-open');
     o.el.classList.remove('is-open');
     document.documentElement.classList.remove('k-sheet-open');
     setTimeout(() => o.el.remove(), fast ? 0 : 220);
-    if (!fast && o.btn.isConnected && document.activeElement && o.el.contains(document.activeElement)) { try { o.btn.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+    const back = !fast && btn.isConnected && !!document.activeElement && o.el.contains(document.activeElement);
+    if (back) { try { btn.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+    return back;
+  }
+  // drawn anew inside (a day picked, a month, a box ticked, an arrow): what had the focus has it again in the new drawing
+  // (or its row's box, the month's other arrow, when it is off now; else the sheet's first control)
+  function repaint(o) {
+    const a = document.activeElement, on = a && a !== o.el && o.el.contains(a);
+    const sel = on ? a.tagName.toLowerCase() + [...a.attributes].filter((x) => /^data-(rp|cp)-/.test(x.name)).map((x) => '[' + x.name + '="' + CSS.escape(x.value) + '"]').join('') : '';
+    o.paint();
+    if (!on) return;
+    const row = a.dataset.cpId != null ? 'input[data-cp-id="' + CSS.escape(a.dataset.cpId) + '"][data-cp-part="' + CSS.escape(a.dataset.cpPart || '') + '"]' : '';
+    const f = [sel, row, a.dataset.rpM != null ? '[data-rp-m]' : ''].filter(Boolean).map((q) => o.el.querySelector(q + ':not([disabled])')).find(Boolean) ||
+      o.el.querySelector('input, button:not([disabled])');
+    if (f) { try { f.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+  }
+  // a choice from the sheet: closed, chosen; the focus that went back to the button follows it when the section draws it anew
+  // (at once, or when the numbers come), until she goes somewhere else (a tap, another control) or for 15 s at most
+  let follow = null;
+  function pick(o, st) {
+    if (follow) follow();
+    const back = closeSheet();
+    choose(o.key, st);
+    if (!back) return;
+    const t0 = Date.now();
+    const again = () => {
+      const a = document.activeElement;
+      if (Date.now() - t0 > 15e3 || (a && a !== document.body && a.isConnected && a !== o.btn)) { stop(); return; }
+      const b = btnOf(o);
+      if (a !== b && b.isConnected) { try { b.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+    };
+    const mo = new MutationObserver(again);
+    const stop = () => { mo.disconnect(); document.removeEventListener('pointerdown', stop, true); if (follow === stop) follow = null; };
+    follow = stop;
+    mo.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('pointerdown', stop, true);
+    again();
   }
   // a tap outside closes it (its own button toggles it, in the click below)
   document.addEventListener('pointerdown', (e) => {
@@ -223,18 +283,18 @@
     };
     o.click = (e) => {
       const q = e.target.closest('[data-rp-q]');
-      if (q) { closeSheet(); choose(key, { p: q.dataset.rpQ }); return; }
+      if (q) { pick(o, { p: q.dataset.rpQ }); return; }
       const mv = e.target.closest('[data-rp-m]');
-      if (mv && !mv.disabled) { o.m = addMonth(o.m, Number(mv.dataset.rpM)); o.paint(); return; }
+      if (mv && !mv.disabled) { o.m = addMonth(o.m, Number(mv.dataset.rpM)); repaint(o); return; }
       const d = e.target.closest('[data-rp-d]');
       if (d && !d.disabled) {
         const v = d.dataset.rpD;
         if (!o.a || o.b) { o.a = v; o.b = ''; } else { o.b = v; }
-        o.paint(); return;
+        repaint(o); return;
       }
       if (e.target.closest('[data-rp-ok]') && o.a) {
         const a = o.b && o.b < o.a ? o.b : o.a, b = o.b && o.b > o.a ? o.b : o.a;
-        closeSheet(); choose(key, { p: 'custom', since: a, until: b });
+        pick(o, { p: 'custom', since: a, until: b });
       }
     };
     openSheet(o);
@@ -244,12 +304,32 @@
   const COLS = new Map();
   const uid = () => (K.data && K.data.me && K.data.me.id) || 'u';
   const ckey = (key) => 'c360.cols.' + uid() + '.' + key;
+  // kept on her account (cfg.prefs, K.prefs: every device the same) or on this browser for her. On the account, a change
+  // shows at once and the account's copy follows (K.prefs writes one at a time); this browser's copy of 2.12 is dropped.
+  const mine = new Map();
+  function savedOf(key, cfg) {
+    if (!cfg.prefs) return mem.get(ckey(key));
+    if (!cfg.dropped && K.data && K.data.me) { cfg.dropped = true; mem.set(ckey(key), null); }
+    if (mine.has(key)) return mine.get(key);
+    const out = {};
+    let any = false;
+    Object.keys(cfg.prefs).forEach((part) => { const v = K.prefs.get(cfg.prefs[part], null); if (v != null) { out[part] = v; any = true; } });
+    return any ? out : null;
+  }
+  function keep(key, cfg, val) {
+    if (!cfg.prefs) { mem.set(ckey(key), val); return; }
+    const was = savedOf(key, cfg) || {};
+    mine.set(key, val);
+    Object.keys(cfg.prefs).forEach((part) => {
+      if (!Array.isArray(val[part]) || JSON.stringify(val[part]) === JSON.stringify(was[part] || null)) return;
+      K.prefs.set(cfg.prefs[part], val[part].slice()).catch((e) => toast(K.errText ? K.errText(e, 'Nu am putut salva alegerea.') : 'Nu am putut salva alegerea.'));
+    });
+  }
   // min: how many must stay ticked (1 unless a part says 0: then it may show none)
   function partsOf(cfg) { return (cfg.parts || [{ key: '', title: '', items: cfg.items, def: cfg.def, min: cfg.min }]).map((p) => Object.assign({}, p, { min: p.min == null ? 1 : p.min, list: typeof p.items === 'function' ? p.items() : p.items || [] })); }
   function chosen(key) {
     const cfg = COLS.get(key) || {};
-    let saved = mem.get(ckey(key));
-    if (!saved && cfg.seed) { try { saved = cfg.seed(); } catch (e) { saved = null; } }
+    const saved = savedOf(key, cfg);
     const out = {};
     partsOf(cfg).forEach((p) => {
       const ids = new Set(p.list.map((x) => x.id));
@@ -262,7 +342,7 @@
   }
   function saveCols(key, val) {
     const cfg = COLS.get(key) || {};
-    mem.set(ckey(key), val);
+    keep(key, cfg, val);
     if (cfg.onChange) { try { cfg.onChange(chosen(key)); } catch (e) { console.error(e); } }
   }
   // small by default (a bar's button); html('is-md') beside the page's own head buttons
@@ -302,7 +382,7 @@
       if (!next) return;
       c[part] = next;
       saveCols(key, c);
-      o.paint();
+      repaint(o);
     };
     o.change = (e) => {
       const i = e.target.closest('input[data-cp-id]');
@@ -319,15 +399,13 @@
       if (mv && !mv.disabled) {
         const id = mv.dataset.cpId, d = Number(mv.dataset.cpMv);
         edit(mv.dataset.cpPart, (list) => { const i = list.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= list.length) return null; [list[i], list[j]] = [list[j], list[i]]; return list; });
-        const again = o.el.querySelector('[data-cp-mv="' + d + '"][data-cp-id="' + CSS.escape(id) + '"]');
-        if (again && !again.disabled) again.focus({ preventScroll: true });
         return;
       }
       if (e.target.closest('[data-cp-reset]')) {
         const def = {};
         partsOf(cfg).forEach((p) => { def[p.key] = (p.def || []).slice(); });
         saveCols(key, def);
-        o.paint();
+        repaint(o);
       }
     };
     openSheet(o);

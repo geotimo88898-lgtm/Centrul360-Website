@@ -18,8 +18,8 @@
   const { esc, icon } = K;
   const S = { d: null, el: null, bar: null, deck: null, body: null, at: 0, err: '', want: '', trend: 'money', dq: '' };
   try { localStorage.removeItem('c360.kpi'); } catch (e) { /* the period once kept between openings */ }
-  // the period (the owner, 2.12: the same control everywhere, exact days, all of it), remembered on this device; the portal's
-  // numbers start on 16 oct 2026, 22:05 (what came before was HighLevel's): no day before that is offered
+  // the period (the owner, 2.12: the same control everywhere, exact days, all of it), today each time the page opens
+  // (20.10); the portal's numbers start on 16 oct 2026, 22:05 (what came before was HighLevel's): no day before that is offered
   const R = K.range.use('kpi', { def: 'today', min: '2026-10-16', minNote: 'Cifrele portalului încep pe', onChange: () => load() });
   // the deck's numbers (Coloane): the owner's and the manager's are different sets (portal-summit-kpi.js), each kept for its person
   const deckItems = (mgr) => () => ((window.C360Deck && window.C360Deck.catalog && window.C360Deck.catalog(mgr)) || []);
@@ -94,11 +94,12 @@
       if (!S.d) paint(); else K.ui && K.ui().toast && K.ui().toast(S.err, 'error');
     });
   }
-  // the periods one taps next, read ahead one at a time while the page is idle (each one is a few tens of ms on the server)
+  // the periods one taps next, read ahead one at a time while the page is idle (each one is a few tens of ms on the server);
+  // only the ones the control offers
   let pre = 0;
   function prefetch() {
     clearTimeout(pre);
-    const next = ['today', 'yesterday', 'week', '7d', 'month', 'lastweek', 'lastmonth', '30d'].map((p) => qOf(p)).find((q) => !cache.has(q) && !inflight.has(q));
+    const next = ['today', 'yesterday', '7d', 'month', 'lastmonth', '30d'].map((p) => qOf(p)).find((q) => !cache.has(q) && !inflight.has(q));
     if (!next || document.hidden || !S.el || !S.el.isConnected) return;
     pre = setTimeout(() => { fetchKpi(next).then(prefetch, () => {}); }, 350);
   }
@@ -332,9 +333,10 @@
       go('reclame', 'Reclame'));
   }
 
+  // a period over 120 days comes a point a week (api/_lib/kpi.js trendOf: each with `to`, its last day): the title says so
   function trendHtml(d) {
     if (!d.trend || d.trend.length < 2 || !d.trend.some((x) => x.revenue || x.leads)) return '';
-    return sec('trend', 'kq-trend is-full', 'Zi cu zi', '', '<div data-kp-chart data-sig="' + d.trend.map((x) => [x.leads, x.made, Math.round(x.revenue || 0), Math.round(x.spend || 0)].join('/')).join(',') + '"></div>',
+    return sec('trend', 'kq-trend is-full', d.trend.some((x) => x.to) ? 'Pe săptămâni' : 'Zi cu zi', '', '<div data-kp-chart data-sig="' + d.trend.map((x) => [x.leads, x.made, Math.round(x.revenue || 0), Math.round(x.spend || 0)].join('/')).join(',') + '"></div>',
       '<div class="k-seg"><button type="button" data-kp-trend="money" class="' + (S.trend === 'money' ? 'is-on' : '') + '">Bani</button><button type="button" data-kp-trend="people" class="' + (S.trend === 'people' ? 'is-on' : '') + '">Oameni</button></div>');
   }
   function drawTrend(d) {

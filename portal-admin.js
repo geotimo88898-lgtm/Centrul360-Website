@@ -763,9 +763,9 @@
   }
   // What each offer brought through the door: the payments of the clients its leads became (upsells included), the
   // leads, the clients, and its share of the ad spend (/api/offers-kpi). Biggest first. From 16.10.2026, 22:05 on (what
-  // came before was brought over from HighLevel). The period: the portal's one control (portal-range.js, 2.12), remembered on
-  // this device, today the first time (the owner, 20.10); the columns of the table: Coloane.
-  const KPI = { d: null };
+  // came before was brought over from HighLevel). The period: the portal's one control (portal-range.js, 2.12), today each
+  // time the page opens (the owner, 20.10); the columns of the table: Coloane.
+  const KPI = { d: null, seq: 0 };
   const KPI_R = K.range.use('oferte', { def: 'today', min: '2026-10-16', minNote: 'Cifrele portalului încep pe', onChange: () => loadKpi(true) });
   const KPI_COLS = [['revenue', 'Încasat'], ['upsell', 'Upsell'], ['leads', 'Leaduri'], ['clients', 'Clienți'], ['perLead', 'Încasat / lead'], ['spend', 'Reclame'], ['roas', 'La 1 leu'], ['cpl', 'Cost / lead'],
     ['booked', 'Programate'], ['came', 'Au venit'], ['payments', 'Plăți'], ['bookRate', '% programate'], ['cameRate', '% venite'], ['cpa', 'Cost / client']];
@@ -773,9 +773,13 @@
   async function loadKpi(force) {
     const box = opanel && opanel.querySelector('[data-kpi]');
     if (!box) return;
-    if (!KPI.d || force) box.innerHTML = '<section class="k-card of-kpi"><div class="k-skel" style="height:180px"></div></section>';
-    const r = KPI_R.get();
-    try { KPI.d = await K.api('/api/offers-kpi?' + (r.p === 'custom' ? 'period=custom&since=' + r.since + '&until=' + r.until : 'period=' + r.p)); } catch (e) { box.innerHTML = ''; return; }
+    if (force) KPI.d = null; // another period: the last one's numbers are never drawn under the new button
+    if (!KPI.d) box.innerHTML = '<section class="k-card of-kpi"><div class="k-skel" style="height:180px"></div></section>';
+    const r = KPI_R.get(), my = ++KPI.seq;
+    let d;
+    try { d = await K.api('/api/offers-kpi?' + (r.p === 'custom' ? 'period=custom&since=' + r.since + '&until=' + r.until : 'period=' + r.p)); } catch (e) { if (my === KPI.seq) box.innerHTML = ''; return; }
+    if (my !== KPI.seq) return; // another period was picked meanwhile: its answer is the one drawn
+    KPI.d = d;
     paintKpi();
   }
   function paintKpi() {

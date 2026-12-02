@@ -12,8 +12,9 @@
   const A = { d: null, show: 'active', q: '', open: new Set(), keep: new Set(), sel: new Set(), loading: false, cache: new Map(), seq: 0, want: new Map(), drawn: '' };
   let panel;
 
-  // the period (the owner, 2.12: the same control everywhere, exact days or all of it; portal-range.js), remembered on the
-  // device for Campanii and for Clasament each. Meta gives the numbers of the last 37 months: no day before that is offered.
+  // the period (the owner, 2.12: the same control everywhere, exact days or all of it; portal-range.js), for Campanii and for
+  // Clasament each, their default each time the page opens (20.10). Meta gives the numbers of the last 37 months: no day before
+  // that is offered.
   const META_FIRST = (() => {
     const t = K.range.roDay(), f = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 - 37, 1));
     const last = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() + 1, 0)).getUTCDate();
@@ -337,7 +338,10 @@
     onChange: () => { if (A.d && A.d.ready && panel.querySelector('[data-list]')) { paintStats(); paintList(); } } });
   function outTiles(x, site, multi) {
     const o = { site, multi };
-    const vals = CA.get().filter((id) => site || !TILE[id].site).map((id) => { const [v, sub] = TILE[id].v(x, o); return [TILE[id].label, v, sub || '']; });
+    const fit = (list) => list.filter((id) => site || !TILE[id].site), mine = fit(CA.get());
+    // only website numbers picked: a lead-form row shows the default ones (never an empty box)
+    const ids = mine.length ? mine : fit(TILE_DEF);
+    const vals = ids.map((id) => { const [v, sub] = TILE[id].v(x, o); return [TILE[id].label, v, sub || '']; });
     return { big: vals.slice(0, 6), small: vals.slice(6) };
   }
   // Meta's own count of the pixel's events on a website ad, when it has any
