@@ -2,7 +2,8 @@
 // detaliu important, iar la cele nereușite un buton Trimite mesaj”): every order of the site's checkout (api/_lib/pay.js), read
 // from the orders themselves, newest first. Only the admin's calls reach this (api/portal-orders.js, and api/portal-contacts.js
 // action orders checks the admin too): the names and phones stay in the admin.
-//   list({ days } | { since, until } | { period })   the rows and the totals of those days (Romania; api/_lib/range.js)
+//   list({ since, until } | { period } | { days })   the rows and the totals of those days (Romania; api/_lib/range.js), or of
+//                    the last N × 24 hours for the old { days: N } (api/claude-report.js reads it so)
 //   detail(id)       one order, all of it: her checkout's lines, the steps, the messages, the booking, where she came from
 //   check(id)        myPOS asked now: its word, and a payment it confirms is marked paid (api/_lib/pay.js check)
 //   forPhone(phone)  her orders (the same phone), for her card in Contacte → Istoric
@@ -31,7 +32,9 @@ const KIND = { shop: 'Coș online', hold: 'Coș cu ora aleasă', treatment: 'Pag
 const STATE = { paid: 'Plătită', partial: 'Plătită parțial', checking: 'De verificat în myPOS', refused: 'Plata nu a trecut', open: 'În curs', unfinished: 'Neterminată', later: 'A plătit altă comandă', clinic: 'Plătește la clinică', double: 'Plată dublă oprită' };
 const p9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-const dayRO = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+// one formatter for every order (a new one per call cost about 40 µs: 85 ms of CPU for an index of 2.000)
+const DAY_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit' });
+const dayRO = (ms) => DAY_FMT.format(new Date(ms));
 const clean = (t) => String(t || '').replace(/^(Comandă online|Tratament online|Ofertă|Avans)\s*[·:]\s*/i, '').replace(/\s+/g, ' ').trim().slice(0, 140);
 const DEV_OS = { ios: 'iPhone', android: 'Android', mac: 'Mac', win: 'Windows', linux: 'Linux' };
 const DEV_BR = { ig: 'în Instagram', fb: 'în Facebook', tt: 'în TikTok', safari: 'Safari', chrome: 'Chrome', firefox: 'Firefox', edge: 'Edge', samsung: 'Samsung' };
@@ -59,11 +62,27 @@ function stateOf(o, laterPaid) {
   return 'unfinished';
 }
 
+// the orders asked: exact days or a period (api/_lib/range.js, Romania's calendar days), else the old { days: N }, which its
+// callers (api/claude-report.js, her card's orders) read as the last N × 24 hours: 1..120, 30 when it is no number
+function windowOf(opts) {
+  const o = opts || {};
+  const r = ['since', 'from', 'period'].some((k) => o[k] != null && o[k] !== '') ? require('./range').dayRange(o) : null;
+  if (r) return r;
+  const n = Math.max(1, Math.min(120, Math.round(Number(o.days)) || 30)), now = Date.now(), at = now - n * 864e5;
+  return { since: dayRO(at), until: dayRO(now), all: false, days: n, at };
+}
+
 const MAX_ORDERS = 500;
 async function readAll(r) {
-  // the orders of those days (Romania), the newest 500 at most (one screen's reads stay well inside a request's limits; more:
-  // `cut` says so on the page)
-  const all = ((await readJSON(P.INDEX, [])) || []).filter((x) => { if (!x || !x.id) return false; const d = dayRO(Date.parse(x.at) || 0); return (!r.since || d >= r.since) && d <= r.until; });
+  // the orders of those days (Romania) or of the last hours asked (r.at), the newest 500 at most (one screen's reads stay well
+  // inside a request's limits; more: `cut` says so on the page)
+  const all = ((await readJSON(P.INDEX, [])) || []).filter((x) => {
+    if (!x || !x.id) return false;
+    const t = Date.parse(x.at) || 0;
+    if (r.at) return t >= r.at;
+    const d = dayRO(t);
+    return (!r.since || d >= r.since) && d <= r.until;
+  });
   const idx = all.slice(-MAX_ORDERS);
   const out = [];
   Object.defineProperty(out, 'cut', { value: all.length > idx.length ? all.length : 0 });
@@ -103,7 +122,7 @@ async function ctxOf(orders) {
 }
 
 async function list(opts) {
-  const r = require('./range').dayRange(opts || {}) || require('./range').dayRange({ days: 30 });
+  const r = windowOf(opts);
   const read = await readAll(r);
   const orders = withoutOwner(read);
   const ctx = await ctxOf(orders);
@@ -201,9 +220,9 @@ async function check(id) {
 async function forPhone(phone) {
   const k = p9(phone);
   if (k.length !== 9) return [];
-  // her last 120 days, as before the periods came (2.12: readAll takes a range now, not a number of days). Her phone only: the
+  // her last 120 days (× 24 hours), as before the periods came (2.12: readAll takes a window, windowOf). Her phone only: the
   // owner's filter goes by words of a name, and a client who shares one (a surname) would lose her whole history on her own card
-  const mine = (await readAll(require('./range').dayRange({ days: 120 }))).filter((o) => p9(o.phone) === k);
+  const mine = (await readAll(windowOf({ days: 120 }))).filter((o) => p9(o.phone) === k);
   if (!mine.length) return [];
   const ctx = await ctxOf(mine);
   return mine.slice(0, 30).map((o) => {

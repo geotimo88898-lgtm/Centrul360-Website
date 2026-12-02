@@ -115,6 +115,9 @@ async function connections(conn) {
 }
 
 const ms = (n) => new Promise((r) => setTimeout(() => r({ error: 'Meta răspunde greu acum.' }), n));
+// how long a reading is kept: 10 minutes when its days reach today (Azi, 7 / 30 de zile, Luna asta, exact days up to today:
+// today's spend moves), 30 for days all past and for Tot timpul (Meta's 37 months: a few minutes of today change little)
+const ttlOf = (r0, today) => (r0 && r0.until >= today ? 10 * 60e3 : 30 * 60e3);
 // GET: { ok, period, range, since, accounts: [{ act, name, currency, rate, ok, error, rows }], rows: [...] }
 async function top(conn, period, range) {
   const AM = require('../ads-manager');
@@ -127,7 +130,7 @@ async function top(conn, period, range) {
   const noNew = until < first;
   const whenNew = !noNew && (!r0 || r0.since < first) ? tr({ since: first, until }) : null;
   const key = range ? range.since + '_' + range.until : period;
-  const ttl = (r0 ? r0.until < today : false) ? 30 * 60e3 : period === 'max' ? 30 * 60e3 : 10 * 60e3;
+  const ttl = ttlOf(r0, today);
   const conns = await connections(conn);
   const got = await Promise.all(conns.map((c) => Promise.race([
     AC.cached('top-' + c.adAccountId + '-' + key + '-' + today, ttl, () => readAccount(c, when, whenNew, noNew), { keep: true }).catch((e) => ({ error: e.message })),
@@ -174,4 +177,4 @@ async function top(conn, period, range) {
   return { ok: true, ready: true, period: range ? 'custom' : period, range: range || null, since: first, reachesBack: !!whenNew || noNew, accounts, rows };
 }
 
-module.exports = { top, cityOfName, cityOfTargeting, ACCOUNTS };
+module.exports = { top, ttlOf, cityOfName, cityOfTargeting, ACCOUNTS };

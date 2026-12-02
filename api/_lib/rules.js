@@ -23,11 +23,12 @@ const C = require('./clinic');
 
 const LATE = 5;          // minutes of grace at arrival
 const SINCE = '2026-11-18'; // the regulation in force: nothing before it is counted
-const CAP_DETAILS = 160; // client files read for the sheets and photos, at most, per call
+const CAP_DETAILS = 400; // client files read for the sheets and photos, at most, per call (her newest visits first; more: `cut`)
 const CITIES = ['Timișoara', 'Arad'];
 const toMin = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : null; };
 const addDay = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-const dayOfIso = (iso) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date(iso)); } catch (e) { return ''; } };
+const DAY_FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }); // one for every call (a long period: thousands)
+const dayOfIso = (iso) => { try { return DAY_FMT.format(new Date(iso)); } catch (e) { return ''; } };
 const isTest = (name) => /^\s*test\b/i.test(String(name || ''));
 const d9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
 const mondayOf = (d) => addDay(d, -(Number(TS.isoDow(d)) - 1));
@@ -36,15 +37,19 @@ const OPEN = ['programata', 'confirmata', 'reprogramata'];
 // since: the first day counted (the regulation's first day, or a test's); now: { date, min } in Romania; range: the days asked
 // ({ since, until }, api/_lib/range.js; 2.12: exact days, Tot timpul), else today (azi) or the last 7 days (7z). Today's
 // checks still wait for the hour (a shift not begun, a visit still running); the state of the team (leave, hours to make
-// up, next week's schedule) is always now's.
+// up, next week's schedule) is always now's. Days all before the regulation: none of them is checked (the answer keeps the
+// days asked). Any length: the pontaj looks each day up once (her pontaj, the calendar's leave days), the client files of
+// the sheets and photos are read 16 at a time, CAP_DETAILS at most, and when there are more `cut` says so in one line.
 async function compute({ clinics, team, period, since, now, light, range }) {
   const N = now || TB.bucharestNow();
   const today = N.date || N.today, nowMin = N.min != null ? N.min : toMin(N.time);
   const first = since || process.env.RULES_SINCE || SINCE; // RULES_SINCE: the QA harness, to see its made-up days
   let from = range ? range.since || first : period === 'azi' ? today : addDay(today, -6);
   let to = range && range.until && range.until < today ? range.until : today;
+  const asked = [from, to];
   if (from < first) from = first;
-  if (to < from) to = from;
+  const none = to < from;
+  if (none) to = addDay(from, -1); // nothing matches from..to
   const ctx = await FIX.load(readJSON);
   const [sales, clients, tball] = await Promise.all([readJSON('data/sales.json', []), readJSON('data/clients.json', []), TB.loadAll(readJSON)]);
   const emps = ctx.employees || [];
@@ -57,14 +62,19 @@ async function compute({ clinics, team, period, since, now, light, range }) {
   const box = (c) => out[C.clinicOf(c)] || null;
   const name = (id) => (byId.get(id) || {}).name || '';
   const days = []; for (let d = from; d <= to; d = addDay(d, 1)) days.push(d);
+  // looked up once, not per person and day: her pontaj of a day (the first entry, as find), and only the calendar's leave
+  // days for TS.onLeave (the same answer, without going through every appointment each time)
+  const att = new Map();
+  (ctx.attendance || []).forEach((a) => { const k = a && a.employeeId + '|' + a.date; if (a && !att.has(k)) att.set(k, a); });
+  const lctx = Object.assign({}, ctx, { appts: (ctx.appts || []).filter((a) => a && (a.status === 'concediu' || a.block) && !a.time) });
 
   // ---------------------------------------------------------------- the pontaj against Program echipă
   people.forEach((e) => {
     days.forEach((d) => {
       const s = FIX.shiftOf(ctx, e.id, d);
-      if (!s || FIX.dayCheck(ctx, e.id, d) === 'leave') return;
+      if (!s || FIX.dayCheck(lctx, e.id, d) === 'leave') return;
       const b = box(s.location || e.location); if (!b) return;
-      const x = (ctx.attendance || []).find((a) => a && a.employeeId === e.id && a.date === d);
+      const x = att.get(e.id + '|' + d);
       const row = { employeeId: e.id, name: e.name || '', date: d, from: s.from, to: s.to };
       if (!x || !x.checkIn) {
         if (d < today || nowMin - toMin(s.from) > 15) b.noIn.push(row);
@@ -81,12 +91,12 @@ async function compute({ clinics, team, period, since, now, light, range }) {
   // the late rule stays on her shift, an overtime is never „late”
   people.forEach((e) => {
     days.forEach((d) => {
-      if (FIX.dayCheck(ctx, e.id, d) === 'leave') return;
-      TS.extraOf(ctx.schedule, e.id, d, { appts: ctx.appts }).forEach((x) => {
+      if (FIX.dayCheck(lctx, e.id, d) === 'leave') return;
+      TS.extraOf(ctx.schedule, e.id, d, { appts: lctx.appts }).forEach((x) => {
         const s = toMin(x.from), en = toMin(x.to);
         if (d === today && nowMin - s <= 15) return; // not begun yet (15 minutes)
         const b = box(x.location || e.location); if (!b) return;
-        const a = (ctx.attendance || []).find((y) => y && y.employeeId === e.id && y.date === d);
+        const a = att.get(e.id + '|' + d);
         const ci = a ? toMin(a.checkIn) : null, co = a ? toMin(a.checkOut) : null;
         if (ci != null && ci < en && (co == null || co > s)) return;
         b.noIn.push({ employeeId: e.id, name: e.name || '', date: d, from: x.from, to: x.to, extra: true });
@@ -120,12 +130,21 @@ async function compute({ clinics, team, period, since, now, light, range }) {
     if (a.date < from || a.date > to || !box(a.location)) return;
     if (consult || firstVisit || firstTreat) candidates.push({ a, sheet: consult || firstVisit, photo: firstTreat });
   });
-  // her client card: by her id, else by her phone
+  // her client card: by her id, else by her phone; the cards of the newest CAP_DETAILS clients of the period (light, the
+  // clock: none), 16 at a time
   const byPhone = new Map(); clients.forEach((c) => { const p = d9(c && c.phone); if (p.length === 9 && !byPhone.has(p)) byPhone.set(p, c.id); });
-  const details = new Map();
-  for (const x of light ? [] : candidates.slice(-CAP_DETAILS)) { // light (the clock): no client files read
-    const cid = x.a.clientId || byPhone.get(d9(x.a.clientPhone)) || '';
-    if (cid && !details.has(cid)) details.set(cid, await readJSON('data/contacts/' + cid + '.json', null).catch(() => null));
+  const cidOf = (a) => a.clientId || byPhone.get(d9(a.clientPhone)) || '';
+  const details = new Map(), all = new Set(), read = [];
+  if (!light) for (let i = candidates.length - 1; i >= 0; i--) { const cid = cidOf(candidates[i].a); if (cid && !all.has(cid)) { all.add(cid); if (read.length < CAP_DETAILS) read.push(cid); } }
+  for (let i = 0; i < read.length; i += 16) {
+    const part = await Promise.all(read.slice(i, i + 16).map((cid) => readJSON('data/contacts/' + cid + '.json', null).catch(() => null)));
+    part.forEach((det, j) => details.set(read[i + j], det));
+  }
+  const de = (n) => n + (n % 100 >= 20 || (n >= 100 && n % 100 === 0) ? ' de ' : ' '); // „400 de cliente”, „412 cliente”
+  const cut = all.size > read.length ? 'Fișele și pozele: am verificat ' + de(read.length) + 'cliente din ' + all.size + ', cele cu vizitele cele mai noi. Alege mai puține zile ca să le vezi pe toate.' : '';
+  for (const x of light ? [] : candidates) {
+    const cid = cidOf(x.a);
+    if (cid && !details.has(cid)) continue; // her card was not read (over CAP_DETAILS): `cut` says so
     const det = (cid && details.get(cid)) || { files: [], sessions: [] };
     const row = Object.assign(brief(x.a), { clientId: cid });
     const b = box(x.a.location);
@@ -156,7 +175,7 @@ async function compute({ clinics, team, period, since, now, light, range }) {
     out[c].schedule = { monday: next, due: dow >= 3, missing };
   });
   Object.values(out).forEach((b) => { b.late.sort((x, y) => (x.date < y.date ? 1 : -1)); b.noIn.sort((x, y) => (x.date < y.date ? 1 : -1)); b.unmarked.sort((x, y) => (x.date < y.date ? 1 : -1)); });
-  return { from, to, period: range ? 'range' : period === 'azi' ? 'azi' : '7z', cities: out };
+  return { from: none ? asked[0] : from, to: none ? asked[1] : to, period: range ? 'range' : period === 'azi' ? 'azi' : '7z', cut, cities: out };
 }
 
 // the number of things to look at (the schedule counts only from Wednesday)

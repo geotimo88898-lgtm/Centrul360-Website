@@ -1991,12 +1991,15 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
 
   // the period of every page with numbers (the owner, 2.12: exact days and „Tot timpul” everywhere, portal-range.js): each
   // endpoint takes since / until (or period=max) and gives those days; the old ?days= / ?period= still work; where the data
-  // stops (Meta's 37 months, the site's first day, a cap), the answer says so in one line
+  // stops (Meta's 37 months, the site's first day, a cap), the answer says so in one line; days all before the data: none
   {
     const R = require('../api/_lib/range');
     const r1 = R.dayRange({ since: '2026-11-13', until: '2026-11-12' }), r2 = R.dayRange({ period: 'max' }), r3 = R.dayRange({ days: 7 }), r4 = R.dayRange({ since: '2026-10-01', until: '2026-10-02' }, { first: '2026-10-14' });
-    check('per', 'range.js: exact days in order, Tot timpul without a first day, the old ?days=7, a day before the data counted from its first', r1.since === '2026-11-12' && r1.until === '2026-11-13' && r1.days === 2 &&
-      r2.all && r2.since === '' && r2.until === TODAY && r3.since === day(-6) && r3.until === TODAY && r4.since === '2026-10-14' && r4.cutFirst && R.dayRange({}) === null, { r1, r2, r3, r4 });
+    const r5 = R.dayRange({ since: '2026-10-01', until: '2026-10-20' }, { first: '2026-10-14' });
+    let r6 = null; try { r6 = R.dayRange({ days: '1e9' }); } catch (e) { r6 = { threw: e.message }; }
+    check('per', 'range.js: exact days in order, Tot timpul without a first day, the old ?days=7, days all before the data none, a part before it from its first, a huge ?days capped', r1.since === '2026-11-12' && r1.until === '2026-11-13' && r1.days === 2 &&
+      r2.all && r2.since === '' && r2.until === TODAY && r3.since === day(-6) && r3.until === TODAY && r4.empty && r4.days === 0 && !R.daysOf(r4, 92, '2026-10-14').list.length &&
+      r5.since === '2026-10-14' && r5.cutFirst && !r5.empty && r6 && !r6.threw && r6.until === TODAY && r6.days > 3000 && R.dayRange({}) === null, { r4, r5, r6 });
     const k1 = await api('admin', 'kpi', null, 'period=custom&since=' + day(-3) + '&until=' + day(-2));
     const k2 = await api('admin', 'kpi', null, 'period=max');
     check('per', 'KPI: two exact days, and Tot timpul from 16 oct', k1.range && k1.range.since === day(-3) && k1.range.until === day(-2) && k1.trend.length === 2 && k2.range && k2.range.since === '2026-10-16' && k2.range.until === TODAY, { k1: k1.range, k2: k2.range });
@@ -2006,7 +2009,16 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     check('per', 'Site: exact days; Tot timpul from its first counted day (7 nov); a day before it says so', s1.period && s1.period.start === day(-2) && s1.period.end === day(-1) && s1.period.n === 2 && !s1.period.clipped &&
       s2.period && s2.period.start === '2026-11-07' && s3.period && s3.period.start === '2026-11-07' && /7 nov 2026/.test(s3.period.clipped), { s1: s1.period && [s1.period.start, s1.period.end], s2: s2.period && s2.period.start, s3: s3.period && s3.period.clipped });
     const o1 = await api('admin', 'portal-orders', null, 'since=' + day(-6) + '&until=' + TODAY), o2 = await api('admin', 'portal-orders', null, 'period=max'), o3 = await api('admin', 'portal-orders', null, 'days=7');
-    check('per', 'Comenzi și plăți: exact days, Tot timpul, the old ?days=7 the same as its days', o1.since === day(-6) && o1.until === TODAY && o2.all === true && o2.rows.length >= o1.rows.length && o3.rows.length === o1.rows.length, { o1: [o1.since, o1.until, (o1.rows || []).length], o2: [o2.all, (o2.rows || []).length], o3: (o3.rows || []).length });
+    const in7 = (o3.rows || []).every((x) => Date.parse(x.at) >= Date.now() - 7 * 864e5 - 60e3), has1 = (o1.rows || []).every((x) => (o3.rows || []).some((y) => y.id === x.id));
+    check('per', 'Comenzi și plăți: exact days, Tot timpul, the old ?days=7 the last 7 × 24 hours (its days in it)', o1.since === day(-6) && o1.until === TODAY && o2.all === true && o2.rows.length >= o1.rows.length && o3.days === 7 && in7 && has1, { o1: [o1.since, o1.until, (o1.rows || []).length], o2: [o2.all, (o2.rows || []).length], o3: [o3.days, (o3.rows || []).length, in7, has1] });
+    // ?days=N as api/claude-report.js reads it (pay, paydiag, cardsales): a rolling window, whatever the hour; capped, never a 500
+    const idx0 = rd('data/pay-index.json', []);
+    const win = (h) => { const id = 'C360-qawin' + h + 'x0', at = new Date(Date.now() - h * 3600e3).toISOString(); wr('data/pay/' + id + '.json', { id, key: 'kw' + h, kind: 'shop', ref: 'rw', amount: 100, full: 200, title: 'Comandă online: Proba fereastră', city: 'Timișoara', name: 'Proba Fereastra', phone: '07229990' + h, status: 'open', createdAt: at, paidAt: '', provider: 'requests', src: { tag: {}, at } }); return { id, at, kind: 'shop' }; };
+    wr('data/pay-index.json', idx0.concat([win(25), win(23)]));
+    const w1 = await api('admin', 'portal-orders', null, 'days=1'), w2 = await api('admin', 'portal-orders', null, 'days=1e9'), w3 = (await require('../api/_lib/pay-orders').list({ days: 1 })).rows.map((x) => x.id);
+    const w1ids = (w1.rows || []).map((x) => x.id);
+    wr('data/pay-index.json', idx0); ['C360-qawin23x0', 'C360-qawin25x0'].forEach((id) => { try { fs.unlinkSync(f('data/pay/' + id + '.json')); } catch (e) { /* gone */ } });
+    check('per', 'Comenzi și plăți: the old ?days=1 is the last 24 hours (23 h ago in, 25 h ago out); ?days=1e9 is 120 days, not a 500', w1ids.includes('C360-qawin23x0') && !w1ids.includes('C360-qawin25x0') && w3.includes('C360-qawin23x0') && !w3.includes('C360-qawin25x0') && w2._status === 200 && w2.days === 120, { w1: w1ids, w3, w2: [w2._status, w2.days] });
     const a1 = await api('admin', 'portal-activity', null, 'since=' + day(-1) + '&until=' + TODAY), a2 = await api('admin', 'portal-activity', null, 'days=1'), a3 = await api('manager', 'portal-activity', null, 'period=max');
     check('per', 'Activitate: exact days (the old ?days=1 too); still the owner\'s only', a1.ok && a1.since === day(-1) && a1.until === TODAY && Array.isArray(a2.lines) && a3._status === 403, { a1: [a1.since, a1.until], a3: a3._status });
     const l1 = await api('admin', 'portal-leadfilter', { action: 'get', since: day(-6), until: TODAY }), l2 = await api('admin', 'portal-leadfilter', { action: 'get' });
@@ -2016,6 +2028,29 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     const AM = require('../api/ads-manager');
     const m1 = AM.dayRange({ since: '2020-01-01', until: day(-1) }), m2 = AM.dayRange({ from: day(-3), to: day(-2) });
     check('per', 'Reclame: a day older than Meta\'s 37 months starts at its first day (and says it was cut); ?from=&to= like ?since=&until=', m1.since > '2023-01-01' && m1.cut === '2020-01-01' && m1.until === day(-1) && m2.since === day(-3) && m2.until === day(-2) && !m2.cut, { m1, cut: m1.cut, m2 });
+    const TT = require('../api/_lib/ads-top').ttlOf, ttl = [TT({ since: TODAY, until: TODAY }, TODAY), TT({ since: day(-6), until: TODAY }, TODAY), TT({ since: day(-6), until: day(-1) }, TODAY), TT(null, TODAY)];
+    check('per', 'Clasament: days up to today kept 10 minutes like Azi (7 zile, exact days), days all past and Tot timpul 30', ttl.join() === [10, 10, 30, 30].map((m) => m * 60e3).join(), ttl);
+    // days all before the data: none, never the first day's numbers in their place; a huge ?days: capped, never a 500
+    const s4 = await api('admin', 'site-pulse', null, 'view=stats&from=2026-10-01&to=2026-10-31'), s5 = await api('admin', 'site-pulse', null, 'view=stats&days=1000000000'), s6 = await api('admin', 'site-pulse', null, 'view=funnel&from=2026-10-01&to=2026-10-31');
+    check('per', 'Site: days all before its first (October) none, with the line; ?days=1e9 from 7 nov; the funnel of October empty, not 14 days', s4.period && s4.period.n === 0 && s4.period.start === '2026-10-01' && !s4.period.views && !s4.period.visitors && /7 nov 2026/.test(s4.period.clipped) &&
+      s5._status === 200 && s5.period && s5.period.start === '2026-11-07' && s5.period.end === TODAY && s6._status === 200 && Array.isArray(s6.days) && !s6.days.length, { s4: s4.period && [s4.period.start, s4.period.n, s4.period.clipped], s5: [s5._status, s5.period && s5.period.start], s6: [s6._status, s6.days && s6.days.length] });
+    const a4 = await api('admin', 'portal-activity', null, 'since=2026-09-01&until=2026-09-30'), l3 = await api('admin', 'portal-leadfilter', { action: 'get', days: 1e9 });
+    const g3 = await api('manager', 'portal-manager', { action: 'rules', since: '2026-11-01', until: '2026-11-10' });
+    const g3n = g3.cities ? Object.values(g3.cities).reduce((n, b) => n + b.late.length + b.noIn.length + b.noOut.length + b.unmarked.length + b.sheets.length + b.photos.length + b.desk.length, 0) : -1;
+    check('per', 'Activitate of September and Reguli of 1-10 nov (before the regulation): none, the days asked kept; Formular pachete ?days=1e9 not a 500', a4.ok && Array.isArray(a4.lines) && !a4.lines.length && a4.since === '2026-09-01' && a4.until === '2026-09-30' &&
+      g3.ok && g3.from === '2026-11-01' && g3.to === '2026-11-10' && g3n === 0 && l3._status === 200 && l3.ok, { a4: [a4.since, a4.until, (a4.lines || []).length], g3: [g3.from, g3.to, g3n], l3: l3._status });
+    // Reguli over a long period: every visit's client card is read (no silent stop at 160); past CAP (400 clients) the newest are,
+    // and the answer says so in one line
+    const ap0 = rd('data/appointments.json', []), fd = '2026-06-15';
+    wr('data/appointments.json', ap0.concat(Array.from({ length: 410 }, (_, i) => ({ id: 'fxr-' + i, date: fd, time: String(8 + Math.floor(i / 60)).padStart(2, '0') + ':' + String(i % 60).padStart(2, '0'), location: 'Timișoara', cosmeticianId: 'e-c1', clientName: 'Proba Regula ' + i, clientId: 'cl-fxr-' + i, treatment: 'Consultație gratuită', status: 'finalizata', createdAt: fd + 'T06:00:00Z' }))));
+    const RL = require('../api/_lib/rules'), cap = await RL.compute({ clinics: ['Timișoara'], team: null, since: '2026-06-01', range: { since: fd, until: fd } });
+    wr('data/appointments.json', ap0);
+    const capN = cap.cities['Timișoara'].sheets.filter((x) => /^fxr-/.test(x.id)).length, newest = cap.cities['Timișoara'].sheets.some((x) => x.id === 'fxr-409') && !cap.cities['Timișoara'].sheets.some((x) => x.id === 'fxr-0');
+    check('per', 'Reguli: 410 clients in the period, 400 checked (the newest), never a silent 160; the cut said in one line', capN === 400 && newest && /400 de cliente din 410/.test(cap.cut), { capN, newest, cut: cap.cut });
+    // reading is not a change: Pâlnia organică's days and Reguli are no lines in Activitate
+    const fn1 = await api('admin', 'portal-content', { action: 'funnel', since: day(-6), until: TODAY });
+    const acts = ((await api('admin', 'portal-activity', null, 'days=1')).lines || []).filter((x) => (x.path === 'portal-content' && x.action === 'funnel') || (x.path === 'portal-manager' && ['rules', 'today', 'ready'].includes(x.action)));
+    check('per', 'Pâlnia organică of exact days answers; it and Reguli are no lines in Activitate', fn1.ok && !!fn1.funnel && !acts.length, { fn1: fn1._status, acts: acts.map((x) => x.path + ':' + x.action) });
   }
   // TR. Transit reclame (the owner, 2.12): a new ad (a job with transit, api/_lib/ads-transit.js) waits for his yes. Nothing
   // is made before it (the M2 ads of the code included); his yes only writes it down and the 5-minute clock

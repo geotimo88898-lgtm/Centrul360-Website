@@ -107,9 +107,11 @@ const top = (o, n) => Object.keys(o || {}).map((k) => ({ k, n: o[k] })).sort((a,
 //   ?days=N (ending today) · ?from=YYYY-MM-DD&to=YYYY-MM-DD (or ?since=&until=) · ?period=max (from the site's first counted day)
 //   · nothing = the live page
 // Never before FIRST (the counter's first day) nor after today, and at most MAX_DAYS at once (each day is a read): a period
-// cut by either says so in `clipped`, one short line the page shows.
+// cut by either says so in `clipped`, one short line the page shows. Days all before FIRST: none (empty, never 7 nov's numbers
+// in their place); ?days=N: N at most MAX_N.
 const MAX_DAYS = 180;
 const FIRST = '2026-11-07';
+const MAX_N = 3660;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const calAdd = (day, n) => { const t = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) + n * 864e5; return new Date(t).toISOString().slice(0, 10); };
 const validDay = (x) => ISO.test(x) && calAdd(x, 0) === x;
@@ -130,9 +132,9 @@ function rangeOf(q) {
   } else if (q.days != null) {
     const n = Math.round(Number(q.days));
     if (!(n >= 1)) return { error: 'bad_range' };
-    to = today; from = calAdd(today, -(n - 1));
+    to = today; from = calAdd(today, -(Math.min(n, MAX_N) - 1));
   } else return null;
-  if (to < FIRST) to = FIRST;
+  if (to < FIRST) return { from, to, today, list: [], empty: true, clipped: 'Site-ul se numără de pe ' + short(FIRST) + ': în zilele alese nu sunt cifre.' };
   if (from < FIRST) { if (a != null && q.period !== 'max') clipped = 'Site-ul se numără de pe ' + short(FIRST) + ': cifrele sunt de atunci.'; from = FIRST; }
   if (from < calAdd(to, -(MAX_DAYS - 1))) { from = calAdd(to, -(MAX_DAYS - 1)); clipped = 'Cel mult ' + MAX_DAYS + ' de zile odată: cifrele sunt de pe ' + short(from) + ' până pe ' + short(to) + '.'; }
   const list = [];
@@ -192,7 +194,7 @@ async function period(res, now, r) {
     Promise.all(r.list.map((d) => readDay(d, d === r.today))),
     liveNow(now),
     readJSON('data/leads.json', []).catch(() => []),
-    require('./_lib/site-funnel').view(r.list).catch(() => null),
+    r.list.length ? require('./_lib/site-funnel').view(r.list).catch(() => null) : null,
   ]);
   const m = emptyDay();
   byDay.forEach((d, i) => {
@@ -258,6 +260,8 @@ module.exports = async (req, res) => {
       if (r && r.error) { res.status(400).json({ error: r.error }); return; }
       const arg = r ? r.list : req.query.days;
       res.setHeader('Cache-Control', 'no-store');
+      // days all before the site's first: none (an empty list would be read as the last 14 days)
+      if (r && r.empty) { res.status(200).json(v === 'organic' ? { ok: true, days: [], total: {}, dm: {}, clipped: r.clipped } : { ok: true, steps: require('./_lib/site-funnel').STEPS, days: [], total: {}, clipped: r.clipped }); return; }
       res.status(200).json(await require(v === 'organic' ? './_lib/organic-sales' : './_lib/site-funnel').view(arg));
       return;
     }

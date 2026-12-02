@@ -67,9 +67,10 @@ const READS_IN = {
   'portal-employees': ['manual_list'],
   'portal-incasari': ['dues', 'refund_preview'],
   'portal-contacts': ['orders'],
-  'portal-content': ['results', 'gallery'],
+  'portal-content': ['results', 'gallery', 'funnel'],
   'portal-nuki': ['chat', 'reply', 'slot'],
   'ads-transit': ['seen'], // his Transit page on screen (no change: his phone just doesn't ring for what he sees)
+  'portal-manager': ['rules', 'today', 'ready'],
 };
 const SKIP = ['portal-prefs', 'portal-pulse', 'portal-impersonate', 'portal-creative-sso', 'portal-file', 'portal-leave-pdf', 'portal-avatar', 'portal-data', 'portal-login', 'portal-logout', 'portal-activity', 'portal-game'];
 
@@ -307,7 +308,8 @@ function watch(req, res, session) {
 }
 
 // the lines of the last days, newest first (Admin → Activitate). days: N (the last N, at most 31), or a range (2.12: exact
-// days, Tot timpul; api/_lib/range.js): at most MAX_DAYS of it, the newest (each day is a read), and `cut` says so.
+// days, Tot timpul; api/_lib/range.js): at most MAX_DAYS of it, the newest (each day is a read), and `cut` says so; days all
+// before the log's first: none.
 const FIRST = '2026-10-14'; // the log's first day
 const MAX_DAYS = 92;
 async function lines(days) {
