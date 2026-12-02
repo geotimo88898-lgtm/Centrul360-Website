@@ -3339,6 +3339,53 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     wr(CK, keepItems); wr(GK, keepGrowth); if (keepState) wr(SK, keepState); else fs.rmSync(f(SK), { force: true });
   }
 
+  // CT. Monday's „TOP CONTENT SĂPTĂMÂNA ASTA 🔥” („De pus ca reclamă”), the owner, 2.12: „dă-mi doar postări care chiar
+  // sunt bune ... momentan știu că nu avem, de aia nu o să vreau să le pun ca și reclame”: only the week's posts with a
+  // „Merge tare” mark the bar backs, on a network posted that week; only weak posts: no push at all, the week done all the
+  // same (nothing tried again that Monday); the answer's `top` stays the week's 3 by views + saves×5 + shares×5
+  {
+    const ST = require('../api/_lib/content-stats');
+    const CK = 'data/content/items.json', GK = 'data/content/growth.json', NK = 'data/notifications.json', SK = 'data/content/state.json';
+    const keepItems = rd(CK, []), keepGrowth = rd(GK, []), keepState = rd(SK, null);
+    // the next Monday, 9:20 in Bucharest (10:20 in summer time), and its week
+    const monDay = day((8 - new Date(TODAY + 'T12:00:00Z').getUTCDay()) % 7 || 7), mon = Date.parse(monDay + 'T09:20:00+02:00'), week = ST.isoWeek(monDay);
+    const H = 3600e3, iso = (ms) => new Date(ms).toISOString(), tid = (n) => '00000000-0000-4000-8000-00000000f0' + String(n).padStart(2, '0');
+    // a reel posted on a network `hrs` hours before that Monday, its numbers read an hour before it
+    const post = (n, net, hrs, st, o) => Object.assign({ id: tid(n), kind: 'reel', state: 'ready', review: 'approved', topic: 'Proba top luni ' + n, week: day(-7), createdAt: iso(mon - (hrs + 5) * H), files: [], cover: '',
+      plan: [{ net, kind: 'reel', at: iso(mon - hrs * H), postedAt: iso(mon - hrs * H), state: 'posted', postId: 'qa-top-' + n }], stats: { [net]: Object.assign({ at: iso(mon - H) }, st) } }, o || {});
+    // weak: the screenshot's two (with their marks of the old rule) and a Facebook reel with the week's most views and
+    // almost nobody acting on them
+    const weak = [post(1, 'ig', 50, { views: 369, likes: 4 }, { hot: { net: 'ig', at: iso(mon - 44 * H), h: 6, views: 369, med: 105, x: 3.5 } }),
+      post(2, 'ig', 30, { views: 199, likes: 3, comments: 1 }, { hot: { net: 'ig', at: iso(mon - 28 * H), h: 2, views: 199, med: 64, x: 3.1 } }),
+      post(3, 'fb', 100, { views: 6000, likes: 20, comments: 2 })];
+    // really good this week: its mark of the new bar (2.500 views and 120 interactions at 30 hours, ×4)
+    const good = post(4, 'ig', 120, { views: 2900, likes: 110, comments: 14, shares: 9, saves: 12 }, { hot: { net: 'ig', at: iso(mon - 90 * H), h: 30, views: 2500, inter: 120, med: 625, x: 4, fol: 1750 } });
+    // really good two weeks ago on Instagram, this week only on TikTok (80 views): its mark is not told again
+    const older = post(5, 'tt', 40, { views: 80, likes: 2 }, { hot: { net: 'ig', at: iso(mon - 330 * H), h: 24, views: 3100, inter: 200, med: 700, x: 4.4, fol: 1750 } });
+    older.plan.unshift({ net: 'ig', kind: 'reel', at: iso(mon - 340 * H), postedAt: iso(mon - 340 * H), state: 'posted', postId: 'qa-top-5ig' });
+    older.stats.ig = { at: iso(mon - 200 * H), views: 3600, likes: 220, comments: 30 };
+    const told = () => rd(NK, []).filter((n) => n.tag === 'ct-top-' + week);
+    const put = (l, o) => { wr(CK, JSON.parse(JSON.stringify(l))); if (o && o.newWeek) wr(SK, Object.assign({}, rd(SK, {}), { topWeek: '' })); };
+    wr(GK, [{ day: TODAY, ig: 1750, fb: 4300, tt: 12, yt: 3 }]);
+    put(weak, { newWeek: true });
+    const r1 = await ST.run({ now: mon, budgetMs: 3000 });
+    check('CT', 'Monday top: only weak posts (4 likes, many views nobody acts on, the old rule\'s marks): no „TOP CONTENT” push at all, the week done all the same',
+      !told().length && rd(SK, {}).topWeek === week && (r1.top || []).length === 3, { told: told().map((n) => n.text), topWeek: rd(SK, {}).topWeek, week, top: r1.top });
+    // a really good one that same Monday, an hour later: the week is done, nothing is tried again
+    put(weak.concat([good, older]));
+    const r2 = await ST.run({ now: mon + H, budgetMs: 3000 });
+    check('CT', 'Monday top: once a week, the next hour nothing is tried again', !told().length && !r2.top, { told: told().map((n) => n.text), top: r2.top });
+    // the same week, from the start, with a post that meets the bar: the push lists only it
+    put(weak.concat([good, older]), { newWeek: true });
+    const r3 = await ST.run({ now: mon, budgetMs: 3000 });
+    const t3 = told();
+    check('CT', 'Monday top: with a post that meets the bar, the push lists only it („De pus ca reclamă: 1. …”), not the weak ones with more views, not an older week\'s mark; the answer\'s top unchanged',
+      t3.length >= 1 && t3.every((n) => n.title === 'TOP CONTENT SĂPTĂMÂNA ASTA 🔥' && n.go === 'continut/insights' && n.text === 'De pus ca reclamă: 1. ' + good.topic + ' (2,9k)') &&
+      (r3.top || []).map((x) => x.id).join() === [weak[2].id, good.id, weak[0].id].join(), { told: t3.map((n) => n.text), top: r3.top });
+    wr(CK, keepItems); wr(GK, keepGrowth); if (keepState) wr(SK, keepState); else fs.rmSync(f(SK), { force: true });
+    wr(NK, rd(NK, []).filter((n) => n.tag !== 'ct-top-' + week));
+  }
+
   // the independent second reading agrees with production on the harness's data
   {
     const lh = await api('admin', 'lead-health', null, 'verify=1');

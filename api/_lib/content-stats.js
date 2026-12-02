@@ -1,5 +1,6 @@
-// Conținut: the numbers of what was posted and the week's top for the owner (Monday from 9:00): „TOP CONȚINUT
-// SĂPTĂMÂNA ASTA 🔥”, the 3 best by views + saves×5 + shares×5, to put as ads.
+// Conținut: the numbers of what was posted and the week's top for the owner (Monday from 9:00): „TOP CONTENT
+// SĂPTĂMÂNA ASTA 🔥”, to put as ads: of the week's best by views + saves×5 + shares×5, only the ones „MERGE TARE 🔥”
+// (below), at most 3; none: no push.
 // Meta renames and drops insight metrics often: a metric it refuses is left out and the rest are asked again (and not
 // asked again for a week, data/content/state.json `refused`); what can't be read stays as it was (never a zero over a
 // real number).
@@ -393,15 +394,23 @@ async function run(opts) {
   // „MERGE TARE 🔥”: the marks the bar doesn't back go (no push), the posts that meet it are marked and told once
   const hot = await hotAlerts(now).catch((e) => ({ error: e.message }));
   if (hot.error || hot.marked.length || hot.cleared.length || hot.kept.length) out.hot = hot;
-  // Monday from 9:00, once a week: the top 3 of the last 7 days
+  // Monday from 9:00, once a week: the week's posts to put as ads, only the ones that really work (the owner, 2.12: „dă-mi
+  // doar postări care chiar sunt bune ... momentan știu că nu avem”): of the last 7 days' ranking (top()), the ones with
+  // a „MERGE TARE 🔥” mark the bar backs (hotOk()) on a network posted in those 7 days (so their views here count the
+  // network they were judged on, and a mark of an earlier week isn't told again), at most 3; none: no push, the week
+  // done all the same. The answer's `top` stays the week's 3 by views + saves×5 + shares×5.
   const week = isoWeek(today);
   if ((roDow(now) === 1 && roHour(now) >= 9 && s.topWeek !== week) || opts.forceTop) {
-    const best = top(await C.items(), now - 7 * 864e5, 3);
-    if (best.length) {
+    const list = await C.items(), since = now - 7 * 864e5, ranked = top(list, since, Infinity), best = ranked.slice(0, 3);
+    const good = ranked.filter((x) => {
+      const it = C.findItem(list, x.id), h = it && it.hot;
+      return !!h && hotOk(h) && (it.plan || []).some((e) => e.net === h.net && e.state === 'posted' && Date.parse(e.postedAt || e.at) >= since);
+    }).slice(0, 3);
+    if (good.length) {
       const N = require('./notify'), store = { readJSON, writeJSON };
-      // the bell keeps 160 characters: the names and views here, the links in Admin → Conținut (Top săptămâna)
+      // the bell keeps 160 characters: the names and views here, the rest in Admin → Content → Insights (Merge tare 🔥)
       const name = (x) => { const t = String(x.topic || x.rubric || x.kind); return t.length > 34 ? t.slice(0, 33).replace(/\s+\S*$/, '') + '…' : t; };
-      const text = 'De pus ca reclamă: ' + best.map((x, i) => (i + 1) + '. ' + name(x) + ' (' + kNum(x.views) + ')').join(' · ');
+      const text = 'De pus ca reclamă: ' + good.map((x, i) => (i + 1) + '. ' + name(x) + ' (' + kNum(x.views) + ')').join(' · ');
       await N.notifyMany(store, await N.ownerIds(store), { kind: 'report', tone: 'good', go: 'continut/insights', tag: 'ct-top-' + week, title: 'TOP CONTENT SĂPTĂMÂNA ASTA 🔥', text });
     }
     s.topWeek = week; save = true;
