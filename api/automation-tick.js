@@ -24,8 +24,8 @@ const STEPS = [
   // the ads that don't bring leads go off (api/_lib/ads-guard.js)
   ['ads', () => require('./_lib/ads-guard').guard()],
   // Conținut: the organic reels, carousels and stories that are due go out on Instagram and Facebook (api/_lib/content-post.js),
-  // then their numbers (the first day's posts every hour, with „MERGE TARE 🔥”; everything once a day) and on Monday the
-  // week's top for the owner (api/_lib/content-stats.js)
+  // then their numbers (the first day's posts every hour, everything once a day; the „MERGE TARE 🔥” check every run) and
+  // on Monday the week's top for the owner, only its posts „MERGE TARE 🔥” (api/_lib/content-stats.js)
   ['content', () => require('./_lib/content-post').run({ budgetMs: 25e3 })],
   ['contentstats', () => require('./_lib/content-stats').run({ budgetMs: 12e3 })],
   // once a day the followers per network, the 1st of the month the month's report (api/_lib/content-learn.js)

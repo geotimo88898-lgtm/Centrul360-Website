@@ -535,15 +535,18 @@ octeți, verifică-l). Merge și pe bucăți, cu `Range`.
 - Nimic nu se postează până nu aprobă proprietarul. TikTok și YouTube primesc locurile lor („așteaptă acces”) până
   se leagă postarea acolo.
 - Ceasul (la :17 în fiecare oră) postează ce e aprobat și la rând, citește cifrele zilnic și lunea trimite
-  proprietarului topul săptămânii („de pus ca reclamă”). Înainte de fiecare postare verifică din nou textul (proprietarul
-  îl poate schimba): o problemă ține postarea pe loc, cu motivul în Admin → Content → Calendar.
+  proprietarului topul săptămânii („de pus ca reclamă”), doar cu postările „MERGE TARE 🔥” (niciuna: nu trimite
+  nimic). Înainte de fiecare postare verifică din nou textul (proprietarul îl poate schimba): o problemă ține
+  postarea pe loc, cu motivul în Admin → Content → Calendar.
 - Zilnic: urmăritorii pe fiecare rețea; pe 1 ale lunii, la 9:00, „RAPORTUL LUNII: conținut” (postări, vizualizări,
   urmăritori câștigați, cel mai bun material). Lunea la 11:00, dacă din săptămâna aprobată nu pleacă nimic în ziua
   aceea (o permisiune, comutatorul oprit), proprietarul e anunțat.
 - Admin → Content → Insights (ecranul principal; „Transit” e coada de aprobat, „Calendar” ce se postează când): aceleași cifre pe care le citești
   tu în `learn`, plus cifrele pe fiecare postare (cât se uită, cât rămân după 3 secunde și la jumătate, salvări,
   distribuiri, urmăritori aduși), creșterea în primele ore, pâlnia organică (comentarii cu cuvântul, mesaje, leaduri,
-  programări, cliente), publicul, orele recomandate, ce spun oamenii și analiza săptămânii. Un material care în
-  primele 24 de ore are de 3 ori mai multe vizualizări decât de obicei e „MERGE TARE 🔥” și proprietarul e anunțat.
+  programări, cliente), publicul, orele recomandate, ce spun oamenii și analiza săptămânii. Un material e
+  „MERGE TARE 🔥” doar când e chiar bun: în primele 72 de ore, cel puțin 2.000 de vizualizări și cel puțin câți
+  urmăritori are rețeaua, cel puțin 60 de interacțiuni și 4% din vizualizări, și de cel puțin 3 ori peste obișnuit
+  la aceeași vârstă; proprietarul e anunțat o dată.
   Din orice postare de pe Instagram sau Facebook proprietarul poate face reclamă („Fă reclamă din asta”).
 - Starea completă, pentru verificare: `GET https://admin.centrul360.com/api/lead-health?content=1` (aceeași cheie).
