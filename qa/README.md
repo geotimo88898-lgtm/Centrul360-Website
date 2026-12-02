@@ -23,7 +23,9 @@ node qa/api-checks.cjs               # neprezentări, consultații cu upsell, re
                                      # (zile exacte și „Tot timpul” peste tot), fișa clientei de oriunde: contact nou, plata ei
                                      # online, comenzile ei doar la admin (26), Content: Șterge din Transit, Cere content,
                                      # filmările și fișierele lor, reel-ul zilnic (planul continuu pe 30 de zile, cazul
-                                     # din captura lui, ștergerea a jumătate, cererea și notificarea de stoc, repostarea) (CT)
+                                     # din captura lui, stocul scurt de 5 și 6, de două ori pe zi la TikTok, viteza,
+                                     # ștergerea a jumătate, cererea și notificarea de stoc, repostarea și „Sari peste”
+                                     # pe o repostare) (CT)
 ```
 
 Iese cu codul 1 dacă o regulă nu se mai ține (`PORT=…`, `DATA=…` pentru altă copie; `DATA_KEEP=1` păstrează copia temporară).
