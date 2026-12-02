@@ -32,7 +32,8 @@
 //    seq { id, i (0, 1 …), n }. Only the first (i 0) takes a slot; the others follow it on each of its networks, at its
 //    time plus i seconds (entries marked follow: they take no slot and no quota), and go out right after it, in order,
 //    never before the one before them is posted (due()), and only once the whole sequence is approved. A frame taken off
-//    a network is passed over there. One that goes out on a later try takes the frames after it along.
+//    a network is passed over there. One that goes out on a later try takes the frames after it along. A story never
+//    goes out more than 6 hours after its time, its retries too (reflow() marks it 'missed').
 //  - A story's own day (day: 'YYYY-MM-DD', set with move(id, week, day)): the re-plan puts it there when the day has a free
 //    story time (else on the nearest day of its week), so a week of sequences goes one a day, in the order chosen.
 //  - An evergreen story (evergreen: true) is never planned in a week: it is the reserve the coverage guard posts when a
@@ -53,6 +54,8 @@ const QKINDS = { tt: ['reel', 'slideshow'], yt: ['reel'], ig: ['reel', 'carousel
 const QMAX = { reel: 28, story: 35 };
 const LEAD_MS = 30 * 60e3;
 const STALE_MS = 75 * 60e3;
+// a story never goes out more than this after its time, its retries too (a story a day late is the wrong story)
+const STORY_LATE_MS = 6 * 3600e3;
 // a slot of an 'app' network comes due this long before its time (content-app.js)
 const APP_LEAD_MS = 30 * 60e3;
 const MODES = ['app', 'auto'];
@@ -383,6 +386,8 @@ function reflow(items, settings, now) {
   const stale = [];
   (items || []).forEach((it) => (it.plan || []).forEach((e) => {
     if (e.state === 'planned' && !(e.tries > 0) && Date.parse(e.at) < now - STALE_MS) stale.push({ it, e });
+    // a story tried and still not out 6 hours after its time never goes (due()): missed, the frames after it with it
+    else if (e.state === 'planned' && e.tries > 0 && classOf(e.kind || kindOn(it, e.net)) === 'story' && Date.parse(e.at) < now - STORY_LATE_MS) { e.state = 'missed'; e.missedAt = iso(now); n++; }
   }));
   stale.sort((x, y) => Date.parse(x.e.at) - Date.parse(y.e.at));
   // a sequence's follower moves with its first (syncSeq below), never on its own
@@ -416,8 +421,8 @@ function nextSlot(items, it, e, settings, now, from) {
 }
 
 // Which entries the poster takes now: on an enabled network in 'auto' mode, of an approved item, planned and due (at
-// most 75 minutes late, or a retry), and the ones already started (an Instagram container still processing, also
-// after a switch to 'app'). Oldest first.
+// most 75 minutes late, or a retry; a story never more than 6 hours late), and the ones already started (an Instagram
+// container still processing, also after a switch to 'app'). Oldest first.
 function due(items, settings, now) {
   const st = settingsOf(settings);
   const out = [];
@@ -429,10 +434,11 @@ function due(items, settings, now) {
     const ok = review(it) === 'approved' && seqOk(it);
     (it.plan || []).forEach((e) => {
       if (!st.nets[e.net]) return;
-      const t = Date.parse(e.at);
+      const t = Date.parse(e.at), kind = e.kind || kindOn(it, e.net);
       if (e.state === 'posting') out.push({ it, e });
       // a sequence's later frame: late from when the frame before it goes (below)
-      else if (ok && !isApp(st, e.net, e.kind || kindOn(it, e.net)) && e.state === 'planned' && t <= now && (t >= now - STALE_MS || e.tries > 0 || follower(it)) && !(e.retryAt && Date.parse(e.retryAt) > now)) out.push({ it, e });
+      else if (ok && !isApp(st, e.net, kind) && e.state === 'planned' && t <= now && (t >= now - STALE_MS || e.tries > 0 || follower(it)) && !(e.retryAt && Date.parse(e.retryAt) > now)
+        && !(classOf(kind) === 'story' && t < now - STORY_LATE_MS)) out.push({ it, e });
     });
   });
   out.sort((x, y) => Date.parse(x.e.at) - Date.parse(y.e.at));
@@ -507,6 +513,6 @@ function counts(items) {
   return c;
 }
 
-module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, APP_LEAD_MS, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, prevOn, syncSeq,
+module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, STORY_LATE_MS, APP_LEAD_MS, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, prevOn, syncSeq,
   isApp, live, weekNo, quotasFor, needOf, weekOf, mondayOf, weekEnd, weekDays, replanWeek, replanFrom, retime, reflow, nextSlot, due, appDue, weekInfo, counts, roDay, atRo,
   addDays, dayDiff, isDay, dow, spread };

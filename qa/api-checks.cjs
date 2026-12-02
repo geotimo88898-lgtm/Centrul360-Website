@@ -3209,6 +3209,20 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       check('CT', 'a story frame that goes out on a later try takes the frames after it along (none missed); one never followed long after a frame went out is missed',
         r0.slice(1).every((x) => x.plan[0].state === 'planned') && d0.join() === 'qa-r0-1,qa-r0-2' && mid1 === 'planned' && d1.join() === 'qa-r1-2' && r2.slice(1).every((x) => x.plan[0].state === 'missed'),
         { thirdTry: [r0.map((x) => x.plan[0].state), d0], middle: [mid1, r1.map((x) => x.plan[0].state), d1], stopped: r2.map((x) => x.plan[0].state) });
+
+      // a story tried and left while no clock looked at it (the live „Postează acum” before the story clock followed the
+      // story mode) never goes out a day late: the clock leaves it and the 5-minute run marks it missed with its frames; a
+      // story tried again within the hour still goes, and so does a reel tried again at any age
+      const N10 = Date.now(), igAuto = { storyMode: 'auto', nets: { ig: true, fb: true }, modes: { ig: 'auto', fb: 'auto' } };
+      const late = [0, 1, 2].map((i) => ({ id: 'qa-late' + i, kind: 'story', state: 'ready', review: 'approved', seq: { id: 'qa-late', i, n: 3 },
+        plan: [Object.assign({ net: 'ig', kind: 'story', at: new Date(N10 - 13 * 3600e3 + i * 1000).toISOString(), state: 'planned' }, i ? { follow: true } : { tries: 1, error: 'Meta: eroare', retryAt: new Date(N10 - 12 * 3600e3).toISOString() })] }));
+      const dLate = PL.due(late, igAuto, N10).map((x) => x.it.id);
+      PL.reflow(late, igAuto, N10);
+      const soon = [{ id: 'qa-soon', kind: 'story', state: 'ready', review: 'approved', plan: [{ net: 'ig', kind: 'story', at: new Date(N10 - 50 * 60e3).toISOString(), state: 'planned', tries: 1, retryAt: new Date(N10 - 5 * 60e3).toISOString() }] },
+        { id: 'qa-reel-late', kind: 'reel', state: 'ready', review: 'approved', plan: [{ net: 'fb', kind: 'reel', at: new Date(N10 - 13 * 3600e3).toISOString(), state: 'planned', tries: 1, retryAt: new Date(N10 - 12 * 3600e3).toISOString() }] }];
+      const dSoon = PL.due(soon, igAuto, N10).map((x) => x.it.id).sort();
+      check('CT', 'a story never goes out more than 6 hours after its time (a retry left from before): missed with its frames; a story retried within the hour and a late reel retry still go',
+        !dLate.length && late.every((x) => x.plan[0].state === 'missed') && dSoon.join() === 'qa-reel-late,qa-soon', { due: dLate, states: late.map((x) => x.plan[0].state), soon: dSoon });
     }
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
