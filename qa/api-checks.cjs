@@ -2071,6 +2071,9 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     // his bell: one line per kind that counts what waits, replaced; reels too
     const items = rd('data/content/items.json', []);
     const [r1, r2, r3] = [1, 2, 3].map((i) => ({ id: '00000000-0000-4000-8000-00000000000' + i, kind: 'reel', state: 'ready', review: 'pending', topic: 'Reel de probă ' + i, readyAt: new Date(Date.now() - (9 - i) * 60e3).toISOString(), week: day(7), files: [], plan: [] }));
+    // what the Content Transit already holds in the seed counts too (the same queue as _lib/wait-push.js reels)
+    const waitingNow = (list) => list.filter((it) => it && it.state === 'ready' && (it.review || 'pending') === 'pending' && !it.removed && !it.dropped);
+    const lineFor = (list) => { const w = waitingNow(list); return WP.plural(w.length, ...(w.every((it) => it.kind === 'reel') ? ['reel', 'reel-uri'] : ['material', 'materiale'])) + ' de aprobat'; };
     wr('data/content/items.json', items.concat([r1, r2]));
     await WP.reels();
     const rung = (rd('data/wait-push.json', {}).reels || {}).rungAt;
@@ -2078,7 +2081,7 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     await WP.reels(); await WP.reels();
     const NK = rd('data/notifications.json', []), ads = NK.filter((n) => n.tag === 'wait-ads'), reels = NK.filter((n) => n.tag === 'wait-reels');
     check('TR', 'the bell: one line per kind, replaced as the count grows; a second within the round is quiet', ads.length === 1 && /^\d+ reclam(ă|e) de aprobat$/.test(ads[0].title) && ads[0].go === 'transit' &&
-      reels.length === 1 && reels[0].title === '3 reel-uri de aprobat' && reels[0].go === 'continut/transit' && (rd('data/wait-push.json', {}).reels || {}).rungAt === rung,
+      reels.length === 1 && reels[0].title === lineFor(items.concat([r1, r2, r3])) && reels[0].go === 'continut/transit' && (rd('data/wait-push.json', {}).reels || {}).rungAt === rung,
       { ads: ads.map((n) => n.employeeId + ' ' + n.title), reels: reels.map((n) => n.employeeId + ' ' + n.title) });
     // the night (22:00-07:30): a new one waits silently, then the first clock after 07:30 tells it, one ring
     const r4 = Object.assign({}, r3, { id: '00000000-0000-4000-8000-000000000004', topic: 'Reel de probă 4', readyAt: new Date().toISOString() });
@@ -2092,7 +2095,7 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     const morn = await WP.morning();
     const nm = rd('data/notifications.json', []).filter((n) => n.tag === 'wait-reels');
     check('TR', 'the night: a new reel waits silently (not told, no ring), the morning clock tells it once', atNight.night === 1 && !!wpN.night && !(wpN.told || {})[r4.id + '@' + r4.readyAt] && na === nb &&
-      (morn.told || []).includes('reels') && nm.length === 1 && nm[0].title === '4 reel-uri de aprobat' && !(rd('data/wait-push.json', {}).reels || {}).night, { atNight, morn, before: nb, night: na, after: nm.map((n) => n.title) });
+      (morn.told || []).includes('reels') && nm.length === 1 && nm[0].title === lineFor(items.concat([r1, r2, r3, r4])) && !(rd('data/wait-push.json', {}).reels || {}).night, { atNight, morn, before: nb, night: na, after: nm.map((n) => n.title) });
     if (night0 === undefined) delete process.env.C360_NIGHT; else process.env.C360_NIGHT = night0;
     wr('data/content/items.json', items);
     AO.JOBS.splice(AO.JOBS.indexOf(job), 1); AO.JOBS.splice(AO.JOBS.indexOf(job2), 1);
