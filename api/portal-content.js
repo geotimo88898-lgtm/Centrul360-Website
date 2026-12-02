@@ -1,15 +1,18 @@
 // POST /api/portal-content, Admin → Content (the owner, 12.11, renamed 15.11: Insights, Transit, Calendar): the batch to
 // approve one by one (Transit), the plan per network (Calendar), the numbers (Insights).
 //   { action: 'get' }                       the items of the weeks around now (the one before, this one, the ones
-//                                           ahead, and whatever posted in the last 3 weeks), the settings, both
-//                                           weeks' status, the access (permissions), the week's top, the ideas
+//                                           ahead), every item with a slot ahead or waiting for a look (the plan is
+//                                           continuous: a reel of any week), whatever posted in the last 3 weeks, the
+//                                           settings, both weeks' status, the access (permissions), the week's top, the
+//                                           ideas
 //   { action: 'results' }                   Rezultate: the followers per network, the last 30 days, the top 10, what
 //                                           works (rubrics, topics, hooks, hours), the last month (content-learn.js);
 //                                           the key numbers, the rates per network, the organic funnel, „Merge tare”,
 //                                           the audience, the recommended hours, what people say, the week's analysis,
 //                                           the monthly goals (content-insights.js)
-//   { action: 'settings', on?, nets?, modes?, times?, photoTime?, storyTimes?, quotas?, startWeek?, competitors?, goals? }   (the
-//                                           plans follow; modes: { tt, yt, ig, fb: 'app' (Din aplicație) | 'auto' };
+//   { action: 'settings', on?, nets?, modes?, times?, photoTime?, storyTimes?, quotas?, startWeek?, competitors?, goals?, repost? }
+//                                           (the plans follow; modes: { tt, yt, ig, fb: 'app' (Din aplicație) | 'auto' };
+//                                           repost: an old reel when a network would have none, the last resort;
 //                                           goals: { followers: { ig, fb, tt, yt }, views, leads } a month)
 //   { action: 'apply_hours' }               „Folosește orele recomandate”: the recommended times saved (the plans follow)
 //   { action: 'approve', id, note?, areas? }   approved (a note: „aprobat, dar data viitoare…”, kept for the producer)
@@ -70,13 +73,15 @@ function view(it, url, ins, held) {
     files: (it.files || []).map((f) => ({ name: f.name, mime: f.mime, w: f.w, h: f.h, dur: f.dur, size: f.size, v: f.v || '', role: f.role || '' })), cover: it.cover, createdAt: it.createdAt,
     // an entry of laser epilation not posted yet (or of a sequence with a frame of it) waits with its reason
     // (content-plan.js epilHeld())
+    // the item's own: it never gets a slot (laser epilation), the page says why where its slots would be
+    hold: (held || P.epilHold)(it),
     plan: (it.plan || []).map((e) => Object.assign({ net: e.net, kind: e.kind || P.kindOn(it, e.net), at: e.at, state: e.state, url: e.url || '', error: e.error || '', hold: e.hold || (e.state === 'planned' ? (held || P.epilHold)(it) : ''), tries: e.tries || 0, postedAt: e.postedAt || '',
       note: e.note || '', privacy: e.privacy || '', comment: e.comment ? { text: e.comment.text || '', error: e.comment.error || '', at: e.comment.at || '' } : null },
       // Din aplicație: the card's texts while it waits, the post's match once posted, the skipped slots
       e.state === 'todo' ? { todoAt: e.todoAt || '', snoozeUntil: e.snoozeUntil || '', copy: A.copyOf(it, e.net) } : {},
       e.manual ? { manual: true, markedAt: e.markedAt || '', match: matchOf(e.match) } : {},
       e.skips && e.skips.length ? { skips: e.skips.map((k) => ({ at: k.at || '', reason: k.reason || '', skippedAt: k.skippedAt || '' })) } : {},
-      e.skipNote ? { skipNote: e.skipNote } : {})),
+      e.skipNote ? { skipNote: e.skipNote } : {}, e.repost ? { repost: true } : {})),
     fav: !!it.fav, favAt: it.favAt || '',
     // a story: its sequence and the link it leads to (De postat: the frames in order, the link sticker to paste)
     seq: it.seq || null, evergreen: !!it.evergreen, links: it.kind === 'story' ? { ig: C.linkFor(it, 'ig'), fb: C.linkFor(it, 'fb') } : null,
@@ -101,7 +106,10 @@ async function payload() {
   const POST = require('./_lib/content-post');
   const [list, st, status, access, ideas] = await Promise.all([C.items(), C.settings(), C.status(), POST.access().catch(() => ({ connected: false, missing: [] })), C.ideas()]);
   const now = Date.now(), from = P.addDays(P.weekOf(now), -7);
-  const keep = list.filter((it) => !it.removed && ((it.week && it.week >= from) || (it.plan || []).some((e) => Date.parse(e.postedAt || e.at || 0) > now - BACK_MS)));
+  // (a reel or a carousel of any week with a slot ahead is in the plan: its slot is in the window above; one waiting for
+  // his look or being made again shows in Transit whatever its week)
+  const keep = list.filter((it) => !it.removed && ((it.week && it.week >= from) || (it.plan || []).some((e) => Date.parse(e.postedAt || e.at || 0) > now - BACK_MS)
+    || (!it.dropped && ((it.state === 'ready' && (it.review || 'pending') === 'pending') || it.review === 'redo'))));
   const url = await adsLink(keep);
   const I = require('./_lib/content-insights');
   const ins = I.itemInsights(list, now), held = P.epilHeld(list);
@@ -117,9 +125,12 @@ async function payload() {
   // the poster's own check), so the page never shows as going out a post that can't; what stops the API is said for a
   // network on the phone too (its stories follow the story mode, settings.storyMode, and may go by the API)
   const posting = {};
+  const q = P.quotasFor(P.weekOf(now), st);
   P.NETS.forEach((n) => {
-    const app = P.isApp(st, n);
-    posting[n] = { mode: app ? 'app' : 'auto', api: !!st.nets[n], why: !st.nets[n] ? '' : POST.blocked(access, n), note: (n === 'tt' || n === 'yt') && access[n] ? access[n].note || '' : '' };
+    const app = P.isApp(st, n), photoKind = n === 'tt' ? 'slideshow' : 'carousel';
+    // feed: does the network take reels, carousels now (the plan gives them days; off: Automat without its switch, or 0 a week)
+    const feed = { reel: P.live(st, n, 'reel') && ((q[n] || {}).reel || 0) > 0, photo: !!st.photoTime[n] && P.live(st, n, photoKind) && ((q[n] || {})[photoKind] || 0) > 0 };
+    posting[n] = { mode: app ? 'app' : 'auto', api: !!st.nets[n], why: !st.nets[n] ? '' : POST.blocked(access, n), note: (n === 'tt' || n === 'yt') && access[n] ? access[n].note || '' : '', feed };
   });
   return { settings: st, status, posting, access: { connected: !!access.connected, igUser: access.igUser || '', missing: access.missing || [], yt: net(access.yt, 'channel'), tt: net(access.tt, 'name') },
     items: keep.slice(-400).map((it) => view(it, url, ins, held)), season: require('./_lib/content-learn').season(P.addDays(P.weekOf(now), 7)), goals: await I.goals().catch(() => ({ followers: {} })), top: require('./_lib/content-stats').top(list, now - 7 * 864e5, 3), today: P.roDay(now),
@@ -199,6 +210,7 @@ module.exports = async (req, res) => {
       }
       if (b.startWeek != null) { if (!P.isDay(b.startWeek)) { res.status(400).json({ error: 'invalid_week' }); return; } patch.startWeek = String(b.startWeek); }
       if (Array.isArray(b.competitors) || typeof b.competitors === 'string') patch.competitors = b.competitors;
+      if (typeof b.repost === 'boolean') patch.repost = b.repost;
       const st = await C.saveSettings(patch);
       // the plans follow at once: a network on or off, new times, new quotas (the items not looked at yet re-shuffled)
       await require('./_lib/content-insights').replanAll(st);

@@ -336,11 +336,19 @@ async function applyHours(nowMs) {
   await replanAll(next);
   return { applied: times };
 }
-// a change of settings: the plans follow (a network on or off, new times, new quotas)
+// a change of settings: the plans follow (a network on or off, new times, new quotas): the stories by their week, the
+// reels and carousels by the continuous plan (reflow)
 async function replanAll(st) {
   await C().items();
   const now = Date.now();
-  await C().update((list) => { let n = P.reflow(list, st, now) + P.retime(list, st, now); const before = JSON.stringify(list.map((x) => x.plan)); P.replanFrom(list, st, now); n += before === JSON.stringify(list.map((x) => x.plan)) ? 0 : 1; return n ? undefined : false; });
+  await C().update((list) => {
+    let n = P.retime(list, st, now);
+    const before = JSON.stringify(list.map((x) => x.plan));
+    P.replanFrom(list, st, now);
+    n += before === JSON.stringify(list.map((x) => x.plan)) ? 0 : 1;
+    n += P.reflow(list, st, now);
+    return n ? undefined : false;
+  });
 }
 
 // ---------------------------------------------------------------- what people say

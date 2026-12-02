@@ -495,10 +495,12 @@ for (let k = 0; k < 6; k++) item({ week: next, requestId: k === 0 ? reqT : undef
 items[items.length - 2].captions.ig = 'Rezultat garantat din prima ședință! #centrul360';
 item({ week: next, review: 'redo', redoAt: iso(now - 5 * H), reviewedAt: iso(now - 5 * H), redoNote: 'Muzica prea tare, vocea se aude greu.', redo: { at: iso(now - 5 * H), kind: 'redo', note: 'Muzica prea tare, vocea se aude greu.', areas: ['muzica'], links: [], files: [] } });
 items.forEach((it) => { if (!it.requestId) delete it.requestId; });
-P.replanWeek(items, week, S, now);
-P.replanWeek(items, next, S, now);
+// the continuous plan (content-plan.js plan()): the three approved reels spread over the week, the six waiting after them
+P.plan(items, S, now);
 const todo = items.filter((it) => it.week === week).map((it) => (it.plan || []).find((e) => e.net === 'ig' && e.state === 'planned')).filter(Boolean)[0];
-if (todo) Object.assign(todo, { at: iso(now - 10 * 60e3), state: 'todo', todoAt: iso(now - 5 * 60e3), toldAt: iso(now - 5 * 60e3) });
+if (todo) { Object.assign(todo, { at: iso(now - 10 * 60e3), state: 'todo', todoAt: iso(now - 5 * 60e3), toldAt: iso(now - 5 * 60e3) }); delete todo.run; }
+// that one went out of its run: the plan follows, as the clock would
+P.plan(items, S, now);
 w('data/content/items.json', items);
 // the followers, day by day (Insights: „Urmăritori noi”)
 const growth = [];

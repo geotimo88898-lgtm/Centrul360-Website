@@ -13,9 +13,9 @@
 //  - „Am postat” (the post's link optional): recorded like an API post (state 'posted', postedAt, postId from the
 //    link, manual: true), so the rotation, the history and the insights treat it as posted. „Nu pot acum”: the card
 //    waits until later today (2 hours, at most 22:00; after 21:30, 9:00 the next morning), then comes back with one
-//    reminder. „Sari peste” (with a reason): the slot is skipped and the entry
-//    moves to its network's next free slot in its week, from tomorrow on (never a day the item is on another network);
-//    none left: skipped for the week. Every skip is kept in `skips`.
+//    reminder. „Sari peste” (with a reason): the slot is skipped and a reel or a carousel goes back to the plan
+//    (content-plan.js plan(): its network's next free day, from tomorrow on, any week); a story moves to its network's
+//    next free slot in its week. Nothing left: skipped. Every skip is kept in `skips`.
 //  - The numbers (match(), from content-stats.js run, every hour): a link gives the post's id (TikTok, YouTube,
 //    Facebook reels; Instagram's short code is looked up among the account's latest posts; a short link is followed
 //    to where it leads). Without one: the network's latest posts, the ones from 2 hours before the card came to 2
@@ -59,7 +59,7 @@ function step(list, settings, now) {
     delete e.snoozeUntil; delete e.hold;
     // a story sequence is one card (its first): the other frames wait inside it, no push of their own
     if (P.follower(it)) return;
-    out.push({ id: it.id, net: e.net, kind: kindOf(it, e), title: titleOf(it), at: e.at, again: false, frames: P.seqOf(it) ? Number(P.seqOf(it).n) || 1 : 1 });
+    out.push(Object.assign({ id: it.id, net: e.net, kind: kindOf(it, e), title: titleOf(it), at: e.at, again: false, frames: P.seqOf(it) ? Number(P.seqOf(it).n) || 1 : 1 }, e.repost ? { repost: true } : {}));
   });
   (list || []).forEach((it) => (it.plan || []).forEach((e) => {
     if (e.state !== 'todo' || !e.snoozeUntil || !usable(it)) return;
@@ -76,7 +76,7 @@ async function tell(x) {
   try {
     const N = require('./notify'), store = { readJSON, writeJSON };
     const story = x.kind === 'story';
-    const title = (KIND_WORD[x.kind] || 'Material') + ' de postat pe ' + NAMES[x.net] + ': ' + String(x.title).replace(/\s*\(\d+\/\d+\)$/, '');
+    const title = (x.repost ? 'Repostare pe ' : (KIND_WORD[x.kind] || 'Material') + ' de postat pe ') + NAMES[x.net] + ': ' + String(x.title).replace(/\s*\(\d+\/\d+\)$/, '');
     const how = story ? (x.frames > 1 ? x.frames + ' cadre, în ordine, cu linkul pe ultimul (sticker „Link”).' : 'Cu linkul (sticker „Link”).')
       : sounded(x.kind, x.net) ? 'Distribuie-l din Content și pune sunetul din aplicație.' : 'Distribuie pozele din Content.';
     const text = (x.again ? 'Revine, cum ai cerut. ' : 'Ora ' + hm(Date.parse(x.at)) + '. ') + how;
@@ -268,8 +268,9 @@ async function snooze(id, net, nowMs) {
   });
   return out;
 }
-// „Sari peste”: this slot is skipped (with the reason); the entry goes to the network's next free slot of its week,
-// from tomorrow on, or is skipped for the week
+// „Sari peste”: this slot is skipped (with the reason); a reel or a carousel goes back to the plan (the next free day of
+// its network, from tomorrow), a story to the network's next free slot of its week; none: skipped. A repost is off that
+// network for good (its skip kept on the old post)
 async function skipSlot(id, net, reason, by, nowMs) {
   check(id, net);
   const why = dedash(String(reason == null ? '' : reason)).replace(/\s+/g, ' ').trim().slice(0, 140);
@@ -283,6 +284,23 @@ async function skipSlot(id, net, reason, by, nowMs) {
     if (by) rec.by = String(by).slice(0, 60);
     e.skips = (e.skips || []).concat(rec).slice(-6);
     delete e.todoAt; delete e.toldAt; delete e.snoozeUntil; delete e.remindedAt; delete e.snoozes;
+    // a reel or a carousel: back to the plan, from another day (plan() keeps the day he skipped empty on that network:
+    // no other card comes for it today); the entry keeps its skips
+    if (it.kind !== 'story') {
+      // a repost: off that network for good (plan() gives the old post back with this skip on it, and never offers that
+      // reel there again); the day stays empty there
+      if (e.repost) {
+        Object.assign(e, { state: 'skipped', skippedAt: iso(now), skipNote: why });
+        P.plan(list, st, now);
+        return { skipped: true };
+      }
+      e.state = 'missed';
+      P.plan(list, st, now);
+      if ((it.plan || []).includes(e) && e.state === 'planned') return { moved: e.at };
+      Object.assign(e, { state: 'skipped', skippedAt: iso(now), skipNote: why });
+      if (!(it.plan || []).includes(e)) it.plan = (it.plan || []).concat(e);
+      return { skipped: true };
+    }
     // a story sequence's other frames go back to waiting and follow their first to its new slot (content-plan.js syncSeq)
     const q = P.seqOf(it);
     if (q) list.forEach((m) => { const mq = P.seqOf(m); if (!mq || mq.id !== q.id || m === it) return; (m.plan || []).forEach((x) => { if (x.net === net && x.state === 'todo') { x.state = 'planned'; delete x.todoAt; delete x.toldAt; } }); });
