@@ -277,7 +277,8 @@ function watch(req, res, session) {
     const orig = res.json.bind(res);
     res.json = (out) => {
       const status = res.statusCode || 200;
-      if (status >= 300 || (out && out.error)) return orig(out);
+      // nothing changed, nothing to tell: a failed call, or a contact that was already there (create answers existed: true)
+      if (status >= 300 || (out && (out.error || out.existed === true))) return orig(out);
       const job = (async () => {
         const before = await beforeP;
         const after = r.doc && id ? findById(await readJSON(r.doc, null), id) : null;

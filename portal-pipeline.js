@@ -1311,7 +1311,7 @@
     return '<header class="pl-dhead">' +
         '<div class="pl-dtitle"><span class="pl-avatar" style="--c:' + avatarColor(l.name) + '">' + esc(initials(l.name)) + '</span>' +
         // her name: her contact card, on her history (2.12); its ‹ comes back to this sheet
-        '<div><h3>' + (l.phone && K.openPerson ? '<button type="button" class="k-person" data-pl-person title="Deschide contactul"><span>' + esc(l.name) + '</span></button>' : esc(l.name)) + '</h3><p><span class="pl-src-inline is-' + l.source + '">' + ic(src.icon) + src.label + '</span> · ' + esc(cityName(l.location)) + ' · creat ' + agoLong(l.createdAt) + '</p></div></div>' +
+        '<div><h3>' + (K.openPerson && K.personAttrs && K.personAttrs({ phone: l.phone }) ? '<button type="button" class="k-person" data-pl-person title="Deschide contactul"><span>' + esc(l.name) + '</span></button>' : esc(l.name)) + '</h3><p><span class="pl-src-inline is-' + l.source + '">' + ic(src.icon) + src.label + '</span> · ' + esc(cityName(l.location)) + ' · creat ' + agoLong(l.createdAt) + '</p></div></div>' +
         nav + '<button type="button" class="pl-icon-btn" data-close aria-label="Închide (Esc)">' + ic('x') + '</button>' +
       '</header>' +
       '<div class="pl-dbody">' +
@@ -1632,10 +1632,17 @@
     });
   }
   // her contact card (her name in the sheet): the sheet closes for it, as for „Programează”; the card's ‹ opens the sheet again
+  // (a number too short to find her by stays on the sheet; the ‹ comes back to the same queue, section, tab and channel)
   function personOf(l) {
     const id = l.id;
+    if (String(l.phone || '').replace(/\D/g, '').length < 9) return;
+    const d = S.drawer || {};
+    const prev = { queue: d.queue || null, section: d.section || '', channel: d.channel || 'call' }, tab = d.tab;
     closeDrawer();
-    K.openPerson({ phone: l.phone, name: l.name, city: l.location, tab: 'istoric', back: { label: 'lead', go: () => { K.closeDrawer(); openLead(id); } } });
+    K.openPerson({ phone: l.phone, name: l.name, city: l.location, tab: 'istoric', back: { label: 'lead', go: () => {
+      K.closeDrawer();
+      if (openLead(id, prev) !== false && S.drawer && tab != null && S.drawer.tab !== tab) { S.drawer.tab = tab; renderDrawer(true); }
+    } } });
   }
   // "Programează": the Calendar's own form (cosmetician, end, price, a package, a note, the checks for a blocked time and
   // for a second booking that day); the booking links and moves her lead on the server (api/portal-appointments.js)

@@ -201,8 +201,9 @@ async function check(id) {
 async function forPhone(phone) {
   const k = p9(phone);
   if (k.length !== 9) return [];
-  // her last 120 days, as before the periods came (2.12: readAll takes a range now, not a number of days)
-  const mine = withoutOwner(await readAll(require('./range').dayRange({ days: 120 }))).filter((o) => p9(o.phone) === k);
+  // her last 120 days, as before the periods came (2.12: readAll takes a range now, not a number of days). Her phone only: the
+  // owner's filter goes by words of a name, and a client who shares one (a surname) would lose her whole history on her own card
+  const mine = (await readAll(require('./range').dayRange({ days: 120 }))).filter((o) => p9(o.phone) === k);
   if (!mine.length) return [];
   const ctx = await ctxOf(mine);
   return mine.slice(0, 30).map((o) => {

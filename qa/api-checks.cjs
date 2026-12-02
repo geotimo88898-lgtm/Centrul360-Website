@@ -2162,23 +2162,39 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
   {
     const cl = rd('data/clients.json', []);
     cl.push({ id: 'cl-ct1', name: 'Clientă Site Proba', phone: '0722000901', location: 'Timișoara', createdAt: day(-3), lastVisit: day(-3) });
+    cl.push({ id: 'cl-ct2', name: 'Alta Proba', phone: '0722000902', location: 'Timișoara', createdAt: day(-9), lastVisit: day(-9) });
     wr('data/clients.json', cl);
     const sl = rd('data/sales.json', []);
     sl.push({ id: 's-ct1', source: 'incasare', onlinePay: true, payOrderId: 'C360-qapo1x0', employeeId: 'site-pay', performedBy: '', clientId: '', client: 'Clientă Site Proba', clientPhone: '0722000901', date: day(-1), location: 'Timișoara', treatment: 'Comandă online · plătit online', amount: 100, upsell: 0, method: 'card', status: 'recorded', createdAt: at(day(-1), '10:00') });
+    // its refund keeps no card and no phone (refunds.js, the card's cancel): it goes with its payment; a payment of another card
+    // that still carries her number (a number moved from one card to another) is that card's, not hers
+    sl.push({ id: 's-ct1-back', source: 'incasare', kind: 'refund', refundOf: 's-ct1', employeeId: 'e-adm', performedBy: '', clientId: '', client: 'Clientă Site Proba', date: day(0), location: 'Timișoara', treatment: 'Rambursare · Comandă online', amount: -100, upsell: 0, method: 'card', status: 'recorded', createdAt: at(day(0), '09:00') });
+    sl.push({ id: 's-ct2', source: 'incasare', employeeId: 'e-adm', performedBy: '', clientId: 'cl-ct2', client: 'Alta Proba', clientPhone: '0722000901', date: day(-8), location: 'Timișoara', treatment: 'HIFU gușă', amount: 190, upsell: 0, method: 'cash', status: 'recorded', createdAt: at(day(-8), '12:00') });
     wr('data/sales.json', sl);
+    const made0 = ((await api('admin', 'portal-activity', null, 'days=1')).lines || []).filter((l) => l.path === 'portal-contacts' && l.action === 'create').length;
     const c1 = await api('admin', 'portal-contacts', { action: 'create', name: 'Contact Nou Proba', phone: '0766111222', location: 'Arad' });
     const c2 = await api('admin', 'portal-contacts', { action: 'create', name: 'Contact Nou Proba', phone: '0766 111 222' });
     check(26, 'Contact nou: saved once, the same number again opens hers', c1.ok && c1.id && c2.ok && c2.existed && c2.id === c1.id, { c1, c2 });
     const g = await api('admin', 'portal-contacts', { action: 'get', id: 'cl-ct1' });
     check(26, 'her history: the online payment found by her phone', g.ok && (g.payments || []).some((p) => p.id === 's-ct1'), g.payments);
+    const gp = g.payments || [];
+    check(26, 'her history: the refund of it is there too (her payments net to 0), another card\'s payment with her old number is not',
+      gp.some((p) => p.id === 's-ct1-back' && p.kind === 'refund') && !gp.some((p) => p.id === 's-ct2') && Math.abs(gp.reduce((t, p) => t + Number(p.amount || 0), 0)) < 0.01, gp.map((p) => [p.id, p.amount]));
+    const g2 = await api('admin', 'portal-contacts', { action: 'get', id: 'cl-ct2' });
+    check(26, 'the other card keeps its own payment', g2.ok && (g2.payments || []).some((p) => p.id === 's-ct2') && !(g2.payments || []).some((p) => p.id === 's-ct1'), (g2.payments || []).map((p) => p.id));
+    let made = [];
+    for (let i = 0; i < 15; i++) { made = ((await api('admin', 'portal-activity', null, 'days=1')).lines || []).filter((l) => l.path === 'portal-contacts' && l.action === 'create'); if (made.length > made0) break; await new Promise((r) => setTimeout(r, 100)); }
+    await new Promise((r) => setTimeout(r, 300));
+    made = ((await api('admin', 'portal-activity', null, 'days=1')).lines || []).filter((l) => l.path === 'portal-contacts' && l.action === 'create');
+    check(26, 'Activitate: one „a adăugat contactul” for the new contact, none for the same number again', made.length === made0 + 1, { before: made0, after: made.length });
     const oa = await api('admin', 'portal-contacts', { action: 'orders', id: 'cl-ct1' });
     const orr = await api('receptie', 'portal-contacts', { action: 'orders', id: 'cl-ct1' });
     const om = await api('manager', 'portal-contacts', { action: 'orders', id: 'cl-ct1' });
     check(26, 'her orders on the site: the owner sees them, reception and the manager get 403', oa.ok && (oa.orders || []).some((o) => o.id === 'C360-qapo1x0' && o.state === 'paid') && !(oa.orders || []).some((o) => o.id === 'C360-qapo2x0') && orr._status === 403 && om._status === 403, { oa: (oa.orders || []).map((o) => o.id), orr: orr._status, om: om._status });
     const lines = (await api('admin', 'portal-activity', null, 'days=1')).lines || [];
     check(26, 'reading her orders is no line in Activitate', !lines.some((l) => l.path === 'portal-contacts' && l.action === 'orders'), lines.filter((l) => l.path === 'portal-contacts').map((l) => l.action));
-    wr('data/clients.json', rd('data/clients.json', []).filter((c) => c.id !== 'cl-ct1' && c.id !== c1.id));
-    wr('data/sales.json', rd('data/sales.json', []).filter((x) => x.id !== 's-ct1'));
+    wr('data/clients.json', rd('data/clients.json', []).filter((c) => c.id !== 'cl-ct1' && c.id !== 'cl-ct2' && c.id !== c1.id));
+    wr('data/sales.json', rd('data/sales.json', []).filter((x) => !['s-ct1', 's-ct1-back', 's-ct2'].includes(x.id)));
   }
 
   const failed = results.filter((r) => !r.ok);

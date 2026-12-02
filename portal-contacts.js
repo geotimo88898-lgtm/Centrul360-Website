@@ -1056,6 +1056,9 @@
     const p = e.target && e.target.closest ? e.target.closest('[data-ct-person]') : null;
     if (!p || p.disabled || !K.data) return;
     e.preventDefault(); e.stopPropagation();
+    // only her card opens, not the row around her name; what closes on a tap elsewhere (a menu, a date picker) still closes:
+    // it hears a tap on the page itself, as for any tap outside it (before the card, so the card still grows out of her name)
+    try { document.documentElement.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })); } catch (err) { /* nothing to close */ }
     const x = p.dataset;
     openPerson({ id: x.ctId, phone: x.ctPhone, name: x.ctName, city: x.ctCity, tab: x.ctTab, from: p, back: !!p.closest('.k-drawer') });
   }, true);

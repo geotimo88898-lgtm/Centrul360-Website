@@ -235,12 +235,17 @@ module.exports = async (req, res) => {
     // by her phone (an online payment of the site keeps only her phone); a lead has no card yet: the same, by her phone.
     if (action === 'get') {
       const phone = normalizePhone((client || lead).phone);
-      const hers = (id, p) => (!!client && id === client.id) || (!!phone && normalizePhone(p) === phone);
+      // a row that names a card is that card's (a number can move from one card to another; the old rows keep the old number);
+      // her phone counts only for rows that name no card, or a card no longer kept (the site's online payments: clientId '')
+      const known = new Set(clients.map((c) => c && c.id).filter(Boolean));
+      const hers = (id, p) => (id && known.has(id) ? (!!client && id === client.id) : (!!phone && normalizePhone(p) === phone));
       const [detail, appointments, sales] = await Promise.all([client ? readDetail(client.id) : emptyDetail(), readJSON('data/appointments.json', []), readJSON('data/sales.json', [])]);
       const appts = appointments.filter((a) => a && hers(a.clientId, a.clientPhone))
         .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 60)
         .map((a) => ({ id: a.id, date: a.date, time: a.time, treatment: a.treatment, status: a.status, location: a.location, cosmeticianName: a.cosmeticianName || '', amount: a.amount || 0 }));
-      const payments = sales.filter((s) => s && s.source === 'incasare' && hers(s.clientId, s.clientPhone)).sort((a, b) => (a.date < b.date ? 1 : -1))
+      // her payments, and the refunds of them (a refund row keeps the card or nothing, not always her phone: it goes with its payment)
+      const paidIds = new Set(sales.filter((s) => s && s.source === 'incasare' && s.kind !== 'refund' && hers(s.clientId, s.clientPhone)).map((s) => s.id));
+      const payments = sales.filter((s) => s && s.source === 'incasare' && (s.kind === 'refund' ? (paidIds.has(s.refundOf) || hers(s.clientId, s.clientPhone)) : paidIds.has(s.id))).sort((a, b) => (a.date < b.date ? 1 : -1))
         .map((s) => ({ id: s.id, date: s.date, amount: s.amount, treatment: s.treatment, method: s.method, ...(s.kind === 'refund' ? { kind: 'refund' } : {}) })); // a refund: counted apart from the payments
       const lastCame = appts.filter((a) => a.status === 'finalizata').map((a) => a.date).sort().pop() || '';
       if (lead) {

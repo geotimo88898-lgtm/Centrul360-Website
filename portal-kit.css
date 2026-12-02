@@ -175,6 +175,8 @@ button.k-stat:hover{ transform:translateY(-2px); box-shadow:var(--shadow); }
 .k-person > span{ min-width:0; overflow:hidden; text-overflow:ellipsis; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.22em;
   text-decoration-color:color-mix(in srgb, currentColor 35%, transparent); transition:color .15s ease, text-decoration-color .15s ease; }
 .k-person::after{ content:""; position:absolute; inset:-8px -4px; }
+/* in a row that opens on a tap, the name's larger target would take the taps meant for the row: just the name there */
+.k-row.is-click .k-person::after, .so-r .k-person::after{ inset:0 -4px; }
 .k-person:hover > span{ color:var(--accent); text-decoration-color:currentColor; }
 .k-person:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
 .k-person:active > span{ opacity:.7; }
