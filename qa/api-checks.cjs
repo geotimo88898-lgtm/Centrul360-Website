@@ -2358,6 +2358,58 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       check('TR', 'B2B: a run cut while Meta made its form: the same version takes that form, none twice; his yes on other questions makes a new form for them',
         formFS === pageF[0].id && nFS === 1 && !!onceNow().done[jobFS.id] && backFQ.length === 1 && pageF.length === 3 && fFQ.id === pageF[2].id && fFQ.questions === 2 && !!onceNow().done[jobFQ.id],
         { formFS, nFS, back: backFQ.length, page: pageF.map((x) => x.id + ' ' + x.name + ' q' + x.questions), formFQ: fFQ.id, done: [onceNow().done[jobFS.id], onceNow().done[jobFQ.id]] });
+      // B2B: an attempt switched its ad set and campaign on, and the run was cut right after (st.started never written), or
+      // Meta's answer to the switch was lost. A new version approved after it: that campaign goes off first, only the new one
+      // runs. His card waiting again (the job changed), then his no: it goes off and stays off, nothing new is made
+      const mB = { c: [], s: [], a: [], f: [] };
+      let nB = 0, cutB = null, lostB = false;
+      const idB = () => String(97100000 + (++nB));
+      const onB = (re) => mB.c.filter((x) => re.test(x.name) && x.status === 'ACTIVE').map((x) => x.id + ' ' + mB.s.filter((y) => y.c === x.id && y.status === 'ACTIVE').map((y) => y.budget).join(',')).join(' | ');
+      FC.postForm = async (store, p) => { const id = String(1000000000000700 + mB.f.length); mB.f.push({ id, name: p.name, status: 'ACTIVE', created_time: new Date().toISOString().replace(/\.\d+Z$/, '+0000') }); return { id }; };
+      M.call = async (method, p, tok, params) => {
+        let m;
+        if (method === 'GET') return { ok: true, j: { data: /\/leadgen_forms$/.test(p) ? mB.f : /^\/act_[^/]+\/campaigns$/.test(p) ? mB.c.map((x) => ({ id: x.id, name: x.name })) : (m = p.match(/^\/(\d+)\/adsets$/)) ? mB.s.filter((x) => x.c === m[1])
+          : (m = p.match(/^\/(\d+)\/ads$/)) ? mB.a.filter((x) => x.s === m[1]) : [] } };
+        if (/\/campaigns$/.test(p)) { const id = idB(); mB.c.push({ id, name: params.name, status: params.status }); return { ok: true, j: { id } }; }
+        if (/\/adsets$/.test(p)) { const id = idB(); mB.s.push({ id, c: params.campaign_id, name: params.name, status: params.status, budget: params.daily_budget }); return { ok: true, j: { id } }; }
+        if (/\/adimages$/.test(p)) return { ok: true, j: { images: { x: { hash: 'qa-img-o' + idB() } } } };
+        if (/\/adcreatives$/.test(p)) return { ok: true, j: { id: idB() } };
+        if (/\/ads$/.test(p)) { const id = idB(); mB.a.push({ id, s: params.adset_id, name: params.name, status: params.status }); return { ok: true, j: { id } }; }
+        const o = (m = p.match(/^\/(\d+)$/)) && params && params.status ? mB.c.concat(mB.s).find((x) => x.id === m[1]) : null;
+        if (o) o.status = params.status; // Meta switches it, then: the run cut here, or its answer lost
+        if (o && mB.c.includes(o) && cutB) { const g = cutB; cutB = null; g(); return new Promise(() => {}); }
+        if (o && mB.c.includes(o) && lostB) { lostB = false; return { ok: false, j: { error: { message: 'Răspunsul s-a pierdut' } } }; }
+        return { ok: true, j: {} };
+      };
+      M.act = async (conn, x) => { const o = mB.c.concat(mB.s, mB.a).find((y) => y.id === x.id); if (o && x.status) o.status = x.status; return o ? { ok: true } : { error: 'nu există' }; };
+      const b2bOn = (k) => push({ id: 'chk-transit-b2b-on-' + k.toLowerCase() + '-2026-12-02', transit: true, why: 'B2B pornit ' + k, b2b: { interest: 'Proba', form: { name: 'Proba B2B O' + k, intro: { title: 'Proba', text: 'Text de probă.' }, questions: [{ type: 'FULL_NAME' }] },
+        campaign: { name: 'C360 · Proba B2B O' + k, adsetName: 'România · proba O' + k, adName: 'Proba B2B O' + k, budget: 30, ages: [25, 60], image: 'lot28-w3-cautam-tm.jpg', cta: 'APPLY_NOW', text: 'Text de probă', headlines: ['T1', 'T2', 'T3'], description: 'D' } } });
+      const jobOC = b2bOn('C');
+      await yes((await cardsOf(jobOC)).w);
+      await Promise.race([new Promise((r) => { cutB = r; }), AO.run({ clock: true, only: [jobOC.id] })]);
+      const onOC1 = onB(/Proba B2B OC/), oOC = onceNow();
+      oOC.running = new Date(Date.now() - 6 * 60e3).toISOString(); oOC.b2b[jobOC.id].making = oOC.running; wr('data/ads-once.json', oOC); // 6 minutes later
+      jobOC.b2b.campaign.budget = 15;
+      await yes((await cardsOf(jobOC)).w);
+      await AO.run({ clock: true, only: [jobOC.id] });
+      const onOC2 = onB(/Proba B2B OC/);
+      const jobOL = b2bOn('L');
+      await yes((await cardsOf(jobOL)).w);
+      lostB = true;
+      await AO.run({ clock: true, only: [jobOL.id] });
+      const onOL1 = onB(/Proba B2B OL/);
+      jobOL.b2b.campaign.budget = 15;
+      const backOL = (await cardsOf(jobOL)).w;
+      await AO.run({ clock: true, only: [jobOL.id] });
+      const onOL2 = onB(/Proba B2B OL/);
+      await api('admin', 'ads-transit', { action: 'reject', items: backOL.map((x) => ({ id: x.id, fp: x.fp })) });
+      await AO.run({ clock: true, only: [jobOL.id] });
+      M.call = call0; M.act = act0; FC.postForm = formStub;
+      const nOL = mB.c.filter((x) => /Proba B2B OL/.test(x.name)).length;
+      check('TR', 'B2B: a campaign switched on by a run cut right after, or whose answer was lost: a new version approved runs alone; his card waiting again or his no: it goes off, nothing new made',
+        /^\d+ 3000$/.test(onOC1) && /^\d+ 1500$/.test(onOC2) && onOC2.split(' ')[0] !== onOC1.split(' ')[0] && !!onceNow().done[jobOC.id] &&
+        /^\d+ 3000$/.test(onOL1) && backOL.length === 1 && onOL2 === '' && onB(/Proba B2B OL/) === '' && nOL === 1 && !onceNow().done[jobOL.id],
+        { onOC1, onOC2, done: onceNow().done[jobOC.id], onOL1, back: backOL.length, onOL2, onOL3: onB(/Proba B2B OL/), nOL });
 
       // two runs at once (two clocks): one goes, the other is told one runs; one campaign, each ad once
       const job6 = push({ id: 'chk-transit-twice-2026-12-02', transit: true, why: 'De două ori', site: site([camp('TM', 'Timișoara', 'Dublu', '1000000000000016', [ad('TM', 'Dublu X'), ad('TM', 'Dublu Y')])]) });

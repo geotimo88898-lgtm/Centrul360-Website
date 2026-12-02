@@ -330,6 +330,10 @@ async function gate(jobsIn, once, opts) {
       if (!j.transit) return true;
       if (!doc) return false;
       if (Object.values((on.site || {})[j.id] || {}).some((sc) => !!(sc && sc.makingAd))) return true;
+      // (B2B) a campaign an attempt made and never saw switched on for good (ads-once.js st.started), its card waiting for
+      // him again or refused: it goes off (it may be on: a run cut right after switching it on, or Meta's answer lost)
+      const b = (on.b2b || {})[j.id], p0 = ps(j)[0];
+      if (b && b.campaignId && !b.started && p0 && p0.fp && !approved(p0)) return true;
       const ok = ps(j).filter(approved);
       if (!ok.length) return false;
       return ok.some((p) => !made(on, j, p) && !quit(j, p)) || !G.open(j);

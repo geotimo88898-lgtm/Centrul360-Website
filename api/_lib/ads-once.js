@@ -2636,11 +2636,25 @@ async function run(opts) {
       // job changed and approved again since): everything is made anew for this one. What that attempt made stays paused
       // (never switched on) and is not taken again by its name
       const ver = G.fp(j) || TA.fpOf(Object.assign({}, j, { id: undefined, transit: undefined }));
-      if (st.madeFor && st.madeFor !== ver && !st.started) {
+      // (Transit) his card not approved as it is now (back to him after a change, or his no): nothing of it is made, only
+      // what an earlier attempt left is settled (below)
+      const yesNow = G.adOk(j);
+      if (st.madeFor && !st.started && (st.madeFor !== ver || !yesNow)) {
+        // that attempt's campaign and ad set may be on (a run cut right after switching them on, or Meta's answer to it
+        // lost): off first, and set aside only once Meta confirms it
+        let offErr = '';
+        for (const id of [st.campaignId, st.adsetId].filter(Boolean)) {
+          const r = await ads.act(conn, { action: 'status', id, status: 'PAUSED' });
+          if (r.error) { offErr = r.error; break; }
+        }
+        if (offErr) { await fail('campania variantei de dinainte nu s-a oprit: ' + offErr); continue; }
+        if (st.campaignId) doc.log.push({ job: j.id, at: new Date().toISOString(), campaignId: st.campaignId, campaignName: c.name, status: 'PAUSED', why: 'campania unei variante care nu e cea aprobată acum: oprită' });
         const old = (st.old || []).concat([st.formId, st.campaignId].filter(Boolean));
         Object.keys(st).forEach((k) => { if (k !== 'making') delete st[k]; });
         st.old = old;
+        await save();
       }
+      if (!yesNow) continue;
       // the version and its moment written down before anything of it is made: a form Meta made before that moment (for
       // another version, by an attempt cut short before it wrote the form's id down) is never taken by its name
       if (st.madeFor !== ver) { st.madeFor = ver; st.since = new Date().toISOString(); await save(); }
