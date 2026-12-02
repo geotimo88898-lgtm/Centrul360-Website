@@ -169,8 +169,11 @@ function learn(list, nowMs) {
 function compact(L) {
   const hours = {};
   Object.keys(L.hours || {}).forEach((n) => { hours[n] = L.hours[n].slice(0, 3); });
-  // the topics without laser epilation: the producer makes more of the ones that work
-  const T = L.topics.filter((x) => !epil(x.topic));
+  // the topics without laser epilation: the producer makes more of the ones that work. Grouped again from the items
+  // that are not about it (epilItem(): its topic, tag, hook or word), since a family's label alone („fire păr”,
+  // „picioare”) doesn't say where its posts came from
+  const T = (L.items ? group(L.items.filter((x) => !epilItem(x.it)), (x) => familyOf(x.it)).map((g) => ({ topic: g.label, score: g.score, avg: g.avg, n: g.n })) : L.topics)
+    .filter((x) => !epil(x.topic));
   const top = T.slice(0, 10);
   return { n: L.n, rubrics: L.rubrics.slice(0, 5).map((x) => ({ rubric: x.rubric, score: x.score, n: x.n })),
     topics: top.map((x) => ({ topic: x.topic, score: x.score, n: x.n })),

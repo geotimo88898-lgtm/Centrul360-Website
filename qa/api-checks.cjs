@@ -3363,6 +3363,92 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
         rs._status === 200 && rh.includes('qa-m2') && !rh.includes('qa-m1') && pg._status === 200 && pt.includes('qa-m2') && !pt.includes('qa-m1') && pvHold === PL.EPIL_HOLD,
         { rs: [rs._status, rh.filter((id) => /^qa-/.test(id))], pg: [pg._status, pt, pvHold, !!pv], bo: bo.map((r) => r.error || (r.offer && r.offer.id)), pk: pk.map((x) => x && x.id), tp, hc, dA, dP, card: card.plan[0].state, late: [late.plan[0].state, late.plan[0].at === lateAt] });
     }
+
+    // laser epilation, the third pass: an old „Merge tare 🔥” mark on a post of it goes at the next run even when its
+    // numbers meet the bar (and a mark the bar backs on it goes too; never shown, nobody told), the item's page gives it
+    // no 🔥; the topics the producer reads are grouped from the posts not about it (a „fire păr” or „picioare” family made
+    // of its posts is not one); the keyword message about it (on a word of any route) has the neutral link, no price and
+    // no booking, a „păr” or „picioare” of another post is not it, and the facts it gets have no offer or line of it; a
+    // story sequence with one frame of it goes out with none of its frames
+    {
+      const ST = require('../api/_lib/content-stats'), PL = require('../api/_lib/content-plan'), LR = require('../api/_lib/content-learn'), DM = require('../api/_lib/content-dm');
+      const GK = 'data/content/growth.json', keepCK = rd(CK, []), keepGrowth = rd(GK, []);
+      const now = Date.now(), H = 3600e3, iso = (ms) => new Date(ms).toISOString();
+      // Merge tare: four peers to compare with, the epilation reel with a mark of the old rule and numbers that meet today's
+      // bar, one of it with a mark the bar backs, a HIFU reel with a mark of the old rule and the same numbers (it stays)
+      const snaps = { ig: [{ g: 1, h: 1, v: 20, i: 1 }, { g: 4, h: 4, v: 100, i: 2 }, { g: 6, h: 6, v: 120, i: 2 }] };
+      const reel = (id, topic, hrs, st, o) => Object.assign({ id, kind: 'reel', topic, week: PL.weekOf(now), state: 'ready', review: 'approved', createdAt: iso(now - (hrs + 5) * H), files: [], cover: '',
+        plan: [{ net: 'ig', kind: 'reel', state: 'posted', at: iso(now - hrs * H), postedAt: iso(now - hrs * H) }], stats: { ig: Object.assign({ at: iso(now) }, st) } }, o || {});
+      const peers = [1, 2, 3, 4].map((i) => reel('qa-e3p' + i, 'Proba ' + i, 48, { views: 120 }, { snaps }));
+      const strong = { views: 5000, likes: 400, comments: 40, shares: 30, saves: 30, interactions: 500 };
+      const oldMark = { net: 'ig', at: iso(now - H), h: 4, views: 369, med: 105, x: 3.5 };
+      const okMark = { net: 'ig', at: iso(now - H), h: 4, views: 5000, inter: 500, med: 1000, x: 5 };
+      const he = reel('qa-e3he', 'Epilare laser: iarna e sezonul', 5, strong, { hot: oldMark });
+      const hk = reel('qa-e3hk', 'Picioare fine toată iarna', 5, strong, { hook: 'Laserul lucrează doar pe firele active', hot: okMark });
+      const hh = reel('qa-e3hh', 'HIFU gușă: pe scurt', 5, strong, { hot: oldMark });
+      // a story sequence: its first frame about the winter, its second about epilation, both approved and due now
+      const frame = (id, q, i, o) => Object.assign({ id, kind: 'story', topic: 'Iarna la clinică', week: PL.weekOf(now), state: 'ready', review: 'approved', createdAt: iso(now - 864e5), files: [], cover: '', seq: { id: q, i, n: 2 },
+        plan: [{ net: 'ig', kind: 'story', at: iso(now - 60e3), state: 'planned', slot: 's0' }] }, o || {});
+      const seqE = () => [frame('qa-e3f0', 'qa-e3q', 0), frame('qa-e3f1', 'qa-e3q', 1, { hook: 'Epilarea laser merge iarna' })];
+      const seqW = () => [frame('qa-e3g0', 'qa-e3r', 0), frame('qa-e3g1', 'qa-e3r', 1)];
+      wr(CK, peers.concat([he, hk, hh], seqE().map((x) => Object.assign(x, { plan: [Object.assign(x.plan[0], { at: iso(now + 864e5) })] }))));
+      wr(GK, [{ day: TODAY, ig: 1750, fb: 4300, tt: 12, yt: 3 }]);
+      const g0 = await api('admin', 'portal-content', { action: 'get' });
+      const hotBefore = (id) => { const v = (g0.items || []).find((x) => x.id === id); return v ? v.hot : 'none'; };
+      let ha = null, haErr = '';
+      try { ha = await ST.hotAlerts(now); } catch (e) { haErr = e.message; }
+      const L1 = rd(CK, []), by = (id) => L1.find((x) => x.id === id) || {};
+      const g1 = await api('admin', 'portal-content', { action: 'get' });
+      const hotAfter = (id) => { const v = (g1.items || []).find((x) => x.id === id); return v ? v.hot : 'none'; };
+      const fv = (g1.items || []).find((x) => x.id === 'qa-e3f0'), fvHold = fv && fv.plan[0] ? fv.plan[0].hold : '';
+      wr(CK, keepCK); wr(GK, keepGrowth);
+      const hotOk = !haErr && ha && (ha.cleared || []).includes('qa-e3he') && (ha.cleared || []).includes('qa-e3hk') && !(ha.kept || []).includes('qa-e3he') && (ha.kept || []).includes('qa-e3hh') &&
+        !(ha.marked || []).some((x) => /^qa-e3h[ek]$/.test(x.id)) && !by('qa-e3he').hot && !by('qa-e3hk').hot && !!by('qa-e3hh').hot && ST.hotOk(by('qa-e3hh').hot) &&
+        g0._status === 200 && hotBefore('qa-e3hk') === null && g1._status === 200 && hotAfter('qa-e3he') === null && hotAfter('qa-e3hk') === null && !!hotAfter('qa-e3hh') && fvHold === PL.EPIL_SEQ_HOLD;
+      // the producer's topics: „Fire de păr nedorit, iarna” (no tag) and „Picioare fine toată iarna” (its hook about the
+      // laser) are the best two, 70 days ago; neither family is in compact().topics, the HIFU one is
+      const old = iso(now - 70 * 864e5);
+      const post = (id, topic, views, o) => Object.assign({ id, kind: 'reel', topic, state: 'ready', review: 'approved', createdAt: old, plan: [{ net: 'ig', kind: 'reel', state: 'posted', at: old, postedAt: old }], stats: { ig: { views } } }, o || {});
+      const W = [post('qa-e3w1', 'Fire de păr nedorit, iarna', 9500), post('qa-e3w2', 'Picioare fine toată iarna', 9800, { hook: 'Laserul lucrează doar pe firele active' }),
+        post('qa-e3w3', 'HIFU pe gușă, 3 luni după', 5000, { topicTag: 'hifu-gusa' }), post('qa-e3w4', 'Liposonix pe talie', 500), post('qa-e3w5', 'Restart: tenul după vară', 400),
+        post('qa-e3w6', 'Nuki împodobește bradul', 300), post('qa-e3w7', 'Ce face RF pe față', 200)];
+      const lw = LR.learn(W, now), cp = LR.compact(lw), cpT = cp.topics.map((x) => x.topic).concat(cp.worst.map((x) => x.topic)), lwT = lw.topics.map((x) => x.topic);
+      const topicsOk = lwT.includes('fire păr') && lwT.includes('picioare') && !cpT.includes('fire păr') && !cpT.includes('picioare') && cpT[0] === 'hifu gusa';
+      // the keyword message: Claude stubbed, its prompt kept
+      const NU = require('../api/portal-nuki').lib, keepAsk = NU.ask, keepKey = process.env.ANTHROPIC_API_KEY;
+      const asked = [];
+      NU.ask = async (system, messages) => { asked.push({ system: system.map((x) => x.text).join('\n'), q: messages[0].content }); return { text: JSON.stringify({ dm: 'Bună ziua! Vă mulțumim.\nPrimul rând util.\nAl doilea rând util.\nAl treilea rând util.\nVă putem ajuta cu ceva anume?' }) }; };
+      process.env.ANTHROPIC_API_KEY = 'qa-not-a-key';
+      const dm = async (topic, keyword, text, o) => {
+        const at = asked.length;
+        const r = await DM.compose({ id: 'qa-c', channel: 'ig', text: text || keyword, from: { id: 'qa-u', name: 'Proba' } }, { item: Object.assign({ id: '', kind: 'reel', topic, rubric: '', caption: '' }, o || {}), keyword }, 'comment').catch((e) => ({ error: e.message }));
+        const a = asked[at] || {};
+        return { url: r.url || '', err: r.error || '', q: a.q || '', system: a.system || '' };
+      };
+      let D = [], dmErr = '';
+      try {
+        D = [await dm('Epilare laser pe față: mustață', 'INFO'), await dm('Epilare laser: bărbie și gât', 'INFO'), await dm('Laserul: ce afli la consultație', 'CONSULT'),
+          await dm('Epilare laser pe coapse', 'INFO', 'INFO cât costă?'), await dm('Picioare fine toată iarna', 'PICIOARE', 'PICIOARE', { caption: 'Laserul lucrează doar pe firele active.' }),
+          await dm('Red Sculpt: picioare mai ferme', 'INFO', 'INFO cât costă?'), await dm('Rezultate care par ireale', 'INFO', 'INFO cât costă?')];
+      } catch (e) { dmErr = e.message; }
+      NU.ask = keepAsk; if (keepKey == null) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = keepKey;
+      const NO_EP = 'Epilarea laser nu se mai programează';
+      const neutral = (x) => /^https:\/\/www\.centrul360\.com\/\?utm_source=instagram&utm_medium=dm/.test(x.url) && !/programare|\/start|riduri|gusa|celulita|epilare/.test(x.url);
+      const epilMsg = (x) => !x.err && neutral(x) && x.q.includes(NO_EP) && x.q.includes('Fără prețuri în mesajul ăsta.') && !x.q.includes('Poți da prețul');
+      const sys = (D[0] || {}).system || '', offersPart = (sys.split('Ofertele active:')[1] || '').split('Clinicile:')[0];
+      const dmOk = !dmErr && D.length === 7 && D.slice(0, 5).every(epilMsg) && D.slice(5).every((x) => !x.err && !x.q.includes(NO_EP) && x.q.includes('Poți da prețul') && !/epilare/.test(x.url)) &&
+        !!offersPart.trim() && !/epil|laser/i.test(offersPart) && !/Epilarea laser/.test(sys) && /EMS și detoxul se fac doar la Timișoara/.test(sys) && /HIFU/i.test(offersPart);
+      // posting: the sequence with an epilation frame goes neither by the API nor as De postat, the other one does; a De
+      // postat card of its first frame goes back to waiting
+      const sA = { on: true, storyMode: 'auto', nets: { ig: true, fb: true }, modes: { ig: 'auto', fb: 'auto' } }, sP = { on: true, nets: { ig: true, fb: true }, modes: { ig: 'app', fb: 'app' } };
+      const dA = PL.due(seqE().concat(seqW()), sA, now).map((x) => x.it.id), dP = PL.appDue(seqE().concat(seqW()), sP, now).map((x) => x.it.id);
+      const sc = seqE(); Object.assign(sc[0].plan[0], { state: 'todo', todoAt: iso(now) });
+      PL.reflow(sc, sP, now);
+      const seqOk = dA.join() === 'qa-e3g0,qa-e3g1' && dP.join() === 'qa-e3g0,qa-e3g1' && sc[0].plan[0].state === 'planned' && !sc[0].plan[0].todoAt;
+      check('CT', 'laser epilation, the third pass: an old Merge tare 🔥 of it goes even when its numbers meet the bar (never 🔥 on its page), its families never in the producer\'s topics, its keyword message neutral on any route (a „păr” or „picioare” of another post is not it, no offer of it in the facts), a story sequence with a frame of it never goes',
+        hotOk && topicsOk && dmOk && seqOk,
+        { ha: ha || haErr, hot: [hotBefore('qa-e3hk'), hotAfter('qa-e3he'), hotAfter('qa-e3hk'), !!hotAfter('qa-e3hh')], fvHold, cpT, lwT, dmErr, dm: D.map((x) => [x.url.replace(/\?.*/, ''), x.err, x.q.includes(NO_EP), x.q.includes('Poți da prețul')]), offers: offersPart.slice(0, 200), dA, dP, sc: sc[0].plan[0].state });
+    }
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
 

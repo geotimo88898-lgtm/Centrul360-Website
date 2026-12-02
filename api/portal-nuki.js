@@ -120,8 +120,9 @@ Ce poți modifica:`;
 const NO_EDIT = 'Nu poți modifica nimic în portal din chat. Dacă ți se cere, spui scurt că din chat nu se schimbă nimic și, dacă e în harta ei, unde se face.';
 
 function money(n) { return Math.round(Number(n) || 0).toLocaleString('ro-RO') + ' lei'; }
-async function offersText() {
-  const all = (await loadOffers(readJSON, null)).filter((o) => o && o.active !== false);
+// keep (optional): which offers to tell (content-dm.js: never laser epilation in a keyword message)
+async function offersText(keep) {
+  const all = (await loadOffers(readJSON, null)).filter((o) => o && o.active !== false && (typeof keep !== 'function' || keep(o)));
   return all.map((o) => {
     const where = (o.locations || []).map((l) => (/arad/i.test(l) ? 'Arad' : 'Timișoara')).join(' și ') || 'Timișoara și Arad';
     const price = Number(o.priceNew) > 0 ? money(o.priceNew) + (Number(o.priceOld) > Number(o.priceNew) ? ' în loc de ' + money(o.priceOld) : '') : 'preț la consultație';

@@ -55,11 +55,12 @@ const C = require('./_lib/content');
 const P = require('./_lib/content-plan');
 
 const BACK_MS = 21 * 864e5;
-// „Merge tare” on an item (the 🔥 in the lists, the box in its page): only a mark the bar backs (content-stats.js hotOk())
-const hotOf = (it) => (it.hot && require('./_lib/content-stats').hotOk(it.hot) ? it.hot : null);
+// „Merge tare” on an item (the 🔥 in the lists, the box in its page): only a mark the bar backs (content-stats.js hotOk()),
+// never on a post about laser epilation (not sold any more, the owner 25.11: content-learn.js epilItem())
+const hotOf = (it) => (it.hot && require('./_lib/content-stats').hotOk(it.hot) && !require('./_lib/content-learn').epilItem(it) ? it.hot : null);
 // a post made from the app, as the page shows it: which post it is (or that it isn't known, and why)
 const matchOf = (m) => (m ? { state: m.state || '', how: m.how || '', note: m.note || '', at: m.at || '' } : null);
-function view(it, url, ins) {
+function view(it, url, ins, held) {
   const q = C.qa(it);
   const x = (ins && ins[it.id]) || null;
   const A = require('./_lib/content-app');
@@ -67,8 +68,9 @@ function view(it, url, ins) {
     review: it.review || 'pending', redoNote: it.redoNote || '', replacedAt: it.replacedAt || '', reviewedAt: it.reviewedAt || '', state: it.state,
     redo: it.redo ? C.notesView(it.id, it.redo) : null, notes: (it.notes || []).slice(-6).map((n) => C.notesView(it.id, n)), canUndo: !!it.undo && (it.review || 'pending') !== 'pending', removed: !!it.removed, dropped: !!it.dropped,
     files: (it.files || []).map((f) => ({ name: f.name, mime: f.mime, w: f.w, h: f.h, dur: f.dur, size: f.size, v: f.v || '', role: f.role || '' })), cover: it.cover, createdAt: it.createdAt,
-    // an entry of laser epilation not posted yet waits with its reason (content-plan.js epilHold())
-    plan: (it.plan || []).map((e) => Object.assign({ net: e.net, kind: e.kind || P.kindOn(it, e.net), at: e.at, state: e.state, url: e.url || '', error: e.error || '', hold: e.hold || (e.state === 'planned' ? P.epilHold(it) : ''), tries: e.tries || 0, postedAt: e.postedAt || '',
+    // an entry of laser epilation not posted yet (or of a sequence with a frame of it) waits with its reason
+    // (content-plan.js epilHeld())
+    plan: (it.plan || []).map((e) => Object.assign({ net: e.net, kind: e.kind || P.kindOn(it, e.net), at: e.at, state: e.state, url: e.url || '', error: e.error || '', hold: e.hold || (e.state === 'planned' ? (held || P.epilHold)(it) : ''), tries: e.tries || 0, postedAt: e.postedAt || '',
       note: e.note || '', privacy: e.privacy || '', comment: e.comment ? { text: e.comment.text || '', error: e.comment.error || '', at: e.comment.at || '' } : null },
       // Din aplicație: the card's texts while it waits, the post's match once posted, the skipped slots
       e.state === 'todo' ? { todoAt: e.todoAt || '', snoozeUntil: e.snoozeUntil || '', copy: A.copyOf(it, e.net) } : {},
@@ -102,7 +104,7 @@ async function payload() {
   const keep = list.filter((it) => !it.removed && ((it.week && it.week >= from) || (it.plan || []).some((e) => Date.parse(e.postedAt || e.at || 0) > now - BACK_MS)));
   const url = await adsLink(keep);
   const I = require('./_lib/content-insights');
-  const ins = I.itemInsights(list, now);
+  const ins = I.itemInsights(list, now), held = P.epilHeld(list);
   // the ideas: the new ones, then the last ones made
   const fresh = ideas.filter((d) => d.state !== 'used'), used = ideas.filter((d) => d.state === 'used').sort((a, b) => String(b.usedAt || '').localeCompare(String(a.usedAt || ''))).slice(0, 6);
   // YouTube and TikTok have their own connections (Integrări): connected, lost, what they miss, the note while their
@@ -120,7 +122,7 @@ async function payload() {
     posting[n] = { mode: app ? 'app' : 'auto', api: !!st.nets[n], why: !st.nets[n] ? '' : POST.blocked(access, n), note: (n === 'tt' || n === 'yt') && access[n] ? access[n].note || '' : '' };
   });
   return { settings: st, status, posting, access: { connected: !!access.connected, igUser: access.igUser || '', missing: access.missing || [], yt: net(access.yt, 'channel'), tt: net(access.tt, 'name') },
-    items: keep.slice(-400).map((it) => view(it, url, ins)), season: require('./_lib/content-learn').season(P.addDays(P.weekOf(now), 7)), goals: await I.goals().catch(() => ({ followers: {} })), top: require('./_lib/content-stats').top(list, now - 7 * 864e5, 3), today: P.roDay(now),
+    items: keep.slice(-400).map((it) => view(it, url, ins, held)), season: require('./_lib/content-learn').season(P.addDays(P.weekOf(now), 7)), goals: await I.goals().catch(() => ({ followers: {} })), top: require('./_lib/content-stats').top(list, now - 7 * 864e5, 3), today: P.roDay(now),
     ideas: fresh.concat(used).map((d) => ({ id: d.id, text: d.text, rubric: d.rubric || '', state: d.state, at: d.at, itemId: d.itemId || '' })), rubrics: C.RUBRICS,
     requests: R.view(reqs, list, shoots, now), shoots: SH.view(shoots, list, now) };
 }
@@ -291,7 +293,8 @@ module.exports = async (req, res) => {
       const list = await C.items(), now = Date.now();
       const keep = list.filter((it) => !it.removed && (((it.review || 'pending') === 'approved' && !it.dropped && it.state === 'ready') || (it.plan || []).some((e) => e.state === 'posted'))).slice(-600);
       const url = await adsLink(keep), ins = require('./_lib/content-insights').itemInsights(list, now);
-      res.status(200).json({ items: keep.map((it) => view(it, url, ins)), today: P.roDay(now) });
+      const held = P.epilHeld(list);
+      res.status(200).json({ items: keep.map((it) => view(it, url, ins, held)), today: P.roDay(now) });
       return;
     } else if (b.action === 'captions') {
       await C.setCaptions(String(b.id || ''), b.captions);

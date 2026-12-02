@@ -636,7 +636,7 @@ async function summary(nowMs) {
     if (!it) return;
     if (it.snaps && Object.keys(it.snaps).length) snaps++;
     Object.values(it.stats || {}).forEach((x) => { if (x && (x.watch != null || x.follows != null || x.ret)) deep++; if (x && x.ret) ret++; });
-    if (it.hot && S().hotOk(it.hot)) { if (now - (Date.parse(it.hot.at) || 0) < 7 * 864e5) hotWeek++; if (String(it.hot.at) > lastHot) lastHot = it.hot.at; }
+    if (it.hot && S().hotOk(it.hot) && !L().epilItem(it)) { if (now - (Date.parse(it.hot.at) || 0) < 7 * 864e5) hotWeek++; if (String(it.hot.at) > lastHot) lastHot = it.hot.at; }
   });
   const fn = await funnel(list, now).catch(() => null);
   return { snapshots: snaps, deepStats: deep, curves: ret, hotWeek, lastHot,

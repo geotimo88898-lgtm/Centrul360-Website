@@ -43,7 +43,8 @@
 //  - Laser epilation is not sold any more (the owner, 25.11): an item about it (content-learn.js epilItem()) never goes
 //    out again, approved or not: neither due() nor appDue() takes it (only one already being posted is finished);
 //    reflow() never moves it and takes a De postat card of it back out, its entries wait with the reason (epilHold(),
-//    shown on the page) and are missed when its week ends. What was posted stays as it was.
+//    shown on the page) and are missed when its week ends. A story sequence with one frame of it waits whole, every
+//    frame (epilHeld(): a sequence goes only whole, as the story guard's reserve). What was posted stays as it was.
 
 const TZ = 'Europe/Bucharest';
 const NETS = ['tt', 'yt', 'ig', 'fb'];
@@ -65,6 +66,7 @@ const APP_LEAD_MS = 30 * 60e3;
 // an item about laser epilation: the reason its entries wait, else '' (content-learn.js required only when asked: it
 // needs this file)
 const EPIL_HOLD = 'Epilarea laser nu se mai vinde: nu se postează.';
+const EPIL_SEQ_HOLD = 'Un cadru al secvenței e despre epilarea laser, care nu se mai vinde: secvența nu se postează.';
 const epilHold = (it) => (require('./content-learn').epilItem(it) ? EPIL_HOLD : '');
 const MODES = ['app', 'auto'];
 const DEFAULTS = {
@@ -181,6 +183,13 @@ function wholeSeq(frames) {
   return l.length > 0 && l.every((x) => x.state === 'ready' && review(x) === 'approved');
 }
 const seqReady = (items, id) => wholeSeq(framesBySeq(items).get(id));
+// why an item waits for laser epilation (not sold any more, the owner 25.11), else '': its own (epilHold()) or, for a
+// story sequence's frame, one of its frames' (the sequence goes only whole, so none of it goes). `seqs`: framesBySeq()
+// when already made. → a function of an item
+function epilHeld(items, seqs) {
+  const m = seqs || framesBySeq(items);
+  return (it) => { const own = epilHold(it); if (own) return own; const q = seqOf(it); return q && (m.get(q.id) || []).some((x) => epilHold(x)) ? EPIL_SEQ_HOLD : ''; };
+}
 // the frame a sequence's frame `i` goes out after on a network: the one before it, past the frames taken off that network
 // („Scoate de pe <rețea>”: the story goes there without them), never past its first → { j: its place, e: its entry there }
 function prevOn(frames, i, net) {
@@ -383,14 +392,16 @@ function retime(items, settings, now) {
 // Keeps the plans right as time passes and settings change; changes `items` in place, returns how many entries moved.
 function reflow(items, settings, now) {
   const st = settingsOf(settings);
+  const held = epilHeld(items);
   let n = 0;
   (items || []).forEach((it) => (it.plan || []).forEach((e) => {
     if (e.state === 'waiting_access' && live(st, e.net, e.kind)) { e.state = 'planned'; n++; }
     else if (e.state === 'planned' && !live(st, e.net, e.kind)) { e.state = 'waiting_access'; n++; }
     // De postat that the owner never posted: gone with its week (the switch on or off)
     else if (e.state === 'todo' && now >= weekEnd(it.week || weekOf(Date.parse(e.at)))) { e.state = 'missed'; e.missedAt = iso(now); n++; }
-    // a De postat card of laser epilation (made before 2.12): out of De postat, it waits with its reason (epilHold())
-    else if (e.state === 'todo' && epilHold(it)) { e.state = 'planned'; delete e.todoAt; delete e.toldAt; delete e.snoozeUntil; n++; }
+    // a De postat card of laser epilation (made before 2.12; a frame of a sequence with one of it): out of De postat, it
+    // waits with its reason (epilHeld())
+    else if (e.state === 'todo' && held(it)) { e.state = 'planned'; delete e.todoAt; delete e.toldAt; delete e.snoozeUntil; n++; }
   }));
   if (!st.on) return n;
   const stale = [];
@@ -404,7 +415,7 @@ function reflow(items, settings, now) {
   for (let k = stale.length - 1; k >= 0; k--) if (stale[k].e.follow) stale.splice(k, 1);
   for (const { it, e } of stale) {
     const week = it.week || weekOf(Date.parse(e.at));
-    if (review(it) !== 'approved' || it.removed || it.dropped || it.state !== 'ready' || epilHold(it)) {
+    if (review(it) !== 'approved' || it.removed || it.dropped || it.state !== 'ready' || held(it)) {
       if (now >= weekEnd(week)) { e.state = 'missed'; n++; }
       continue;
     }
@@ -431,17 +442,19 @@ function nextSlot(items, it, e, settings, now, from) {
 }
 
 // Which entries the poster takes now: on an enabled network in 'auto' mode, of an approved item (never laser
-// epilation), planned and due (at most 75 minutes late, or a retry; a story never more than 6 hours late), and the ones
-// already started (an Instagram container still processing, also after a switch to 'app'). Oldest first.
+// epilation, nor a frame of a sequence with a frame of it), planned and due (at most 75 minutes late, or a retry; a
+// story never more than 6 hours late), and the ones already started (an Instagram container still processing, also
+// after a switch to 'app'). Oldest first.
 function due(items, settings, now) {
   const st = settingsOf(settings);
   const out = [];
   // a sequence goes only whole: every place filled, every frame approved and ready
   const seqs = framesBySeq(items);
   const seqOk = (it) => { const q = seqOf(it); return !q || wholeSeq(seqs.get(q.id)); };
+  const held = epilHeld(items, seqs);
   (items || []).forEach((it) => {
     if (it.removed || it.state !== 'ready') return;
-    const ok = review(it) === 'approved' && seqOk(it) && !epilHold(it);
+    const ok = review(it) === 'approved' && seqOk(it) && !held(it);
     (it.plan || []).forEach((e) => {
       if (!st.nets[e.net]) return;
       const t = Date.parse(e.at), kind = e.kind || kindOn(it, e.net);
@@ -470,8 +483,8 @@ function due(items, settings, now) {
   });
 }
 // Which entries become De postat now (content-app.js): on an 'app' network, of an approved item (never laser
-// epilation), planned, due within APP_LEAD_MS and at most 75 minutes late (an older one is moved by reflow() first).
-// Oldest first.
+// epilation, nor a frame of a sequence with a frame of it), planned, due within APP_LEAD_MS and at most 75 minutes
+// late (an older one is moved by reflow() first). Oldest first.
 function appDue(items, settings, now) {
   const st = settingsOf(settings);
   const out = [];
@@ -479,8 +492,9 @@ function appDue(items, settings, now) {
   // not 30 minutes early
   const seqs = framesBySeq(items);
   const whole = (it) => { const q = seqOf(it); return !q || wholeSeq(seqs.get(q.id)); };
+  const held = epilHeld(items, seqs);
   (items || []).forEach((it) => {
-    if (it.removed || it.dropped || it.state !== 'ready' || review(it) !== 'approved' || !whole(it) || epilHold(it)) return;
+    if (it.removed || it.dropped || it.state !== 'ready' || review(it) !== 'approved' || !whole(it) || held(it)) return;
     (it.plan || []).forEach((e) => {
       const kind = e.kind || kindOn(it, e.net);
       if (!isApp(st, e.net, kind) || e.state !== 'planned') return;
@@ -524,6 +538,6 @@ function counts(items) {
   return c;
 }
 
-module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, STORY_LATE_MS, APP_LEAD_MS, EPIL_HOLD, epilHold, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, prevOn, syncSeq,
+module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, STORY_LATE_MS, APP_LEAD_MS, EPIL_HOLD, EPIL_SEQ_HOLD, epilHold, epilHeld, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, prevOn, syncSeq,
   isApp, live, weekNo, quotasFor, needOf, weekOf, mondayOf, weekEnd, weekDays, replanWeek, replanFrom, retime, reflow, nextSlot, due, appDue, weekInfo, counts, roDay, atRo,
   addDays, dayDiff, isDay, dow, spread };

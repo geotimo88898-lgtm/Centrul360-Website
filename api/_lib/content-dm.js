@@ -40,6 +40,7 @@ const CHANNELS = { fb: 'Facebook', ig: 'Instagram' };
 // utm_medium = dm, utm_campaign = the word), so the card order or the lead made on that page counts it.
 const SITE = 'https://www.centrul360.com';
 const NET_SRC = { ig: 'instagram', fb: 'facebook' };
+const LR = () => require('./content-learn');
 // a word or a topic → which page; the first rule that matches wins (the card before everything: it is the season's offer)
 const ROUTES = [
   { re: / (card|carduri|cardul|cadou|cadoul|sarbatori|craciun) /, to: 'card' },
@@ -48,10 +49,11 @@ const ROUTES = [
   { re: / (abdomen|burta|burtica|talie|talia|grasime|grasimea|liposonix|lipo|cavitatie|ems) /, to: 'abdomen', din: 'abdomen', page: '/grasime-localizata' },
   { re: / (celulita|celulitei|coapse|fese) /, to: 'celulita', din: 'celulita', page: '/celulita' },
   { re: / (riduri|ridurile|fata|ten|lifting|restart|facial|pleoape|ochi) /, to: 'fata', din: 'fata', page: '/riduri-linii-fine' },
-  // laser epilation is not sold any more (the owner, 25.11): its page, only to read (no prices, no /start; linkFor)
-  { re: / (laser|epilare|epilarea|par|picioare|axile) /, to: 'laser', din: 'laser', page: '/epilare-laser' },
+  // laser epilation is not sold any more (the owner, 25.11): the narrow words of content-learn.js epil() (never a „păr”
+  // or „picioare” of another post); linkFor() gives it the neutral link, as for any word or post about it
+  { re: { test: (s) => LR().epil(s) }, to: 'laser' },
 ];
-const LINE = { card: 'Cardul de Sărbători îl găsiți aici: ', consult: 'Vă alegeți ziua și ora aici: ', zone: 'Variantele și prețurile, aici: ', home: 'Totul despre noi, aici: ', read: 'Mai multe, aici: ' };
+const LINE = { card: 'Cardul de Sărbători îl găsiți aici: ', consult: 'Vă alegeți ziua și ora aici: ', zone: 'Variantele și prețurile, aici: ', home: 'Totul despre noi, aici: ' };
 // /start (the link in bio, with the reel's topic on top) once it is live; until then the topic's own page
 let startLive = { at: 0, ok: false };
 async function hasStart() {
@@ -65,16 +67,16 @@ function routeOf(keyword, topic) {
   const w = words(keyword), t = words(topic);
   return ROUTES.find((r) => r.re.test(w)) || ROUTES.find((r) => r.re.test(t)) || null;
 }
-// → { url, line } for this word, on this network
-async function linkFor(channel, keyword, topic) {
-  const r = routeOf(keyword, topic);
+// → { url, line, to } for this word, on this network. epil (the word or the post is about laser epilation, not sold any
+// more since 25.11): whatever the route, the neutral link (the home page: no booking, no /start, no prices)
+async function linkFor(channel, keyword, topic, epil) {
+  const r = epil ? ROUTES.find((x) => x.to === 'laser') : routeOf(keyword, topic);
   const tag = (camp) => 'utm_source=' + (NET_SRC[channel] || 'instagram') + '&utm_medium=dm&utm_campaign=' + encodeURIComponent(camp || 'organic');
   const camp = kwOf(keyword).replace(/ /g, '-').slice(0, 30) || (r && r.to) || 'organic';
   let url, line;
-  if (!r) { url = SITE + '/?' + tag(camp); line = LINE.home; }
+  if (!r || r.to === 'laser') { url = SITE + '/?' + tag(camp); line = LINE.home; }
   else if (r.to === 'card') { url = SITE + '/card-sarbatori?' + tag('card'); line = LINE.card; }
   else if (r.to === 'consult') { url = SITE + '/programare?' + tag(camp); line = LINE.consult; }
-  else if (r.to === 'laser') { url = SITE + r.page + '?' + tag(camp); line = LINE.read; }
   else if (await hasStart()) { url = SITE + '/start?din=' + r.din + '&' + tag(camp); line = LINE.zone; }
   else { url = SITE + r.page + '?' + tag(camp); line = LINE.zone; }
   return { url, line: line + url, to: r ? r.to : 'home' };
@@ -128,7 +130,7 @@ function samePost(e, postId, link) {
 }
 const postedAt = (it) => (it.plan || []).filter((e) => e.state === 'posted').reduce((m, e) => { const t = String(e.postedAt || e.at || ''); return t > m ? t : m; }, '');
 const brief = (it, net) => ({ id: it.id || '', kind: it.kind || '', topic: clip(it.topic, 160), rubric: clip(it.rubric, 60),
-  caption: clip((it.captions && it.captions[net]) || it.caption, 1500) });
+  caption: clip((it.captions && it.captions[net]) || it.caption, 1500), topicTag: clip(it.topicTag, 60), hook: clip(it.hook, 200) });
 
 // The item and the word a comment asks for: the item posted on this very post first, then any item we posted with that
 // word (a comment on another post, an ad), then a post's own „Scrie «X» în comentarii”. null: not a keyword comment.
@@ -194,11 +196,16 @@ const PHONE = /\b0\s?7\d{2}[\s.]?\d{3}[\s.]?\d{3}\b/;
 const PICTO = /(❤️|🥰|💞)|[\p{Extended_Pictographic}‍️\u{1F3FB}-\u{1F3FF}]/gu;
 
 let facts = null; // the offers and hours, read once in a while (the same as social-comments.js)
+// laser epilation is not sold any more (the owner, 25.11): its offers are never in the facts of a message (an offer of
+// category „epilare” or named so, as content-boost.js), nor its words in the fixed facts („Epilarea laser, EMS și
+// detoxul se fac doar la Timișoara” → „EMS și detoxul …”)
+const sells = (o) => o.category !== 'epilare' && !LR().epil([o.key, o.title, o.adName, o.short].filter(Boolean).join(' '));
+const noEpil = (t) => String(t || '').split('\n').map((l) => l.replace(/Epilarea laser,\s*(\S)/i, (m, c) => c.toUpperCase())).filter((l) => !LR().epil(l)).join('\n');
 async function factsText() {
   if (facts && Date.now() - facts.at < 10 * 60e3) return facts.text;
   const N = require('../portal-nuki').lib;
-  const [offers, hours] = await Promise.all([N.offersText().catch(() => ''), N.hoursText().catch(() => '')]);
-  const text = 'Acum: ' + new Date().toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest' }) + '.\n\nOfertele active:\n' + (offers || '-') + '\n\nClinicile:\n' + (hours || '-') + '\n\n' + N.FACTS;
+  const [offers, hours] = await Promise.all([N.offersText(sells).catch(() => ''), N.hoursText().catch(() => '')]);
+  const text = 'Acum: ' + new Date().toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest' }) + '.\n\nOfertele active:\n' + (offers || '-') + '\n\nClinicile:\n' + (hours || '-') + '\n\n' + noEpil(N.FACTS);
   facts = { at: Date.now(), text };
   return text;
 }
@@ -295,12 +302,15 @@ async function write(c, hit, o) {
   }
   return { error: 'Mesajul privat nu a ieșit cum trebuie (' + why + ')' };
 }
-// the AI's message + the link line, inside Instagram's 1000 bytes: → { text, url } or { error }
+// the AI's message + the link line, inside Instagram's 1000 bytes: → { text, url } or { error }. A word or a post about
+// laser epilation (the narrow words of content-learn.js epil(), on the word, the topic, the tag, the hook, the rubric
+// and the text under the post), whatever its route: the neutral link and no price, consultation or booking for it
 async function compose(c, hit, via) {
   const it = hit.item || {};
-  const L = await linkFor(c.channel, hit.keyword, [it.topic, it.rubric].join(' '));
+  const epil = LR().epil([hit.keyword, it.topic, it.topicTag, it.hook, it.rubric, it.caption].join(' '));
+  const L = await linkFor(c.channel, hit.keyword, [it.topic, it.rubric].join(' '), epil);
   const room = 990 - Buffer.byteLength('\n\n' + L.line);
-  const w = await write(c, hit, { via, maxBytes: Math.min(MAX_BYTES, room), card: L.to === 'card', epil: L.to === 'laser' });
+  const w = await write(c, hit, { via, maxBytes: Math.min(MAX_BYTES, room), card: L.to === 'card', epil: epil || L.to === 'laser' });
   if (w.error) return w;
   return { text: w.text + '\n\n' + L.line, url: L.url, ai: w.text };
 }
