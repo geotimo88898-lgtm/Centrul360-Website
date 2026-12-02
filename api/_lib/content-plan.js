@@ -802,7 +802,9 @@ function plan(items, settings, now) {
   const wasAt = new Map();
   pool.forEach((e, k) => { if (e.state === 'planned' && e.at) wasAt.set(k, dayOf(e) + '#' + (e.slot || 0)); });
   for (const d of days) {
-    const P = byDay.get(d).slice().sort((a, b) => NETS.indexOf(a.n) - NETS.indexOf(b.n) || a.p.slot - b.p.slot);
+    // (every network's first time of the day before anyone's second: a second or third TikTok / YouTube post never takes the
+    // last reel another network could still have that day)
+    const P = byDay.get(d).slice().sort((a, b) => a.p.slot - b.p.slot || NETS.indexOf(a.n) - NETS.indexOf(b.n));
     // a reel that would no longer fit: it still needs as many networks as there are days left with open posts on them
     const later = (it) => {
       let m = 0, k = 0;
