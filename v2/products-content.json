@@ -2256,7 +2256,7 @@
   "bullets": [
    "Fără ceară, fără aparat de ras, fără fire crescute",
    "Răcire activă: senzație mult mai blândă",
-   "Garanție scrisă: dacă părul crește la loc, continuăm gratuit"
+   "Aparat certificat medical"
   ],
   "tiles": [
    {
@@ -2327,7 +2327,7 @@
    "sessions": "În general 6-8 ședințe, la câteva săptămâni distanță, ca să prindem părul în fiecare fază de creștere.",
    "when": "După a cincea ședință, aproximativ 90% din fire au dispărut, în majoritatea cazurilor."
   },
-  "guarantee": true,
+  "guarantee": false,
   "faq": [
    {
     "q": "Doare epilarea laser?",

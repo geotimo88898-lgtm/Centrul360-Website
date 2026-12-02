@@ -221,6 +221,9 @@
     if (/^p:/.test(key)) {
       var g = gOf(key), r = g && recOf(g.all ? noPack(g.all.p) : g.bp);
       if (!r || g.min >= r[0]) return;
+      // (the laser's Full Body, 2.12: the sessions it needs are its package of 8, in place of the card's sessions)
+      var ep = g.bp.id === 'epilare-full-body' && g.lines.length === 1 && byId('scara-epilare');
+      if (ep && inCity(ep)) { toPack(g.lines[0].key, ep.id); return; }
       if (gAllOn(g) || !g.bp.zones.length) { if (!gSes(key, Math.max(g.ses, r[0]))) { capSay(); return; } }
       else {
         var mine = g.zl.map(function (x) { return { id: noPack(x.p).id, zone: x.zone, qty: sesOf(x) }; }), up = mine.map(function (w) { return { id: w.id, zone: w.zone, qty: Math.max(w.qty, r[0]) }; });
@@ -1551,13 +1554,21 @@
   // 2× HIFU Gușă”, never „5× HIFU”)
   var PART_W = { hifu: 'HIFU', 'hifu-full-face': 'HIFU Full Face', 'hifu-corp': 'HIFU corporal', biolifting: 'BioLifting', 'biolifting-full-face': 'BioLifting Full Face', restart: 'Restart', hidratare: 'Hidratare', antirid: 'Antirid', liposonix: 'Liposonix', cavitatie: '40K Slim', radiofrecventa: 'Red Sculpt' };
   // a name too long for one line of the banner, said shorter (the cart and the order keep the whole name)
-  var PST_N = { 'scara-fata-2': 'Ten luminos și ferm', 'scara-corp-1': 'Primul pas spre suplețe' };
-  function postersOf(area) { return ((D && D.packs) || []).filter(function (k) { return k.ladder === area; }).sort(function (a, b) { return (a.tier - b.tier) || (a.price - b.price); }); }
+  var PST_N = { 'scara-fata-2': 'Ten luminos și ferm', 'scara-corp-1': 'Primul pas spre suplețe', 'scara-epilare': 'Epilare laser Full Body' };
+  // an area's posters; with a clinic, only the ones done there (the laser's package: only Timișoara)
+  function postersOf(area, city) { return ((D && D.packs) || []).filter(function (k) { return k.ladder === area && (!city || k.cities.indexOf(city) > -1); }).sort(function (a, b) { return (a.tier - b.tier) || (a.price - b.price); }); }
   // what is in it, one line: how many sessions of each treatment, each treatment once („3× HIFU · 5× BioLifting · 1× Restart”;
   // the × keeps a count apart from a name that starts with a number: „4× 40K Slim”, never „4 40K Slim”)
   // a part's word: a part on a zone of its own says it („HIFU Gât”, „HIFU Decolteu”, never merged into „HIFU”)
   function partW(k, x, q) { var w = PART_W[q.base || q.id] || q.name; return x.z ? w + ' ' + x.z : w; }
+  // a package of one treatment (the laser's Full Body × 8, 2.12): its sessions and what one costs in it, „8 ședințe · 390 lei
+  // ședința”; else ''
+  function oneLine(k) {
+    var x1 = (k.parts || []).length === 1 && k.parts[0], q1 = x1 && byId(x1.id), n1 = q1 ? x1.n * (q1.pack || 1) : 0;
+    return n1 > 1 ? n1 + '\u00a0ședințe\u00a0· ' + lei(Math.round(k.price / n1)).replace(/ /g, '\u00a0') + ' ședința' : '';
+  }
   function incLine(k) {
+    if (oneLine(k)) return oneLine(k);
     var out = [], at = {};
     (k.parts || []).forEach(function (x) {
       var q = byId(x.id); if (!q) return;
@@ -1587,16 +1598,19 @@
       '<button type="button" class="pst-go' + (on ? ' in' : '') + '" data-poster="' + esc(k.id) + '" data-poster-z="' + esc(z) + '"' + (from ? ' data-poster-from="' + esc(from) + '"' : '') + '>' +
       goHtml(on, 'Aleg pachetul') + '</button></div></article>';
   }
-  function postersHtml(area, zone, from) { var ks = postersOf(area); return ks.length > 1 ? '<div class="pst-row">' + ks.map(function (k) { return posterHtml(k, zone, from); }).join('') + '</div>' : ''; }
+  // (a row of three; the laser's one package alone, 2.12)
+  var ONE = { epilare: 1 };
+  function postersHtml(area, zone, from, city) { var ks = postersOf(area, city); return ks.length > 1 || (ks.length && ONE[area]) ? '<div class="pst-row">' + ks.map(function (k) { return posterHtml(k, zone, from); }).join('') + '</div>' : ''; }
   // the offers page's packages (the owner, 2.12: „la pachete le organizăm pe probleme și vreau toate pachetele pentru problema
   // respectivă… să nu fie complicat deloc”): one block per problem, named as she says it, with all three of its packages; under
   // an area's filter only that area's
   // (PK_PROB: PROB above is the treatment tiles' problem pictures)
-  var PK_PROB = [['gusa', 'Gușă și bărbie dublă'], ['fata', 'Față: fermitate, riduri, ten'], ['corp', 'Corp: grăsime localizată, piele lăsată']];
+  // (the laser, 2.12: its one package, only where it is done; the clinic she chose here decides)
+  var PK_PROB = [['gusa', 'Gușă și bărbie dublă'], ['fata', 'Față: fermitate, riduri, ten'], ['corp', 'Corp: grăsime localizată, piele lăsată'], ['epilare', 'Păr nedorit: epilare laser']];
   function packsBlock(k) {
-    if (!D || k === 'top' || k === 'epilare') return '';
-    var ps = PK_PROB.filter(function (a) { return k === 'all' || k === 'pachete' || k === a[0]; });
-    var html = ps.map(function (a) { var row = postersHtml(a[0], '', ''); return row ? '<div class="pst-pb">' + (ps.length > 1 ? '<h4 class="pst-pt">' + a[1] + '</h4>' : '') + row + '</div>' : ''; }).join('');
+    if (!D || k === 'top') return '';
+    var ps = PK_PROB.filter(function (a) { return (k === 'all' || k === 'pachete' || k === a[0]) && postersOf(a[0], F.city).length; });
+    var html = ps.map(function (a) { var row = postersHtml(a[0], '', '', F.city); return row ? '<div class="pst-pb">' + (ps.length > 1 ? '<h4 class="pst-pt">' + a[1] + '</h4>' : '') + row + '</div>' : ''; }).join('');
     // („Pachete” is the page's own title under its filter)
     return html ? (k === 'pachete' ? '' : '<h3 class="bfo-sub">Pachete</h3>') + html : '';
   }
@@ -1771,7 +1785,7 @@
   // ticked ones, each with its own sessions; the others one tap away, „Adaugă o zonă”, the card growing in place); the
   // recommended sessions. A treatment without zones: its sessions once, on its card. A package the same, its zones the places
   // it is done on. Untick the last zone: the card folds away.
-  var partsOf = function (k) { return (k.parts || []).map(function (x) { var q = byId(x.id); return q ? x.n * (q.pack || 1) + ' ' + partW(k, x, q) : ''; }).filter(Boolean).join(' · ') || k.inc || ''; };
+  var partsOf = function (k) { return oneLine(k) || (k.parts || []).map(function (x) { var q = byId(x.id); return q ? x.n * (q.pack || 1) + ' ' + partW(k, x, q) : ''; }).filter(Boolean).join(' · ') || k.inc || ''; };
   // (a card with zones says nothing more under its name: its ticked zones and its sessions say it)
   var gSub = function (g) { return g.pack ? partsOf(g.bp) : g.bp.zones.length ? '' : (NEED[g.bp.need] || '') + ' · ' + g.bp.minutes + ' min'; };
   // (a package: another zone is another package, at its price, said on the button and on the row: „+990 lei”)
@@ -1868,7 +1882,7 @@
     // the posters (2.12) in place of the plans and the packages: the area of her dearest treatment, until she takes a package
     packs = []; PLANS = null;
     var main = t.lines.filter(function (x) { return !x.p.card && !x.p.bundle; }).sort(function (a, b) { return b.pr - a.pr; })[0];
-    var posters = main && !t.lines.some(function (x) { return x.p.ladder; }) ? postersHtml(main.p.need, main.zone, main.key) : '';
+    var posters = main && !t.lines.some(function (x) { return x.p.ladder; }) ? postersHtml(main.p.need, main.zone, main.key, city) : '';
     // (not a procedure that already has its card: its zones and its Full Face / Full Body are chosen on that card)
     var common = COMMON.map(function (c) { var q = byId(c[1]); return q && here(q) && !S.cart.some(function (l) { var lp = byId(l.id); return l.id === q.id || (lp && (lp.base === q.id || (lp.bundle && lp.for.indexOf(q.id) > -1) || (!lp.card && gkeyOf(lp) === gkeyOf(q)))); }) ? { c: c, q: q } : null; }).filter(Boolean).slice(0, 6);
     var rest = D.terms.show.map(byId).filter(function (p) { return p && here(p) && !pairs.some(function (y) { return y.q === p; }) && !S.cart.some(function (l) { return (l.id === p.id || l.id.indexOf(p.id + '-x') === 0) && !S.keep[keyOf(l.id, l.zone)]; }); }).slice(0, 5);

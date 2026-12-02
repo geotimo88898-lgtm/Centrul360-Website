@@ -13,9 +13,10 @@ const POSE = {
   'tratament-cavitatie': 'cavitatie', 'tratament-radiofrecventa': 'centimetru', 'tratament-ems': 'ems', 'tratament-impachetare': 'apa',
   'tratament-biolifting': 'oglinda', 'tratament-biolifting-full-face': 'oglinda', 'tratament-antirid': 'facial', 'tratament-hidratare': 'apa',
   'tratament-restart': 'facial', 'tratament-sebum-off': 'facial', 'tratament-redness': 'facial', 'tratament-masaj-facial': 'liniste',
+  'tratament-epilare': 'laser',
 };
-// the pages of one clinic only (EMS and the hot wrap are only in Timișoara)
-const TM = ['tonifiere-musculara', 'detox-drenaj', 'timisoara', 'tratament-ems', 'tratament-impachetare'];
+// the pages of one clinic only (EMS, the hot wrap and the laser are only in Timișoara)
+const TM = ['tonifiere-musculara', 'detox-drenaj', 'timisoara', 'tratament-ems', 'tratament-impachetare', 'tratament-epilare'];
 const cityOf = (k) => (TM.includes(k) ? 'Timișoara' : k === 'arad' ? 'Arad' : 'Timișoara și Arad');
 const poseOf = (k) => {
   if (POSE[k]) return POSE[k];

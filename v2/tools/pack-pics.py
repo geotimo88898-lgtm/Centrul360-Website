@@ -6,19 +6,21 @@ The owner, 2.12: „ai grijă la poze… nu sunt clean deloc, poate poți genera
 face looking left (to the words), the body ones without a face. They illustrate the package; they are never a result (the
 before and after pictures stay only the clinic's real ones).
 
-  python3 v2/tools/pack-pics.py DIR    DIR holds gusa-1.png … corp-3.png; writes 480×640 WebP copies here
+The laser's one package (2.12): epilare-1, a woman's smooth legs, the same light, no device.
+
+  python3 v2/tools/pack-pics.py DIR [NAME …]    DIR holds gusa-1.png … corp-3.png, epilare-1.png; writes 480×640 WebP
+                                               copies here (only the NAMEs given, e.g. epilare-1; none: all of them)
 """
 import sys, os
 from PIL import Image
 src = sys.argv[1]
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'brand_asset', 'pachete')
 os.makedirs(out, exist_ok=True)
-for area in ('gusa', 'fata', 'corp'):
-    for tier in (1, 2, 3):
-        name = '%s-%d' % (area, tier)
-        im = Image.open(os.path.join(src, name + '.png')).convert('RGB')
-        w, h = im.size
-        if abs(w / h - .75) > .01:  # (3:4, centred)
-            nw = min(w, int(h * .75)); nh = int(nw / .75); im = im.crop(((w - nw) // 2, (h - nh) // 2, (w - nw) // 2 + nw, (h - nh) // 2 + nh))
-        im.resize((480, 640), Image.LANCZOS).save(os.path.join(out, name + '.webp'), 'WEBP', quality=82, method=6)
-        print(name, os.path.getsize(os.path.join(out, name + '.webp')))
+ALL = ['%s-%d' % (area, tier) for area in ('gusa', 'fata', 'corp') for tier in (1, 2, 3)] + ['epilare-1']
+for name in sys.argv[2:] or ALL:
+    im = Image.open(os.path.join(src, name + '.png')).convert('RGB')
+    w, h = im.size
+    if abs(w / h - .75) > .01:  # (3:4, centred)
+        nw = min(w, int(h * .75)); nh = int(nw / .75); im = im.crop(((w - nw) // 2, (h - nh) // 2, (w - nw) // 2 + nw, (h - nh) // 2 + nh))
+    im.resize((480, 640), Image.LANCZOS).save(os.path.join(out, name + '.webp'), 'WEBP', quality=82, method=6)
+    print(name, os.path.getsize(os.path.join(out, name + '.webp')))

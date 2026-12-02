@@ -2,14 +2,10 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
-    {"source": "/epilare-laser", "destination": "/oferte", "permanent": false},
-    {"source": "/epilare-laser.html", "destination": "/oferte", "permanent": false},
-    {"source": "/tratament-epilare", "destination": "/oferte", "permanent": false},
-    {"source": "/tratament-epilare.html", "destination": "/oferte", "permanent": false},
-    {"source": "/v2/epilare-laser", "destination": "/v2/oferte", "permanent": false},
-    {"source": "/v2/epilare-laser.html", "destination": "/v2/oferte", "permanent": false},
-    {"source": "/v2/tratament-epilare", "destination": "/v2/oferte", "permanent": false},
-    {"source": "/v2/tratament-epilare.html", "destination": "/v2/oferte", "permanent": false},
+    {"source": "/epilare-laser", "destination": "/tratament-epilare", "permanent": false},
+    {"source": "/epilare-laser.html", "destination": "/tratament-epilare", "permanent": false},
+    {"source": "/v2/epilare-laser", "destination": "/v2/tratament-epilare", "permanent": false},
+    {"source": "/v2/epilare-laser.html", "destination": "/v2/tratament-epilare", "permanent": false},
     {
       "source": "/portal",
       "has": [

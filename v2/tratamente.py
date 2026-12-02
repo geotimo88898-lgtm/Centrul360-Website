@@ -894,6 +894,8 @@ def page(x):
     #      (v2/pp.js swaps it, brand_asset/tratamente/hero/), Black Friday and the time left, the name and its zone, the price ONCE,
     #      the Google rating, the promise, the reasons, the zone and the sessions, the one button, what happens after it.
     out.append(hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz))
+    # (the laser, 2.12: its one package, the Full Body × 8, right under the buy box; v2/pp.js puts the banner in, from v2/shop.js)
+    if epi: out.append('<section class="tp-s tp-pk-s" id="pachet" hidden><div class="wrap"></div></section>')
 
     # ---- 2. what it does, in three tiles (not in the lean page: the hero's bullets say it)
     if not LEAN: out.append('<section class="tp-s tp-what"><div class="wrap">%s<div class="tp-tiles">%s</div></div></section>' % (
@@ -1057,7 +1059,7 @@ def page(x):
     out.append('</div><script src="/v2/shop.js" defer></script><script src="/v2/pp.js" defer></script>')
     return '\n'.join(out) + '\n'
 
-EPI_SALE = False  # the same switch as api/_lib/shop.js
+EPI_SALE = True  # the same switch as api/_lib/shop.js (sold again from 2.12, the owner: „pornește”)
 
 if __name__ == '__main__':
     for x in ITEMS:

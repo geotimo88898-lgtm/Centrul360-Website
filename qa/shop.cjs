@@ -56,8 +56,12 @@ const H = require(path.join(LIB, 'booking-holds.js'));
 (async () => {
   // ---- the catalog and the prices
   const tm = S.catalog('Timișoara'), ar = S.catalog('Arad');
-  // laser epilation is not sold for now (the owner, 25.11): in neither city, no package of it either
-  check('catalog: no laser epilation anywhere (not sold for now), no package with it', !tm.concat(ar).some((p) => p.need === 'epilare' || /epil/.test(p.id)));
+  // laser epilation: off from 25.11, sold again from 2.12 (the owner: „pornește”), only in Timișoara: its sessions per zone from the
+  // price list and one package, Full Body × 8 at 3.120 (the old TEST / COMPLET ones with „rezultat garantat” are gone); no guarantee
+  const tmE = tm.filter((p) => p.need === 'epilare'), epB = tmE.filter((p) => p.bundle);
+  check('catalog: laser epilation only in Timișoara, its sessions (Full Body 460 / 920 while -50% is on) and one package, no old package, no guarantee',
+    !ar.some((p) => p.need === 'epilare' || /epil/.test(p.id)) && tmE.length > 30 && (tm.find((p) => p.id === 'epilare-full-body') || {}).price === 460 && (tm.find((p) => p.id === 'epilare-full-body') || {}).full === 920 &&
+    epB.map((p) => p.id).join() === 'scara-epilare' && !tm.some((p) => /^pachet-epil/.test(p.id) || p.guarantee || /garant/i.test(p.name + ' ' + (p.b || []).join(' '))), { n: tmE.length, b: epB.map((p) => p.id) });
   check('catalog: Timișoara has EMS and împachetare; Arad has none of them', tm.some((p) => p.id === 'ems') && !ar.some((p) => p.need === 'epilare' || /^ems|impachetare/.test(p.id)), ar.map((p) => p.id));
   const lipo = tm.find((p) => p.id === 'liposonix');
   check('Liposonix, one session, one zone: 640 → 397 during Black Friday (the owner, 2.12: „mărești prețul la Liposonix de la 320 la 397”)', lipo && lipo.full === 640 && lipo.price === 397, lipo);
@@ -107,10 +111,27 @@ const H = require(path.join(LIB, 'booking-holds.js'));
       if (!(k.price < k.cost && ka.price < ka.cost && k.price < k.full && ka.price === k.price)) ladBad.push(row);
     }
   }
-  check('every poster, both clinics: cheaper than its contents bought in the cart (packages of the price list included) now and after Black Friday, and than its list value', !ladBad.length && ladRows.length === 18, ladBad);
+  // (3 areas × 3 posters in both clinics, and the laser's one in Timișoara: 19)
+  check('every poster, both clinics: cheaper than its contents bought in the cart (packages of the price list included) now and after Black Friday, and than its list value', !ladBad.length && ladRows.length === 19, ladBad);
   check('every area: the recommended poster (tier 2) has the biggest discount', ['gusa', 'fata', 'corp'].every((a) => { const rs = ladRows.filter((r) => r.id.indexOf('scara-' + a) === 0), r2 = rs.filter((r) => r.tier === 2); return r2.length && r2.every((r) => rs.every((x) => x.tier === 2 || x.pct < r.pct)); }), ladRows.map((r) => r.id + ' -' + r.pct + '%'));
   console.table(ladRows.filter((r) => r.city === 'Timișoara').map((r) => ({ pachet: r.id, pret: r.price, 'cos acum': r.now, 'cos dupa': r.after, valoare: r.value, reducere: '-' + r.pct + '%' })));
   check('the two clinics have the same table', ['now', 'after', 'price', 'value'].every((f) => ladRows.filter((r) => r.city === 'Arad').every((r) => r[f] === ladRows.find((x) => x.city === 'Timișoara' && x.id === r.id)[f])));
+  // ---- the laser's package (the owner, 2.12: „390 de lei ședința, 8 ședințe, care vine 3120 de lei tot pachetul de epilare laser full
+  // body. Aici e valabil doar la plata pe site”): Full Body × 8, 3.120, crossed 7.360 (8 × 920, the price list), Timișoara only,
+  // offered (a poster of its own area), under its contents in the cart now (8 × 460 = 3.680) and after Friday (6 + 2 = 6.127)
+  const ep = tm.find((p) => p.id === 'scara-epilare'), epR = ladRows.find((r) => r.id === 'scara-epilare') || {};
+  check('the laser package: Full Body × 8, 3.120 lei, crossed 7.360, -57%, no zone, Timișoara only, offered, booked as a Full Body session (90 min)',
+    ep && ep.ladder === 'epilare' && ep.tier === 2 && ep.price === 3120 && ep.full === 7360 && S.pctOf(ep.full, ep.price) === 57 && ep.parts.map((x) => x.id + ':' + x.n).join() === 'epilare-full-body:8' &&
+    !ep.zones.length && ep.cities.join() === 'Timișoara' && S.offered(ep) && ep.ref === 'epilare-full-body-1-sedinta' && ep.minutes === 90 && ep.ses === 8 && ep.name === 'Epilare laser Full Body · 8 ședințe' &&
+    epR.now === 3680 && epR.after === 6127 && !ladRows.some((r) => r.city === 'Arad' && r.id === 'scara-epilare'), { ep: ep && { price: ep.price, full: ep.full, z: ep.zones, c: ep.cities, ref: ep.ref }, epR });
+  const qe = await S.quote('Timișoara', [{ id: 'scara-epilare' }]), qeA = await S.quote('Arad', [{ id: 'scara-epilare' }]), qeAfter = await S.quote('Timișoara', [{ id: 'scara-epilare' }], Date.parse('2026-12-05T10:00:00Z'));
+  check('the laser package in the cart: one line, 3.120 lei (full 7.360), the first visit a Full Body session of 90 min; the same 3.120 after Friday; never in Arad',
+    qe.amount === 3120 && qe.full === 7360 && qe.lines.length === 1 && qe.lines[0].name === 'Epilare laser Full Body · 8 ședințe' && qe.main.id === 'epilare-full-body-1-sedinta' && qe.main.minutes === 90 &&
+    qeAfter.amount === 3120 && qeAfter.full === 7360 && qeA.error === 'not_in_city', { qe: [qe.amount, qe.full, qe.main], after: qeAfter.amount, arad: qeA.error });
+  const he = await H.add({ key: 'ke', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Epilare laser Full Body · 8 ședințe', price: 3120, old: 7360, minutes: 90, cat: 'epilare', treatment: 'epilare-full-body-1-sedinta' },
+    cart: { items: [{ id: 'scara-epilare', zone: '', qty: 1 }], visit: 'first' }, date: '2026-11-26', time: '12:00', endTime: '13:30' });
+  const pe = await P.KINDS.shop.quote({ ref: he.id, input: {} });
+  check('the laser package paid on the site: the whole 3.120 lei in one payment (full 7.360), the title names it', pe.amount === 3120 && pe.full === 7360 && /Epilare laser Full Body · 8 ședințe/.test(pe.title) && !pe.deposit, pe);
   // (the guard catches what the cart's check found: Start Față with 1 BioLifting Full Face costs 440 in the cart, Primul contur with 4
   // BioLifting 485, both under their prices)
   const cnow = S.catalog('');

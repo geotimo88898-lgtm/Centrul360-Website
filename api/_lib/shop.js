@@ -134,13 +134,6 @@ const BUNDLES = [
   { id: 'pachet-body-reset', tier: 3, name: 'Body Reset în 90 de zile', need: 'corp', b: 'Grăsime, tonus și fermitate pe aceeași zonă', parts: [['liposonix-x2', 1], ['ems-x8', 1], ['radiofrecventa-x6', 1]] },
   { id: 'pachet-complet-360', tier: 3, name: 'Transformare 360 în 90 de zile', need: 'corp', b: 'O zonă a corpului și toată fața', parts: [['liposonix-x2', 1], ['radiofrecventa-x6', 1], ['hifu-full-face', 1], ['biolifting-full-face-x4', 1], ['restart-x2', 1]] },
   { id: 'pachet-corp-360', tier: 3, name: 'Transformare 360 · tot corpul în 90 de zile', need: 'corp', b: 'Liposonix pe tot corpul de două ori, plus tonus și fermitate pe zona ta', parts: [['liposonix-toate', 2], ['ems-x8', 1], ['radiofrecventa-x6', 1]] },
-  // epilare (no time: TEST and COMPLET, with the written guarantee)
-  { id: 'pachet-epil-test', tier: 1, name: 'Epilare TEST · Axile și bikini', need: 'epilare', b: 'O ședință pe fiecare zonă: vezi cum e', parts: [['epilare-axile', 1], ['epilare-linie-bikini', 1]] },
-  { id: 'pachet-epil-test-fb', tier: 1, name: 'Epilare TEST · Full Body și față', need: 'epilare', b: 'O ședință pe tot corpul și pe față', parts: [['epilare-full-body', 1], ['epilare-fata-complet', 1]] },
-  { id: 'pachet-epil-start', tier: 2, name: 'Epilare COMPLET · Axile și bikini · rezultat garantat', need: 'epilare', b: 'Seria completă de 6, cu garanția scrisă', parts: [['epilare-axile', 6], ['epilare-linie-bikini', 6]] },
-  { id: 'pachet-epil-bikini', tier: 2, name: 'Epilare COMPLET · Bikini total și axile · rezultat garantat', need: 'epilare', b: 'Inghinal total și axile, 6 ședințe, cu garanția scrisă', parts: [['epilare-inghinal-total', 6], ['epilare-axile', 6]] },
-  { id: 'pachet-epil-vara', tier: 3, name: 'Epilare COMPLET · Picioare, bikini, axile · rezultat garantat', need: 'epilare', b: 'Picior lung, inghinal total, axile, 6 ședințe, cu garanția scrisă', parts: [['epilare-picior-lung', 6], ['epilare-inghinal-total', 6], ['epilare-axile', 6]] },
-  { id: 'pachet-epil-total', tier: 3, name: 'Epilare COMPLET · Full Body și față · rezultat garantat', need: 'epilare', b: 'Tot corpul și fața, 6 ședințe, cu garanția scrisă', parts: [['epilare-full-body-x6', 1], ['epilare-fata-complet', 6]] },
 ];
 // ---- the three packages of every page and every cart (the owner, 2.12: „să le facem tip bannere… o siluetă diferită la fiecare
 // pachet… cel pe care îl recomandăm mai evidențiat… primul 550, următorul 990, ultimul 5500 (în range-ul ăla)… tot timpul
@@ -151,7 +144,8 @@ const BUNDLES = [
 // One ladder per area (gușă, față, corp), each package its own price; the crossed price is its sessions one by one at the
 // price list (real). Only treatments of both clinics; the zone she picked goes with it, the desk plans the rest. pic: the
 // banner's picture, brand_asset/pachete/<pic>.webp (v2/tools/pack-pics.py: one clean picture per package, the owner, 2.12).
-// The older problem packages stay priced for a cart that has one, never offered again.
+// The laser has one package of its own, in its one clinic (epilare, below). The older problem packages stay priced for a cart
+// that has one, never offered again (the old laser ones are gone: the laser was not sold from 25.11, no cart holds them).
 const BODYZ = [...new Set(ZB.concat(ZHB))];
 const LADDER = [
   // (2.12, the check of the cart: 1 HIFU and 4 BioLifting cost 485 in the cart, BioLifting × 4 being its 340 lei package: one more
@@ -171,11 +165,17 @@ const LADDER = [
   { id: 'scara-corp-1', area: 'corp', tier: 1, price: 530, name: 'Primul pas spre o zonă mai suplă', b: 'Liposonix și Red Sculpt, pe zona ta', parts: [['liposonix', 1], ['radiofrecventa', 1]], zones: BODYZ, pic: 'corp-1' },
   { id: 'scara-corp-2', area: 'corp', tier: 2, price: 960, name: 'Zonă mai suplă în 4 săptămâni', b: 'Liposonix și 40K Slim, o lună, pe aceeași zonă', parts: [['liposonix', 2], ['cavitatie', 4]], zones: BODYZ, pic: 'corp-2' },
   { id: 'scara-corp-3', area: 'corp', tier: 3, price: 4990, name: 'Corpul tău nou în 90 de zile', b: 'Grăsime, celulită și piele lăsată', parts: [['liposonix', 6], ['cavitatie', 12], ['radiofrecventa', 12], ['hifu-corp', 2]], zones: BODYZ, pic: 'corp-3' },
+  // laser epilation, one package and nothing else (the owner, 2.12: „la prețul de 390 de lei ședința, 8 ședințe, care vine 3120 de
+  // lei tot pachetul de epilare laser full body. Aici e valabil doar la plata pe site”, then „pornește”): Full Body × 8, 3.120 lei,
+  // the crossed price its 8 sessions at the price list (8 × 920 = 7.360). Only in Timișoara (the laser's clinic) and only here, in
+  // the online shop, paid on the site like every cart
+  { id: 'scara-epilare', area: 'epilare', tier: 2, price: 3120, name: 'Epilare laser Full Body · 8 ședințe', b: 'Tot corpul, fără față', parts: [['epilare-full-body', 8]], zones: [], pic: 'epilare-1' },
 ];
 for (const L of LADDER) BUNDLES.push(Object.assign({ need: L.area, ladder: L.area }, L));
-// laser epilation is not sold for now (the owner, 25.11: „probabil o să vând aparatul, nu vreau să mai programez, mai ales cu
-// plata în avans”): no product, no package, no booking; its page (/epilare-laser) stays, only to read about it. true sells it again
-const EPI_SALE = false;
+// laser epilation: not sold from 25.11 (the owner: „probabil o să vând aparatul”), sold again from 2.12 (the owner: „pornește”,
+// the device stays): its sessions per zone from the price list and its one package above (scara-epilare), only in Timișoara.
+// false takes it off again: no product, no package, no booking
+const EPI_SALE = true;
 const IMPULSE = { 'Timișoara': EPI_SALE ? 'epilare-axile' : 'masaj-facial', Arad: 'masaj-facial' };
 // the first screen's slider (the owner, 24.11): these, in this order
 // (RF Sculpt is no longer offered, the owner 25.11: BioLifting in its place)
@@ -197,8 +197,8 @@ function productOf(t) {
     return { id: fold('epilare ' + z + (men ? ' barbati' : '')), name: 'Epilare ' + z + (men ? ' bărbați' : ''), need: 'epilare', zones: [],
       // (the owner, 25.11: „la epilare scrie aparat certificat medical”)
       b: ['Aparat certificat medical', /Full Body/.test(z) ? 'Tot corpul, fără față' : 'Distruge foliculul firului de păr'],
-      photo: '/brand_asset/oferte/epilare.webp?v=3',
-      guarantee: 'Garanția banilor înapoi.' };
+      // (no guarantee: the owner took it off the site on 1.12)
+      photo: '/brand_asset/oferte/epilare.webp?v=3' };
   }
   const m = P[t.id];
   if (!m) return null;
