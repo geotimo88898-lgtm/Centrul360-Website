@@ -1103,7 +1103,7 @@ body:has(.top.away) .bfo-f{ top:auto; }
   -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0,#000 32%); mask-image:linear-gradient(90deg,rgba(0,0,0,0) 0,#000 32%); }
 .pst-b{ position:relative; display:flex; flex-direction:column; align-items:flex-start; width:100%; min-width:0; padding:21px calc(var(--fw) - 5%) 16px 20px; }
 /* (a narrow banner gives its words a little more room: a narrower picture) */
-@container (max-width:329px){ .pst{ --fw:36%; } }
+@container (max-width:329px){ .pst-fx,.pst-b{ --fw:36%; } }
 /* the price, big, and the crossed one beside it (under it where the column is too narrow for both) */
 .pst-pz{ display:flex; flex-wrap:wrap; align-items:baseline; gap:0 9px; margin:5px 0 0; line-height:1.1; }
 .pst-pz b{ font-size:26px; font-size:clamp(23px,8.4cqw,31px); font-weight:800; letter-spacing:-.035em; white-space:nowrap; color:#fcf5e9; }
