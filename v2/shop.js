@@ -624,12 +624,13 @@
   var repaintAll = function () { $$('.bfc[data-p]').forEach(paintCard); ppBuy(); epiList(); };
   // a shop payment confirmed after she came back to the site (c360-pay.js resume; the tab that paid may be gone): the
   // treatments paid leave the cart, as onPaid does, so the same cart is not paid twice (29.11: one cart paid twice, 8
-  // minutes apart, from one phone). The cards stay: they are paid on their own
+  // minutes apart, from one phone). The cards stay when they are paid on their own; paid inside the same payment (mixOn), the
+  // cart empties whole, as onPaid does
   window.addEventListener('c360:paid', function (e) {
     var d = (e && e.detail) || {};
     if (d.kind !== 'shop' || S.payRun) return;
     var had = S.cart.length;
-    S.cart = S.cart.filter(function (l) { return cardTier(l.id); });
+    S.cart = mixOn() ? [] : S.cart.filter(function (l) { return cardTier(l.id); });
     if (S.cart.length === had) return;
     S.hold = null; S.time = ''; S.days = null; daysKey = '';
     changed(); repaintAll();

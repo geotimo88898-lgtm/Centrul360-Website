@@ -21,6 +21,7 @@ const SAY = {
   missing_name: 'Lipsește numele. Întoarce-te la plată și scrie-l.',
   bad_phone: 'Numărul de telefon nu pare corect. Întoarce-te la plată și verifică-l.',
   has_booking: 'Ai deja o programare în ziua asta. Pentru încă una, scrie-ne pe WhatsApp.',
+  paid_before: 'Ai plătit deja asta și ai programarea. Pentru încă una, scrie-ne pe WhatsApp.',
   too_many: 'Prea multe încercări într-un timp scurt. Încearcă din nou peste câteva minute.',
   forbidden: 'Plata se deschide doar din site-ul Centrul360.',
 };
