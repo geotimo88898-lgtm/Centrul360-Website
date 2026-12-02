@@ -1164,11 +1164,42 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .cb.best .pst-tag{ color:#fff; background:linear-gradient(90deg,#c2185b,#e2195f 50%,#c2185b); }
 .cb.vip{ background:linear-gradient(158deg,#1d1810 0%,#110e0a 55%,#070605 100%); box-shadow:0 0 0 1.5px #d9b465, 0 26px 54px -24px rgba(217,180,101,.55); }
 .cb.vip .pst-fx{ background:radial-gradient(72% 55% at 38% 30%,rgba(150,112,46,.5),rgba(150,112,46,0) 72%); }
+/* the three cards as their printed flyers (the owner, 2.12: „fundalul de la card 1 să fie alb, de la card 2 roz și de la card 3
+   negru”): the 490 on white, the 990 on the card's own pink, the VIP on black (above). On white the words are ink and the
+   credit is in the card's magenta; on pink they are white and gold. Every text at 4.5:1 at least on its banner. */
+.cb.c490{ color:#160a0d; background:linear-gradient(158deg,#ffffff 0%,#fffaf7 52%,#fdf0f1 100%);
+  box-shadow:0 18px 40px -26px rgba(126,11,60,.42), inset 0 0 0 1px rgba(156,15,74,.14); }
+.cb.c490 .pst-fx{ background:radial-gradient(72% 55% at 38% 30%,rgba(244,184,198,.55),rgba(227,194,122,.16) 52%,rgba(255,255,255,0) 74%); }
+/* (the picture's own shadow ends at its lower edge, a line on a light banner: faded out there) */
+.cb.c490 .cb-pic img,.cb.c990 .cb-pic img{ -webkit-mask-image:linear-gradient(180deg,#000 94.5%,rgba(0,0,0,0) 100%); mask-image:linear-gradient(180deg,#000 94.5%,rgba(0,0,0,0) 100%); }
+.cb.c490 .pst-pay{ color:#160a0d; }
+.cb.c490 .pst-get{ color:#b0144f; }
+.cb.c490 .pst-inc{ color:#5b4a4e; }
+.cb.c490 .pst-pct{ box-shadow:0 8px 18px -8px rgba(122,85,24,.6), inset 0 1px 0 rgba(255,255,255,.65), inset 0 -2px 5px rgba(122,85,24,.35); }
+.cb.c490 .pst-go{ color:#fff6ea; background:#160a0d; box-shadow:0 12px 24px -14px rgba(22,10,13,.7); }
+.cb.c490 .pst-go.in{ color:#9c0f4a; background:rgba(194,24,91,.07); box-shadow:inset 0 0 0 1px rgba(194,24,91,.5); }
+.cb.c990{ background:linear-gradient(158deg,#cf2465 0%,#ad1350 44%,#860b3f 100%); }
+.cb.c990.best{ box-shadow:0 26px 54px -24px rgba(176,20,79,.75), inset 0 0 0 1px rgba(255,255,255,.16); }
+.cb.c990 .pst-fx{ background:radial-gradient(62% 40% at 38% 26%,rgba(255,222,170,.34),rgba(255,222,170,0) 72%), radial-gradient(90% 60% at 80% 100%,rgba(70,0,30,.4),rgba(70,0,30,0) 70%); }
+.cb.c990 .pst-pay{ color:#fff; }
+.cb.c990 .pst-get{ color:#f6deac; }
+.cb.c990 .pst-inc{ color:#fff6ea; }
+.cb.c990 .pst-tag{ color:#b0144f; background:#fff6ec; box-shadow:inset 0 0 0 1.5px rgba(184,64,111,.6), 0 6px 16px -6px rgba(70,0,30,.55); }
+.cb.c990 .pst-go.in{ color:#fff6ea; background:rgba(255,255,255,.12); box-shadow:inset 0 0 0 1px rgba(255,246,234,.65); }
+/* (the focus ring, in the button's own words' colour elsewhere: seen on white and on pink too) */
+.cb.c490 .pst-go:focus-visible{ outline-color:#160a0d; }
+.cb.c990 .pst-go:focus-visible{ outline-color:#fff6ea; }
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .cb.c490 .pst-get{ background:linear-gradient(100deg,#9c0f4a 0%,#b8165a 45%,#c2185b 62%,#a8124f 100%); -webkit-background-clip:text; background-clip:text; }
+  .cb.c990 .pst-get{ background:linear-gradient(100deg,#f5dbaa 0%,#f9e4b8 28%,#fff1cc 50%,#f9e2b4 70%,#f5dbaa 100%); -webkit-background-clip:text; background-clip:text; }
+}
 @media (min-width:560px) and (max-width:999px){
   .cb{ grid-template-columns:44% minmax(0,1fr); grid-template-rows:auto; align-items:center; gap:14px; min-height:200px; padding:30px 20px 20px 14px; }
   .cb-pic{ width:auto; }
   .cb .pst-fx{ background:radial-gradient(62% 85% at 24% 55%,rgba(140,20,64,.6),rgba(140,20,64,0) 72%); }
   .cb.vip .pst-fx{ background:radial-gradient(62% 85% at 24% 55%,rgba(150,112,46,.5),rgba(150,112,46,0) 72%); }
+  .cb.c490 .pst-fx{ background:radial-gradient(62% 85% at 24% 55%,rgba(244,184,198,.55),rgba(227,194,122,.16) 52%,rgba(255,255,255,0) 74%); }
+  .cb.c990 .pst-fx{ background:radial-gradient(44% 78% at 23% 52%,rgba(255,222,170,.32),rgba(255,222,170,0) 72%), radial-gradient(70% 90% at 100% 100%,rgba(70,0,30,.4),rgba(70,0,30,0) 70%); }
   .cb > .pst-pct{ top:-20px; right:16px; }
   .cb .pst-pay{ font-size:clamp(20px,4.6cqw,27px); }
   .cb .pst-get{ font-size:clamp(22px,5cqw,30px); }
