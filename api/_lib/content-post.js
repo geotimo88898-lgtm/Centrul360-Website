@@ -346,8 +346,9 @@ async function run(opts) {
 async function now(id, net) {
   const st = await C.settings();
   if (!st.on) throw C.fail('paused', 409);
-  // a network the owner posts from the phone: never through the API
-  if (P.isApp(st, net)) throw C.fail('net_app', 409);
+  // a network the owner posts from the phone: never through the API (a story by the story mode, as due() and the page)
+  const it0 = C.findItem(await C.items(), id), e0 = it0 && (it0.plan || []).find((x) => x.net === net);
+  if (P.isApp(st, net, it0 ? (e0 && e0.kind) || P.kindOn(it0, net) : '')) throw C.fail('net_app', 409);
   if (!st.nets[net]) throw C.fail('net_off');
   const a = await access(true);
   const why = blocked(a, net);

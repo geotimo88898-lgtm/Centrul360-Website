@@ -721,7 +721,9 @@ async function dropAll(ids) {
   return done.length;
 }
 
-async function skip(id, net) {
+// alone: a story's frame without the rest of its sequence (the producer's skip, api/content-intake.js: it hands in another
+// frame with the same seq in its place, else the rest never posts)
+async function skip(id, net, alone) {
   const now = new Date().toISOString();
   let done = [];
   const { out } = await update((list) => {
@@ -730,9 +732,9 @@ async function skip(id, net) {
     let n = 0;
     done = [];
     if (net) (it.plan || []).forEach((e) => { if (e.net === net && !['posted', 'posting', 'skipped'].includes(e.state)) { e.state = 'skipped'; e.skippedAt = now; n++; } });
-    // the whole item: out of its week, with the rest of its story sequence
+    // the whole item: out of its week, with the rest of its story sequence (unless alone)
     else {
-      const mates = framesOf(list, [it]).filter((x) => x !== it);
+      const mates = alone ? [] : framesOf(list, [it]).filter((x) => x !== it);
       n = [it].concat(mates).reduce((t, x) => t + (x.plan || []).filter((e) => !['posted', 'posting', 'skipped'].includes(e.state)).length + 1, 0);
       done = [takeOut(it, now)].concat(mates.map((x) => takeOut(x, now)));
     }

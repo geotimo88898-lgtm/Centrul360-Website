@@ -15,7 +15,8 @@
 //    or the item is a draft), „În Transit” (waiting for the owner's look), „Gata” (approved, deleted by him in Transit
 //    like a request's item, or the mark 'gata'), shown a week from when it got done.
 //  - An upload starts only for a shot of an open filming request with room left (20 files); a file refused when saved
-//    (the filming gone, the shot full) is deleted, and so are the files of a filming request no longer kept (past 60).
+//    (the filming gone, the shot full) is deleted unless its shot already lists it, and so are the files of a filming
+//    request no longer kept (past 60).
 // data/content/shoots.json: [{ id, idea, tip, at, by, state: deschis|montaj|gata|anulat, toldAt, requestId?, shots: [{ id
 //   (s1, s2 …), what, secs, orient: v|h, say, ref: { n, mime, v } | null, files: [{ n, name, size, mime, at, by }],
 //   links: [{ url, at, by }] }] }], the newest first, at most 60.
@@ -171,11 +172,21 @@ async function addFile(id, shot, path, name, size, by) {
       x.files.push({ n, name: clean(name, 80).replace(/[\\/]/g, '-') || n, size: Math.round(size), mime: TYPES[ext] || '', at: new Date().toISOString(), by: clean(by, 60) });
     });
   } catch (e) {
-    // refused (too big, the filming gone or closed, the shot full): its file would stay in the store, listed nowhere
-    if (e && (e.status === 404 || e.status === 409 || e.status === 413)) { const store = require('./store'); if (store.removeBinary) await store.removeBinary(pathOf(id, n)).catch(() => null); }
+    // refused (too big, the filming gone or closed, the shot full): its file would stay in the store, listed nowhere.
+    // Never one the shot already lists (its save sent again after a lost answer, the filming cancelled since: it may
+    // open again), nor while that can't be read
+    if (e && (e.status === 404 || e.status === 409 || e.status === 413) && !(await listed(id, shot, n).catch(() => true))) {
+      const store = require('./store'); if (store.removeBinary) await store.removeBinary(pathOf(id, n)).catch(() => null);
+    }
     throw e;
   }
   return true;
+}
+// a file the shot lists, whatever its filming's state
+async function listed(id, shot, n) {
+  const s = (await list()).find((x) => x.id === id);
+  const x = s && (s.shots || []).find((y) => y.id === shot);
+  return !!(x && (x.files || []).some((f) => f.n === n));
 }
 // a link instead of a file too big for the phone's upload (Drive, WeTransfer, iCloud)
 async function addLink(id, shot, link, by) {

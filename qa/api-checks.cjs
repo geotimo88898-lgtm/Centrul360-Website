@@ -2679,6 +2679,41 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     const ins = ['content-stats', 'content-learn', 'content-insights'].map(src), gP = await api('admin', 'portal-content', { action: 'get' });
     check('CT', 'the Insights pushes open Insights, the ones about what waits open Transit; a phone network still names what stops its API', ins.every((x) => !/go: 'continut'[\s,}]/.test(x) && /go: 'continut\/insights'/.test(x)) &&
       /go: 'continut\/transit'/.test(src('content')) && /go: 'continut\/transit'/.test(src('wait-push')) && gP.posting && gP.posting.ig.mode === 'app' && !!gP.posting.ig.why, gP.posting && gP.posting.ig);
+
+    // the producer's skip on one story frame takes that frame alone (it hands in another with the same seq in its place);
+    // the owner's Scoate takes the whole sequence (above)
+    const f3 = [0, 1, 2].map((i) => mk('00000000-0000-4000-8000-0000000008' + i + '0', { kind: 'story', seq: { id: 'qa-seq3', i, n: 3 }, review: 'approved', topic: 'Story al producătorului (' + (i + 1) + '/3)',
+      plan: [{ net: 'ig', kind: 'story', at: at(day(10), '10:00'), state: 'planned' }] }));
+    wr(CK, rd(CK, []).concat(f3));
+    const ps = await prod({ action: 'skip', id: f3[1].id });
+    const L3 = rd(CK, []), by3 = (id) => L3.find((x) => x.id === id);
+    check('CT', 'the producer\'s skip on one story frame takes that frame alone, the others keep their slots', ps._status === 200 && ps.n === 2 && by3(f3[1].id).dropped &&
+      [f3[0], f3[2]].every((x) => !by3(x.id).dropped && by3(x.id).plan[0].state === 'planned'), { n: ps.n, dropped: f3.map((x) => !!by3(x.id).dropped) });
+
+    // „Postează acum” on a story follows the story mode, as the page and the clock do: Automat stories go on a network whose
+    // reels are on the phone, phone stories are refused on a network whose reels are Automat
+    const SK = 'data/content/settings.json', keepSet = rd(SK, {});
+    const sto = mk('00000000-0000-4000-8000-0000000009a0', { kind: 'story', review: 'approved', topic: 'Story de probă, acum', plan: [{ net: 'ig', kind: 'story', at: at(day(11), '10:00'), state: 'planned' }] });
+    wr(CK, rd(CK, []).concat([sto]));
+    wr(SK, Object.assign({}, keepSet, { storyMode: 'auto', modes: Object.assign({}, keepSet.modes, { ig: 'app' }) }));
+    const nA = await api('admin', 'portal-content', { action: 'post_now', id: sto.id, net: 'ig' });
+    wr(SK, Object.assign({}, keepSet, { storyMode: 'app', modes: Object.assign({}, keepSet.modes, { ig: 'auto' }) }));
+    const nB = await api('admin', 'portal-content', { action: 'post_now', id: sto.id, net: 'ig' });
+    wr(SK, keepSet);
+    check('CT', '„Postează acum” on a story follows the story mode, not its network\'s reel mode', nA._status === 200 && !!nA.result && nB._status === 409 && nB.error === 'net_app',
+      { auto: [nA._status, nA.error, nA.result], app: [nB._status, nB.error] });
+
+    // a save sent again to a filming cancelled since (its answer lost): refused, but a clip its shot lists stays in the
+    // store (a cancelled filming may open again); a file it never listed still goes
+    const pNew = 'content/shoots/' + sh.id + '/s1-qanotlisted1.mov';
+    fs.writeFileSync(f(pNew), Buffer.alloc(800, 1));
+    await prod({ action: 'shoot_state', id: sh.id, state: 'anulat' });
+    const again = await api('admin', 'portal-content', { action: 'shoot_file', id: sh.id, shot: 's1', path: p0, name: 'IMG_1.MOV' });
+    const fresh = await api('admin', 'portal-content', { action: 'shoot_file', id: sh.id, shot: 's1', path: pNew, name: 'IMG_2.MOV' });
+    await prod({ action: 'shoot_state', id: sh.id, state: 'montaj' });
+    const back = await fetch(fu, { headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET } });
+    check('CT', 'a save sent again to a cancelled filming keeps the clip its shot lists (it may open again); one never listed goes', again._status === 404 && fresh._status === 404 &&
+      back.status === 200 && fs.existsSync(f(p0)) && !fs.existsSync(f(pNew)), { again: again._status, fresh: fresh._status, back: back.status, left: fs.existsSync(f(pNew)) });
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
 

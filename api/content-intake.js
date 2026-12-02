@@ -148,8 +148,9 @@ module.exports = async (req, res) => {
       res.status(200).json({ ok: !!(r.ok && r.j && r.j.success), net, postId: e.postId, meta: r.j });
       return;
     }
-    // { action:'skip', id, net? }: out of its week (one network, or the whole item); what it posted stays
-    if (action === 'skip') { res.status(200).json({ ok: true, n: await C.skip(String(body.id || ''), ['tt', 'yt', 'ig', 'fb'].includes(body.net) ? body.net : '') }); return; }
+    // { action:'skip', id, net? }: out of its week (one network, or the whole item); what it posted stays. A story's frame
+    // goes alone: the rest of its sequence waits for another frame with the same seq (a sequence posts only whole)
+    if (action === 'skip') { res.status(200).json({ ok: true, n: await C.skip(String(body.id || ''), ['tt', 'yt', 'ig', 'fb'].includes(body.net) ? body.net : '', true) }); return; }
     // { action:'move', id, week }: an item nothing posted yet goes to another week (its review stays); { action:'move', id,
     // day: 'YYYY-MM-DD' } a story to its own day (its week is that day's; the re-plan keeps it there)
     if (action === 'move') { res.status(200).json(Object.assign({ ok: true }, await C.move(String(body.id || ''), body.week, body.day ? String(body.day) : ''))); return; }
