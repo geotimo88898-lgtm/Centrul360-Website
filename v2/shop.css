@@ -1053,6 +1053,11 @@ body:has(.top.away) .bfo-f{ top:auto; }
   color:#e6c98c; }
 /* (one line each, also where a page lets its paragraphs wrap: a treatment's page, .tp p) */
 .pst-b > .pst-pay,.pst-b > .pst-get,.cb-b > .pst-pay,.cb-b > .pst-get{ white-space:nowrap; }
+/* (a browser without the banner's width units, iOS 15: sizes that fit the narrowest column, 320 px phones included) */
+@supports not (width:1cqw){
+  .pst-pay{ font-size:20px; } .pst-get{ font-size:21px; }
+  @media (max-width:359px){ .pst-pay{ font-size:17px; } .pst-get{ font-size:18px; } }
+}
 /* (the gold of the card's ads, where the browser can paint words with it; else plain gold) */
 @supports ((-webkit-background-clip:text) or (background-clip:text)){
   .pst-get{ background:linear-gradient(100deg,#c9a45e 0%,#dcbd80 22%,#f2dfb4 48%,#efd9a8 58%,#d7b26c 78%,#bf9f6e 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
