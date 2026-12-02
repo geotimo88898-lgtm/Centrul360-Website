@@ -395,7 +395,7 @@ function cardOps(at) {
 // never serve (PRICE_ASSET_UNSUPPORTED_LANGUAGE); nothing else waits on it
 const PRICES = [
   { area: 'gusa', groups: ['hifu-gusa'], items: [
-    { id: 'hifu', h: 'HIFU Gușă', d: 'Gușă și bărbie dublă', path: 'tratament-hifu' },
+    { id: 'hifu', zone: 'Gușă', h: 'HIFU Gușă', d: 'Gușă și bărbie dublă', path: 'tratament-hifu' },
     { tier: 2, h: 'Pachet Gușă {n} Ședințe', d: 'Program pe gușă și contur', path: 'tratament-hifu' },
     { id: 'biolifting', h: 'BioLifting Gușă', d: 'Fermitate pe gușă', path: 'tratament-biolifting' }] },
   { area: 'fata', groups: ['lifting', 'riduri'], items: [
@@ -413,7 +413,9 @@ function priceAssets(k, at) {
   const cat = require('./shop').catalog(CITIES[k].name, at);
   return PRICES.map((P) => ({ area: P.area, groups: P.groups, offerings: P.items.map((x) => {
     const p = x.tier ? cat.find((q) => q.ladder === P.area && q.tier === x.tier) : cat.find((q) => q.id === x.id && !q.bundle && !q.pack);
-    return p && p.price > 0 ? { header: x.h.replace('{n}', p.ses), description: x.d, price: { currencyCode: 'RON', amountMicros: String(Math.round(p.price * 1e6)) }, finalUrl: url(x.path, k) } : null;
+    // (a zone with a price of its own, the site's: HIFU on the gușă is 190, not the product's 145 of its other zones)
+    const lei = p && x.zone && p.zp && p.zp[x.zone] ? p.zp[x.zone].price : p && p.price;
+    return p && lei > 0 ? { header: x.h.replace('{n}', p.ses), description: x.d, price: { currencyCode: 'RON', amountMicros: String(Math.round(lei * 1e6)) }, finalUrl: url(x.path, k) } : null;
   }).filter(Boolean) }));
 }
 // per clinic: its three assets, their links to the area's ad groups, then to the campaign. The places stay the same at any
