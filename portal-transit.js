@@ -2,12 +2,16 @@
 // Content… cum le aprob eu, le urci imediat pe Meta”). The new ads Claude proposes (code jobs with transit,
 // api/_lib/ads-transit.js) wait here for his yes, one card at a time as in Content → Transit: the creative (the video
 // plays), the texts as Meta shows them, the budget a day, who sees it, the campaign, one line „De ce”.
-//   ✓ / a swipe right / →   approved: on Meta at once (the answer says when it is there)
-//   ✕ / a swipe left / ←    rejected: never made („Anulează” brings it back)
+//   ✓ / a swipe right / →   approved: the 5-minute clock puts it on Meta („Se publică” until then)
+//   ✕ / a swipe left / ←    rejected: never made („Anulează” brings it back, while its job is not done)
 //   ✎                       a change, in a short note: it comes back here as „Refăcută”
-// „Aprobă tot (N)”, and the switch to the grid of covers: a tap opens one as the card, the check chooses several, then
-// „Aprobă” or „Respinge” for all of them. Under it, what he decided: on Meta, being made, Meta's refusal, rejected, a change
-// asked. The push „N reclame de aprobat” opens it (#transit). Admin only; API: api/ads-transit.js.
+// A decision is for the card drawn, as drawn (its fingerprint is read from it: an ad changed meanwhile comes back as new,
+// and a card changed under his eyes is drawn again, marked „S-a schimbat”); a card just shown takes a yes or a no only
+// after a moment on screen (a double tap never decides the next one unseen). „Aprobă tot (N)”, and the switch to the grid
+// of covers: a tap opens one as the card, the check chooses several, then „Aprobă” or „Respinge” for all of them. Under
+// it, what he decided: on Meta, being made, why it isn't, rejected, a change asked. The push „N reclame de aprobat” opens
+// it (#transit); his page on screen tells the server what he has seen (his phone doesn't ring for it); a look from
+// anywhere else tells nothing. Admin only; API: api/ads-transit.js.
 (function () {
   'use strict';
   const K = window.K;
@@ -17,7 +21,11 @@
   const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'card'; } catch (e) { return 'card'; } };
   const saveView = (v) => { try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* this visit only */ } };
   // d: the server's lists; local: decisions on their way (the card moves on at once); last: the last reject / change
-  const S = { d: null, err: '', view: readView(), focus: '', skip: [], sel: new Set(), local: new Map(), last: null, seen: 0, sound: false, pollT: 0, polls: 0, loading: false, countAt: 0 };
+  // shown: the card on screen and since when (a yes or a no only after ARM ms); drawn: the version of each card drawn;
+  // changed: cards whose version changed while drawn („S-a schimbat”); told: what was last reported seen
+  const S = { d: null, err: '', view: readView(), focus: '', skip: [], sel: new Set(), local: new Map(), last: null, seen: 0, sound: false, pollT: 0, polls: 0, loading: false, countAt: 0,
+    shown: null, drawn: new Map(), changed: new Set(), told: '' };
+  const ARM = 700;
   let panel = null;
   const reduced = () => K.reduceMotion || document.documentElement.classList.contains('c360-reduce');
   const isAdmin = () => !!(K.data && K.data.isAdmin);
@@ -70,12 +78,27 @@
   async function load(quiet) {
     if (S.loading) return;
     S.loading = true;
-    try { S.d = await K.api('/api/ads-transit'); S.err = ''; }
+    try { took(await K.api('/api/ads-transit')); S.err = ''; }
     catch (err) { if (!S.d) S.err = K.errText(err, 'Nu am putut încărca reclamele.'); }
     finally { S.loading = false; }
     if (quiet && S.d) refresh(); else paint();
     badge();
     poll();
+  }
+  // after new lists: a card whose version changed while drawn is marked; „Anulează” goes for a card whose job is done
+  function took(d) {
+    S.d = d;
+    ((d && d.waiting) || []).forEach((x) => { const was = S.drawn.get(x.id); if (was && was !== x.fp) { S.changed.add(x.id); S.sel.delete(x.id); } });
+    if (S.last && ((d && d.decided) || []).some((x) => x.closed && S.last.ids.includes(x.id))) S.last = null;
+  }
+  // his page on screen tells the server what he has in front of him (his phone doesn't ring for it); only while it is
+  // seen, and once per version of the list
+  function tellSeen() {
+    if (!S.d || document.hidden || !K.isActive('transit')) return;
+    const items = waiting().map((x) => ({ id: x.id, fp: x.fp })), key = items.map((x) => x.id + '@' + x.fp).sort().join(',');
+    if (!items.length || key === S.told) return;
+    S.told = key;
+    K.api('/api/ads-transit', { action: 'seen', items }).catch(() => { S.told = ''; });
   }
   function paint() {
     const body = panel && panel.querySelector('[data-atx-body]');
@@ -84,8 +107,24 @@
     stopMedia();
     if (!waiting().length) S.seen = 0; // the next ones count from 1 again
     body.innerHTML = '<div data-atx-q>' + queue() + '</div><div data-atx-hist>' + history() + '</div>';
+    drawn(body);
     wireMedia(body);
     wireSwipe(body);
+    tellSeen();
+  }
+  // what is drawn now: each card's version; the card on screen since when (a new one, or a new version: from now)
+  function drawn(root) {
+    root.querySelectorAll('[data-atx-fp]').forEach((el) => { const id = el.dataset.atxC || el.dataset.atxGt; if (id) S.drawn.set(id, el.dataset.atxFp); });
+    const c = root.querySelector('[data-atx-c]');
+    if (!c) { S.shown = null; return; }
+    if (!S.shown || S.shown.id !== c.dataset.atxC || S.shown.fp !== c.dataset.atxFp) S.shown = { id: c.dataset.atxC, fp: c.dataset.atxFp, at: Date.now() };
+  }
+  // a yes or a no on the card drawn, after a moment on screen: { id, fp } as drawn, or null
+  function picked(force) {
+    const c = panel && panel.querySelector('[data-atx-c]');
+    if (!c || !S.shown || S.shown.id !== c.dataset.atxC) return null;
+    if (!force && Date.now() - S.shown.at < ARM) return null;
+    return { id: c.dataset.atxC, fp: c.dataset.atxFp };
   }
   // after an answer from the server: the card on screen stays (its video keeps playing) when it is still the one to show
   function refresh() {
@@ -93,11 +132,13 @@
     if (!host) return paint();
     const cur = current(), shown = host.querySelector('[data-atx-c]');
     if (S.view === 'grid' && waiting().length > 1) return paint();
-    if (!shown || !cur || shown.dataset.atxC !== cur.id) return paint();
+    // another card, or the same one changed meanwhile: drawn again (marked „S-a schimbat”, a moment before it takes a decision)
+    if (!shown || !cur || shown.dataset.atxC !== cur.id || shown.dataset.atxFp !== cur.fp) return paint();
     const bar = host.querySelector('[data-atx-bar]');
     if (bar) bar.outerHTML = barHtml(cur);
     const h = panel.querySelector('[data-atx-hist]');
     if (h) h.innerHTML = history();
+    tellSeen();
   }
 
   // ------------------------------------------------------------------ one card at a time
@@ -148,11 +189,12 @@
     return [(x.city || '') + (a.km ? ', ' + a.km + ' km' : ''), (a.women ? 'femei' : 'femei și bărbați') + ages, a.warm ? 'doar cine ne știe deja' : ''].filter(Boolean).join(' · ');
   }
   function card(x) {
-    const id = esc(x.id);
-    const redone = x.redone ? '<p class="atx-f">' + icon('refresh') + '<span><b>Refăcută</b>' + (x.note ? 'Ai cerut: „' + esc(x.note) + '”' : 'După ce ai cerut o schimbare.') + '</span></p>' : '';
+    const id = esc(x.id), fpa = ' data-atx-fp="' + esc(x.fp || '') + '"';
+    const redone = (S.changed.has(x.id) ? '<p class="atx-f">' + icon('refresh') + '<span><b>S-a schimbat</b>Între timp a venit o variantă nouă: asta e cea de acum.</span></p>' : '') +
+      (x.redone ? '<p class="atx-f">' + icon('refresh') + '<span><b>Refăcută</b>' + (x.note ? 'Ai cerut: „' + esc(x.note) + '”' : 'După ce ai cerut o schimbare.') + '</span></p>' : '');
     const why = x.why ? '<p class="atx-why"><b>De ce</b><span>' + esc(x.why) + '</span></p>' : '';
     if (x.kind === 'changes') {
-      return '<article class="atx-c" data-atx-c="' + id + '">' + media(x) + '<div class="atx-i"><div class="atx-h"><small>Schimbări în cont</small><h3>' + esc(x.title) + '</h3></div>' + redone +
+      return '<article class="atx-c" data-atx-c="' + id + '"' + fpa + '>' + media(x) + '<div class="atx-i"><div class="atx-h"><small>Schimbări în cont</small><h3>' + esc(x.title) + '</h3></div>' + redone +
         '<ul class="atx-chg">' + (x.changes || []).map((c) => '<li>' + icon('right') + '<span>' + esc(c) + '</span></li>').join('') + '</ul>' +
         (x.from ? '<dl class="atx-facts"><div><dt>Pornește</dt><dd>' + esc(when(x.from)) + '</dd></div></dl>' : '') + '</div></article>';
     }
@@ -165,9 +207,12 @@
     const facts = '<dl class="atx-facts">' +
       '<div><dt>Bugetul</dt><dd>' + (x.budget ? x.budget + ' lei/zi' + (x.inCampaign > 1 ? ', pe campanie (' + x.inCampaign + ' reclame)' : '') : '-') + '</dd></div>' +
       '<div><dt>Cine o vede</dt><dd>' + esc(whoSees(x)) + '</dd></div>' +
-      '<div><dt>Campania</dt><dd>' + esc(x.campaign) + '<i>' + (x.newCampaign ? 'nouă' : 'existentă') + '</i></dd></div>' +
-      (x.from ? '<div><dt>Pornește</dt><dd>' + esc(when(x.from)) + '</dd></div>' : '') + (x.until ? '<div><dt>Se oprește</dt><dd>' + esc(when(x.until)) + '</dd></div>' : '') + '</dl>';
-    return '<article class="atx-c" data-atx-c="' + id + '">' + media(x) + '<div class="atx-i"><div class="atx-h"><small>' + esc([x.city, x.dest && x.dest.kind === 'site' ? 'pe site' : 'pe formular'].filter(Boolean).join(' · ')) + '</small><h3>' + esc(x.title) + '</h3></div>' +
+      '<div><dt>Campania</dt><dd>' + esc(x.campaign) + '<i>' + (x.newCampaign ? 'nouă' : 'existentă: intră în ea') + '</i></dd></div>' +
+      (x.from ? '<div><dt>Pornește</dt><dd>' + esc(when(x.from)) + '</dd></div>' : '') + (x.until ? '<div><dt>Se oprește</dt><dd>' + esc(when(x.until)) + '</dd></div>' : '') +
+      // what his yes also does, at the end of the job
+      ((x.pauseAfter || []).length ? '<div><dt>La final</dt><dd>Oprește: ' + esc(x.pauseAfter.join(', ')) + '</dd></div>' : '') +
+      (x.sharePixel ? '<div><dt>Pixelul</dt><dd>Partajează pixelul site-ului cu contul de reclame</dd></div>' : '') + '</dl>';
+    return '<article class="atx-c" data-atx-c="' + id + '"' + fpa + '>' + media(x) + '<div class="atx-i"><div class="atx-h"><small>' + esc([x.city, x.dest && x.dest.kind === 'site' ? 'pe site' : 'pe formular'].filter(Boolean).join(' · ')) + '</small><h3>' + esc(x.title) + '</h3></div>' +
       redone + why + ad + facts + '</div></article>';
   }
 
@@ -185,9 +230,10 @@
   }
   function tile(x) {
     const id = esc(x.id), img = cover(x), on = S.sel.has(x.id);
-    const tags = (x.cityShort ? '<i>' + esc(x.cityShort) + '</i>' : '') + (x.budget ? '<i>' + x.budget + ' lei/zi</i>' : '') + (x.redone ? '<i class="is-re" title="Refăcută">' + icon('refresh') + '</i>' : '');
+    const tags = (x.cityShort ? '<i>' + esc(x.cityShort) + '</i>' : '') + (x.budget ? '<i>' + x.budget + ' lei/zi</i>' : '') +
+      (x.redone || S.changed.has(x.id) ? '<i class="is-re" title="' + (S.changed.has(x.id) ? 'S-a schimbat' : 'Refăcută') + '">' + icon('refresh') + '</i>' : '');
     const sub = x.kind === 'changes' ? 'Schimbări în cont' : (x.dest && x.dest.kind === 'site' ? 'Pe site' : 'Pe formular') + (x.newCampaign ? ' · campanie nouă' : '');
-    return '<div class="atx-gt' + (on ? ' is-sel' : '') + '" role="listitem"><button type="button" class="atx-gt-b" data-atx-open="' + id + '" aria-label="' + esc(x.title) + '"><span class="atx-gt-c' + (img ? '' : ' is-plain') + '">' +
+    return '<div class="atx-gt' + (on ? ' is-sel' : '') + '" role="listitem" data-atx-gt="' + id + '" data-atx-fp="' + esc(x.fp || '') + '"><button type="button" class="atx-gt-b" data-atx-open="' + id + '" aria-label="' + esc(x.title) + '"><span class="atx-gt-c' + (img ? '' : ' is-plain') + '">' +
       (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '<span class="atx-gt-ph">' + icon(x.kind === 'changes' ? 'sliders' : 'image') + '</span>') +
       (tags ? '<span class="atx-gt-tags">' + tags + '</span>' : '') + (x.creative && x.creative.type === 'video' ? '<span class="atx-gt-v">' + mi('play') + '</span>' : '') + '</span>' +
       '<span class="atx-gt-i"><b>' + esc(x.title) + '</b><small>' + esc(sub) + '</small></span></button>' +
@@ -196,7 +242,7 @@
 
   // ------------------------------------------------------------------ what he decided
   const TAG = {
-    made: ['is-good', 'check', 'Pe Meta'], publishing: ['is-info', 'refresh', 'Se publică'], scheduled: ['is-info', 'calendar', 'Programată'], error: ['is-bad', 'alert', 'Refuzată de Meta'],
+    made: ['is-good', 'check', 'Pe Meta'], publishing: ['is-info', 'refresh', 'Se publică'], scheduled: ['is-info', 'calendar', 'Programată'], error: ['is-bad', 'alert', 'Nepublicată'],
     rejected: ['', 'x', 'Respinsă'], change: ['is-warn', 'pen', 'Se reface'], gone: ['', 'x', 'Scoasă'],
   };
   function history() {
@@ -208,19 +254,21 @@
     const st = x.state === 'made' && x.kind === 'changes' ? ['is-good', 'check', 'Făcută'] : TAG[x.state] || TAG.gone, mine = S.local.has(x.id);
     // a mark of what it is, not the picture (a creative decoded whole for a 44 px square, twenty times, weighs on a phone)
     const kind = x.kind === 'changes' ? 'sliders' : x.creative && x.creative.type === 'video' ? 'video' : 'image';
-    const back = !mine && (x.state === 'rejected' || x.state === 'change') && x.kind !== 'gone';
-    const err = x.state === 'error' ? '<em class="is-bad">' + esc(x.error || '') + (x.final ? '' : ' Mai încerc din oră în oră.') + '</em>' : '';
+    // (a card whose job is done never comes back: no „Înapoi” for it)
+    const back = !mine && !x.closed && (x.state === 'rejected' || x.state === 'change') && x.kind !== 'gone';
+    const err = x.state === 'error' ? '<em class="is-bad">' + esc(x.error || '') + (x.final ? '' : ' Mai încerc.') + '</em>' : x.state === 'publishing' ? '<em>Intră pe Meta în circa 5 minute.</em>' : '';
     return '<div class="atx-row' + (mine ? ' is-mine' : '') + '" data-atx-row="' + esc(x.id) + '"><span class="atx-th">' + icon(kind) + '</span>' +
       '<span class="atx-main"><b>' + esc(x.title) + '</b><small>' + esc([x.cityShort, when(x.decidedAt), x.byName, x.state === 'scheduled' ? 'pornește ' + when(x.from) : ''].filter(Boolean).join(' · ')) + '</small>' + (x.note ? '<em>„' + esc(x.note) + '”</em>' : '') + err + '</span>' +
       '<span class="atx-rt"><span class="k-tag ' + st[0] + '">' + icon(st[1]) + st[2] + '</span>' + (back ? '<button type="button" class="k-btn is-ghost is-sm atx-back" data-atx-back="' + esc(x.id) + '" title="Înapoi în Transit">' + icon('undo') + '<span>Înapoi</span></button>' : '') + '</span></div>';
   }
 
   // ------------------------------------------------------------------ deciding
-  // each decision goes at once (it is kept on the server before anything runs: closing the app a second later loses
-  // nothing); the server waits for a run already going (api/ads-transit.js)
-  const send = (body) => K.api('/api/ads-transit', body, { timeout: 70000 });
-  async function decide(ids, what, note) {
-    const list = waiting().filter((x) => ids.includes(x.id));
+  // each decision goes at once and is only written down there (closing the app a second later loses nothing); the
+  // 5-minute clock makes what he approved. picks: [{ id, fp }], each card's version as it was drawn
+  const send = (body) => K.api('/api/ads-transit', body, { timeout: 30000 });
+  async function decide(picks, what, note) {
+    const fps = new Map(picks.map((p) => [p.id, p.fp]));
+    const list = waiting().filter((x) => fps.has(x.id));
     if (!list.length) return;
     const at = new Date().toISOString();
     list.forEach((x) => S.local.set(x.id, { what, note: note || '', at, item: x }));
@@ -229,9 +277,9 @@
     if (what === 'change') K.ui().toast('Trimisă la refăcut. Revine aici.', 'success');
     paint(); badge();
     try {
-      const r = await send(Object.assign({ action: what, items: list.map((x) => ({ id: x.id, fp: x.fp })) }, note ? { note } : {}));
-      list.forEach((x) => S.local.delete(x.id));
-      S.d = r;
+      const r = await send(Object.assign({ action: what, items: list.map((x) => ({ id: x.id, fp: fps.get(x.id) || '' })) }, note ? { note } : {}));
+      list.forEach((x) => { S.local.delete(x.id); S.changed.delete(x.id); });
+      took(r);
       // „Anulează” once the server has it (an undo can never overtake the decision it undoes)
       const kept = list.map((x) => x.id).filter((id) => (r.done || []).includes(id));
       if (what !== 'approve' && kept.length) S.last = { ids: kept, what };
@@ -245,14 +293,16 @@
       load(true);
     }
   }
-  // after a yes: on Meta, being made, or Meta's refusal (one line)
+  // after a yes: what the server approved now (r.done), counted; when it goes on Meta (one line)
   function told(list, r) {
-    const by = new Map((r.decided || []).map((x) => [x.id, x])), mine = list.map((x) => by.get(x.id)).filter(Boolean);
-    const bad = mine.find((x) => x.state === 'error'), slow = mine.some((x) => x.state === 'publishing'), later = mine.find((x) => x.state === 'scheduled');
-    if (bad) K.ui().toast('Meta a refuzat: ' + (bad.error || 'încerc din nou'), 'error');
-    else if (later && !slow) K.ui().toast('Aprobată. Pornește ' + when(later.from) + '.', 'success');
-    else if (slow) K.ui().toast(list.length === 1 ? 'Aprobată. Se pune pe Meta în câteva minute.' : 'Aprobate. Se pun pe Meta în câteva minute.', 'success');
-    else if (mine.length) K.ui().toast(list.length === 1 ? 'Aprobată. E pe Meta.' : pl(list.length, 'reclamă aprobată', 'reclame aprobate') + '. Sunt pe Meta.', 'success');
+    const done = new Set(r.done || []), by = new Map((r.decided || []).map((x) => [x.id, x])), mine = [...done].map((id) => by.get(id)).filter(Boolean);
+    if (!mine.length) { if (!(r.stale || []).length) K.ui().toast(list.length === 1 ? 'Era deja decisă.' : 'Erau deja decise.', 'info'); return; }
+    const n = mine.length, bad = mine.find((x) => x.state === 'error'), later = mine.find((x) => x.state === 'scheduled'), now = mine.some((x) => x.state === 'publishing');
+    const head = n === 1 ? 'Aprobată.' : pl(n, 'reclamă aprobată', 'reclame aprobate') + '.';
+    if (bad) K.ui().toast('Nu a plecat pe Meta: ' + (bad.error || 'încerc din nou'), 'error');
+    else if (later && !now) K.ui().toast(head + ' Pornește ' + when(later.from) + '.', 'success');
+    else if (now) K.ui().toast(head + ' Intră pe Meta în circa 5 minute.', 'success');
+    else K.ui().toast(head + (n === 1 ? ' E pe Meta.' : ' Sunt pe Meta.'), 'success');
   }
   // the card flies to its side, then the next one comes forward
   function fly(id, side) {
@@ -262,14 +312,17 @@
     c.style.transform = '';
     return new Promise((ok) => setTimeout(ok, 240));
   }
-  async function act(what, x, btn) {
-    if (!x || S.flying) return;
-    if (what === 'change') return askChange(x, btn);
+  // a yes or a no: on the card drawn, as drawn, once it has been on screen a moment
+  async function act(what, btn) {
+    if (S.flying) return;
+    const p = picked(what === 'change'), x = p && waiting().find((y) => y.id === p.id);
+    if (!x) return;
+    if (what === 'change') return askChange(x, p, btn);
     S.flying = true;
     try { await fly(x.id, what === 'approve' ? 'ok' : 'no'); } finally { S.flying = false; }
-    decide([x.id], what);
+    decide([p], what);
   }
-  function askChange(x, btn) {
+  function askChange(x, p, btn) {
     const dr = K.drawer({
       title: 'Ce schimbăm?', subtitle: esc(x.title + (x.city ? ', ' + x.city : '')), icon: 'pen', width: 480, from: btn || undefined,
       body: '<div class="atx-rq"><p>Reclama nu pleacă așa. Varianta nouă apare aici, ca „Refăcută”.</p><label class="k-field"><span>Ce ai vrea altfel</span><textarea data-atx-note rows="4" maxlength="1000" placeholder="Ex.: altă poză, prețul mai mare în titlu"></textarea></label></div>',
@@ -281,52 +334,60 @@
           if (note.length < 2) { K.ui().toast('Scrie pe scurt ce schimbăm.', 'error'); t.focus(); return; }
           dr.close();
           await fly(x.id, 'no');
-          decide([x.id], 'change', note);
+          decide([p], 'change', note);
         });
       },
     });
   }
+  // the versions as drawn now (a cover in the grid, the card), taken before the question: a change meanwhile comes back
+  const drawnPicks = (list) => list.map((x) => ({ id: x.id, fp: S.drawn.get(x.id) || x.fp }));
   async function approveAll() {
     const q = waiting();
     if (!q.length) return;
-    const ok = await K.ui().confirm({ title: q.length === 1 ? 'Aprobi reclama?' : 'Aprobi toate cele ' + q.length + '?', message: 'Pleacă pe Meta acum, fiecare cu bugetul ei.', confirmText: 'Aprobă tot' });
-    if (ok) decide(q.map((x) => x.id), 'approve');
+    const picks = drawnPicks(q);
+    const ok = await K.ui().confirm({ title: q.length === 1 ? 'Aprobi reclama?' : 'Aprobi toate cele ' + q.length + '?', message: 'Intră pe Meta în circa 5 minute, fiecare cu bugetul ei.', confirmText: 'Aprobă tot' });
+    if (ok) decide(picks, 'approve');
   }
   async function bulk(what) {
-    const ids = waiting().filter((x) => S.sel.has(x.id)).map((x) => x.id);
-    if (!ids.length) return;
-    const n = ids.length;
+    const list = waiting().filter((x) => S.sel.has(x.id));
+    if (!list.length) return;
+    const n = list.length, picks = drawnPicks(list);
     const ok = what === 'approve'
-      ? await K.ui().confirm({ title: n === 1 ? 'Aprobi reclama aleasă?' : 'Aprobi cele ' + n + ' alese?', message: 'Pleacă pe Meta acum, fiecare cu bugetul ei.', confirmText: 'Aprobă' })
+      ? await K.ui().confirm({ title: n === 1 ? 'Aprobi reclama aleasă?' : 'Aprobi cele ' + n + ' alese?', message: 'Intră pe Meta în circa 5 minute, fiecare cu bugetul ei.', confirmText: 'Aprobă' })
       : await K.ui().confirm({ title: n === 1 ? 'Respingi reclama aleasă?' : 'Respingi cele ' + n + ' alese?', message: 'Nu pleacă pe Meta.', confirmText: 'Respinge', danger: true });
-    if (ok) decide(ids, what);
+    if (ok) decide(picks, what);
   }
   async function undo(ids) {
     try {
-      S.d = await send({ action: 'undo', items: ids.map((id) => ({ id })) });
+      took(await send({ action: 'undo', items: ids.map((id) => ({ id })) }));
       if (S.last && ids.some((id) => S.last.ids.includes(id))) S.last = null;
       S.seen = Math.max(0, S.seen - ids.length); S.focus = ids[0]; S.view = waiting().length > 1 ? S.view : 'card';
       K.ui().toast('E din nou de aprobat.', 'success');
       paint(); badge();
-    } catch (err) { K.ui().toast(K.errText(err, 'Nu am putut anula.'), 'error'); }
+    } catch (err) {
+      // its job is done meanwhile: nothing of it comes back
+      if (err && err.code === 'job_done') { S.last = null; K.ui().toast('Nu mai revine în Transit: s-a încheiat.', 'info'); load(true); return; }
+      K.ui().toast(K.errText(err, 'Nu am putut anula.'), 'error');
+    }
   }
-  // the answer to a yes may come before Meta has it (a video being processed, the clock busy): asked again, a while
+  // what he approved goes on Meta at the next 5-minute clock: asked again every 15 seconds, for about 10 minutes
   function poll() {
     clearTimeout(S.pollT);
     const busy = ((S.d && S.d.decided) || []).some((x) => x.state === 'publishing');
     if (!busy) { S.polls = 0; return; }
-    if (S.polls++ > 45) return;
+    if (S.polls++ > 40) return;
     S.pollT = setTimeout(async () => {
       if (document.hidden || !K.isActive('transit')) return poll();
       const was = new Map(((S.d && S.d.decided) || []).map((x) => [x.id, x.state]));
-      try { S.d = await K.api('/api/ads-transit'); } catch (e) { return poll(); }
+      try { took(await K.api('/api/ads-transit')); } catch (e) { return poll(); }
       const now = (S.d.decided || []).filter((x) => was.get(x.id) === 'publishing' && x.state !== 'publishing');
       if (now.length) {
-        const bad = now.find((x) => x.state === 'error');
-        K.ui().toast(bad ? 'Meta a refuzat: ' + (bad.error || '') : now.length === 1 ? 'E pe Meta: ' + now[0].title : pl(now.length, 'reclamă', 'reclame') + ' pe Meta.', bad ? 'error' : 'success');
+        const bad = now.find((x) => x.state === 'error'), on = now.filter((x) => x.state === 'made');
+        if (bad) K.ui().toast('Nu a plecat pe Meta: ' + (bad.error || ''), 'error');
+        else if (on.length) K.ui().toast(on.length === 1 ? 'E pe Meta: ' + on[0].title : pl(on.length, 'reclamă', 'reclame') + ' pe Meta.', 'success');
       }
       refresh(); badge(); poll();
-    }, 4000);
+    }, 15000);
   }
 
   // ------------------------------------------------------------------ taps
@@ -334,9 +395,9 @@
     const t = e.target;
     if (t.closest('[data-atx-retry]')) return load();
     const c = panel.querySelector('[data-atx-c]'), x = c && waiting().find((y) => y.id === c.dataset.atxC);
-    if (t.closest('[data-atx-ok]')) return act('approve', x);
-    if (t.closest('[data-atx-no]')) return act('reject', x);
-    const ch = t.closest('[data-atx-ch]'); if (ch) return act('change', x, ch);
+    if (t.closest('[data-atx-ok]')) return act('approve');
+    if (t.closest('[data-atx-no]')) return act('reject');
+    const ch = t.closest('[data-atx-ch]'); if (ch) return act('change', ch);
     if (t.closest('[data-atx-skip]')) { if (x) { S.skip = S.skip.filter((y) => y !== x.id).concat(x.id); S.focus = ''; paint(); } return; }
     if (t.closest('[data-atx-all]')) return approveAll();
     if (t.closest('[data-atx-undo-last]')) { if (S.last) undo(S.last.ids); return; }
@@ -444,8 +505,9 @@
       card.classList.remove('is-drag');
       if (locked !== 'x') return;
       const fast = Math.abs(dx) / Math.max(1, Date.now() - t0) > 0.6 && Math.abs(dx) > 50;
-      const x = waiting().find((y) => y.id === card.dataset.atxC);
-      const go = (what, cls) => { S.flying = true; card.classList.add(cls); card.style.transform = ''; setTimeout(() => { S.flying = false; decide([x.id], what); }, reduced() ? 0 : 240); };
+      // the card drawn, as drawn, once it has been on screen a moment
+      const p = picked(), x = p && p.id === card.dataset.atxC ? waiting().find((y) => y.id === p.id) : null;
+      const go = (what, cls) => { S.flying = true; card.classList.add(cls); card.style.transform = ''; setTimeout(() => { S.flying = false; decide([p], what); }, reduced() ? 0 : 240); };
       if (x && !S.flying && (dx > 110 || (fast && dx > 0))) return go('approve', 'is-out-ok');
       if (x && !S.flying && (dx < -110 || (fast && dx < 0))) return go('reject', 'is-out-no');
       set(0);
@@ -459,9 +521,10 @@
     if (!panel || !S.d || !K.isActive('transit') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (document.querySelector('.k-drawer-root.is-open, .c360-dialog-root, .c360-palette-root')) return;
     if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.repeat) return; // a key held down decides once, never the next cards unseen
     const x = S.view === 'grid' && waiting().length > 1 ? null : current();
-    if (e.key === 'ArrowRight' && x) { e.preventDefault(); act('approve', x); }
-    else if (e.key === 'ArrowLeft' && x) { e.preventDefault(); act('reject', x); }
+    if (e.key === 'ArrowRight' && x) { e.preventDefault(); act('approve'); }
+    else if (e.key === 'ArrowLeft' && x) { e.preventDefault(); act('reject'); }
     else if (e.key === 'ArrowDown' && x && waiting().length > 1) { e.preventDefault(); S.skip = S.skip.filter((y) => y !== x.id).concat(x.id); S.focus = ''; paint(); }
     else if ((e.key === 'z' || e.key === 'Z') && S.last) { e.preventDefault(); undo(S.last.ids); }
   });
@@ -471,7 +534,7 @@
   async function countNow() {
     if (!isAdmin() || Date.now() - S.countAt < 15000) return;
     S.countAt = Date.now();
-    if (K.isActive('transit')) { if (!S.local.size) load(true); return; }
+    if (K.isActive('transit')) { if (!S.local.size && !document.hidden) load(true); return; }
     try { const r = await K.api('/api/ads-transit?count=1'); K.badge('transit', Math.max(0, (r.count || 0) - S.local.size), 'hot'); } catch (e) { /* the number only */ }
   }
   K.on('data', () => { countNow(); });
