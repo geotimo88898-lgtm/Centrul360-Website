@@ -53,6 +53,12 @@ const ZONE = [[/\bgus[ai]\w*|\bbarbi\w*/, 'gușă'], [/\bfat[ai]\b|\bfetei\b|\bo
   [/\bspate\b/, 'spate'], [/\baxil\w*/, 'axile'], [/\bpicio\w*/, 'picioare'], [/\binghinal\w*/, 'inghinal'], [/\bpleoap\w*/, 'pleoape'], [/\bgat\b|\bgatul\w*/, 'gât'],
   [/\bdecolteu\w*/, 'decolteu'], [/\bvergetur\w*/, 'vergeturi'], [/\bmustat\w*/, 'mustață']];
 const STOP = new Set('pe de la in si sau cu din ce cum cat cate care un o a al ale ai e este sunt nu mai dupa fara pentru despre vs sa se te ne mi ma il le lui ei lor tot toate doar chiar asa acum azi nimeni spune unde duce experimentul adevar adevarul top caz cazul nuki intrebarea zilei greseli greseala fapt de ce se intampla 1 2 3 4 5'.split(' '));
+// Laser epilation is not sold any more (the owner, 25.11: „probabil o să vând aparatul, nu vreau să mai programez”):
+// nothing about it is proposed again (more like these, recycle, the topics the producer reads, the ideas from the
+// comments in content-insights.js). Its posts stay in the history and the numbers.
+const EPIL = /epil|\blaser|folicul|\bpar(ul|ului)?\s+nedorit|\bfir(ul|ului|e|ele|elor)?\s+de\s+par\b|pilozitat|elysion|\baxil|\binghinal/;
+const epil = (s) => EPIL.test(fold(s));
+const epilItem = (it) => !!it && epil([it.topic, it.topicTag, it.hook, it.keyword].join(' '));
 const slug = (s) => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 function familyOf(it) {
   if (it.topicTag) { const k = slug(it.topicTag); if (k) return { key: 't:' + k, label: String(it.topicTag).replace(/[-_]+/g, ' ').trim() }; }
@@ -152,9 +158,9 @@ function learn(list, nowMs) {
   const days = [0, 1, 2, 3, 4, 5, 6].map((d) => { const v = mature.filter((r) => P.dow(P.roDay(r.slotAt)) === d).map((r) => r.idx); return { dow: d, day: DOW[d], score: v.length ? r2(shrunk(v)) : 0, n: v.length }; });
   const winners = items.filter((x) => x.score > 1).slice(0, 10).map(brief);
   const losers = items.slice().reverse().filter((x) => x.score < 1).slice(0, 10).map(brief);
-  // more like these: the best winner of each topic family (five different topics to go on with)
+  // more like these: the best winner of each topic family (five different topics to go on with), never laser epilation
   const fam = new Set();
-  const more = items.filter((x) => x.score > 1 && ((f) => { const key = f ? f.key : x.it.id; if (fam.has(key)) return false; fam.add(key); return true; })(familyOf(x.it))).slice(0, 5).map(brief);
+  const more = items.filter((x) => x.score > 1 && !epilItem(x.it) && ((f) => { const key = f ? f.key : x.it.id; if (fam.has(key)) return false; fam.add(key); return true; })(familyOf(x.it))).slice(0, 5).map(brief);
   return { n: items.length, posts: mature.length, nets, rubrics, topics, hooks, days, hours, heat, winners, losers,
     more_like: more, all, items };
 }
@@ -163,10 +169,12 @@ function learn(list, nowMs) {
 function compact(L) {
   const hours = {};
   Object.keys(L.hours || {}).forEach((n) => { hours[n] = L.hours[n].slice(0, 3); });
-  const top = L.topics.slice(0, 10);
+  // the topics without laser epilation: the producer makes more of the ones that work
+  const T = L.topics.filter((x) => !epil(x.topic));
+  const top = T.slice(0, 10);
   return { n: L.n, rubrics: L.rubrics.slice(0, 5).map((x) => ({ rubric: x.rubric, score: x.score, n: x.n })),
     topics: top.map((x) => ({ topic: x.topic, score: x.score, n: x.n })),
-    worst: L.topics.filter((x) => x.score < 1 && !top.includes(x)).slice(-5).reverse().map((x) => ({ topic: x.topic, score: x.score, n: x.n })),
+    worst: T.filter((x) => x.score < 1 && !top.includes(x)).slice(-5).reverse().map((x) => ({ topic: x.topic, score: x.score, n: x.n })),
     hooks: L.hooks.map((x) => ({ hookType: x.hookType, score: x.score, n: x.n })), hours, more_like: L.more_like };
 }
 
@@ -184,8 +192,8 @@ function season(week, cal) {
     .map((x) => ({ id: x.id, name: x.name, from: x.from, to: x.to, angle: x.angle || '', ideas: x.ideas || [], rubrics: x.rubrics || [], note: x.note || '' }));
 }
 // The evergreen winners to make again as a NEW variant (new hook, same topic; never the same file): posted 60+ days
-// ago, in the top 20% of what was measured, not made again already (a variant in the last 120 days); at most 2 a week,
-// counting the variants already handed in for that week.
+// ago, in the top 20% of what was measured, not made again already (a variant in the last 120 days), never laser
+// epilation; at most 2 a week, counting the variants already handed in for that week.
 function recycle(list, nowMs, week, L) {
   const now = nowMs || Date.now();
   const lr = L || learn(list, now);
@@ -195,7 +203,7 @@ function recycle(list, nowMs, week, L) {
   const live = (list || []).filter((x) => x && !x.removed);
   const redone = new Set(live.filter((x) => x.variantOf && now - (Date.parse(x.createdAt) || 0) < 120 * 864e5).map((x) => x.variantOf));
   const room = Math.max(0, RECYCLE_PER_WEEK - live.filter((x) => x.variantOf && x.week === week).length);
-  return lr.items.filter((x) => x.score >= p80 && x.score > 1 && now - x.first >= RECYCLE_AGE_MS && !redone.has(x.it.id))
+  return lr.items.filter((x) => x.score >= p80 && x.score > 1 && now - x.first >= RECYCLE_AGE_MS && !redone.has(x.it.id) && !epilItem(x.it))
     .slice(0, room).map((x) => Object.assign(brief(x), { postedAt: new Date(x.first).toISOString(), url: (x.links[0] || {}).url || '' }));
 }
 
@@ -372,5 +380,5 @@ async function results(list, nowMs) {
       winners: L.winners.map(withCover), losers: L.losers.slice(0, 5).map(withCover), more_like: L.more_like.map(withCover) } };
 }
 
-module.exports = { learn, compact, season, recycle, calendar, familyOf, raw, rowsOf, snapshot, followers, growth, month, span, gained, reportText, run, results, readState,
+module.exports = { learn, compact, season, recycle, calendar, familyOf, epil, epilItem, raw, rowsOf, snapshot, followers, growth, month, span, gained, reportText, run, results, readState,
   GROWTH_KEY, STATE_KEY, MATURE_MS };

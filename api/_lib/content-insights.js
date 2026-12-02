@@ -14,7 +14,8 @@
 //    in the settings only when the owner taps (applyHours());
 //  - what people say (weekly, Monday from 8:00, data/content/voice.json): Claude reads the comments of the last 30 days
 //    on our posts and gives the themes, the repeated questions (made topic ideas, source 'comentarii', in
-//    data/content/ideas.json unless one like it is there), the objections and the sentiment;
+//    data/content/ideas.json unless one like it is there or it is about laser epilation, not sold any more), the
+//    objections and the sentiment;
 //  - the week's analysis (Monday from 9:30, after the day's numbers, data/content/analysis.json): Claude reads the
 //    week (per post metrics, the rankings, the funnel, the audience, what people say) and writes „Ce a mers și de ce”,
 //    „Ce n-a mers”, „Ce schimbăm săptămâna viitoare”; only the producer reads it, the changes first (content.js status
@@ -343,7 +344,7 @@ async function replanAll(st) {
 }
 
 // ---------------------------------------------------------------- what people say
-const VOICE_RULES = `Citești comentariile lăsate în ultimele 30 de zile la postările organice (reels și carusele) ale clinicii Centrul360, două clinici de medicină estetică non-invazivă în Timișoara și Arad (corp, față, epilare laser). Proprietarul vrea să știe ce spun oamenii, ca să facă materiale mai bune.
+const VOICE_RULES = `Citești comentariile lăsate în ultimele 30 de zile la postările organice (reels și carusele) ale clinicii Centrul360, două clinici de medicină estetică non-invazivă în Timișoara și Arad (corp și față). Proprietarul vrea să știe ce spun oamenii, ca să facă materiale mai bune.
 
 Scrii în română, cu diacritice, scurt și concret, fără liniuțe lungi (— sau –), fără nume de persoane.
 - themes: cele mai dese 3-6 teme (ce îi interesează), fiecare cu câte comentarii o ating (n);
@@ -399,7 +400,8 @@ async function voiceRun(nowMs, opts) {
   const sn = j.sentiment || {}, ps = [num(sn.pos) || 0, num(sn.neu) || 0, num(sn.neg) || 0], tot = ps.reduce((s, x) => s + x, 0);
   const sentiment = tot > 0 ? { pos: Math.round((ps[0] / tot) * 100), neu: Math.round((ps[1] / tot) * 100), neg: 0 } : null;
   if (sentiment) sentiment.neg = 100 - sentiment.pos - sentiment.neu;
-  // the repeated questions become topic ideas (at most 5, none like an idea or a topic already there)
+  // the repeated questions become topic ideas (at most 5, none like an idea or a topic already there); one about laser
+  // epilation never does (not sold any more, the owner 25.11: content-learn.js epil): it stays only a question here
   const ideas = await C().ideas();
   const topics = list.filter((it) => !it.removed && now - (Date.parse(it.createdAt) || 0) < 90 * 864e5).map((it) => it.topic || '');
   const seen = ideas.map((d) => d.text).concat(topics);
@@ -407,6 +409,7 @@ async function voiceRun(nowMs, opts) {
   for (const q of questions.slice().sort((a, b) => b.n - a.n)) {
     const idea = q.idea || q.q;
     if (added >= 5 || idea.length < 6) continue;
+    if (L().epil(idea + ' ' + q.q)) continue;
     if (seen.some((t) => similar(t, idea))) { q.dup = true; continue; }
     await C().addIdea(idea, 'Întrebarea zilei', 'comentarii').catch((e) => console.error('content voice idea:', e.message));
     seen.push(idea); q.added = true; added++;
@@ -425,6 +428,7 @@ Scrii analiza pentru proprietar, în română, cu diacritice, direct și concret
 - notWorked: 1-3 puncte „ce n-a mers”, cu cifra;
 - changes: 3-5 schimbări concrete pentru săptămâna viitoare, pe care producătorul de reels le poate aplica direct: cârlige (tipul și primele cuvinte), lungimi (secunde), rubrici, ore, subiecte; fiecare o propoziție la imperativ.
 Puțin date (sub 5 postări): spui asta în summary și propui schimbări prudente.
+Epilarea laser nu se mai vinde (proprietarul, 25.11): nicio schimbare nu cere materiale despre ea, chiar dacă o postare despre ea a mers.
 
 Răspunzi DOAR cu un obiect JSON, fără alt text: {"summary":"…","worked":["…"],"notWorked":["…"],"changes":["…"]}`;
 async function analyses() { const a = await readJSON(ANALYSIS_KEY, []); return Array.isArray(a) ? a : []; }

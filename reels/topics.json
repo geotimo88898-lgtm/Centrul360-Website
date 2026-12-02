@@ -1,5 +1,5 @@
 {
- "note": "Banca de subiecte pentru reels (faza 2): generatorul alege din rotația rubricilor un subiect nefolosit recent; faptele de aici sunt singura sursă (plus paginile site-ului). Cazurile: doar din brand_asset/catalog (publicate cu acordul clientei), fără nume. Epilarea și EMS: doar Timișoara. Din 13.11 (proprietarul): niciodată cuvântul „mit” și nici formatul „Mit sau adevăr?”; aceeași idee se împachetează captivant: „nimeni” = „Ce nu-ți spune nimeni” / „Unde se duce, de fapt” / „Experimentul” (o simulare spusă clar, fără rezultate inventate) / un cârlig contraintuitiv sau un POV. Cuvântul din comentarii e mereu 360 (câmpul keyword de aici rămâne doar ca temă a mesajului trimis în privat).",
+ "note": "Banca de subiecte pentru reels (faza 2): generatorul alege din rotația rubricilor un subiect nefolosit recent; faptele de aici sunt singura sursă (plus paginile site-ului). Cazurile: doar din brand_asset/catalog (publicate cu acordul clientei), fără nume. EMS: doar Timișoara. Epilarea laser nu se mai vinde (proprietarul, 25.11): niciun subiect despre ea. Din 13.11 (proprietarul): niciodată cuvântul „mit” și nici formatul „Mit sau adevăr?”; aceeași idee se împachetează captivant: „nimeni” = „Ce nu-ți spune nimeni” / „Unde se duce, de fapt” / „Experimentul” (o simulare spusă clar, fără rezultate inventate) / un cârlig contraintuitiv sau un POV. Cuvântul din comentarii e mereu 360 (câmpul keyword de aici rămâne doar ca temă a mesajului trimis în privat).",
  "rotation": [
   "caz",
   "nimeni",
@@ -242,60 +242,6 @@
    "title": "3 lucruri despre colagen",
    "keyword": "COLAGEN",
    "facts": "Scade odată cu vârsta, se formează lent, are nevoie de protecție solară ca să nu fie distrus de UV.",
-   "used": []
-  },
-  {
-   "id": "t27",
-   "topic": "epilare",
-   "rubric": "fapt",
-   "title": "Ce face laserul diodă în folicul",
-   "keyword": "EPILARE",
-   "facts": "Lumina e absorbită de pigmentul firului, devine căldură care dezactivează progresiv foliculul. Elysion Pro, cu răcire.",
-   "used": []
-  },
-  {
-   "id": "t28",
-   "topic": "epilare",
-   "rubric": "nimeni",
-   "title": "Epilarea laser merge din prima ședință?",
-   "keyword": "EPILARE",
-   "facts": "Firele cresc în cicluri; laserul lucrează pe cele active, de aceea sunt mai multe ședințe.",
-   "used": []
-  },
-  {
-   "id": "t29",
-   "topic": "epilare",
-   "rubric": "intrebare",
-   "title": "Pot să mă bronzez între ședințe?",
-   "keyword": "SOARE",
-   "facts": "Pielea bronzată absoarbe și ea lumina; se discută la consultație pauza de soare. Fără sfaturi medicale.",
-   "used": []
-  },
-  {
-   "id": "t30",
-   "topic": "epilare",
-   "rubric": "top3",
-   "title": "3 greșeli înainte de epilarea laser",
-   "keyword": "EPILARE",
-   "facts": "Smuls cu pensa sau ceară între ședințe, soare direct, ședințe sărite.",
-   "used": []
-  },
-  {
-   "id": "t31",
-   "topic": "epilare",
-   "rubric": "nuki",
-   "title": "Nuki și aparatul de ras de la 7 dimineața",
-   "keyword": "EPILARE",
-   "facts": "Sketch despre rutina de ras zilnică vs epilarea progresivă.",
-   "used": []
-  },
-  {
-   "id": "t32",
-   "topic": "epilare",
-   "rubric": "nimeni",
-   "title": "Laserul îngroașă firele?",
-   "keyword": "EPILARE",
-   "facts": "Nu: laserul dezactivează progresiv foliculii; firele rămase devin de obicei mai subțiri.",
    "used": []
   },
   {

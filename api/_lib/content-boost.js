@@ -7,9 +7,11 @@
 //    (source_instagram_media_id, signed by the Page's Instagram account), on Facebook the Page post (object_story_id; a
 //    reel is a video, its post is read from the video). Meta refusing that: the ad is built from the item's own files
 //    and text (the video sent to the ad account by its public URL, or the carousel's photos), and the answer says so.
-//  - The form: the offer the item talks about (its topic, else its text: HIFU gușă, LipoSonix, RF, Restart, epilare;
+//  - The form: the offer the item talks about (its topic, else its text: HIFU gușă, LipoSonix, RF, Restart;
 //    opts.offer wins) and the city (opts.city: Timișoara, Arad or both). An offer with a form in both cities and no
 //    city given: { error: 'choose_city', cities } so Admin asks.
+//  - Laser epilation is not sold any more (the owner, 25.11): a post about it gets no form, whatever offer is picked
+//    ({ error: 'no_form' }), and an epilation offer is never one to pick.
 //  - Once per item and network: item.boosts keeps it, a second tap answers with the same campaign (unless that one was
 //    deleted meanwhile). item.boostLock keeps two taps at once from making two.
 //  - Only Centrul360's campaigns: the name starts with ORG (never ARANCA or BRAZI, the other businesses of the shared
@@ -26,6 +28,7 @@ const { loadConnection } = require('./facebook');
 const { loadOffers, FORM_CITIES } = require('./offers');
 const ads = require('./meta-ads');
 const C = require('./content');
+const L = require('./content-learn');
 const { dedash } = require('./dedash');
 
 const VIDEO_GRAPH = 'https://graph-video.facebook.com/v25.0'; // the same version as meta-ads.js
@@ -59,11 +62,13 @@ const RULES = [
   { id: 'hifu-gusa', name: 'HIFU gușă', text: /hifu|gusa|barbi|smas|\bgat(ul)?\b/, offer: (s) => /hifu/.test(s) && /gusa/.test(s) && !/\brf\b/.test(s) },
   { id: 'liposonix', name: 'LipoSonix', text: /lipo|grasim|burt|abdomen|talie|centimetr/, offer: (s) => /lipo/.test(s) },
   { id: 'restart', name: 'Restart', text: /restart|facial|\bten(ul)?\b|spf|exfoli/, offer: (s) => /restart/.test(s) },
-  { id: 'epilare', name: 'epilare', text: /epilar|laser|folicul|\bfir(e|ele)?\b|\bras\b|ceara/, offer: (s) => /epilar/.test(s) },
+  // laser epilation is not sold any more (the owner, 25.11): no offer, a post about it gets no form (offerFor)
+  { id: 'epilare', name: 'epilare laser', text: /epilar|laser|folicul|\bfir(e|ele)?\b|\bras\b|ceara/, off: true },
 ];
 const offerText = (o) => fold([o.key, o.title, o.adName, o.short].filter(Boolean).join(' '));
 const formCities = (o) => FORM_CITIES.filter((c) => /^\d{5,25}$/.test(String((o.forms || {})[c] || '')));
-const usable = (o) => o.active !== false;
+// active in Oferte, and never an offer of laser epilation
+const usable = (o) => o.active !== false && o.category !== 'epilare' && !L.epil(offerText(o));
 // the best of several offers that fit: with forms, in ads, the clinic's order
 const rank = (a, b) => (formCities(b).length - formCities(a).length) || ((b.ads !== false) - (a.ads !== false)) || ((Number(a.order) || 99) - (Number(b.order) || 99));
 function ruleFor(it, net) {
@@ -75,7 +80,10 @@ function ruleFor(it, net) {
   return null;
 }
 const choices = (offers) => offers.filter((o) => usable(o) && o.ads !== false && formCities(o).length).map((o) => ({ id: o.id, title: o.title, cities: formCities(o) }));
+// a post about laser epilation: its topic says so, or it is what the rules read in it
+const epilOf = (it, net) => L.epilItem(it) || !!(ruleFor(it, net) || {}).off;
 function offerFor(it, net, offers, wanted) {
+  if (epilOf(it, net)) return no('no_form', 'Materialul e despre epilare laser, care nu se mai vinde: n-are formular de reclamă.');
   if (wanted) {
     const w = fold(wanted);
     const o = offers.find((x) => usable(x) && (x.id === wanted || x.key === wanted || fold(x.title) === w));
@@ -96,7 +104,7 @@ function cityName(x) {
   if (['arad', 'ar'].includes(s)) return 'Arad';
   return '?';
 }
-// the cities the offer is sold in AND has a form in (Oferte: forms per city; EMS and epilare only Timișoara …)
+// the cities the offer is sold in AND has a form in (Oferte: forms per city; EMS only Timișoara …)
 function citiesFor(offer, wanted) {
   const sold = (offer.locations || []).length ? FORM_CITIES.filter((c) => offer.locations.includes(CITY_ID[c])) : FORM_CITIES;
   const ok = formCities(offer).filter((c) => sold.includes(c));

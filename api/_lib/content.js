@@ -649,9 +649,10 @@ async function status() {
   const notes = [];
   list.forEach((x) => (x.notes || []).forEach((n) => { if (n.kind === 'approve' && now - (Date.parse(n.at) || 0) < 45 * 864e5) notes.push({ id: x.id, topic: x.topic || '', rubric: x.rubric || '', at: n.at, note: n.note, areaNames: (n.areas || []).map((a) => AREA_NAME[a] || a) }); }));
   notes.sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  // what works (learn), the owner's ideas not made yet, the moments of next week, the evergreen winners to make again
+  // what works (learn), the owner's ideas not made yet (none about laser epilation, not sold any more since 25.11), the
+  // moments of next week, the evergreen winners to make again
   const L = require('./content-learn'), lr = L.learn(list, now);
-  const fresh = (await ideas()).filter((d) => d.state !== 'used').map((d) => Object.assign({ id: d.id, text: d.text, rubric: d.rubric || '', at: d.at }, d.source ? { source: d.source } : {}));
+  const fresh = (await ideas()).filter((d) => d.state !== 'used' && !L.epil(d.text)).map((d) => Object.assign({ id: d.id, text: d.text, rubric: d.rubric || '', at: d.at }, d.source ? { source: d.source } : {}));
   // the week's analysis: its changes are what the producer follows first (after the items to redo)
   const analysis = await require('./content-insights').forProducer().catch(() => null);
   return { on: st.on, nets: st.nets, modes: st.modes, times: st.times, photoTime: st.photoTime, storyTimes: st.storyTimes, startWeek: st.startWeek, today: P.roDay(now),
