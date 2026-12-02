@@ -10,8 +10,8 @@
 // after a moment on screen (a double tap never decides the next one unseen). „Aprobă tot (N)”, and the switch to the grid
 // of covers: a tap opens one as the card, the check chooses several, then „Aprobă” or „Respinge” for all of them. Under
 // it, what he decided: on Meta, being made, why it isn't, rejected, a change asked. The push „N reclame de aprobat” opens
-// it (#transit); his page on screen tells the server what he has seen (his phone doesn't ring for it); a look from
-// anywhere else tells nothing. Admin only; API: api/ads-transit.js.
+// it (#transit); his page on screen tells the server what he has seen (his phone doesn't ring for it) and takes that
+// line off this device's notifications; a look from anywhere else tells nothing. Admin only; API: api/ads-transit.js.
 (function () {
   'use strict';
   const K = window.K;
@@ -95,10 +95,19 @@
   // seen, and once per version of the list
   function tellSeen() {
     if (!S.d || document.hidden || !K.isActive('transit')) return;
+    clearLine();
     const items = waiting().map((x) => ({ id: x.id, fp: x.fp })), key = items.map((x) => x.id + '@' + x.fp).sort().join(',');
     if (!items.length || key === S.told) return;
     S.told = key;
     K.api('/api/ads-transit', { action: 'seen', items }).catch(() => { S.told = ''; });
+  }
+  // the line „N reclame de aprobat” among this device's notifications goes while the queue is in front of him (a count
+  // that fell since never stays behind here; a push can't take a line back)
+  function clearLine() {
+    try {
+      const sw = navigator.serviceWorker;
+      if (sw) sw.getRegistration().then((r) => (r && r.getNotifications ? r.getNotifications({ tag: 'wait-ads' }) : [])).then((ns) => ns.forEach((n) => n.close())).catch(() => {});
+    } catch (e) { /* no notifications on this device */ }
   }
   function paint() {
     const body = panel && panel.querySelector('[data-atx-body]');

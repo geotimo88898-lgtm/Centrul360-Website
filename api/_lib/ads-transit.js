@@ -27,7 +27,9 @@
 //     comes back to him as „Refăcută”. The same after his yes while it is not made yet: only what he saw goes live.
 //     Changing only a `why` changes nothing
 //   - an ad joining a campaign already on Meta gets that campaign's ad set as it is (its budget, audience, placements):
-//     the card shows those, as they were made, and says the ad joins it; the code's own are for a new campaign only
+//     the card shows those, as they were made, and says the ad joins it; the code's own are for a new campaign only. A
+//     change he asks there for the campaign (its budget, its audience) is a job of its own (actions, with transit: its
+//     own card); the ad's card comes back once something of the ad changes (`rev: 2` on the ad, when nothing else does)
 //   - site.pauseAfter (campaigns it replaces) and site.sharePixel are on each of its cards; the campaigns are switched off
 //     only once every new ad of the job is on Meta (one rejected: none is switched off, and that is written down)
 //   - never take `transit` off a job that waits: it would run at the next clock without him. Taking the job out of JOBS
@@ -35,8 +37,9 @@
 //   - a job with transit that is already done is closed: nothing of it is asked, nothing of it comes back (a new ad: a
 //     new job)
 //
-// data/ads-transit.json: { items: { <id>: { id, job, campaign, ad, fp (what he saw), status: pending | approved | rejected |
-//   change, at, redone, decidedAt, by, byName, note, history: [{ at, what, by, byName, note }] } } }
+// data/ads-transit.json: { items: { <id>: { id, job, campaign, ad, fp (what he saw), was (the fingerprint it had before
+//   2.12, when nothing of it changed since: what his phone was told), status: pending | approved | rejected | change, at,
+//   redone, decidedAt, by, byName, note, history: [{ at, what, by, byName, note }] } } }
 // data/ads-transit-media.json: { <url>: { h (the content's hash), k (its ETag or length) } }
 // What was made and what Meta answered stays in data/ads-once.json (site.<job>.<campaign>.ads, adErrors, done, log).
 
@@ -51,6 +54,10 @@ const sha = (s) => crypto.createHash('sha1').update(String(s)).digest('hex');
 const idOf = (job, camp, ad) => sha([job, camp || '', ad || ''].join('\u0001')).slice(0, 12);
 // what he looks at and what is made; the reasons („why”) left out: a better line is not a new ad (a rule's RegExp as its text)
 const fpOf = (x) => sha(JSON.stringify(x, (k, v) => (k === 'why' ? undefined : v instanceof RegExp ? String(v) : v))).slice(0, 12);
+// the fingerprint as it was before 2.12 (its words and file names only): a card written then whose words and files are
+// still these is the same card (sync takes it over without asking him again)
+const fp0Of = (x) => sha(JSON.stringify(x, (k, v) => (k === 'why' ? undefined : v))).slice(0, 12);
+const STATUS = { approve: 'approved', reject: 'rejected', change: 'change' };
 
 // ------------------------------------------------------------------ the pictures and videos, by what they are
 // Read where the card and Meta read them (the site: the same Worker serves the card's /brand_asset/ads/ and
@@ -66,7 +73,26 @@ function mediaOf(j, a) {
   return c && c.image ? [urlOf(c.image)] : [];
 }
 const memo = new Map(); // this instance's last look at each address: { h, k, t }
+const reading = new Map(); // the whole reads under way: looks at once share one (a big video is read once, not per look)
 const tagOf = (r) => { const e = r.headers.get('etag') || '', n = r.headers.get('content-length') || '', m = r.headers.get('last-modified') || ''; return e ? 'e' + e : n && m ? 'n' + n + '|' + m : ''; };
+// the body's hash as it comes in (hashOf of the same bytes), never all of it in memory at once
+async function hashBody(r) {
+  const h = crypto.createHash('sha256'), rd = r.body && r.body.getReader ? r.body.getReader() : null;
+  let n = 0;
+  if (rd) for (;;) { const x = await rd.read(); if (x.done) break; n += x.value.length; h.update(Buffer.from(x.value)); }
+  else { const b = Buffer.from(await r.arrayBuffer()); n = b.length; h.update(b); }
+  return n ? h.digest('hex').slice(0, 16) : '';
+}
+// read whole and hashed: '' when it can't be read (never throws)
+async function readHash(url, k) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return '';
+    const h = await hashBody(r);
+    if (h) memo.set(url, { h, k: tagOf(r) || k, t: Date.now() });
+    return h;
+  } catch (e) { return ''; }
+}
 // its hash now, '' when it can't be read; prev: as stored; fresh: not from this instance's memory (right before Meta)
 async function look(url, prev, fresh) {
   const m = memo.get(url);
@@ -75,15 +101,13 @@ async function look(url, prev, fresh) {
   let k = '';
   try { const r = await fetch(url, { method: 'HEAD' }); if (r.ok) k = tagOf(r); } catch (e) { /* read whole, below */ }
   if (k && known && known.k === k && known.h) { memo.set(url, { h: known.h, k, t: Date.now() }); return known.h; }
-  try {
-    const r = await fetch(url);
-    if (!r.ok) return '';
-    const buf = Buffer.from(await r.arrayBuffer());
-    if (!buf.length) return '';
-    const h = hashOf(buf);
-    memo.set(url, { h, k: tagOf(r) || k, t: Date.now() });
-    return h;
-  } catch (e) { return ''; }
+  let p = reading.get(url);
+  if (!p) {
+    p = readHash(url, k);
+    reading.set(url, p);
+    p.then(() => { if (reading.get(url) === p) reading.delete(url); });
+  }
+  return p;
 }
 // the hashes of every picture and video the transit jobs name (url → hash): read now where they can be (opts.fresh: those
 // read again whatever this instance remembers), else as last known; opts.peek: as last known, nothing read
@@ -131,27 +155,27 @@ const setOf = (c, S) => Object.assign(keep(c, SET_C), keep(S, SET_S));
 
 // the cards of a job: one per ad of a site job, one for any other job. ctx: { once (what is on Meta, data/ads-once.json),
 // hash (url → its content's hash) }; a picture or video not read yet gives no fingerprint (fp ''): nothing of that ad is
-// asked or made until it can be read
+// asked or made until it can be read. fp0: the same card's fingerprint as it was before 2.12
 function proposalsOf(j, ctx) {
   if (!j || !j.transit || !j.id) return [];
   const x = ctx || {}, on = x.once || {}, hash = x.hash || (() => '');
   const pin = (urls) => { const m = {}; let ok = true; urls.forEach((u) => { const h = hash(u); if (!h) ok = false; m[u] = h; }); return { m, ok }; };
   if (j.site && Array.isArray(j.site.campaigns)) {
-    const S = j.site, s = drop(S, ['campaigns'].concat(SET_S)), out = [];
+    const S = j.site, s = drop(S, ['campaigns'].concat(SET_S)), s0 = Object.assign({}, S, { campaigns: undefined }), out = [];
     S.campaigns.forEach((c) => {
       const sc = (((on.site || {})[j.id] || {})[c.name]) || {};
-      const set = sc.adsetId ? sc.set || { adset: sc.adsetId } : setOf(c, S), cc = drop(c, ['ads'].concat(SET_C));
+      const set = sc.adsetId ? sc.set || { adset: sc.adsetId } : setOf(c, S), cc = drop(c, ['ads'].concat(SET_C)), c0 = Object.assign({}, c, { ads: undefined });
       (c.ads || []).forEach((a) => {
         const md = pin(mediaOf(j, a));
         out.push({ id: idOf(j.id, c.name, a.name), job: j.id, campaign: c.name, ad: a.name, c, a, set, joins: !!sc.adsetId, media: md.m,
-          fp: md.ok ? fpOf({ s, c: cc, a, from: j.notBefore || '', set, m: md.m }) : '' });
+          fp: md.ok ? fpOf({ s, c: cc, a, from: j.notBefore || '', set, m: md.m }) : '', fp0: fp0Of({ s: s0, c: c0, a, from: j.notBefore || '' }) });
       });
     });
     return out;
   }
-  const md = pin(mediaOf(j));
+  const md = pin(mediaOf(j)), j0 = Object.assign({}, j, { id: undefined, transit: undefined });
   return [{ id: idOf(j.id), job: j.id, campaign: '', ad: '', media: md.m,
-    fp: md.ok ? fpOf(Object.assign({}, j, { id: undefined, transit: undefined }, Object.keys(md.m).length ? { m: md.m } : {})) : '' }];
+    fp: md.ok ? fpOf(Object.assign({}, j0, Object.keys(md.m).length ? { m: md.m } : {})) : '', fp0: fp0Of(j0) }];
 }
 // a job that ended without doing it (given up, or Google Ads refused it): its last word in the log
 function endOf(once, id) {
@@ -211,9 +235,20 @@ async function sync(opts) {
           ch = true;
           continue;
         }
-        // a closed job's cards stay as they are; one still waiting goes (nothing of the job can be made any more)
-        if (closed && r.status === 'pending') { delete d.items[p.id]; ch = true; continue; }
+        // a closed job's cards stay as they are; one waiting again (an „Înapoi” that crossed the run closing its job) goes
+        // back to what he decided last, for the record; one he never decided goes (nothing of the job is made any more)
+        if (closed && r.status === 'pending') {
+          const h = (r.history || []).filter((e) => STATUS[e.what]).pop();
+          if (h) Object.assign(r, { status: STATUS[h.what], decidedAt: h.at, by: h.by || '', byName: h.byName || '', note: h.note || '' });
+          else delete d.items[p.id];
+          ch = true;
+          continue;
+        }
         if (closed || !p.fp || r.fp === p.fp || made(once, j, p)) continue;
+        // written before 2.12 and nothing of it changed since (its words and files): the same card, its decision kept;
+        // `was` keeps the fingerprint his phone was told (it doesn't ring again for it)
+        if (r.fp === p.fp0) { r.was = r.fp; r.fp = p.fp; ch = true; continue; }
+        delete r.was;
         if (r.status !== 'pending') {
           r.history = (r.history || []).concat({ at: now, what: 'redone', from: r.status }).slice(-20);
           r.status = 'pending'; r.redone = now;
@@ -234,18 +269,20 @@ async function sync(opts) {
   return { doc, jobs, once, ctx };
 }
 // what waits for him (oldest first), as his phone and his bell count it: [{ key: the card and its version, label }]
+const keyOf = (r) => r.id + '@' + (r.was || r.fp);
 function waitList(doc, jobs, ctx) {
   const byId = new Map(jobs.map((j) => [j.id, j]));
   return Object.values(doc.items).filter((r) => r.status === 'pending' && byId.has(r.job)).sort((a, b) => String(a.at).localeCompare(String(b.at)))
-    .map((r) => ({ key: r.id + '@' + r.fp, label: labelOf(byId.get(r.job), r, ctx) }));
+    .map((r) => ({ key: keyOf(r), label: labelOf(byId.get(r.job), r, ctx) }));
 }
 // his phone and his bell: what waits, one line that counts it (_lib/wait-push.js)
 const tellOwner = (doc, jobs, ctx) => require('./wait-push').tell('ads', waitList(doc, jobs, ctx));
-// his page on screen (portal-transit.js POST seen, api/ads-transit.js checks it is his): the cards he has in front of him
-// count as told, so his phone doesn't ring for them. items: [{ id, fp }] as drawn
+// his page on screen (portal-transit.js POST seen, api/ads-transit.js checks it is his): the cards he has in front of him,
+// in the version drawn, count as told, so his phone doesn't ring for them. items: [{ id, fp }] as drawn
 async function seen(items) {
-  const keys = new Set((Array.isArray(items) ? items : []).slice(0, 200).map((x) => String((x && x.id) || '') + '@' + String((x && x.fp) || '')));
   const { doc, jobs, ctx } = await sync();
+  const keys = new Set();
+  (Array.isArray(items) ? items : []).slice(0, 200).forEach((x) => { const r = doc.items[String((x && x.id) || '')]; if (r && r.fp === String((x && x.fp) || '')) keys.add(keyOf(r)); });
   return require('./wait-push').tell('ads', waitList(doc, jobs, ctx), { seen: keys });
 }
 
@@ -303,6 +340,13 @@ async function gate(jobsIn, once, opts) {
   return G;
 }
 
+// something of this job waits for him now, read now (ads-once.js run, right before it closes the job: an „Înapoi” or a
+// card redone while the run made the others keeps the job open)
+async function waiting(jobId) {
+  const d = await load();
+  return Object.values(d.items).some((r) => r.job === jobId && (r.status === 'pending' || r.status === 'change'));
+}
+
 // the transit jobs approved and not made yet, with their moment come (the minute clock runs them)
 async function due() {
   const AO = require('./ads-once');
@@ -336,12 +380,16 @@ function actionLine(a) {
 }
 function viewOf(j, p, once, defaults) {
   const d = defaults || {};
+  // a picture or video by what it is (its hash on the address): one saved anew under the same name is fetched anew, never
+  // the copy his phone kept of the earlier one
+  const ver = (src, key) => { const h = src && p.media && p.media[key]; return h ? src + (src.includes('?') ? '&' : '?') + 'v=' + h : src; };
   if (j.site && p.c) {
     const c = p.c, a = p.a, S = j.site;
     // where, who and how much: the code's for a new campaign; the ad set's as it was made for an ad that joins one
     const k = p.set || setOf(c, S);
     const km = k.radiusKm || d.radiusKm || 7, ages = k.ages || [];
-    const v = a.video && a.video.url ? { type: 'video', src: local(a.video.url), poster: local(a.video.thumb) } : picture(a.image) ? { type: 'image', src: picture(a.image), story: picture(a.story) } : null;
+    const v = a.video && a.video.url ? { type: 'video', src: ver(local(a.video.url), String(a.video.url)), poster: ver(local(a.video.thumb), String(a.video.thumb || '')) }
+      : picture(a.image) ? { type: 'image', src: ver(picture(a.image), urlOf(a.image)), story: a.story ? ver(picture(a.story), urlOf(a.story)) : '' } : null;
     return { kind: 'ad', title: shortName(a.name), name: a.name, city: c.city || '', cityShort: CITY_SHORT[c.city] || '', budget: Number(k.budget) || 0, inCampaign: (c.ads || []).length,
       campaign: c.name, adset: k.adsetName || (k.city ? k.city + ' ' + km + ' km · ' + (k.everyone ? 'femei și bărbați ' : 'femei ') + ages.join('-') : ''), newCampaign: !p.joins,
       audience: k.city ? { women: !k.everyone, ages, km, warm: !!k.audJob } : null, dest: c.formId || c.formJob ? { kind: 'form' } : { kind: 'site', path: String(a.path || c.path || '').split('?')[0] },
@@ -353,7 +401,7 @@ function viewOf(j, p, once, defaults) {
   if (j.b2b && j.b2b.campaign) {
     const c = j.b2b.campaign;
     return { kind: 'ad', title: shortName(c.adName || c.name), name: c.adName || c.name, city: 'România', cityShort: 'RO', budget: Number(c.budget) || 0, inCampaign: 1, campaign: c.name, adset: c.adsetName || '',
-      newCampaign: true, audience: { women: false, ages: c.ages || [], km: 0 }, dest: { kind: 'form' }, creative: picture(c.image) ? { type: 'image', src: picture(c.image) } : null,
+      newCampaign: true, audience: { women: false, ages: c.ages || [], km: 0 }, dest: { kind: 'form' }, creative: picture(c.image) ? { type: 'image', src: ver(picture(c.image), urlOf(c.image)) } : null,
       text: String(c.text || ''), headlines: (c.headlines || []).filter(Boolean).map(String), description: String(c.description || ''), cta: c.cta || '', why: String(j.why || ''), from: j.notBefore || '', until: '' };
   }
   const changes = Array.isArray(j.actions) ? j.actions.map(actionLine) : Object.keys(OTHER).filter((k) => j[k]).map((k) => OTHER[k]);
@@ -421,7 +469,6 @@ async function decide(items, what, note, who) {
   const { once } = await sync(); // the code's latest first: a card whose content changed since he looked is not decided blind
   const closed = (r) => !!(once.done || {})[r.job];
   const now = new Date().toISOString(), w = { id: (who && who.id) || '', name: (who && who.name) || '' };
-  const STATUS = { approve: 'approved', reject: 'rejected', change: 'change' };
   const out = { done: [], changed: [], jobs: [] };
   await update((d) => {
     out.done = []; out.changed = []; out.jobs = [];
@@ -449,4 +496,4 @@ async function decide(items, what, note, who) {
   return out;
 }
 
-module.exports = { KEY, MEDIA_KEY, proposalsOf, idOf, made, load, sync, seen, gate, due, list, count, decide, viewOf, shortName, setOf, hashOf, urlOf, mediaOf, verify };
+module.exports = { KEY, MEDIA_KEY, proposalsOf, idOf, made, load, sync, seen, gate, due, waiting, list, count, decide, viewOf, shortName, setOf, hashOf, urlOf, mediaOf, verify };

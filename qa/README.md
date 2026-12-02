@@ -32,7 +32,10 @@ Transit reclame (Admin → Transit reclame): seed-ul pune câteva reclame invent
 buget, o oprire) se scrie în `qa/.data/qa-meta-calls.json`, cu id-uri inventate. `api-checks.cjs` verifică poarta (TR): fără
 „da” nu se face nimic (nici reclamele M2 din cod), ce e respins nu se face niciodată, „da”-ul doar se notează și ceasul de
 5 minute o face, o poză schimbată sub același nume revine la el, o reclamă refuzată nu le oprește pe celelalte, două rulări
-odată fac o singură campanie, decide doar adminul, iar o privire pe listă nu oprește nicio notificare.
+odată fac o singură campanie, decide doar adminul, iar o privire pe listă nu oprește nicio notificare. Și: un video sau o
+reclamă B2B urcate la o încercare de dinainte nu se refolosesc după „da”-ul pe varianta nouă, un „Înapoi” venit în timpul
+unei rulări ține jobul deschis, un video pe care Meta nu-l termină se lasă după 3 zile, o rulare tăiată ține ceasul cel mult
+5 minute, iar cardurile scrise înainte de 2.12 nu revin și nu sună din nou.
 
 Încărcările mari (fișierele din „Ce schimbăm?”, clipurile din Filmări, video-urile Academy) merg pe server ca pe Cloudflare:
 `/vendor/blob-upload.js` e `cf/blob-upload-r2.js`, iar bucățile de 8 MB se scriu în folderul de date.

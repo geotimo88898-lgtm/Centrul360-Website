@@ -6,7 +6,8 @@
 //   - it rings once per round: when nothing he was told about still waits (he went through them), or 2 hours after the
 //     last ring; what comes in between updates the line without a sound
 //   - nothing new: the bell's line follows the count as it is (he went through some: quietly, bell only; none left: the
-//     line goes)
+//     line goes). No push for that: it would be noise (he did it himself) and a push can't take a line back; his Transit
+//     page on screen takes the ads line off that device's notifications (portal-transit.js)
 //   - his Transit page on screen (seen: the keys he has in front of him, sent by the page itself): told, nothing rings. A
 //     look at the list from anywhere else tells nothing
 //   - two callers at once never ring twice: the store is changed with a compare-and-set, and only the caller whose change

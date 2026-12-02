@@ -9,7 +9,7 @@
 // of the file).
 
 const crypto = require('crypto');
-const { readJSON, writeJSON, readJSONTagged, writeJSONIf } = require('./store');
+const { readJSON, writeJSON, readJSONTagged, writeJSONIf, createOnce } = require('./store');
 const { loadConnection } = require('./facebook');
 const ads = require('./meta-ads');
 const AC = require('./ads-cache');
@@ -1809,9 +1809,12 @@ async function sitePicture(file) {
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 // One run at a time (two clocks landing together would apply a job twice): data/ads-once.json `running` (when) and
 // `runBy` (which run), taken with a compare-and-set before anything else, so two runs never both pass; renewed after each
-// ad made, given back at the end, each time only while it is still this run's (no save ever undoes another run's claim).
-// A run quiet for longer than this is gone (the Worker's scheduled event lives 15 minutes at most).
-const LOCK_MS = 15 * 60e3;
+// ad made and as its saves go (at least every half minute), given back at the end, each time only while it is still this
+// run's (a save never writes these two, so none undoes another run's claim). A lock not renewed for this long belongs to
+// a run that is gone (one riding on an answer, api/portal-pulse.js, is cut 30 s after it): the clock takes it then
+const LOCK_MS = 5 * 60e3;
+// a claim (below) lives as long as a run can (the Worker's scheduled event: 15 minutes at most)
+const CLAIM_MS = 15 * 60e3;
 async function lockTake(me) {
   const { data, etag } = await readJSONTagged(KEY, {});
   const d = data && typeof data === 'object' ? data : {};
@@ -1841,14 +1844,17 @@ async function lockFree(me) {
 }
 // The second guard: each ad, and each new campaign, is claimed right before it is made (a compare-and-set on
 // data/ads-once-claims.json), so not even two runs at once (one that took over the lock from a run that hung) make it
-// twice. A claim stays a run's lock time; after that its run is gone, and what it made is found on Meta first, by name.
+// twice. A claim stays as long as a run can live; after that its run is gone, and what it made is found on Meta first, by
+// name.
 const CLAIMS = 'data/ads-once-claims.json';
 async function claim(keys, me) {
   for (let i = 0; i < 6; i++) {
     const { data, etag } = await readJSONTagged(CLAIMS, {});
+    // (the very first claim: the document is made first, so that one too is a compare-and-set)
+    if (!etag && i === 0) { await createOnce(CLAIMS, '{}').catch(() => false); continue; }
     const d = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
     const now = Date.now();
-    if (keys.some((k) => d[k] && d[k].by !== me && now - Date.parse(d[k].at) < LOCK_MS)) return false;
+    if (keys.some((k) => d[k] && d[k].by !== me && now - Date.parse(d[k].at) < CLAIM_MS)) return false;
     Object.keys(d).forEach((k) => { if (now - Date.parse(d[k].at) > 7 * 864e5) delete d[k]; });
     keys.forEach((k) => { d[k] = { at: new Date(now).toISOString(), by: me }; });
     if (await writeJSONIf(CLAIMS, d, etag, { quiet: true })) return true;
@@ -1976,10 +1982,11 @@ async function run(opts) {
   if (!JOBS.some(may(first, transit ? await TA.gate(JOBS, first, { peek: true }) : ALL))) return { skipped: 'nothing' };
   const me = crypto.randomBytes(6).toString('hex');
   if (!(await lockTake(me))) return { skipped: 'running' };
-  let doc = null;
-  const save = () => writeJSON(KEY, doc, { quiet: true });
-  // after each ad made: the lock renewed; taken by another run meanwhile (this one hung): this one stops here
-  const renew = async () => { const t = await lockTouch(me); if (!t) throw new Error('ads-once: the run lock went to another run'); doc.running = t; };
+  let doc = null, touched = Date.now();
+  // after each ad made, and as the saves go (half a minute after the last time): the lock renewed; taken by another run
+  // meanwhile (this one hung): this one stops here. (`running` stays as read in doc: a save merges onto the stored one)
+  const renew = async () => { if (!(await lockTouch(me))) throw new Error('ads-once: the run lock went to another run'); touched = Date.now(); };
+  const save = async () => { await writeJSON(KEY, doc, { quiet: true }); if (Date.now() - touched > 30e3) await renew(); };
   const out = [], problems = [];
   try {
     // a read that fails throws: nothing is applied and nothing overwritten this hour (a doc read as empty would apply
@@ -2433,14 +2440,16 @@ async function run(opts) {
               const ok = await TA.verify([a.video.url, a.video.thumb].filter(Boolean), want);
               if (!ok.ok) { if (ok.changed) changed.push(...ok.changed); else await adFail(c, sc, a, 'videoul ' + ok.why); continue; }
             }
-            // a video (a reel of Conținut, by its public link): into the account once, shared by the job's ads, and Meta's
-            // processing waited on; still processing: tried again at the next clock without a word (it isn't a refusal, and
-            // is never given up as one)
+            // a video (a reel of Conținut, by its public link): into the account once per content (a transit ad's: the one he
+            // approved, by its hash, so an upload of an earlier version is never reused), shared by the job's ads, and
+            // Meta's processing waited on; still processing: tried again at the next clock without a word (not a refusal),
+            // given up only 3 days after his yes (after notBefore, when later), said so
             st.videos = st.videos || {};
-            const vu = await ads.videoUpload(conn, a.video.url, a.name, st.videos[a.video.url]);
-            if (vu.error) { delete st.videos[a.video.url]; await adFail(c, sc, a, vu.error); continue; }
-            st.videos[a.video.url] = vu.videoId; await save();
-            if (vu.pending) continue;
+            const vk = a.video.url + (j.transit ? '#' + (want[a.video.url] || '') : '');
+            const vu = await ads.videoUpload(conn, a.video.url, a.name, st.videos[vk]);
+            if (vu.error) { delete st.videos[vk]; await adFail(c, sc, a, vu.error); continue; }
+            st.videos[vk] = vu.videoId; await save();
+            if (vu.pending) { if (j.transit && G.late(j, c, a)) await adFail(c, sc, a, 'Meta nu a terminat de procesat videoul'); continue; }
             media = { videoId: vu.videoId, thumbUrl: a.video.thumb || '' };
           } else {
             const pic = await sitePicture(a.image);
@@ -2502,8 +2511,9 @@ async function run(opts) {
         doc.log.push({ job: j.id, at: new Date().toISOString(), expired: true, why: why.slice(0, 600) });
         await save();
         await tell({ tone: 'bad', tag: 'once-expired-' + j.id, title: 'NEFĂCUT ⚠️ - ' + j.why, text: why });
-      } else if (left || G.open(j)) {
-        // something still to make, or still waiting for the owner (or for the change he asked): the job stays open for it
+      } else if (left || G.open(j) || (j.transit && (await TA.waiting(j.id).catch(() => true)))) {
+        // something still to make, or still waiting for the owner (or for the change he asked; read again now, as an
+        // „Înapoi” may have come while this run made the others): the job stays open for it
         if (fails.length) {
           problems.push(...fails);
           await tell({ tone: 'bad', tag: 'once-fail-' + j.id, title: 'NU ÎNCĂ ⚠️ - ' + j.why, text: 'Mai încerc: ' + fails.join(' · ') });
@@ -2647,6 +2657,10 @@ async function run(opts) {
           const same = have.ok ? (have.j.data || []).find((x) => x.name === c.adName) : null;
           if (same) st.adId = String(same.id);
           else {
+            // its picture and words as approved now (Transit: the picture by its content): what an earlier attempt made of
+            // another version (before a change he approved) is made again, never reused
+            const want = crypto.createHash('sha1').update(JSON.stringify([c.adName, c.text, c.headlines, c.description, c.cta, c.image, G.media(j)[TA.urlOf(c.image)] || ''])).digest('hex').slice(0, 12);
+            if (st.madeFor !== want) { delete st.hash; delete st.creativeId; st.madeFor = want; }
             if (!st.creativeId) {
               if (!st.hash) {
                 const pic = await sitePicture(c.image);
