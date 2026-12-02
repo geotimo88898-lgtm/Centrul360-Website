@@ -46,11 +46,14 @@ const NEGATIVES = ['gratuit', 'gratis', 'curs', 'cursuri', 'acreditare', 'job', 
   'oradea', 'iasi', 'brasov', 'constanta', 'sibiu', 'craiova', 'deva', 'resita', 'lugoj', 'chirurg', 'chirurgie', 'spital', 'filler', 'acid hialuronic',
   'mezoterapie', 'laser co2', 'epilare'];
 const NEG_EXACT = ['botox', 'botox pret'];
-// 2.12: „sala” off (it blocked „tonifiere fără sală” and „slăbire fără sală”, the EMS ad's own promise); in: the searches that
-// mean something else (a goiter, a bird's crop, prostate or fibroid HIFU, infectious cellulitis, RF ablation, dental cavitation,
-// pumps, the EMS courier, make-up contour), do-it-yourself and reading, the gym, other cities. Phrase; a negative matches no
-// accent and no plural, so both forms where they differ
-const NEG_OFF = ['sala'];
+// 2.12: off, the words that blocked the buyers the ads speak to („fără operație”, „fără diete stricte”, „zero efort”): „sala”
+// („tonifiere fără sală”), „dieta” („slăbire burtă fără dietă”), „regim” („slăbire fără regim”), „exercitii” („tonifiere fără
+// exerciții”), „chirurgie” („lifting fără chirurgie”); the surgery, diet and gym searches stay out through phrases a „fără …” or
+// „non chirurgical” search never holds (NEG_ADD; BUYERS in check() proves it). In: the searches that mean something else (a
+// goiter, a bird's crop, prostate or fibroid HIFU, infectious cellulitis, RF ablation, dental cavitation, pumps, the EMS courier,
+// make-up contour), do-it-yourself and reading, the gym, other cities. Phrase; a negative matches no accent and no plural, so
+// both forms where they differ
+const NEG_OFF = ['sala', 'dieta', 'regim', 'exercitii', 'chirurgie'];
 const NEG_ADD = [
   'tiroida', 'tiroidă', 'tiroidiana', 'tiroidiană', 'nodul', 'noduli', 'nodulara', 'nodulară', 'polinodulara', 'multinodulara', 'endemica', 'difuza',
   'hipertiroidism', 'hipotiroidism', 'endocrinolog', 'iod', 'hashimoto', 'basedow', 'gaina', 'gaini', 'găini', 'pasari', 'păsări', 'porumbel', 'porumbei', 'pui',
@@ -61,7 +64,12 @@ const NEG_ADD = [
   'kinetoterapie', 'fizioterapie', 'recuperare medicala', 'pareza', 'paralizie', 'tens',
   'curier', 'colet', 'posta', 'tracking', 'awb',
   'auto', 'machiaj', 'make up', 'fond de ten', 'paleta',
-  'chirurgical', 'chirurgicala', 'injectabila', 'aqualyx',
+  'injectabila', 'aqualyx',
+  // surgery, diet and gym, never inside „fără chirurgie”, „non chirurgical”, „fără dietă”, „fără regim”, „fără exerciții”
+  'chirurgie plastica', 'chirurgie plastică', 'chirurgie estetica', 'chirurgie estetică', 'chirurgia plastica', 'chirurgia plastică', 'chirurgia estetica',
+  'chirurgia estetică', 'blefaroplastie', 'abdominoplastie', 'lifting chirurgical', 'facial chirurgical',
+  'dieta keto', 'dietă keto', 'dieta rina', 'dieta dukan', 'dieta disociata', 'dieta pentru', 'dietă pentru', 'dieta de slabire', 'dieta slabire', 'meniu', 'calorii',
+  'plan alimentar', 'regim pentru', 'regim de slabire', 'regim slabire', 'regim keto', 'exercitii pentru', 'exerciții pentru', 'exercitii abdomen', 'exercitii burta',
   'cum', 'cauze', 'cauza', 'remedii', 'naturist', 'suplimente', 'capsule', 'centura', 'brau', 'folie', 'gel', 'plasturi', 'yoga', 'pilates', 'video', 'youtube',
   'tutorial', 'pdf', 'forum', 'reteta', 'copii', 'copil', 'bebelus', 'pantaloni', 'colanti', 'perie', 'ventuze', 'sala de fitness', 'sala de forta', 'antrenor',
   'galati', 'galați', 'ploiesti', 'ploiești', 'pitesti', 'pitești', 'bacau', 'bacău', 'suceava', 'targu mures', 'târgu mureș', 'baia mare', 'satu mare',
@@ -69,14 +77,15 @@ const NEG_ADD = [
 
 // the ad groups; {C} = the city, {A} = the address. kw: phrase match as made on 1.12 (kwOff: paused 2.12; kwAdd: added
 // 2.12); exact: exact match. only: the clinics that do it. h / d: the group's own titles and description (2.12). cases: false
-// where the page shows no before/after case. added: made by the launch (2.12), not by gsearch
+// where the page shows no before/after case of the group's own treatment (Red Sculpt and 40K Slim: their pages show Liposonix and
+// HIFU cases, labelled so; none of the approved cases is theirs). added: made by the launch (2.12), not by gsearch
 const GROUPS = [
   { key: 'hifu-gusa', name: 'HIFU gușă', path: 'tratament-hifu', p1: 'hifu-gusa',
     kw: ['hifu gusa', 'hifu barbie', 'barbie dubla', 'gusa tratament', 'tratament gusa', 'tratament barbie dubla', 'scapa de gusa', 'scapa de barbia dubla', 'gusa fara operatie',
       'eliminare gusa', 'lipoliza barbie', 'hifu gat', 'hifu {c}'],
     kwAdd: ['hifu pret', 'pret hifu', 'oferta hifu', 'grasime sub barbie'],
-    h: ['HIFU Gușă în {C}', 'Pentru Bărbia Dublă și Gușă', 'Bărbie Dublă Fără Operație', 'O Singură Ședință de HIFU', 'Contur Definit, Fără Ace', 'Te Întorci la Treabă Imediat'],
-    d: ['HIFU pentru gușă și bărbie dublă: o singură ședință, fără ace, fără operație.'] },
+    h: ['HIFU Gușă în {C}', 'Pentru Bărbia Dublă și Gușă', 'Bărbie Dublă Fără Operație', 'Frecvent o Singură Ședință', 'Contur Definit, Fără Ace', 'Te Întorci la Treabă Imediat'],
+    d: ['HIFU pentru gușă și bărbie dublă: frecvent o singură ședință, fără ace, fără operație.'] },
   { key: 'lifting', name: 'Lifting și piele lăsată (față)', path: 'tratament-hifu-full-face', p1: 'lifting',
     kw: ['hifu fata', 'hifu facial', 'hifu full face', 'lifting fara operatie', 'lifting facial', 'lifting nechirurgical', 'piele lasata fata', 'ten lasat', 'obraji lasati',
       'lifting hifu', 'contur facial', 'fata lasata'],
@@ -107,17 +116,17 @@ const GROUPS = [
     kwAdd: ['celulita {c}', 'tratament coaja de portocala', 'eliminare celulita'],
     h: ['Tratament Celulită {C}', 'Pentru Coaja de Portocală', 'Red Sculpt și 40K Slim', 'Coapse și Fese Mai Netede', 'Fără Efort, Fără Ace'],
     d: ['Celulita de pe coapse și fese, tratată cu Red Sculpt și 40K Slim. Fără ace, fără efort.'] },
-  { key: 'red-sculpt', name: 'Red Sculpt (piele lăsată, corp)', path: 'tratament-radiofrecventa', p1: 'red-sculpt',
+  { key: 'red-sculpt', name: 'Red Sculpt (piele lăsată, corp)', path: 'tratament-radiofrecventa', p1: 'red-sculpt', cases: false,
     kw: ['radiofrecventa corporala', 'radiofrecventa', 'red sculpt', 'piele lasata abdomen', 'piele lasata brate', 'piele lasata dupa slabire', 'fermitate piele', 'piele flasca',
       'tratament piele lasata'],
     kwOff: ['radiofrecventa', 'fermitate piele', 'piele flasca'],
     kwAdd: ['radiofrecventa abdomen', 'radiofrecventa burta', 'radiofrecventa coapse', 'radiofrecventa brate', 'radiofrecventa celulita'],
     h: ['Red Sculpt în {C}', 'Celulită și Piele Lăsată', 'Piele Fermă pe Burtă și Brațe', 'Piele Lăsată După Slăbire?', 'Fermitate Fără Ace', 'Fără Timp de Recuperare'],
     d: ['Red Sculpt strânge pielea lăsată de pe burtă, brațe și coapse. Fără ace, fără pauză.'] },
-  { key: '40k-slim', name: '40K Slim', path: 'tratament-cavitatie', p1: '40k-slim',
+  { key: '40k-slim', name: '40K Slim', path: 'tratament-cavitatie', p1: '40k-slim', cases: false,
     kw: ['cavitatie', 'cavitatie pret', 'cavitatie burta', 'ultrasunete cavitatie', '40k slim', 'lipocavitatie'],
-    h: ['40K Slim în {C}', 'Ultrasunete 40K pe Grăsime', 'Talie Mai Subțire, Fără Ace', 'Burtă și Coapse Remodelate', 'Fără Durere, Fără Recuperare'],
-    d: ['40K Slim: ultrasunete de 40 kHz pentru grăsimea localizată de pe burtă și coapse.'] },
+    h: ['40K Slim în {C}', 'Ultrasunete pe Grăsime', 'Talie Mai Subțire, Fără Ace', 'Burtă și Coapse Remodelate', 'Fără Durere, Fără Recuperare'],
+    d: ['40K Slim: ultrasunete de joasă frecvență pentru grăsimea localizată de pe burtă și coapse.'] },
   { key: 'ems', name: 'EMS (tonifiere)', path: 'tratament-ems', p1: 'ems', only: ['tm'],
     kw: ['ems', 'electrostimulare', 'electrostimulare musculara', 'tonifiere musculara', 'tonifiere fesieri', 'tonifiere abdomen', 'emsculpt', 'emslim'],
     kwOff: ['ems'],
@@ -137,11 +146,14 @@ const GROUPS = [
 ];
 // in every ad of the clinic, after the group's own lines (Google mixes them; 15 titles and 4 descriptions at most). Where the
 // page shows no before/after case (cases: false): no results title, and the rating line without „rezultate reale”
-const H_ALL = ['Clinica Centrul360 {C}', 'Nota 5,0 pe Google', 'Peste 300 de Recenzii', 'Fără Ace, Fără Operație', 'Rezervă Online în 2 Minute', 'Rezultate Reale Înainte/După',
-  'Reducere la Plata Online', 'Mai Avantajos în Pachet', 'Alegi Ziua și Ora pe Site'];
+// Only what the site says at every moment: a package always costs less than its sessions at the price list (shop.js catalog
+// drops one that doesn't), but while the -50% is on, an entry package can cost more than its sessions bought one by one at
+// that moment's prices (scara-fata-1, scara-corp-1): so its value at the price list, never „mai avantajos” or „una câte una”
+const H_ALL = ['Clinica Centrul360 {C}', 'Nota 5,0 pe Google', 'Peste 300 de Recenzii', 'Fără Ace, Fără Operație', 'Rezervi și Plătești Online', 'Rezultate Reale Înainte/După',
+  'Reducere la Plata Online', 'Valoare Mai Mare în Pachet', 'Alegi Ziua și Ora pe Site'];
 const D_ALL = ['Nota 5,0 pe Google, din peste 300 de recenzii. Vezi rezultate reale, înainte și după.',
-  'Alegi tratamentul, ziua și ora pe site și plătești online, cu reducere. Durează 2 minute.',
-  'În pachet plătești mai puțin decât valorează ședințele din el, luate una câte una.'];
+  'Alegi tratamentul, ziua și ora pe site și plătești online, cu reducere.',
+  'În pachet plătești mai puțin decât valorează ședințele din el la prețul de listă.'];
 const H_CASES = H_ALL[5], D_CASES = D_ALL[0];
 const D_RATING = 'Nota 5,0 pe Google, din peste 300 de recenzii ale clientelor noastre.';
 const SITELINKS = [
@@ -157,6 +169,17 @@ const SITELINKS_ADD = [
   { t: 'Slăbire Localizată', d1: 'Liposonix, 40K Slim, HIFU', d2: 'Fără diete stricte, fără efort', path: 'grasime-localizata' },
 ];
 const CALLOUTS_ADD = ['Peste 300 de Recenzii', 'Reducere la Plata Online', 'Fără Diete Stricte', 'Fără Efort'];
+// 2.12: a sitelink of 1.12 whose words the site doesn't hold as they are (tratament-hifu: „Frecvent o ședință HIFU”): the launch
+// unlinks the one made then (by its place: madeAt sl, its link right after it) and links this one in its place
+const SITELINKS_FIX = [
+  { was: 'HIFU Gușă', t: 'HIFU Gușă', d1: 'Frecvent o ședință, fără ace', d2: 'Contur definit al bărbiei', path: 'tratament-hifu' },
+];
+// searches of the buyers the ads speak to („fără operație”, „fără diete stricte”, „zero efort”, „fără sală”): no negative may
+// block them (2.12: „chirurgical”, „chirurgicala”, „chirurgie”, „dieta”, „regim”, „exercitii” and „sala” did); {c} = the city
+const BUYERS = ['lifting facial non chirurgical', 'lifting fara interventie chirurgicala', 'lifting fără intervenție chirurgicală', 'liposuctie non chirurgicala {c}',
+  'eliminare gusa fara interventie chirurgicala', 'lifting fara chirurgie', 'lifting nechirurgical {c}', 'slabire burta fara dieta', 'slăbire burtă fără dietă',
+  'slabire fara regim', 'slabire fara sala', 'slabire fara efort {c}', 'tonifiere fara exercitii', 'tonifiere fără exerciții', 'tonifiere fara sala',
+  'gusa fara operatie {c}', 'riduri fara injectii'];
 // the promotion while the site's discount is on (api/_lib/shop.js BF): „până la 50%” on this
 const PROMO_TARGET = 'Tratamente estetice';
 
@@ -242,7 +265,7 @@ function conversions() {
 const made = (k, n) => '{made:' + IDS[k].made + ':' + n + '}';
 // where gsearch(k) put what the later jobs change: the negatives, each group's ad group, keywords and ad (op n = result n)
 function madeAt(k) {
-  const m = { n: 0, neg: {}, ag: {}, ad: {}, kw: {} };
+  const m = { n: 0, neg: {}, ag: {}, ad: {}, kw: {}, sl: {} };
   let g = null;
   gsearch(k).forEach((o, i) => {
     m.n = i + 1;
@@ -251,19 +274,20 @@ function madeAt(k) {
     else if (o.adGroupOperation) { g = GROUPS.find((x) => x.name === o.adGroupOperation.create.name); m.ag[g.key] = i; m.kw[g.key] = {}; }
     else if (gc && g) m.kw[g.key][gc.keyword.text + '|' + gc.keyword.matchType] = i;
     else if (o.adGroupAdOperation && g) m.ad[g.key] = i;
+    else if (o.assetOperation && o.assetOperation.create.sitelinkAsset) m.sl[o.assetOperation.create.sitelinkAsset.linkText] = i;
   });
   return m;
 }
 // the places the account returned for the 1.12 jobs (their results, read on 2.12): madeAt must still land on them, or
 // {made:…} would name another keyword or ad (check())
 const PIN = {
-  tm: 'n200 sala25 ag:64,79,93,106,125,133,143,154,162,172 ad:78,92,105,124,132,142,153,161,171,179 off:90,96,100,104,107,109,111,113,114,121,135,139,141,145,150,151,163',
-  ar: 'n190 sala25 ag:64,79,93,106,125,133,143,154,162 ad:78,92,105,124,132,142,153,161,169 off:90,96,100,104,107,109,111,113,114,121,135,139,141,145,150,151',
+  tm: 'n200 sala25 dieta21 regim22 exercitii24 chirurgie54 ag:64,79,93,106,125,133,143,154,162,172 ad:78,92,105,124,132,142,153,161,171,179 off:90,96,100,104,107,109,111,113,114,121,135,139,141,145,150,151,163 sl:182',
+  ar: 'n190 sala25 dieta21 regim22 exercitii24 chirurgie54 ag:64,79,93,106,125,133,143,154,162 ad:78,92,105,124,132,142,153,161,169 off:90,96,100,104,107,109,111,113,114,121,135,139,141,145,150,151 sl:172',
 };
 function layoutLine(k) {
   const at = madeAt(k), gs = groupsOf(k).filter((g) => !g.added);
   return 'n' + at.n + ' ' + NEG_OFF.map((w) => w + at.neg[w + '|PHRASE']).join(' ') + ' ag:' + gs.map((g) => at.ag[g.key]).join(',') + ' ad:' + gs.map((g) => at.ad[g.key]).join(',') +
-    ' off:' + gs.flatMap((g) => (g.kwOff || []).map((w) => at.kw[g.key][fill(w, k) + '|PHRASE'])).join(',');
+    ' off:' + gs.flatMap((g) => (g.kwOff || []).map((w) => at.kw[g.key][fill(w, k) + '|PHRASE'])).join(',') + ' sl:' + SITELINKS_FIX.map((f) => at.sl[fill(f.was, k)]).join(',');
 }
 
 // a clinic's budget in lei a day (default CITIES), e.g. budgetOps({ tm: 90 }) for a raise
@@ -277,9 +301,10 @@ function budgetOps(lei) {
 // the start: the budgets, then both campaigns on
 const startOps = () => budgetOps().concat(Object.keys(CITIES).map((k) => ({ campaignOperation: { update: { resourceName: R('campaigns', IDS[k].campaign), status: 'ENABLED' }, updateMask: 'status' } })));
 
-// the launch (2.12), all or nothing: in each clinic „sala” off, the new negatives, the keywords that mean something else
-// paused and the precise ones added, the „Clinică estetică” group, a new ad in every group and the old one paused, two
-// sitelinks and four callouts; then the budgets and the start, last
+// the launch (2.12), all or nothing: in each clinic the negatives that blocked buyers off (NEG_OFF), the new negatives, the
+// keywords that mean something else paused and the precise ones added, the „Clinică estetică” group, a new ad in every group
+// and the old one paused, the HIFU Gușă sitelink with the site's words in place of the 1.12 one, two sitelinks and four
+// callouts; then the budgets and the start, last. In Transit (ads-once.js GADS_LAUNCH): served only after the owner's yes
 function launchOps() {
   const ops = [];
   let tmp = -1;
@@ -301,10 +326,27 @@ function launchOps() {
       ops.push(rsaOp(ag, g, k));
       ops.push({ adGroupAdOperation: { update: { resourceName: M(at.ad[g.key]), status: 'PAUSED' }, updateMask: 'status' } });
     }
+    for (const f of SITELINKS_FIX) {
+      ops.push({ campaignAssetOperation: { remove: M(at.sl[fill(f.was, k)] + 1) } });
+      ops.push(...sitelinkOps(cr, tmp--, f, k));
+    }
     for (const s of SITELINKS_ADD) ops.push(...sitelinkOps(cr, tmp--, s, k));
     for (const t of CALLOUTS_ADD) ops.push(...calloutOps(cr, tmp--, t));
   }
   return ops.concat(startOps());
+}
+// what the launch's Transit card lists (Admin → Transit reclame), counted from launchOps(): what it does, then the switches only
+// Google Ads' own pages change, to turn off before „Aprobă” (they can add texts or calls nobody saw, in place of the site)
+function launchShow() {
+  const ops = launchOps(), n = (f) => ops.filter(f).length, de = (x) => x + (x % 100 === 0 || x % 100 >= 20 ? ' de ' : ' ');
+  const ads = n((o) => o.adGroupAdOperation && o.adGroupAdOperation.create), negs = n((o) => o.campaignCriterionOperation && o.campaignCriterionOperation.create);
+  const kwIn = n((o) => o.adGroupCriterionOperation && o.adGroupCriterionOperation.create), kwOut = n((o) => o.adGroupCriterionOperation && o.adGroupCriterionOperation.update);
+  return ['Pornesc căutările spre site: Timișoara ' + CITIES.tm.budget + ' lei pe zi, Arad ' + CITIES.ar.budget + ' lei pe zi, cel mult 3 lei pe clic',
+    de(ads) + 'reclame noi, câte una în fiecare grup, cele vechi oprite',
+    'În total, pe ambele orașe: ' + de(negs) + 'cuvinte negative noi, ' + de(kwIn) + 'cuvinte cheie noi, ' + de(kwOut) + 'cuvinte cheie oprite',
+    'Înainte de „Aprobă”, de oprit în Google Ads: Recomandări → Aplicare automată, tot',
+    'De oprit: Elemente → ⋮ → Elemente automate la nivel de cont, tot',
+    'De oprit: Administrator → Setările contului → Sugestii de anunțuri'];
 }
 
 // what counts (2.12): the paid purchase is the only goal (a paid booking fired both, the same sale twice; an unpaid one,
@@ -402,7 +444,10 @@ function priceSwitchOps(job) {
 function check() {
   const bad = [];
   const len = (s) => [...String(s)].length;
-  const RULES = [[/!/, '„!”'], [/[\u2013\u2014]/, 'a long dash'], [/cavita[tț]i/i, 'the old name (40K Slim)'], [/radiofrecven[tț][aă] corporal/i, 'the old name (Red Sculpt)'], [/prelungi/i, '„prelungit”']];
+  const RULES = [[/!/, '„!”'], [/[\u2013\u2014]/, 'a long dash'], [/cavita[tț]i/i, 'the old name (40K Slim)'], [/radiofrecven[tț][aă] corporal/i, 'the old name (Red Sculpt)'], [/prelungi/i, '„prelungit”'],
+    // what the site doesn't say (2.12): a frequency, „2 minute”, HIFU in one session for sure, a package cheaper than one by one
+    [/khz/i, 'a frequency the site does not state'], [/\b2 minute/i, '„2 minute”'], [/(^|\s)(?<!frecvent )o singur[ăa] ședinț/i, '„o singură ședință” without „frecvent”'],
+    [/avantajos|una c[âa]te una/i, 'a package claim untrue while the -50% is on']];
   const copy = (where, s, max) => {
     if (!String(s || '').trim() || len(s) > max) bad.push(where + ' ' + len(s) + '/' + max + ': ' + s);
     RULES.forEach(([re, what]) => { if (re.test(s)) bad.push(where + ' has ' + what + ': ' + s); });
@@ -419,6 +464,7 @@ function check() {
       if (t.descs.length < 2 || t.descs.length > 4) bad.push(k + ' ' + g.key + ': ' + t.descs.length + ' descriptions (2 to 4)');
       t.heads.forEach((h) => copy(k + ' ' + g.key + ' title', h, LIMITS.h));
       t.descs.forEach((d) => copy(k + ' ' + g.key + ' description', d, LIMITS.d));
+      if (g.cases === false) t.heads.concat(t.descs).forEach((x) => { if (/rezultate|înainte/i.test(x)) bad.push(k + ' ' + g.key + ': results named, the page shows none of its own: ' + x); });
       [g.p1, CITIES[k].slug].forEach((p) => { if (len(p) > LIMITS.path) bad.push(k + ' ' + g.key + ' path ' + p); });
       (g.kwOff || []).forEach((w) => { if (!g.kw.includes(w)) bad.push(k + ' ' + g.key + ': paused „' + w + '” was never made'); });
       (g.kwAdd || []).forEach((w) => { if (g.kw.map((x) => fill(x, k)).includes(fill(w, k))) bad.push(k + ' ' + g.key + ': „' + w + '” is already made'); });
@@ -435,11 +481,15 @@ function check() {
     const negs = uniq(NEGATIVES.filter((w) => !NEG_OFF.includes(w)).concat([CITIES[k].other], NEG_ADD, CITIES[k].neg));
     NEG_OFF.forEach((w) => { if (!NEGATIVES.includes(w)) bad.push('negative off „' + w + '” was never made'); });
     NEG_ADD.concat(CITIES[k].neg).forEach((w) => { if (NEGATIVES.includes(w) || w === CITIES[k].other || NEG_OFF.includes(w)) bad.push(k + ' negative made twice: ' + w); if (!/^[a-zăâîșț ]+$/.test(w)) bad.push(k + ' negative „' + w + '”'); });
-    live.forEach(({ g, w }) => {
+    live.concat(BUYERS.map((w) => ({ g: 'buyer', w: fill(w, k) }))).forEach(({ g, w }) => {
       negs.forEach((n) => { if (words(w).includes(words(n))) bad.push(k + ' ' + g + ': „' + w + '” blocked by the negative „' + n + '”'); });
       NEG_EXACT.forEach((n) => { if (words(w) === words(n)) bad.push(k + ' ' + g + ': „' + w + '” blocked by the exact negative „' + n + '”'); });
     });
-    SITELINKS.concat(SITELINKS_ADD, [card]).forEach((s) => { copy('sitelink', fill(s.t, k), LIMITS.sl); [s.d1, s.d2].forEach((x) => copy('sitelink line', fill(x, k), LIMITS.sld)); });
+    // the sitelinks that serve after the launch: 1.12's but the ones it swaps, the swapped ones, the added ones, the card
+    const g1 = gsearch(k), at1 = madeAt(k);
+    SITELINKS_FIX.forEach((f) => { const i = at1.sl[fill(f.was, k)]; if (i == null || !((g1[i + 1] || {}).campaignAssetOperation || {}).create) bad.push(k + ' sitelink „' + f.was + '”: not where 1.12 made it'); });
+    SITELINKS.filter((s) => !SITELINKS_FIX.some((f) => f.was === s.t)).concat(SITELINKS_FIX, SITELINKS_ADD, [card])
+      .forEach((s) => { copy('sitelink', fill(s.t, k), LIMITS.sl); [s.d1, s.d2].forEach((x) => copy('sitelink line', fill(x, k), LIMITS.sld)); });
   }
   if (uniq(NEG_ADD).length !== NEG_ADD.length) bad.push('a negative twice in NEG_ADD');
   const co = CALLOUTS.concat(CALLOUTS_ADD);
@@ -467,5 +517,6 @@ function check() {
   return bad;
 }
 
-module.exports = { CITIES, IDS, GROUPS, NEGATIVES, NEG_ADD, NEG_OFF, H_ALL, D_ALL, gsearch, conversions, madeAt, layoutLine, PIN, budgetOps, startOps, launchOps, measureOps, acaOffOps,
+module.exports = { CITIES, IDS, GROUPS, NEGATIVES, NEG_ADD, NEG_OFF, BUYERS, SITELINKS_FIX, H_ALL, D_ALL, gsearch, conversions, madeAt, layoutLine, PIN, budgetOps, startOps, launchOps,
+  launchShow, measureOps, acaOffOps,
   promoOps, cardOps, PRICES, priceAssets, priceOps, priceSwitchOps, adTexts, check, url, fill, C };

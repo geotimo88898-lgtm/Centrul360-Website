@@ -854,8 +854,9 @@ const GADS_AR = { id: 'gads-search-ar-2026-12-01', why: 'Google Ads: campania de
 // „să fie perfect executată… vânzări controlate pe site”): the two search campaigns start, Timișoara at 75 lei a day and Arad
 // at 50, at most 3 lei a click as made, with the specialist's audit applied first (api/_lib/gads-plan.js, each job alone, so
 // one refused never holds another). Pushed with the new tag on the site (AW-18608794841) or after it is live, so the first
-// click already counts; they serve once his card is in the account. Before the start, by hand in Google Ads: Recomandări →
-// Aplicare automată, all off; Elemente → ⋮ → Elemente automate la nivel de cont, all off (only the UI changes these).
+// click already counts; they serve once his card is in the account. Before the start, by hand in Google Ads (only its own pages
+// change these): Recomandări → Aplicare automată, all off; Elemente → ⋮ → Elemente automate la nivel de cont, all off;
+// Administrator → Setările contului → Sugestii de anunțuri, off. So the launch waits in Transit (his yes, its card lists them).
 // what counts: only the paid purchase (the booking stays to watch); each click tagged with its campaign
 const GADS_MEASURE = { id: 'gads-measure-2026-12-02', why: 'Google Ads: doar cumpărarea plătită contează; programarea rămâne de urmărit', gads: { ops: GP.measureOps() } };
 // only our texts: no titles or descriptions written by Google (off by default for Search; pinned, alone in case it's refused)
@@ -873,10 +874,14 @@ const GADS_PRICE = { id: 'gads-price-2026-12-02', why: 'Google Ads: prețurile r
 // It waits for gads-price, made and ok (it removes that job's links by their place)
 const GADS_PRICE_AFTER = { id: 'gads-price-after-bf-2026-12-04', why: 'Google Ads: prețurile de după reducere, schimbate singure la final',
   notBefore: new Date(Date.parse(require('./shop').BF.end) - 3599e3).toISOString(), gads: { get ops() { return GP.priceSwitchOps(GADS_PRICE.id); } } };
-// the start, all or nothing: „sala” off and about 130 negatives in, the keywords that mean something else paused and precise
-// ones added, the „Clinică estetică” group, a new ad in every group (the old one paused), 2 sitelinks and 4 callouts; then the
-// budgets (75 and 50 lei) and ENABLED, last. What it changes of 1.12 it names by the 1.12 jobs' results ({made:…})
-const GADS_LAUNCH = { id: 'gads-launch-2026-12-02', why: 'Google Ads: căutarea pornește, Timișoara 75 lei pe zi, Arad 50, cu cuvintele curățate și reclamele refăcute (George, 2.12)', gads: { ops: GP.launchOps() } };
+// the start, all or nothing: the negatives that blocked buyers off and about 160 in per clinic, the keywords that mean something
+// else paused and precise ones added, the „Clinică estetică” group, a new ad in every group (the old one paused, 21 ads he hasn't
+// seen), the HIFU Gușă sitelink with the site's words, 2 sitelinks and 4 callouts; then the budgets (75 and 50 lei) and ENABLED,
+// last. What it changes of 1.12 it names by the 1.12 jobs' results ({made:…}). With transit (the 2.12 rule above): the Google Ads
+// script is served it only after his yes in Transit reclame; its card (gads.show) lists what it does and the three switches
+// above, to turn off before he approves
+const GADS_LAUNCH = { id: 'gads-launch-2026-12-02', transit: true, why: 'Google Ads: pornesc căutările spre site, Timișoara 75 lei pe zi și Arad 50, cu reclamele noi',
+  gads: { ops: GP.launchOps(), show: GP.launchShow() } };
 // 1.12, dimineața (the rule: under 13 lei a lead, with bookings = +20% a day): the iPad video (B3, TM), 30.11: 10 leads at 4,3 lei and
 // a booking, 43 of its 48 lei spent
 const B3_UP2 = { id: 'leads-b3-up-2026-12-01', act: 'act_4502494523405059', why: 'Video-ul iPad (TM): 10 leaduri la 4,3 lei și o programare, +20% după plan', actions: [

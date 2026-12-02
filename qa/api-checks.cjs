@@ -2701,6 +2701,20 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
         { sent: sent.map((x) => x.v), done: mbj.done[gd.id], claimedS: mbj.claimed[gs.id], closedE: (mo.done || {})[ge.id] });
       const GPc = require('../api/_lib/gads-plan').check();
       check('TR', 'Google Ads plan: every text within Google\'s limits and the owner\'s rules, no keyword blocked by a negative, the 1.12 map on the account\'s places', GPc.length === 0, GPc.slice(0, 5));
+      // the launch (2.12): 21 new ads and the start wait for his yes in Transit; its card lists what it does and the switches
+      // only Google Ads' own pages change; with 1.12 made, the script is served it only after his yes, the campaigns on last
+      const LJ = AO.JOBS.find((j) => j.id === 'gads-launch-2026-12-02'), lops = (LJ && LJ.gads.ops) || [];
+      const bj0 = await BR.jobsDoc(), made12 = (n) => ({ ok: true, results: Array.from({ length: n }, (_, i) => 'customers/1234567890/x/' + (700 + i)) });
+      await BR.finish('gads-search-tm-2026-12-01', 'script', made12(200)); await BR.finish('gads-search-ar-2026-12-01', 'script', made12(190));
+      const lc = (await cardsOf(LJ || { id: '-' })).w, lp0 = served(await BR.plan('123-456-7890', 1)), lcl0 = await BR.receive({ claim: 'gads-launch-2026-12-02', account: acct });
+      if (lc.length === 1) await yes(lc);
+      const lp1 = await BR.plan('123-456-7890', 1), lj1 = (lp1.jobs || []).find((x) => x.id === 'gads-launch-2026-12-02');
+      const on = lops.map((o, i) => (((o.campaignOperation || {}).update || {}).status === 'ENABLED' ? i : -1)).filter((i) => i >= 0), shown = ((lc[0] || {}).changes || []).join(' | ');
+      check('TR', 'Google Ads launch: in Transit, its card lists what it does and the switches to turn off first; never served before his yes, served after it; the campaigns on last',
+        !!LJ && LJ.transit === true && lc.length === 1 && lc[0].kind === 'changes' && shown === LJ.gads.show.join(' | ') && /Aplicare automată/.test(shown) && /Elemente automate/.test(shown) &&
+        /Sugestii de anunțuri/.test(shown) && !lp0.includes(LJ.id) && lcl0.claimed === false && !!lj1 && !/\{made:|\{cid\}/.test(JSON.stringify(lj1.ops)) && lj1.ops.length === lops.length &&
+        on.length === 2 && on[0] === lops.length - 2, { cards: lc.length, shown, lp0, claimed: lcl0.claimed, served: !!lj1, on });
+      await require('../api/_lib/store').writeJSON('data/gads-bridge-jobs.json', bj0); // the 1.12 jobs as they were here
       // the prices next to the ads: the switch at the end of the -50% waits for the price job (made and ok) and for its hour (an
       // hour before shop.js BF.end), then removes exactly the links that job made, by their place, and links the prices after it
       const PJ = AO.JOBS.find((j) => j.id === 'gads-price-2026-12-02'), SJ = AO.JOBS.find((j) => j.id === 'gads-price-after-bf-2026-12-04');
