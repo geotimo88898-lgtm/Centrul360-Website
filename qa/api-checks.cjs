@@ -2082,7 +2082,7 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     AO.JOBS.filter((j) => !j.transit).forEach((j) => { o0.done[j.id] = o0.done[j.id] || new Date(Date.now() - 864e5).toISOString(); });
     wr('data/ads-once.json', o0);
     const M2 = AO.JOBS.filter((j) => j.transit && /^leads-m2-/.test(j.id)), M2C = new Set(M2.flatMap((j) => j.site.campaigns.map((c) => c.name)));
-    const pub0 = M.publish, vid0 = M.videoUpload, call0 = M.call, fetch0 = global.fetch;
+    const pub0 = M.publish, vid0 = M.videoUpload, call0 = M.call, act0 = M.act, fetch0 = global.fetch;
     try {
       // nothing without his yes: the clock runs and makes nothing (the 7 M2 cards of the code wait)
       const job = push({ id: 'chk-transit-2026-12-02', transit: true, why: 'Verificarea porții', site: site([camp('TM', 'Timișoara', 'Poarta A', '1000000000000009'), camp('AR', 'Arad', 'Poarta B', '1000000000000010')]) });
@@ -2316,6 +2316,80 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       check('TR', 'a lock left by a run cut short holds the clock 5 minutes at most, then the clock makes it', r20a.skipped === 'running' && !r20b.skipped && pubs(n20).length === 1 && !left20 && !o20.running,
         { r20a, r20b, pubs: pubs(n20).length });
 
+      // a run cut short inside publish() (Meta made the campaign, its ad set and the ad; nothing written down, nothing
+      // switched on): what it made is taken only for the version he approved now. A small Meta here: campaigns, ad sets
+      // and ads with their state; what runs is an ad on in an ad set on in a campaign on
+      const meta = { c: [], s: [], a: [] };
+      let nMeta = 0, cutAt = null;
+      const mid = () => String(98000000 + (++nMeta));
+      const runs = (re) => meta.a.filter((x) => { const s = meta.s.find((y) => y.id === x.s) || {}, k = meta.c.find((y) => y.id === s.c) || {}; return re.test(x.name) && x.status === 'ACTIVE' && s.status === 'ACTIVE' && k.status === 'ACTIVE'; })
+        .map((x) => x.name.replace(/^C360 · TM · /, '') + ': ' + x.text).sort().join(' | ');
+      M.call = async (method, p) => {
+        let m;
+        if (method === 'GET' && /\/campaigns$/.test(p)) return { ok: true, j: { data: meta.c.map((x) => ({ id: x.id, name: x.name, created_time: x.at })) } };
+        if (method === 'GET' && (m = p.match(/^\/(\d+)\/adsets$/))) return { ok: true, j: { data: meta.s.filter((x) => x.c === m[1]).map((x) => ({ id: x.id, name: x.name })) } };
+        if (method === 'GET' && (m = p.match(/^\/(\d+)\/ads$/))) return { ok: true, j: { data: meta.a.filter((x) => x.s === m[1]).map((x) => ({ id: x.id, name: x.name, status: x.status })) } };
+        return { ok: false, j: { error: { message: 'nu în această probă' } } };
+      };
+      M.act = async (conn, x) => { const o = meta.c.concat(meta.s, meta.a).find((y) => y.id === x.id); if (o && x.status) o.status = x.status; return o ? { ok: true } : { error: 'nu există' }; };
+      M.publish = async (conn, media, s) => {
+        let sid = s.adsetId, cid = '';
+        if (!sid) { cid = mid(); sid = mid(); meta.c.push({ id: cid, name: s.campaignName, status: 'PAUSED', at: new Date().toISOString() }); meta.s.push({ id: sid, c: cid, name: s.adsetName, status: 'PAUSED' }); }
+        const aid = mid();
+        meta.a.push({ id: aid, s: sid, name: s.adName, text: s.primaryText, status: 'ACTIVE' });
+        if (cutAt && cutAt(s)) return new Promise(() => {}); // the run stops here, for good
+        if (cid) { meta.s.find((y) => y.id === sid).status = 'ACTIVE'; meta.c.find((y) => y.id === cid).status = 'ACTIVE'; }
+        return { campaignId: cid, adsetId: sid, adId: aid, started: true };
+      };
+      // the run cut while it makes that ad; then 20 minutes pass (its lock and its claims are old)
+      const cutIn = async (j, name) => {
+        let got;
+        const inside = new Promise((r) => { got = r; });
+        cutAt = (s) => s.adName === name && (got(), true);
+        await Promise.race([inside, AO.run({ clock: true, only: [j.id] })]); // (a run that never gets there never leaves this waiting)
+        cutAt = null;
+        const o = onceNow(); o.running = new Date(Date.now() - 6 * 60e3).toISOString(); wr('data/ads-once.json', o);
+        const cl = rd('data/ads-once-claims.json', {}); Object.values(cl).forEach((x) => { x.at = new Date(Date.now() - 20 * 60e3).toISOString(); }); wr('data/ads-once-claims.json', cl);
+      };
+      const adIdOf = (j, cn, an) => ((((onceNow().site || {})[j.id] || {})[cn] || {}).ads || {})[an] || '';
+      // its ad changed since (back to him): that campaign goes off, never switched on; the other ad goes on in a new one, and
+      // his yes on the new version makes that version, never the one the cut run left
+      const jobK = push({ id: 'chk-transit-cut-ver-2026-12-02', transit: true, why: 'Tăiată, altă variantă', site: site([camp('TM', 'Timișoara', 'Rest', '1000000000000038', [ad('TM', 'Rest A1'), ad('TM', 'Rest A2')])]) });
+      await yes((await cardsOf(jobK)).w);
+      await cutIn(jobK, 'C360 · TM · Rest A1');
+      jobK.site.campaigns[0].ads[0].text = 'Text nou, după tăietură';
+      await AO.run({ clock: true, only: [jobK.id] });
+      const runK1 = runs(/Rest/), backK = (await cardsOf(jobK)).w;
+      await yes(backK);
+      await AO.run({ clock: true, only: [jobK.id] });
+      const a1K = meta.a.find((x) => x.id === adIdOf(jobK, 'C360 · TM · Rest', 'C360 · TM · Rest A1')) || {};
+      check('TR', 'a run cut short in publish(), its ad changed since: what it made never goes on; the other ad runs, and his yes on the new version makes that one',
+        runK1 === 'Rest A2: Text de probă, Rest A2' && backK.length === 1 && a1K.text === 'Text nou, după tăietură' && runs(/Rest/) === 'Rest A1: Text nou, după tăietură | Rest A2: Text de probă, Rest A2' && !!onceNow().done[jobK.id],
+        { runK1, back: backK.length, a1: a1K.text, runs: runs(/Rest/) });
+      // its version still the approved one: taken (no second campaign), and an ad in its ad set that is not his (left by an
+      // attempt for an ad since taken out of the job) goes off before the campaign is switched on
+      const jobT = push({ id: 'chk-transit-cut-twin-2026-12-02', transit: true, why: 'Tăiată, aceeași', site: site([camp('TM', 'Timișoara', 'Geaman', '1000000000000039', [ad('TM', 'Geaman D1'), ad('TM', 'Geaman D2')])]) });
+      await yes((await cardsOf(jobT)).w);
+      await cutIn(jobT, 'C360 · TM · Geaman D1');
+      meta.a.push({ id: mid(), s: meta.s[meta.s.length - 1].id, name: 'C360 · TM · Geaman D0', text: 'Scoasă din job', status: 'ACTIVE' });
+      await AO.run({ clock: true, only: [jobT.id] });
+      check('TR', '… its version still approved: taken, no second campaign; an ad in its ad set that is not his goes off before it is switched on',
+        runs(/Geaman/) === 'Geaman D1: Text de probă, Geaman D1 | Geaman D2: Text de probă, Geaman D2' && meta.c.filter((x) => /Geaman/.test(x.name)).length === 1 &&
+        (meta.a.find((x) => /Geaman D0/.test(x.name)) || {}).status === 'PAUSED' && !!onceNow().done[jobT.id], { runs: runs(/Geaman/), campaigns: meta.c.filter((x) => /Geaman/.test(x.name)).length });
+      // cut while it joined an ad set that runs, then changed and approved again: the ad it left goes off, the new one is made
+      const jobJ = push({ id: 'chk-transit-cut-join-2026-12-02', transit: true, why: 'Tăiată în set', site: site([camp('TM', 'Timișoara', 'Set', '1000000000000040', [ad('TM', 'Set B1'), ad('TM', 'Set B2')])]) });
+      await yes((await cardsOf(jobJ)).w.filter((x) => /B2/.test(x.name)));
+      await AO.run({ clock: true, only: [jobJ.id] });
+      await yes((await cardsOf(jobJ)).w.filter((x) => /B1/.test(x.name)));
+      await cutIn(jobJ, 'C360 · TM · Set B1');
+      jobJ.site.campaigns[0].ads[0].text = 'Text nou B1';
+      await yes((await cardsOf(jobJ)).w.filter((x) => /B1/.test(x.name)));
+      await AO.run({ clock: true, only: [jobJ.id] });
+      const b1J = meta.a.find((x) => x.id === adIdOf(jobJ, 'C360 · TM · Set', 'C360 · TM · Set B1')) || {};
+      check('TR', '… cut while joining an ad set that runs, then changed and approved again: the ad it left goes off, the approved one is made',
+        b1J.text === 'Text nou B1' && runs(/Set B/) === 'Set B1: Text nou B1 | Set B2: Text de probă, Set B2' && !!onceNow().done[jobJ.id], { b1: b1J.text, runs: runs(/Set B/) });
+      M.call = call0; M.act = act0; M.publish = pub0;
+
       // the Google Ads script: a change with transit is neither served nor claimable before his yes
       const g1 = push({ id: 'chk-gads-transit-2026-12-02', transit: true, why: 'Google Ads de probă', gads: { ops: [{ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/1', status: 'PAUSED' } } }] } });
       const plan0 = await BR.plan('123-456-7890', 1);
@@ -2519,7 +2593,7 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
 
       check('TR', 'the M2 ads of the code: never published, all along (no yes)', !calls().some((x) => x.fn === 'publish' && M2C.has(x.campaign)), calls().filter((x) => x.fn === 'publish').map((x) => x.campaign));
     } finally {
-      global.fetch = fetch0; M.publish = pub0; M.videoUpload = vid0; M.call = call0;
+      global.fetch = fetch0; M.publish = pub0; M.videoUpload = vid0; M.call = call0; M.act = act0;
       if (night0 === undefined) delete process.env.C360_NIGHT; else process.env.C360_NIGHT = night0;
       if (cron0 === undefined) delete process.env.CRON_SECRET; else process.env.CRON_SECRET = cron0;
       mine.forEach((j) => { const i = AO.JOBS.indexOf(j); if (i >= 0) AO.JOBS.splice(i, 1); });

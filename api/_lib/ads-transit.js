@@ -321,6 +321,8 @@ async function gate(jobsIn, once, opts) {
     gaveUp(j, c, a) { const p = j.transit && pOf(j, c, a); return !!p && quit(j, p); },
     // what he approved of the ad's pictures and video (url → hash): only these go on Meta
     media(j, c, a) { const p = j.transit && pOf(j, c, a); return (p && p.media) || {}; },
+    // the card's version (its fingerprint): what a run of it makes is pinned to it ('' without transit)
+    fp(j, c, a) { const p = j.transit && pOf(j, c, a); return (p && p.fp) || ''; },
     // the job has work now: something approved not made yet, or (all he approved made, nothing waiting) its last steps
     runnable(j) {
       if (!j.transit) return true;
