@@ -889,8 +889,10 @@ async function mondayHold(list, st, now) {
 // The stock warning (the owner, 2.12: „să fie tot timpul ceva de postat”), on the clock (content-post.js run): when a
 // network that posts reels has approved reels for fewer than 4 days at one a day, once per gap (until every network is
 // back to 4 days) the producer gets a „Cere content” request marked daily, for what 14 days need minus what waits for
-// the owner's yes; and, only when what waits for his yes would cover the gap, he gets one push a day at most, never
-// 22:00-07:30 (_lib/wait-push.js isNight): „N reel-uri așteaptă aprobarea ta. Fără ele, de <zi> nu mai avem reel zilnic.”
+// the owner's yes. When that request is done (its reels approved or deleted, or closed short) or taken back and the
+// stock is still low, he is asked again, at most once a day. Only when what waits for his yes would cover the gap, the
+// owner gets one push a day at most, never 22:00-07:30 (_lib/wait-push.js isNight): „N reel-uri așteaptă aprobarea ta.
+// Fără ele, de <zi> nu mai avem reel zilnic.”, <zi> the first day the calendar has a network without an approved reel.
 const DAILY_MIN = 4;
 const WEEKDAY = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
 // a day as he reads it: azi, mâine, joi 4.12
@@ -900,7 +902,7 @@ async function stockMark(fn) {
   const { readJSONTagged: rt, writeJSONIf: wi } = require('./store');
   for (let i = 0; i < 6; i++) {
     const { data, etag } = await rt(STOCK_KEY, null);
-    const m = Object.assign({ open: false, since: '', req: '', pushDay: '' }, data && typeof data === 'object' && !Array.isArray(data) ? data : {});
+    const m = Object.assign({ open: false, since: '', req: '', pushDay: '', askedDay: '', askedAt: '' }, data && typeof data === 'object' && !Array.isArray(data) ? data : {});
     const out = fn(m);
     if (!out) return false;
     if (await wi(STOCK_KEY, m, etag, { quiet: true })) return out;
@@ -917,19 +919,26 @@ async function stockWatch(nowMs) {
   const out = { min: cov.min, gap: cov.gap, low };
   if (!low.length) { await stockMark((m) => (m.open ? Object.assign(m, { open: false, since: '', req: '' }) : false)); return out; }
   const today = P.roDay(now), names = low.map((n) => NET_NAME[n]).join(', ');
-  // the producer: once per gap (a daily request still open counts)
+  // the producer: once per gap (a daily request still open counts); its request done or taken back while the stock is
+  // still low: once more, at most once a day; an ask that never got saved (the run stopped) is let go after 10 minutes
   const need = Math.min(10, P.HORIZON - cov.min - cov.pending);
   const R = require('./content-requests');
-  const open = need > 0 ? (await R.list()).find((r) => r.daily && ['cerut', 'lucru', 'transit'].includes(R.stateOf(r, list, []).state)) : null;
+  const reqs = need > 0 ? await R.list() : [];
+  const open = reqs.find((r) => r.daily && ['cerut', 'lucru', 'transit'].includes(R.stateOf(r, list, []).state)) || null;
+  const over = (id) => { const r = reqs.find((x) => x.id === id); return !r || ['gata', 'anulat'].includes(R.stateOf(r, list, []).state); };
   const claim = await stockMark((m) => {
     const fresh = !m.open;
     if (fresh) Object.assign(m, { open: true, since: new Date(now).toISOString(), req: '' });
+    if (m.req === 'asking' && !(now - (Date.parse(m.askedAt) || 0) < 10 * 60e3)) m.req = '';
+    else if (m.req && m.req !== 'asking' && need > 0 && over(m.req) && m.askedDay !== today) m.req = '';
     if (m.req || need <= 0) return fresh ? { fresh } : false;
     m.req = open ? open.id : 'asking';
+    if (!open) Object.assign(m, { askedDay: today, askedAt: new Date(now).toISOString() });
     return { fresh, ask: !open };
   });
   if (claim && claim.ask) {
-    const about = cov.min ? 'Pentru reel-ul zilnic: reel-urile aprobate ajung până ' + dayWord(P.addDays(cov.gap, -1), now) + ' (' + names + ').' : 'Pentru reel-ul zilnic: ' + names + ' nu mai ' + (low.length > 1 ? 'au' : 'are') + ' reel-uri aprobate.';
+    // the last day the network with the fewest has an approved reel planned (the calendar, not one a day)
+    const about = cov.min && cov.until ? 'Pentru reel-ul zilnic: reel-urile aprobate ajung până ' + dayWord(cov.until, now) + ' (' + names + ').' : 'Pentru reel-ul zilnic: ' + names + ' nu mai ' + (low.length > 1 ? 'au' : 'are') + ' reel-uri aprobate.';
     const r = await R.add({ kind: 'reel', count: need, about, daily: true }, 'Automat').catch((e) => { console.error('content stock request:', e.message); return null; });
     // not saved: the next clock asks again
     await stockMark((m) => (m.req === 'asking' ? Object.assign(m, { req: r ? r.id : '' }) : false));

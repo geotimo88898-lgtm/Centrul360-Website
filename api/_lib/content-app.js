@@ -269,7 +269,8 @@ async function snooze(id, net, nowMs) {
   return out;
 }
 // „Sari peste”: this slot is skipped (with the reason); a reel or a carousel goes back to the plan (the next free day of
-// its network, from tomorrow), a story to the network's next free slot of its week; none: skipped
+// its network, from tomorrow), a story to the network's next free slot of its week; none: skipped. A repost is off that
+// network for good (its skip kept on the old post)
 async function skipSlot(id, net, reason, by, nowMs) {
   check(id, net);
   const why = dedash(String(reason == null ? '' : reason)).replace(/\s+/g, ' ').trim().slice(0, 140);
@@ -286,6 +287,13 @@ async function skipSlot(id, net, reason, by, nowMs) {
     // a reel or a carousel: back to the plan, from another day (plan() keeps the day he skipped empty on that network:
     // no other card comes for it today); the entry keeps its skips
     if (it.kind !== 'story') {
+      // a repost: off that network for good (plan() gives the old post back with this skip on it, and never offers that
+      // reel there again); the day stays empty there
+      if (e.repost) {
+        Object.assign(e, { state: 'skipped', skippedAt: iso(now), skipNote: why });
+        P.plan(list, st, now);
+        return { skipped: true };
+      }
       e.state = 'missed';
       P.plan(list, st, now);
       if ((it.plan || []).includes(e) && e.state === 'planned') return { moved: e.at };
