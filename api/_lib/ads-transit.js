@@ -324,10 +324,12 @@ async function gate(jobsIn, once, opts) {
     media(j, c, a) { const p = j.transit && pOf(j, c, a); return (p && p.media) || {}; },
     // the card's version (its fingerprint): what a run of it makes is pinned to it ('' without transit)
     fp(j, c, a) { const p = j.transit && pOf(j, c, a); return (p && p.fp) || ''; },
-    // the job has work now: something approved not made yet, or (all he approved made, nothing waiting) its last steps
+    // the job has work now: something approved not made yet, or (all he approved made, nothing waiting) its last steps,
+    // or what a run of it cut short left on Meta (ads-once.js sc.makingAd: taken as he approved it, else switched off)
     runnable(j) {
       if (!j.transit) return true;
       if (!doc) return false;
+      if (Object.values((on.site || {})[j.id] || {}).some((sc) => !!(sc && sc.makingAd))) return true;
       const ok = ps(j).filter(approved);
       if (!ok.length) return false;
       return ok.some((p) => !made(on, j, p) && !quit(j, p)) || !G.open(j);

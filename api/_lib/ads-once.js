@@ -2352,7 +2352,8 @@ async function run(opts) {
         if (j.transit && G.late(j, c, a)) await giveUp(c, sc, a); else await save();
       };
       for (const c of j.site.campaigns) {
-        if (!G.campaignOk(j, c)) continue; // (Transit) none of its ads approved: the campaign is not made
+        // (Transit) none of its ads approved: the campaign is not made (what a run cut short left in it is settled first)
+        if (!G.campaignOk(j, c) && !(st[c.name] || {}).makingAd) continue;
         const sc = st[c.name] = st[c.name] || { ads: {} };
         sc.ads = sc.ads || {};
         // the campaign can't be made now: written down on it (an approved ad of it waiting 3 days: given up), the next goes on
@@ -2405,34 +2406,40 @@ async function run(opts) {
         const adsetName = c.adsetName || (c.city + ' ' + (c.radiusKm || d.radiusKm) + ' km · ' + (c.everyone ? 'femei și bărbați ' : 'femei ') + j.site.ages.join('-'));
         // an attempt a run cut short left behind (sc.making, its ids never written down): what it made is found on Meta by
         // its name and taken, never made a second time; Meta not answering now: tried again at the next clock. (Transit)
-        // taken only while the version that attempt was making (sc.makingFp) is still one he approved (its ad set too: the
-        // fingerprint holds it); else that campaign goes off and the approved version is made anew
+        // taken only while the ad that attempt was making (sc.makingAd: its name and his card's version) is still in the
+        // job, approved as that version (its ad set too: the fingerprint holds it); else that campaign goes off
+        const asMade = (m) => { const x = m && c.ads.find((y) => y.name === m.name); return !!x && G.adOk(j, c, x) && !G.gaveUp(j, c, x) && G.fp(j, c, x) === m.fp; };
         if (!sc.adsetId && sc.making) {
           const tw = await twinOf(conn, c, adsetName, Date.parse(sc.making) - 10 * 60e3);
           if (!tw) continue;
-          if (tw.adsetId && (!j.transit || c.ads.some((x) => G.adOk(j, c, x) && G.fp(j, c, x) === sc.makingFp))) {
+          if (tw.adsetId && (!j.transit || asMade(sc.makingAd))) {
             sc.campaignId = tw.campaignId; sc.adsetId = tw.adsetId; sc.set = TA.setOf(c, j.site); sc.twin = now();
             doc.log.push({ job: j.id, at: sc.twin, campaignId: sc.campaignId, campaignName: c.name, why: 'campania începută de o rulare întreruptă, găsită pe Meta și folosită' });
           } else if (tw.adsetId) {
             const r = await ads.act(conn, { action: 'status', id: tw.campaignId, status: 'PAUSED' });
             if (r.error) { await campFail('campania rămasă de la o rulare întreruptă nu s-a oprit: ' + r.error); continue; }
-            doc.log.push({ job: j.id, at: now(), campaignId: tw.campaignId, campaignName: c.name, status: 'PAUSED', why: 'campania începută de o rulare întreruptă, pentru altă variantă decât cea aprobată: oprită, se face alta' });
+            doc.log.push({ job: j.id, at: now(), campaignId: tw.campaignId, campaignName: c.name, status: 'PAUSED', why: 'campania începută de o rulare întreruptă, nu e varianta aprobată acum: oprită' });
           } else if (tw.campaignId) doc.log.push({ job: j.id, at: now(), campaignId: tw.campaignId, campaignName: c.name, why: 'o campanie goală (fără set), rămasă oprită de la o rulare întreruptă' });
+          if (!sc.adsetId) delete sc.makingAd; // none of it in an ad set known here
           delete sc.making;
           await save();
         }
-        // a campaign taken over that way goes on once its ad is there, as publish() switches on a new one. First, an ad in
-        // its ad set not written down here (made by an attempt cut short: maybe a version he has not approved) goes off;
-        // Meta not answering: the campaign stays off, said so, as when switching it on fails
+        // a campaign taken over that way goes on once its ad is there, as publish() switches on a new one. (Transit) first,
+        // an ad in its ad set not written down here (its version not known) goes off; Meta not answering: the campaign
+        // stays off, said so, as when switching it on fails
+        const known = (x) => Object.values(sc.ads).map(String).includes(String(x.id)); // written down here
         const startTwin = async () => {
           if (!sc.twin || !Object.keys(sc.ads).length) return;
-          const have = await ads.call('GET', '/' + sc.adsetId + '/ads', conn.userToken, { fields: 'id,name,status', limit: '50' }).catch(() => null);
-          let stop = have && have.ok ? '' : 'reclamele setului nu se pot citi acum';
-          for (const x of stop ? [] : have.j.data || []) {
-            if (off(x) || Object.values(sc.ads).map(String).includes(String(x.id))) continue;
-            const r = await ads.act(conn, { action: 'status', id: String(x.id), status: 'PAUSED' });
-            if (r.error) { stop = r.error; break; }
-            doc.log.push({ job: j.id, at: now(), campaignName: c.name, adId: String(x.id), status: 'PAUSED', why: 'reclama ' + x.name + ' rămasă de la o rulare întreruptă: oprită' });
+          let stop = '';
+          if (j.transit) {
+            const have = await ads.call('GET', '/' + sc.adsetId + '/ads', conn.userToken, { fields: 'id,name,status', limit: '50' }).catch(() => null);
+            stop = have && have.ok ? '' : 'reclamele setului nu se pot citi acum';
+            for (const x of stop ? [] : have.j.data || []) {
+              if (off(x) || known(x)) continue;
+              const r = await ads.act(conn, { action: 'status', id: String(x.id), status: 'PAUSED' });
+              if (r.error) { stop = r.error; break; }
+              doc.log.push({ job: j.id, at: now(), campaignName: c.name, adId: String(x.id), status: 'PAUSED', why: 'reclama ' + x.name + ' rămasă de la o rulare întreruptă: oprită' });
+            }
           }
           if (stop) { sc.warning = (sc.warning ? sc.warning + ' · ' : '') + 'pornirea: ' + stop; delete sc.twin; await save(); return; }
           for (const id of [sc.adsetId, sc.campaignId]) {
@@ -2443,21 +2450,39 @@ async function run(opts) {
           delete sc.twin;
           await save();
         };
+        // what a run cut short was making in an ad set known here (sc.makingAd) is settled before any other ad of it is made:
+        // taken while it is still in the job, approved as that version; else it goes off (his card waiting again, rejected,
+        // or the ad taken out of the job). Meta not answering: nothing of this campaign now, tried again at the next clock
+        if (sc.adsetId && sc.makingAd) {
+          const m = sc.makingAd;
+          const have = await ads.call('GET', '/' + sc.adsetId + '/ads', conn.userToken, { fields: 'id,name,status', limit: '50' }).catch(() => null);
+          if (!(have && have.ok)) continue;
+          const x = (have.j.data || []).find((y) => y.name === m.name && !off(y) && !known(y));
+          if (x && !sc.ads[m.name] && asMade(m)) sc.ads[m.name] = String(x.id);
+          else if (x) {
+            const r = await ads.act(conn, { action: 'status', id: String(x.id), status: 'PAUSED' });
+            if (r.error) { fails.push(c.name + ': reclama rămasă de la o rulare întreruptă nu s-a oprit: ' + r.error); continue; }
+            doc.log.push({ job: j.id, at: now(), campaignName: c.name, adId: String(x.id), status: 'PAUSED', why: 'reclama ' + m.name + ' rămasă de la o rulare întreruptă, nu e varianta aprobată acum: oprită' });
+          }
+          delete sc.making; delete sc.makingAd;
+          await save();
+          await startTwin();
+        }
         for (const a of c.ads) {
           if (sc.ads[a.name]) continue;
           if (!G.adOk(j, c, a)) continue; // (Transit) only what the owner approved, exactly as he saw it
           if (G.gaveUp(j, c, a)) continue; // (Transit) given up for this yes: its card says why
-          // an ad of this name already in the ad set (made by a run cut short before it was written down): taken, not made
-          // again. (Transit) only when the version that attempt was making (sc.makingFp) is the one he approved now; else it
-          // goes off and the approved one is made. One that runs no more is never taken
+          // an ad of this name already in the ad set, not written down (a run cut short before it wrote down which ad it
+          // made): taken, not made again. (Transit) its version not known: it goes off and the approved one is made. One that
+          // runs no more is never taken
           if (sc.adsetId) {
             const have = await ads.call('GET', '/' + sc.adsetId + '/ads', conn.userToken, { fields: 'id,name,status', limit: '50' }).catch(() => null);
             const same = have && have.ok && (have.j.data || []).find((x) => x.name === a.name && !off(x));
-            if (same && (!j.transit || sc.makingFp === G.fp(j, c, a))) { sc.ads[a.name] = String(same.id); delete sc.making; delete sc.makingFp; await save(); await startTwin(); continue; }
+            if (same && !j.transit) { sc.ads[a.name] = String(same.id); delete sc.making; await save(); await startTwin(); continue; }
             if (same) {
               const r = await ads.act(conn, { action: 'status', id: String(same.id), status: 'PAUSED' });
               if (r.error) { await adFail(c, sc, a, 'reclama rămasă de la o rulare întreruptă nu s-a oprit: ' + r.error); continue; }
-              doc.log.push({ job: j.id, at: now(), campaignName: c.name, adId: String(same.id), status: 'PAUSED', why: 'reclama ' + a.name + ' rămasă de la o rulare întreruptă, altă variantă decât cea aprobată: oprită' });
+              doc.log.push({ job: j.id, at: now(), campaignName: c.name, adId: String(same.id), status: 'PAUSED', why: 'reclama ' + a.name + ' rămasă de la o rulare întreruptă, nu se știe ce variantă e: oprită' });
               await save();
             }
             if (!(have && have.ok) && sc.making) continue; // a cut attempt may have made it and Meta can't be asked now: not twice
@@ -2511,10 +2536,11 @@ async function run(opts) {
           // left to it)
           const fresh = !sc.adsetId, keys = [JSON.stringify([j.id, c.name, a.name])].concat(fresh ? [JSON.stringify([j.id, c.name, ''])] : []);
           if (!(await claim(keys, me))) continue;
-          // the version of his card it makes, written first: what a run cut short here made is then taken only for it (above)
-          sc.making = now(); sc.makingFp = G.fp(j, c, a); await save();
+          // which ad and which version of his card it makes, written first: what a run cut short here made is then taken
+          // only as that (above)
+          sc.making = now(); sc.makingAd = { name: a.name, fp: G.fp(j, c, a) }; await save();
           const r = await ads.publish(conn, media, v.s);
-          delete sc.making; delete sc.makingFp;
+          delete sc.making; delete sc.makingAd;
           if (r.error) { sc.error = r.error; await unclaim(keys, me); await adFail(c, sc, a, r.error); await renew(); continue; }
           if (r.campaignId) sc.campaignId = r.campaignId;
           sc.adsetId = r.adsetId;
@@ -2534,8 +2560,9 @@ async function run(opts) {
       // (Transit) a picture or video changed since his yes: read again now, its card goes back to him as „Refăcută”
       if (changed.length) await TA.sync({ once: doc, fresh: changed }).catch((e) => console.error('ads-once transit:', e.message));
       const mine = (c) => (st[c.name] || {}).ads || {};
-      // what he approved (without transit: every ad) not on Meta yet and not given up: the job stays open for it
-      const left = j.site.campaigns.some((c) => (c.ads || []).some((a) => !mine(c)[a.name] && G.adOk(j, c, a) && !G.gaveUp(j, c, a)));
+      // what he approved (without transit: every ad) not on Meta yet and not given up, or what a run cut short left not
+      // settled yet: the job stays open for it
+      const left = j.site.campaigns.some((c) => (st[c.name] || {}).makingAd || (c.ads || []).some((a) => !mine(c)[a.name] && G.adOk(j, c, a) && !G.gaveUp(j, c, a)));
       if (!j.transit && (fails.length || left) && expired(j)) {
         // (without transit) still not all made 3 days after the job's date: given up, as before
         const why = fails.join(' · ') || 'nu s-a terminat în 3 zile';

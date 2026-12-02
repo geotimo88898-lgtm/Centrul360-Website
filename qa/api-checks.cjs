@@ -2401,8 +2401,8 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       check('TR', 'a run cut short in publish(), its ad changed since: what it made never goes on; the other ad runs, and his yes on the new version makes that one',
         runK1 === 'Rest A2: Text de probă, Rest A2' && backK.length === 1 && a1K.text === 'Text nou, după tăietură' && runs(/Rest/) === 'Rest A1: Text nou, după tăietură | Rest A2: Text de probă, Rest A2' && !!onceNow().done[jobK.id],
         { runK1, back: backK.length, a1: a1K.text, runs: runs(/Rest/) });
-      // its version still the approved one: taken (no second campaign), and an ad in its ad set that is not his (left by an
-      // attempt for an ad since taken out of the job) goes off before the campaign is switched on
+      // its version still the approved one: taken (no second campaign), and an ad in its ad set not written down here (its
+      // version not known) goes off before the campaign is switched on
       const jobT = push({ id: 'chk-transit-cut-twin-2026-12-02', transit: true, why: 'Tăiată, aceeași', site: site([camp('TM', 'Timișoara', 'Geaman', '1000000000000039', [ad('TM', 'Geaman D1'), ad('TM', 'Geaman D2')])]) });
       await yes((await cardsOf(jobT)).w);
       await cutIn(jobT, 'C360 · TM · Geaman D1');
@@ -2423,6 +2423,57 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       const b1J = meta.a.find((x) => x.id === adIdOf(jobJ, 'C360 · TM · Set', 'C360 · TM · Set B1')) || {};
       check('TR', '… cut while joining an ad set that runs, then changed and approved again: the ad it left goes off, the approved one is made',
         b1J.text === 'Text nou B1' && runs(/Set B/) === 'Set B1: Text nou B1 | Set B2: Text de probă, Set B2' && !!onceNow().done[jobJ.id], { b1: b1J.text, runs: runs(/Set B/) });
+      // cut while it made a new campaign, its ad still approved as it is; another ad approved since comes first in the job:
+      // the cut one is taken as it is, never switched off, never made a second time
+      const jobO = push({ id: 'chk-transit-cut-order-2026-12-02', transit: true, why: 'Tăiată, ordinea', site: site([camp('TM', 'Timișoara', 'Ordine', '1000000000000041', [ad('TM', 'Ordine F0'), ad('TM', 'Ordine F1')])]) });
+      await yes((await cardsOf(jobO)).w.filter((x) => /F1/.test(x.name)));
+      await cutIn(jobO, 'C360 · TM · Ordine F1');
+      const f1O = meta.a.find((x) => /Ordine F1/.test(x.name)) || {};
+      await yes((await cardsOf(jobO)).w.filter((x) => /F0/.test(x.name)));
+      await AO.run({ clock: true, only: [jobO.id] });
+      const allO = meta.a.filter((x) => /Ordine/.test(x.name)).map((x) => x.id + ' ' + x.status);
+      check('TR', '… cut while it made a new campaign, another ad approved since made first: the cut one taken as it is, never off, never twice',
+        runs(/Ordine/) === 'Ordine F0: Text de probă, Ordine F0 | Ordine F1: Text de probă, Ordine F1' && allO.length === 2 && f1O.status === 'ACTIVE' &&
+        adIdOf(jobO, 'C360 · TM · Ordine', 'C360 · TM · Ordine F1') === f1O.id && !!onceNow().done[jobO.id], { runs: runs(/Ordine/), all: allO });
+      // the same while it joined an ad set that runs: the cut one taken, once
+      const jobR = push({ id: 'chk-transit-cut-join-order-2026-12-02', transit: true, why: 'Tăiată în set, ordinea', site: site([camp('TM', 'Timișoara', 'Rand', '1000000000000042', [ad('TM', 'Rand G0'), ad('TM', 'Rand G1'), ad('TM', 'Rand G2')])]) });
+      await yes((await cardsOf(jobR)).w.filter((x) => /G0/.test(x.name)));
+      await AO.run({ clock: true, only: [jobR.id] });
+      await yes((await cardsOf(jobR)).w.filter((x) => /G2/.test(x.name)));
+      await cutIn(jobR, 'C360 · TM · Rand G2');
+      const g2R = meta.a.find((x) => /Rand G2/.test(x.name)) || {};
+      await yes((await cardsOf(jobR)).w.filter((x) => /G1/.test(x.name)));
+      await AO.run({ clock: true, only: [jobR.id] });
+      const allR = meta.a.filter((x) => /Rand/.test(x.name)).map((x) => x.id + ' ' + x.status);
+      check('TR', '… cut while joining an ad set that runs, another ad approved since made first: the cut one taken as it is, never off, never twice',
+        runs(/Rand/) === 'Rand G0: Text de probă, Rand G0 | Rand G1: Text de probă, Rand G1 | Rand G2: Text de probă, Rand G2' && allR.length === 3 && g2R.status === 'ACTIVE' &&
+        adIdOf(jobR, 'C360 · TM · Rand', 'C360 · TM · Rand G2') === g2R.id && !!onceNow().done[jobR.id], { runs: runs(/Rand/), all: allR });
+      // cut while it joined an ad set that runs, then changed (back to him): what it left goes off at the next clock while
+      // his card waits, and stays off after his no; the job then closes
+      const jobW = push({ id: 'chk-transit-cut-join-wait-2026-12-02', transit: true, why: 'Tăiată în set, așteaptă', site: site([camp('TM', 'Timișoara', 'Astept', '1000000000000043', [ad('TM', 'Astept B1'), ad('TM', 'Astept B2')])]) });
+      await yes((await cardsOf(jobW)).w.filter((x) => /B2/.test(x.name)));
+      await AO.run({ clock: true, only: [jobW.id] });
+      await yes((await cardsOf(jobW)).w.filter((x) => /B1/.test(x.name)));
+      await cutIn(jobW, 'C360 · TM · Astept B1');
+      jobW.site.campaigns[0].ads[0].text = 'Text nou B1';
+      await AO.run({ clock: true, only: [jobW.id] });
+      const runW = runs(/Astept/), backW = (await cardsOf(jobW)).w, openW = !onceNow().done[jobW.id];
+      await api('admin', 'ads-transit', { action: 'reject', items: backW.map((x) => ({ id: x.id, fp: x.fp })) });
+      await AO.run({ clock: true, only: [jobW.id] });
+      check('TR', '… cut while joining an ad set that runs, then changed: what it left goes off while his card waits, and stays off after his no',
+        runW === 'Astept B2: Text de probă, Astept B2' && backW.length === 1 && openW && runs(/Astept/) === runW && !adIdOf(jobW, 'C360 · TM · Astept', 'C360 · TM · Astept B1') && !!onceNow().done[jobW.id],
+        { runW, back: backW.length, openW, runs: runs(/Astept/), done: onceNow().done[jobW.id] });
+      // without transit: cut while it made a new campaign (its other ad's picture missing then); at the next clock that
+      // other ad comes first: the cut one is taken as it is, never switched off, never made a second time
+      const jobH = push({ id: 'chk-cut-plain-2026-12-02', why: 'Fără transit, tăiată', site: site([camp('TM', 'Timișoara', 'Simplu', '1000000000000044', [ad('TM', 'Simplu H0', 'nu-exista-deloc.jpg'), ad('TM', 'Simplu H1')])]) });
+      await cutIn(jobH, 'C360 · TM · Simplu H1');
+      jobH.site.campaigns[0].ads[0].image = 'lot28-w3-cautam-tm.jpg';
+      const h1H = meta.a.find((x) => /Simplu H1/.test(x.name)) || {};
+      await AO.run({ clock: true, only: [jobH.id] });
+      const allH = meta.a.filter((x) => /Simplu/.test(x.name)).map((x) => x.id + ' ' + x.status);
+      check('TR', 'without transit, cut while it made a new campaign, its other ad made first at the next clock: the cut one taken as it is, never off, never twice',
+        runs(/Simplu/) === 'Simplu H0: Text de probă, Simplu H0 | Simplu H1: Text de probă, Simplu H1' && allH.length === 2 && h1H.status === 'ACTIVE' &&
+        adIdOf(jobH, 'C360 · TM · Simplu', 'C360 · TM · Simplu H1') === h1H.id && !!onceNow().done[jobH.id], { runs: runs(/Simplu/), all: allH });
       M.call = call0; M.act = act0; M.publish = pub0;
 
       // the Google Ads script: a change with transit is neither served nor claimable before his yes
