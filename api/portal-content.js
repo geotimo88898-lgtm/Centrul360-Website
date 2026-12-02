@@ -65,7 +65,8 @@ function view(it, url, ins) {
     review: it.review || 'pending', redoNote: it.redoNote || '', replacedAt: it.replacedAt || '', reviewedAt: it.reviewedAt || '', state: it.state,
     redo: it.redo ? C.notesView(it.id, it.redo) : null, notes: (it.notes || []).slice(-6).map((n) => C.notesView(it.id, n)), canUndo: !!it.undo && (it.review || 'pending') !== 'pending', removed: !!it.removed, dropped: !!it.dropped,
     files: (it.files || []).map((f) => ({ name: f.name, mime: f.mime, w: f.w, h: f.h, dur: f.dur, size: f.size, v: f.v || '', role: f.role || '' })), cover: it.cover, createdAt: it.createdAt,
-    plan: (it.plan || []).map((e) => Object.assign({ net: e.net, kind: e.kind || P.kindOn(it, e.net), at: e.at, state: e.state, url: e.url || '', error: e.error || '', hold: e.hold || '', tries: e.tries || 0, postedAt: e.postedAt || '',
+    // an entry of laser epilation not posted yet waits with its reason (content-plan.js epilHold())
+    plan: (it.plan || []).map((e) => Object.assign({ net: e.net, kind: e.kind || P.kindOn(it, e.net), at: e.at, state: e.state, url: e.url || '', error: e.error || '', hold: e.hold || (e.state === 'planned' ? P.epilHold(it) : ''), tries: e.tries || 0, postedAt: e.postedAt || '',
       note: e.note || '', privacy: e.privacy || '', comment: e.comment ? { text: e.comment.text || '', error: e.comment.error || '', at: e.comment.at || '' } : null },
       // Din aplicație: the card's texts while it waits, the post's match once posted, the skipped slots
       e.state === 'todo' ? { todoAt: e.todoAt || '', snoozeUntil: e.snoozeUntil || '', copy: A.copyOf(it, e.net) } : {},

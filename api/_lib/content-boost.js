@@ -10,8 +10,10 @@
 //  - The form: the offer the item talks about (its topic, else its text: HIFU gușă, LipoSonix, RF, Restart;
 //    opts.offer wins) and the city (opts.city: Timișoara, Arad or both). An offer with a form in both cities and no
 //    city given: { error: 'choose_city', cities } so Admin asks.
-//  - Laser epilation is not sold any more (the owner, 25.11): a post about it gets no form, whatever offer is picked
-//    ({ error: 'no_form' }), and an epilation offer is never one to pick.
+//  - Laser epilation is not sold any more (the owner, 25.11): a post about it (its topic, tag, hook, keyword or text,
+//    in the narrow words of content-learn.js epil()) gets no form, whatever offer is picked ({ error: 'no_form' }), and
+//    an epilation offer is never one to pick. A post the rules read only epilation words in („râs”, „din fire”,
+//    „ceară”) names no offer: the owner picks one.
 //  - Once per item and network: item.boosts keeps it, a second tap answers with the same campaign (unless that one was
 //    deleted meanwhile). item.boostLock keeps two taps at once from making two.
 //  - Only Centrul360's campaigns: the name starts with ORG (never ARANCA or BRAZI, the other businesses of the shared
@@ -62,7 +64,8 @@ const RULES = [
   { id: 'hifu-gusa', name: 'HIFU gușă', text: /hifu|gusa|barbi|smas|\bgat(ul)?\b/, offer: (s) => /hifu/.test(s) && /gusa/.test(s) && !/\brf\b/.test(s) },
   { id: 'liposonix', name: 'LipoSonix', text: /lipo|grasim|burt|abdomen|talie|centimetr/, offer: (s) => /lipo/.test(s) },
   { id: 'restart', name: 'Restart', text: /restart|facial|\bten(ul)?\b|spf|exfoli/, offer: (s) => /restart/.test(s) },
-  // laser epilation is not sold any more (the owner, 25.11): no offer, a post about it gets no form (offerFor)
+  // laser epilation is not sold any more (the owner, 25.11): no offer of its own (the owner picks one); a post about it
+  // (epilOf(), the narrow words) gets no form
   { id: 'epilare', name: 'epilare laser', text: /epilar|laser|folicul|\bfir(e|ele)?\b|\bras\b|ceara/, off: true },
 ];
 const offerText = (o) => fold([o.key, o.title, o.adName, o.short].filter(Boolean).join(' '));
@@ -80,8 +83,9 @@ function ruleFor(it, net) {
   return null;
 }
 const choices = (offers) => offers.filter((o) => usable(o) && o.ads !== false && formCities(o).length).map((o) => ({ id: o.id, title: o.title, cities: formCities(o) }));
-// a post about laser epilation: its topic says so, or it is what the rules read in it
-const epilOf = (it, net) => L.epilItem(it) || !!(ruleFor(it, net) || {}).off;
+// a post about laser epilation: its topic, tag, hook or keyword says so, or its text does (content-learn.js epil(), the
+// narrow words: never a „râs”, „din fire” or „ceară” of another post, those only keep the rules from naming an offer)
+const epilOf = (it, net) => L.epilItem(it) || L.epil(C.captionFor(it, net));
 function offerFor(it, net, offers, wanted) {
   if (epilOf(it, net)) return no('no_form', 'Materialul e despre epilare laser, care nu se mai vinde: n-are formular de reclamă.');
   if (wanted) {
@@ -90,7 +94,8 @@ function offerFor(it, net, offers, wanted) {
     return o ? { offer: o, rule: null } : no('choose_offer', 'Oferta aleasă nu mai e activă în Oferte. Alege alta.', { offers: choices(offers) });
   }
   const rule = ruleFor(it, net);
-  if (!rule) return no('choose_offer', 'Nu știu ce ofertă vinde materialul ăsta. Alege oferta.', { offers: choices(offers) });
+  // no rule, or only the epilation words (off: no offer of its own): the owner picks the offer
+  if (!rule || rule.off) return no('choose_offer', 'Nu știu ce ofertă vinde materialul ăsta. Alege oferta.', { offers: choices(offers) });
   const o = offers.filter((x) => usable(x) && rule.offer(offerText(x))).sort(rank)[0];
   return o ? { offer: o, rule } : no('choose_offer', 'Materialul e despre ' + rule.name + ', dar nu e nicio ofertă activă pentru asta în Oferte. Alege oferta.', { offers: choices(offers), topic: rule.name });
 }

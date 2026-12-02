@@ -25,6 +25,9 @@ const ads = require('./meta-ads');
 const C = require('./content');
 const P = require('./content-plan');
 const POST = require('./content-post');
+// laser epilation is not sold any more (the owner, 25.11): a post about it is never one to put as an ad (the week's
+// top, „MERGE TARE 🔥”); its numbers stay
+const { epilItem } = require('./content-learn');
 
 const DAYS = 31;
 const IG_REEL = ['views', 'reach', 'likes', 'comments', 'shares', 'saved', 'total_interactions', 'ig_reels_avg_watch_time', 'ig_reels_video_view_total_time', 'follows', 'profile_visits'];
@@ -229,7 +232,7 @@ const HOT_X = 3, HOT_MIN = 100, HOT_PEERS = 3;
 function hotCheck(list, now) {
   const out = [];
   (list || []).forEach((it) => {
-    if (!it || it.removed || it.hot) return;
+    if (!it || it.removed || it.hot || epilItem(it)) return;
     let best = null;
     (it.plan || []).forEach((e) => {
       if (e.state !== 'posted') return;
@@ -255,9 +258,10 @@ function hotCheck(list, now) {
 }
 
 const score = (s) => (s ? (s.views || 0) + (s.saves || 0) * 5 + (s.shares || 0) * 5 : 0);
-// the week's top: per item, its networks' numbers added up, the link of its best network
+// the week's top: per item, its networks' numbers added up, the link of its best network (never laser epilation)
 function top(list, sinceMs, n) {
   return (list || []).map((it) => {
+    if (!it || epilItem(it)) return null;
     const posted = (it.plan || []).filter((e) => e.state === 'posted' && Date.parse(e.postedAt || e.at) >= sinceMs);
     if (!posted.length) return null;
     const total = { views: 0, saves: 0, shares: 0 };

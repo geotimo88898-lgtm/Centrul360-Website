@@ -40,6 +40,10 @@
 //    network would be left without a live story (content-story.js).
 //  - due() is the automatic poster's ('auto' networks only), appDue() the owner's ('app' networks: the slots due within
 //    the next 30 minutes, so the hourly clock at :17 brings each one between 30 minutes early and 30 minutes late).
+//  - Laser epilation is not sold any more (the owner, 25.11): an item about it (content-learn.js epilItem()) never goes
+//    out again, approved or not: neither due() nor appDue() takes it (only one already being posted is finished);
+//    reflow() never moves it and takes a De postat card of it back out, its entries wait with the reason (epilHold(),
+//    shown on the page) and are missed when its week ends. What was posted stays as it was.
 
 const TZ = 'Europe/Bucharest';
 const NETS = ['tt', 'yt', 'ig', 'fb'];
@@ -58,6 +62,10 @@ const STALE_MS = 75 * 60e3;
 const STORY_LATE_MS = 6 * 3600e3;
 // a slot of an 'app' network comes due this long before its time (content-app.js)
 const APP_LEAD_MS = 30 * 60e3;
+// an item about laser epilation: the reason its entries wait, else '' (content-learn.js required only when asked: it
+// needs this file)
+const EPIL_HOLD = 'Epilarea laser nu se mai vinde: nu se postează.';
+const epilHold = (it) => (require('./content-learn').epilItem(it) ? EPIL_HOLD : '');
 const MODES = ['app', 'auto'];
 const DEFAULTS = {
   on: true,
@@ -381,6 +389,8 @@ function reflow(items, settings, now) {
     else if (e.state === 'planned' && !live(st, e.net, e.kind)) { e.state = 'waiting_access'; n++; }
     // De postat that the owner never posted: gone with its week (the switch on or off)
     else if (e.state === 'todo' && now >= weekEnd(it.week || weekOf(Date.parse(e.at)))) { e.state = 'missed'; e.missedAt = iso(now); n++; }
+    // a De postat card of laser epilation (made before 2.12): out of De postat, it waits with its reason (epilHold())
+    else if (e.state === 'todo' && epilHold(it)) { e.state = 'planned'; delete e.todoAt; delete e.toldAt; delete e.snoozeUntil; n++; }
   }));
   if (!st.on) return n;
   const stale = [];
@@ -394,7 +404,7 @@ function reflow(items, settings, now) {
   for (let k = stale.length - 1; k >= 0; k--) if (stale[k].e.follow) stale.splice(k, 1);
   for (const { it, e } of stale) {
     const week = it.week || weekOf(Date.parse(e.at));
-    if (review(it) !== 'approved' || it.removed || it.dropped || it.state !== 'ready') {
+    if (review(it) !== 'approved' || it.removed || it.dropped || it.state !== 'ready' || epilHold(it)) {
       if (now >= weekEnd(week)) { e.state = 'missed'; n++; }
       continue;
     }
@@ -420,9 +430,9 @@ function nextSlot(items, it, e, settings, now, from) {
   return null;
 }
 
-// Which entries the poster takes now: on an enabled network in 'auto' mode, of an approved item, planned and due (at
-// most 75 minutes late, or a retry; a story never more than 6 hours late), and the ones already started (an Instagram
-// container still processing, also after a switch to 'app'). Oldest first.
+// Which entries the poster takes now: on an enabled network in 'auto' mode, of an approved item (never laser
+// epilation), planned and due (at most 75 minutes late, or a retry; a story never more than 6 hours late), and the ones
+// already started (an Instagram container still processing, also after a switch to 'app'). Oldest first.
 function due(items, settings, now) {
   const st = settingsOf(settings);
   const out = [];
@@ -431,7 +441,7 @@ function due(items, settings, now) {
   const seqOk = (it) => { const q = seqOf(it); return !q || wholeSeq(seqs.get(q.id)); };
   (items || []).forEach((it) => {
     if (it.removed || it.state !== 'ready') return;
-    const ok = review(it) === 'approved' && seqOk(it);
+    const ok = review(it) === 'approved' && seqOk(it) && !epilHold(it);
     (it.plan || []).forEach((e) => {
       if (!st.nets[e.net]) return;
       const t = Date.parse(e.at), kind = e.kind || kindOn(it, e.net);
@@ -459,8 +469,9 @@ function due(items, settings, now) {
     return true;
   });
 }
-// Which entries become De postat now (content-app.js): on an 'app' network, of an approved item, planned, due within
-// APP_LEAD_MS and at most 75 minutes late (an older one is moved by reflow() first). Oldest first.
+// Which entries become De postat now (content-app.js): on an 'app' network, of an approved item (never laser
+// epilation), planned, due within APP_LEAD_MS and at most 75 minutes late (an older one is moved by reflow() first).
+// Oldest first.
 function appDue(items, settings, now) {
   const st = settingsOf(settings);
   const out = [];
@@ -469,7 +480,7 @@ function appDue(items, settings, now) {
   const seqs = framesBySeq(items);
   const whole = (it) => { const q = seqOf(it); return !q || wholeSeq(seqs.get(q.id)); };
   (items || []).forEach((it) => {
-    if (it.removed || it.dropped || it.state !== 'ready' || review(it) !== 'approved' || !whole(it)) return;
+    if (it.removed || it.dropped || it.state !== 'ready' || review(it) !== 'approved' || !whole(it) || epilHold(it)) return;
     (it.plan || []).forEach((e) => {
       const kind = e.kind || kindOn(it, e.net);
       if (!isApp(st, e.net, kind) || e.state !== 'planned') return;
@@ -513,6 +524,6 @@ function counts(items) {
   return c;
 }
 
-module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, STORY_LATE_MS, APP_LEAD_MS, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, prevOn, syncSeq,
+module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, STORY_LATE_MS, APP_LEAD_MS, EPIL_HOLD, epilHold, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, prevOn, syncSeq,
   isApp, live, weekNo, quotasFor, needOf, weekOf, mondayOf, weekEnd, weekDays, replanWeek, replanFrom, retime, reflow, nextSlot, due, appDue, weekInfo, counts, roDay, atRo,
   addDays, dayDiff, isDay, dow, spread };

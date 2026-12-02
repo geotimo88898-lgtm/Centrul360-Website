@@ -583,7 +583,11 @@ async function extra(list, nowMs) {
   Object.keys(fn.items).forEach((id) => { const x = fn.items[id]; if (Object.values(x).some((y) => y)) items[id] = x; });
   const strip = (m) => ({ ym: m.ym, label: m.label, kw: m.kw, dms: m.dms, replies: m.replies, leads: m.leads, booked: m.booked, showed: m.showed, clients: m.clients, revenue: m.revenue, profil: m.profil, total: m.total });
   const gl = progress(g, { followers: mfol, views: mspan.total.views, leads: fn.month.total.leads }, now);
-  return { kpi, netRates, funnel: { month: strip(fn.month), prev: strip(fn.prev), items }, hot, audience: audienceView(aud, now), hoursRec: recommend(lr, aud, st),
+  // a mark on a post about laser epilation (not sold any more, the owner 25.11) is never shown, nor its „Fă reclamă
+  // din asta”
+  const byId = new Map((list || []).filter(Boolean).map((it) => [it.id, it]));
+  const hotShown = hot.filter((x) => !L().epilItem(byId.get(x.id)));
+  return { kpi, netRates, funnel: { month: strip(fn.month), prev: strip(fn.prev), items }, hot: hotShown, audience: audienceView(aud, now), hoursRec: recommend(lr, aud, st),
     voice: v, goals: Object.assign(gl, { values: { followers: g.followers || {}, views: g.views || 0, leads: g.leads || 0 } }) };
 }
 
