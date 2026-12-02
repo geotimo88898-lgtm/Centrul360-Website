@@ -138,14 +138,21 @@
     var out = [], tl = 0;
     order.forEach(function (o) {
       if (o.card) { out.push(o.card); return; }
-      var b = o.g.b, all = o.g.at[ALLZ], rows = all ? [all] : o.g.rows, oa = !b.bundle && allOpt(b);
+      var b = o.g.b, all = o.g.at[ALLZ], oa = !b.bundle && allOpt(b), cz = oa ? covOf(b) : [];
+      // (its Full Face / Full Body line holds the zones of its option: their own lines go; HIFU Gât and Decolteu stay, 2.12)
+      var ex = function (r) { return r !== all && cz.indexOf(r.z) < 0; };
+      var rows = all ? [all].concat(o.g.rows.filter(ex)) : o.g.rows;
       var ls = rows.map(function (r) {
         var zone = r.z === ALLZ ? '' : r.z;
         if (r.l) { r.l.zone = zone; r.l.qty = qOf(r.l.qty); return r.l; }
         return { id: b.bundle ? r.p.id : noPack(r.p).id, zone: zone, qty: qOf(r.ses) };
       });
-      var n = !oa ? 0 : all ? all.ses : rows.length === b.zones.length && rows.every(function (r) { return r.ses === rows[0].ses; }) ? rows[0].ses : 0;
-      if (n) { var want = allRows(b, oa, qOf(n)); if ((want.length === 1) !== !!all) ls = want; }
+      var cr = rows.filter(function (r) { return r !== all && !ex(r); });
+      var n = !oa ? 0 : all ? all.ses : cz.length > 1 && cr.length === cz.length && cr.every(function (r) { return r.ses === cr[0].ses; }) ? cr[0].ses : 0;
+      if (n) {
+        var want = allRows(b, oa, qOf(n)), whole = want.length === 1 && want[0].id === oa.p.id;
+        if (whole !== !!all) ls = want.concat(ls.filter(function (l, i) { return ex(rows[i]); }));
+      }
       ls.forEach(function (l) {
         var k = l.qty > 1 && byId(l.id + '-x' + l.qty);
         if (k && k.pack === l.qty && k.base === l.id) { l.id = k.id; l.qty = 1; }
@@ -218,7 +225,8 @@
       else {
         var mine = g.zl.map(function (x) { return { id: noPack(x.p).id, zone: x.zone, qty: sesOf(x) }; }), up = mine.map(function (w) { return { id: w.id, zone: w.zone, qty: Math.max(w.qty, r[0]) }; });
         // (every zone ticked and now at the same sessions: Full Body; unticked, the zones come back as they were)
-        if (!PREV[key] && g.opt && up.length === g.bp.zones.length && up.every(function (w) { return w.qty === up[0].qty; })) PREV[key] = mine;
+        var cz = covOf(g.bp), uc = up.filter(function (w) { return cz.indexOf(w.zone) > -1; });
+        if (!PREV[key] && g.opt && cz.length > 1 && uc.length === cz.length && uc.every(function (w) { return w.qty === uc[0].qty; })) PREV[key] = mine.filter(function (w) { return cz.indexOf(w.zone) > -1; });
         if (!gPut(key, up)) { capSay(); return; }
         mine.forEach(function (w) { ZQ[key + '|' + w.zone] = Math.max(w.qty, r[0]); });
       }
@@ -234,6 +242,9 @@
     toPack(key, o.id, o.qty);
   }
   var zoneOf = function (p) { return p.zones.length ? (S.zone[p.id] && p.zones.indexOf(S.zone[p.id]) > -1 ? S.zone[p.id] : p.zones[0]) : ''; };
+  // one session of a product on a zone, as the server prices it (api/_lib/shop.js zoneUnit): its zone's own price (zp: HIFU
+  // Gușă and Contur 190 from 290, Gât 249 from 350, Decolteu 249 from 400; the owner, 2.12), else the product's
+  var zpr = function (p, z) { var o = p && !p.pack && !p.bundle && z && p.zp && p.zp[z]; return o ? { a: o.price, f: o.full } : { a: p.price, f: p.full }; };
   var nameOf = function (p, zone) { return p.bundle ? p.name + (zone ? ', ' + zone : '') : p.pack && zone ? p.name.replace(' · ', ' ' + zone + ' · ') : p.name + (zone ? ' ' + zone : ''); };
   var keyOf = function (id, zone) { return id + '|' + (zone || ''); };
   var lineOf = function (id, zone) { return S.cart.filter(function (l) { return l.id === id && (l.zone || '') === (zone || ''); })[0]; };
@@ -246,7 +257,8 @@
   };
   var freeZone = function (p) { return p.zones.filter(function (z) { return !lineOf(p.id, z); })[0] || ''; };
   var onlyHtml = function (p, cls) { return p.cities.length === 1 ? '<span class="' + cls + '">Doar ' + esc(p.cities[0]) + '</span>' : ''; };
-  var lines = function () { return S.cart.map(function (l) { var p = byId(l.id); return p ? { p: p, zone: l.zone || '', qty: l.qty || 1, key: keyOf(l.id, l.zone) } : null; }).filter(Boolean); };
+  // (pr, fu: one session of the line on its zone, its zone's own price where it has one: HIFU Gușă 190 from 290, 2.12)
+  var lines = function () { return S.cart.map(function (l) { var p = byId(l.id), u = p && zpr(p, l.zone || ''); return p ? { p: p, zone: l.zone || '', qty: l.qty || 1, key: keyOf(l.id, l.zone), pr: u.a, fu: u.f } : null; }).filter(Boolean); };
   // the sessions she can pick (the owner: 1×, 3×, 6×, or 1×, 2×, 3× for HIFU, HIFU Full Face, HIFU corp and Liposonix)
   var sessOf = function (p) { return /^(hifu|hifu-full-face|hifu-corp|liposonix)$/.test(p.id) ? [1, 2, 3] : [1, 3, 6]; };
   var nOf = function (p) { var n = S.n[p.id]; return sessOf(p).indexOf(n) > -1 ? n : 1; };
@@ -291,7 +303,7 @@
   // the cart's sums; tl: the treatments (what has an hour), cards: the card (never a session)
   function totals() {
     var l = lines(), full = 0, amount = 0, n = 0, tl = [], cards = [];
-    l.forEach(function (x) { full += x.p.full * x.qty; amount += x.p.price * x.qty; if (x.p.card) cards.push(x); else { tl.push(x); n += x.qty * (x.p.pack || x.p.ses || 1); } });
+    l.forEach(function (x) { full += x.fu * x.qty; amount += x.pr * x.qty; if (x.p.card) cards.push(x); else { tl.push(x); n += x.qty * (x.p.pack || x.p.ses || 1); } });
     return { lines: l, tl: tl, cards: cards, full: full, amount: amount, saved: full - amount, n: n };
   }
   // the bottom bar's words: how many cards (a procedure with all its zones is one)
@@ -333,15 +345,31 @@
   var gkeyOf = function (p) { var b = procOf(p); return b ? gk(b) : ''; };
   // the „all zones” option of a treatment with zones: { p: Full Body / Full Face, label }
   function allOpt(bp) { var a = bp && !bp.bundle && bp.zones.length ? altsOf(bp)[0] : null, q = a && byId(a.id); return q ? { p: q, label: a.label } : null; }
-  // what N sessions of a product cost, as the server prices them (a price list package when N sessions are one)
-  function costOf(p, n) { var k = n > 1 && byId(p.id + '-x' + n); return k && k.pack === n && k.base === p.id ? { a: k.price, f: k.full } : { a: p.price * n, f: p.full * n }; }
-  // every zone of a procedure at n sessions, the cheaper way: its Full Face / Full Body line, else each zone at n (EMS × 6: three
-  // 6-session packages cost 2.250, Full Body × 6 has no package of its own and costs 3.060); never dearer than its zones
+  // what N sessions of a product cost, as the server prices them (a price list package when N sessions are one; else N × one
+  // session on that zone, its zone's own price where it has one)
+  function costOf(p, n, z) { var k = n > 1 && byId(p.id + '-x' + n); if (k && k.pack === n && k.base === p.id) return { a: k.price, f: k.full }; var u = zpr(p, z); return { a: u.a * n, f: u.f * n }; }
+  // the zones its „all zones” option holds: Full Body every zone; HIFU Full Face gușa, conturul, pomeții și fruntea (the owner,
+  // 2.12: „HIFU Full Face nu include și gât sau decolteu, alea sunt separat”: Gât and Decolteu go on top of it, each with its own
+  // sessions, at its own price)
+  function covOf(bp) { var o = bp && !bp.bundle && allOpt(bp), c = o && o.p.covers; return !o ? [] : c && c.length ? bp.zones.filter(function (z) { return c.indexOf(z) > -1; }) : bp.zones.slice(); }
+  // the zones it holds at n sessions, the cheaper way: its Full Face / Full Body line, else each of them at n (EMS × 6: three
+  // 6-session packages cost 2.250, Full Body × 6 has no package of its own and costs 3.060; HIFU after Black Friday: Gușă,
+  // Contur, Pomeți and Frunte one by one cost less than Full Face); never dearer than its zones. The zones it does not hold are not
+  // in it: the caller keeps them
   function allRows(bp, o, n) {
-    return costOf(o.p, n).a <= bp.zones.length * costOf(bp, n).a ? [{ id: o.p.id, zone: '', qty: n }] : bp.zones.map(function (z) { return { id: bp.id, zone: z, qty: n }; });
+    var cz = covOf(bp), sum = cz.reduce(function (s, z) { return s + costOf(bp, n, z).a; }, 0);
+    return costOf(o.p, n).a <= sum ? [{ id: o.p.id, zone: '', qty: n }] : cz.map(function (z) { return { id: bp.id, zone: z, qty: n }; });
   }
-  // the card holds every zone: its Full Face / Full Body line, or each of its zones at the same sessions (the cheaper way above)
-  var gAllOn = function (g) { return !!(g && g.opt) && (!!g.all || (!g.mixed && g.bp.zones.length > 1 && g.bp.zones.every(function (z) { return g.zl.some(function (x) { return x.zone === z; }); }))); };
+  // the card holds every zone of its „all zones” option: its Full Face / Full Body line, or each of those zones at the same
+  // sessions (the cheaper way above); the zones it does not hold (HIFU Gât, Decolteu) stay apart, with their own sessions
+  var gAllOn = function (g) {
+    if (!g || !g.opt) return false;
+    if (g.all) return true;
+    var cz = covOf(g.bp), rows = cz.map(function (z) { return g.zl.filter(function (x) { return x.zone === z; })[0]; });
+    return cz.length > 1 && rows.every(Boolean) && rows.every(function (x) { return sesOf(x) === sesOf(rows[0]); });
+  };
+  // the sessions of its „all zones” part, while the card holds it
+  var allSes = function (g) { return g.all ? sesOf(g.all) : g.cv && g.cv.length ? sesOf(g.cv[0]) : 1; };
   // a zone the product has (api/_lib/shop.js zoneIn): the zone, else one of its family (Abdomen → Abdomen inferior), else none
   var famOf = function (z) { return /^Abdomen /.test(z) ? 'Abdomen' : /^Coapse /.test(z) ? 'Coapse' : z; };
   var zoneIn = function (zones, z) { return zones.indexOf(z) > -1 ? z : zones.filter(function (x) { return famOf(x) === z || x === famOf(z) || famOf(x) === famOf(z); })[0] || ''; };
@@ -353,8 +381,12 @@
     g.opt = o;
     g.all = o ? g.lines.filter(function (x) { return noPack(x.p) === o.p; })[0] || null : null;
     g.zl = g.lines.filter(function (x) { return x !== g.all; });
-    g.amount = g.lines.reduce(function (s, x) { return s + x.p.price * x.qty; }, 0);
-    g.full = g.lines.reduce(function (s, x) { return s + x.p.full * x.qty; }, 0);
+    // (cv: the lines on the zones its „all zones” option holds; ex: on the others, HIFU Gât and Decolteu, always apart)
+    var cz = o ? covOf(g.bp) : [];
+    g.ex = o ? g.zl.filter(function (x) { return cz.indexOf(x.zone) < 0; }) : [];
+    g.cv = g.zl.filter(function (x) { return g.ex.indexOf(x) < 0; });
+    g.amount = g.lines.reduce(function (s, x) { return s + x.pr * x.qty; }, 0);
+    g.full = g.lines.reduce(function (s, x) { return s + x.fu * x.qty; }, 0);
     var ss = g.lines.map(function (x) { return g.pack || g.card ? x.qty || 1 : sesOf(x); });
     g.ses = ss.length ? Math.max.apply(null, ss) : 1;
     g.min = ss.length ? Math.min.apply(null, ss) : 1;
@@ -411,33 +443,47 @@
   var ZQ = {}; // a zone's sessions while its card is in the cart (unticked and ticked again, it comes back as it was)
   var zqDrop = function (k) { Object.keys(ZQ).forEach(function (q) { if (q.indexOf(k + '|') === 0) delete ZQ[q]; }); };
   function gSet(bp, z, on, ses) {
-    var k = gk(bp), g = gOf(k) || gNew(bp), o = g.opt, n = ses || g.ses || 1, all = gAllOn(g);
+    var k = gk(bp), g = gOf(k) || gNew(bp), o = g.opt, n = ses || g.ses || 1, all = gAllOn(g), cz = covOf(bp);
     var row = function (zz, s) { return { id: bp.id, zone: zz, qty: s || n }; };
-    var mine = g.zl.map(function (x) { return { id: g.pack ? x.p.id : noPack(x.p).id, zone: x.zone, qty: g.pack ? x.qty : sesOf(x) }; });
+    var line = function (x) { return { id: g.pack ? x.p.id : noPack(x.p).id, zone: x.zone, qty: g.pack ? x.qty : sesOf(x) }; };
+    var mine = g.zl.map(line);
     var hasZ = function (l, zz) { return l.some(function (w) { return w.zone === zz; }); };
-    var want, prev = PREV[k];
+    var inCv = function (w) { return cz.indexOf(w.zone) > -1; }, isEx = !!o && z !== ALLZ && cz.indexOf(z) < 0;
+    var byZ = function (a, b) { return bp.zones.indexOf(a.zone) - bp.zones.indexOf(b.zone); };
+    // (the zones its „all zones” option does not hold, HIFU Gât and Decolteu: as they are, whatever happens to it; head: its
+    // „all zones” part as it is, its line or its zones at the same sessions)
+    var exs = o ? mine.filter(function (w) { return !inCv(w); }) : [];
+    var head = all ? (g.all ? [line(g.all)] : mine.filter(inCv)) : [];
+    var want, prev = PREV[k], as = all ? allSes(g) : 0;
     if (z === ALLZ) {
-      if (!o || (on ? all && (!ses || ses === g.ses) : !all)) return 'same';
-      if (on && all) want = allRows(bp, o, ses); // (its sessions changed: a product page's „Rezervă” with 2)
-      else if (on) { PREV[k] = mine; want = allRows(bp, o, g.lines.length ? Math.max(ses || 1, g.ses) : ses || 1); }
-      else { delete PREV[k]; want = (prev || []).filter(function (w) { return bp.zones.indexOf(w.zone) > -1; }); }
-    } else if (all) {
+      if (!o || (on ? all && (!ses || ses === as) : !all)) return 'same';
+      if (on && all) want = allRows(bp, o, ses).concat(exs); // (its sessions changed: a product page's „Rezervă” with 2)
+      else if (on) { var cv = mine.filter(inCv); PREV[k] = cv; want = allRows(bp, o, cv.length ? Math.max.apply(null, [ses || 1].concat(cv.map(function (w) { return w.qty; }))) : ses || 1).concat(exs); }
+      else { delete PREV[k]; want = (prev || []).filter(inCv).concat(exs); }
+    } else if (all && !isEx) {
       if (on) return 'same'; // the whole face or body already holds it
       delete PREV[k];
-      ZQ[k + '|' + z] = g.ses;
-      want = bp.zones.filter(function (zz) { return zz !== z; }).map(function (zz) { return row(zz, g.ses); });
-    } else if (on) {
-      delete PREV[k];
-      want = hasZ(mine, z) ? mine.map(function (w) { return w.zone === z && ses ? row(z, ses) : w; }) : mine.concat([row(z, g.pack ? 0 : ses || ZQ[k + '|' + z] || 1)]);
-      want.sort(function (a, b) { return bp.zones.indexOf(a.zone) - bp.zones.indexOf(b.zone); });
-      if (o && bp.zones.every(function (zz) { return hasZ(want, zz); }) && want.every(function (w) { return w.qty === want[0].qty; })) {
-        PREV[k] = mine;
-        want = allRows(bp, o, want[0].qty);
-      }
+      ZQ[k + '|' + z] = as;
+      want = cz.filter(function (zz) { return zz !== z; }).map(function (zz) { return row(zz, as); }).concat(exs);
     } else {
-      delete PREV[k];
-      if (!g.pack) mine.forEach(function (w) { if (w.zone === z) ZQ[k + '|' + z] = w.qty; });
-      want = mine.filter(function (w) { return w.zone !== z; });
+      // (a zone apart from its „all zones” part, or any zone while that is not ticked)
+      var rest = all ? exs : mine;
+      if (on) {
+        if (!all) delete PREV[k];
+        var r2 = hasZ(rest, z) ? rest.map(function (w) { return w.zone === z && ses ? row(z, ses) : w; }) : rest.concat([row(z, g.pack ? 0 : ses || ZQ[k + '|' + z] || 1)]);
+        r2.sort(byZ);
+        want = head.concat(r2);
+        // (every zone of its „all zones” option ticked at the same sessions: that option, the cheaper way)
+        var cr = r2.filter(inCv);
+        if (!all && o && cz.length > 1 && cz.every(function (zz) { return hasZ(cr, zz); }) && cr.every(function (w) { return w.qty === cr[0].qty; })) {
+          PREV[k] = rest.filter(inCv);
+          want = allRows(bp, o, cr[0].qty).concat(r2.filter(function (w) { return !inCv(w); }));
+        }
+      } else {
+        if (!all) delete PREV[k];
+        if (!g.pack) rest.forEach(function (w) { if (w.zone === z) ZQ[k + '|' + z] = w.qty; });
+        want = head.concat(rest.filter(function (w) { return w.zone !== z; }));
+      }
     }
     if (!gPut(k, want)) { if (prev) PREV[k] = prev; else delete PREV[k]; return 'full'; }
     if (on && z !== ALLZ) S.zone[bp.id] = z;
@@ -448,7 +494,9 @@
   function gSes(k, n) {
     var g = gOf(k);
     if (!g || g.card) return false;
-    return gPut(k, gAllOn(g) ? allRows(g.bp, g.opt, n) : g.lines.map(function (x) { return { id: g.pack ? x.p.id : noPack(x.p).id, zone: x.zone, qty: n }; }));
+    // (its Full Face / Full Body part at n, the zones it does not hold keep theirs)
+    if (gAllOn(g)) return gPut(k, allRows(g.bp, g.opt, n).concat(g.ex.map(function (x) { return { id: noPack(x.p).id, zone: x.zone, qty: sesOf(x) }; })));
+    return gPut(k, g.lines.map(function (x) { return { id: g.pack ? x.p.id : noPack(x.p).id, zone: x.zone, qty: n }; }));
   }
   // one zone's own sessions (the owner, 2.12: „poate vreau 2 ședințe de lipo abdomen și doar una de șolduri”): d more or fewer
   // (abs: exactly d), from 1 to 10; the other zones keep theirs. Its Full Face / Full Body row: every zone at once (gSes). Under
@@ -459,23 +507,25 @@
   function gZoneSes(bp, z, d, abs) {
     var k = gk(bp), g = gOf(k);
     if (!g || g.pack || g.card || !bp.zones.length) return 'same';
-    var all = gAllOn(g);
+    var all = gAllOn(g), cz = covOf(bp), isEx = !!g.opt && z !== ALLZ && cz.indexOf(z) < 0;
     if (z === ALLZ) {
-      var na = abs ? qOf(d) : clamp(g.ses + d, 1, 10);
-      if (!all || na === g.ses) return 'same';
+      var as = allSes(g), na = abs ? qOf(d) : clamp(as + d, 1, 10);
+      if (!all || na === as) return 'same';
       return gSes(k, na) ? true : 'full';
     }
-    if (all) return 'same';
+    // (a zone under Full Face has no sessions of its own; HIFU Gât and Decolteu, apart from it, have theirs)
+    if (all && !isEx) return 'same';
     var x = g.zl.filter(function (y) { return y.zone === z; })[0], cur = x ? sesOf(x) : 0;
     if (!cur) return 'same';
     var n = abs ? qOf(d) : clamp(cur + d, 1, 10);
     if (n === cur) return 'same';
-    var mine = g.zl.map(function (y) { return { id: noPack(y.p).id, zone: y.zone, qty: sesOf(y) }; });
-    var want = mine.map(function (w) { return w.zone === z ? { id: w.id, zone: z, qty: n } : w; });
-    // (every zone at the same sessions now: Full Face / Full Body; unticked, it gives back the zones she had before it, or else
-    // the zones as they were a tap ago)
-    var prev = PREV[k];
-    if (!prev && g.opt && want.length === bp.zones.length && want.every(function (w) { return w.qty === n; })) PREV[k] = mine;
+    var line = function (y) { return { id: noPack(y.p).id, zone: y.zone, qty: sesOf(y) }; };
+    var mine = g.zl.map(line);
+    var want = (g.all ? [line(g.all)] : []).concat(mine.map(function (w) { return w.zone === z ? { id: w.id, zone: z, qty: n } : w; }));
+    // (every zone of its „all zones” option at the same sessions now: Full Face / Full Body; unticked, it gives back the zones she
+    // had before it, or else the zones as they were a tap ago)
+    var prev = PREV[k], cr = want.filter(function (w) { return cz.indexOf(w.zone) > -1; });
+    if (!prev && !all && g.opt && cz.length > 1 && cr.length === cz.length && cr.every(function (w) { return w.qty === n; })) PREV[k] = mine.filter(function (w) { return cz.indexOf(w.zone) > -1; });
     if (!gPut(k, want)) { if (prev) PREV[k] = prev; else delete PREV[k]; return 'full'; }
     ZQ[k + '|' + z] = n;
     return true;
@@ -488,14 +538,18 @@
     if (g.card) return g.bp.name;
     var bp = g.bp, zs = g.zl.map(function (x) { return x.zone; }).filter(Boolean);
     if (g.pack) return bp.name + (zs.length ? ', ' + zs.join(', ') : '');
-    if (g.all) return noPack(g.all.p).name;
-    return bp.name + (gAllOn(g) ? ' ' + g.opt.label : zs.length ? ' ' + zs.join(' + ') : '');
+    // (the zones Full Face does not hold after it: „HIFU Full Face + Gât”)
+    var ex = g.ex && g.ex.length ? ' + ' + g.ex.map(function (x) { return x.zone; }).join(' + ') : '';
+    if (g.all) return noPack(g.all.p).name + ex;
+    return bp.name + (gAllOn(g) ? ' ' + g.opt.label + ex : zs.length ? ' ' + zs.join(' + ') : '');
   }
   function gLabel(g) {
     if (g.card) return g.bp.name;
     if (g.pack) return gName(g) + (g.ses > 1 ? ' × ' + g.ses : '');
-    if (g.mixed) return g.bp.name + ' ' + g.lines.map(function (x) { return (x === g.all ? g.opt.label : x.zone) + ', ' + sesWord(sesOf(x)); }).join(' + ');
-    return gName(g) + (g.ses > 1 ? ', ' + sesWord(g.ses) + (g.zl.length > 1 && !gAllOn(g) ? ' pe zonă' : '') : '');
+    // (its Full Face / Full Body part said once, the zones it does not hold after it, each with its sessions)
+    var all = gAllOn(g), ps = all ? [{ w: g.opt.label, s: allSes(g) }].concat(g.ex.map(function (x) { return { w: x.zone, s: sesOf(x) }; })) : g.lines.map(function (x) { return { w: x.zone, s: sesOf(x) }; });
+    if (ps.some(function (x) { return x.s !== ps[0].s; })) return g.bp.name + ' ' + ps.map(function (x) { return x.w + ', ' + sesWord(x.s); }).join(' + ');
+    return gName(g) + (ps[0].s > 1 ? ', ' + sesWord(ps[0].s) + (ps.length > 1 ? ' pe zonă' : '') : '');
   }
   var gLabels = function (gs) { return gs.map(gLabel); };
 
@@ -540,26 +594,26 @@
   function ctaHtml(mine) { return mine ? I.check + '<span>În coș</span>' : '<span>Rezervă oferta</span>' + I.arrow; }
   // o.wait: the picture waits (data-src) until the card comes near the front of the slider; o.first: the slider's first picture
   function cardHtml(p, o) {
-    var z = zoneOf(p), n = nOf(p), mine = has(p), u = urlOf(p);
+    var z = zoneOf(p), n = nOf(p), mine = has(p), u = urlOf(p), zp = zpr(p, z);
     o = o || {};
     return '<article class="slip has-pic bfc' + (mine ? ' in' : '') + '" data-p="' + esc(p.id) + '" data-href="' + u + '" data-w="1">' +
       '<span class="pic' + (fullOf(p) ? ' full' : '') + '" aria-hidden="true"><img ' + (o.wait ? 'data-src' : 'src') + '="' + esc(picOf(p)) + '" alt=""' + (o.first ? ' fetchpriority="high"' : ' decoding="async"') + posOf(p) + '></span>' +
-      '<span class="pct">-' + pctOf(p.full, p.price) + '%</span>' + onlyHtml(p, 'bfc-c') +
+      '<span class="pct">-' + pctOf(zp.f, zp.a) + '%</span>' + onlyHtml(p, 'bfc-c') +
       '<span class="k"><b>' + (bfOn() ? 'Black Friday' : 'Oferta online') + '</b> · ' + esc(NEED[p.need] || '') + '</span>' +
       '<h3><a href="' + u + '">' + esc(nameOf(p, z)) + '</a></h3>' +
       '<ul class="bfc-b">' + p.b.slice(0, 2).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
       sesHtml(p) +
-      '<div class="pr"><b data-pr>' + lei(p.price * n) + '</b><s data-full>' + lei(p.full * n) + '</s></div>' +
+      '<div class="pr"><b data-pr>' + lei(zp.a * n) + '</b><s data-full>' + lei(zp.f * n) + '</s></div>' +
       '<button type="button" class="btn book gold bfc-cta" data-add>' + ctaHtml(mine) + '</button></article>';
   }
   // a card changes in place (the thumb slides, the price rolls; nothing is drawn again)
   function paintCard(card) {
     var p = byId(card.getAttribute('data-p'));
     if (!p) return;
-    var n = nOf(p), mine = has(p), list = sessOf(p), ses = $('.ses', card);
+    var n = nOf(p), mine = has(p), list = sessOf(p), ses = $('.ses', card), zp = zpr(p, zoneOf(p));
     if (ses) { ses.style.setProperty('--i', Math.max(0, list.indexOf(n))); $$('[data-n]', ses).forEach(function (b) { b.setAttribute('aria-checked', String(+b.getAttribute('data-n') === n)); }); }
-    roll($('[data-pr]', card), lei(p.price * n));
-    var f = $('[data-full]', card); if (f) f.textContent = lei(p.full * n);
+    roll($('[data-pr]', card), lei(zp.a * n));
+    var f = $('[data-full]', card); if (f) f.textContent = lei(zp.f * n);
     var a = $('h3 a', card); if (a) a.textContent = card.classList.contains('bft') ? cardName(p) : nameOf(p, zoneOf(p));
     if (card.classList.contains('in') !== mine) { card.classList.toggle('in', mine); $('[data-add]', card).innerHTML = ctaHtml(mine); }
   }
@@ -825,12 +879,12 @@
   var TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
   var why2Html = function (p) { var w = WHY2[p.id] || (p.b || []).slice(0, 2); return w.length ? '<ul class="bft-l">' + w.map(function (x) { return '<li>' + TICK + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : ''; };
   function tileHtml(p, k) {
-    var z = zoneOf(p), n = nOf(p), mine = has(p), u = urlOf(p);
+    var z = zoneOf(p), n = nOf(p), mine = has(p), u = urlOf(p), zp = zpr(p, z);
     return '<article class="bfc bft' + (mine ? ' in' : '') + '" data-p="' + esc(p.id) + '" data-href="' + u + '" data-w="1">' +
       '<span class="pic" aria-hidden="true"><img ' + tileImg(p) + ' alt=""' + (k === 0 ? ' fetchpriority="high"' : k < 4 ? '' : ' loading="lazy"') + ' decoding="async"' + (PROB[p.id] ? '' : posOf(p)) + '></span>' +
-      '<span class="pct">-' + pctOf(p.full, p.price) + '%</span>' + onlyHtml(p, 'bft-c') +
+      '<span class="pct">-' + pctOf(zp.f, zp.a) + '%</span>' + onlyHtml(p, 'bft-c') +
       '<div class="bft-b"><h3><a href="' + u + '">' + esc(cardName(p)) + '</a></h3>' + why2Html(p) +
-      '<div class="pr"><b data-pr>' + lei(p.price * n) + '</b><s data-full>' + lei(p.full * n) + '</s></div>' +
+      '<div class="pr"><b data-pr>' + lei(zp.a * n) + '</b><s data-full>' + lei(zp.f * n) + '</s></div>' +
       '<button type="button" class="btn book gold bfc-cta" data-add>' + ctaHtml(mine) + '</button></div></article>';
   }
   function grid(anim) {
@@ -904,11 +958,11 @@
     if (!box || !D) return;
     var p = byId(box.getAttribute('data-pp'));
     if (!p) return;
-    var z = zoneOf(p), n = nOf(p), mine = has(p);
+    var z = zoneOf(p), n = nOf(p), mine = has(p), zp = zpr(p, z);
     box.innerHTML = (p.zones.length ? '<p class="pp-l">Zona</p><div class="seg d wr" role="radiogroup" aria-label="Zona">' + p.zones.map(function (x) { return '<button type="button" role="radio" data-ppz="' + esc(x) + '" aria-checked="' + (x === z) + '">' + esc(x) + '</button>'; }).join('') + '</div>' : '') +
       '<p class="pp-l">Ședințe</p>' + sesHtml(p) +
-      '<div class="pp-pr"><b>' + lei(p.price * n) + '</b><s>' + lei(p.full * n) + '</s><span>' + (n > 1 ? lei(p.price) + ' / ședință' : '') + '</span></div>' +
-      '<p class="pp-save">Economisești ' + lei((p.full - p.price) * n) + '</p>' +
+      '<div class="pp-pr"><b>' + lei(zp.a * n) + '</b><s>' + lei(zp.f * n) + '</s><span>' + (n > 1 ? lei(zp.a) + ' / ședință' : '') + '</span></div>' +
+      '<p class="pp-save">Economisești ' + lei((zp.f - zp.a) * n) + '</p>' +
       '<button type="button" class="btn book gold pp-cta" data-ppadd>' + (mine ? I.check + ' În coș, finalizează' : 'Rezervă oferta' + I.arrow) + '</button>' +
       '<ul class="pp-trust"><li>Plată securizată cu cardul</li><li>Alegi ora după, confirmare pe WhatsApp</li><li>' + (p.cities.length === 1 ? 'Doar în ' + esc(p.cities[0]) : 'Timișoara și Arad') + '</li></ul>';
     var hi = $('[data-pp-hi]');
@@ -926,12 +980,13 @@
       var box = $('[data-pp]');
       if (window.IntersectionObserver && box) new IntersectionObserver(function (es) { es.forEach(function (e) { var on = !e.isIntersecting && e.boundingClientRect.top < 0; ppBar.classList.toggle('on', on); document.body.classList.toggle('pp-bar-on', on); }); }).observe(box);
     }
-    ppBar.innerHTML = '<div><b>' + esc(nameOf(p, zoneOf(p))) + '</b><span><s>' + lei(p.full * n) + '</s> ' + lei(p.price * n) + '</span></div><button type="button" class="btn book gold" data-ppadd>' + (mine ? 'Finalizează' : 'Rezervă') + I.arrow + '</button>';
+    var zp = zpr(p, zoneOf(p));
+    ppBar.innerHTML = '<div><b>' + esc(nameOf(p, zoneOf(p))) + '</b><span><s>' + lei(zp.f * n) + '</s> ' + lei(zp.a * n) + '</span></div><button type="button" class="btn book gold" data-ppadd>' + (mine ? 'Finalizează' : 'Rezervă') + I.arrow + '</button>';
   }
   function pairHtml(from, q, dark) {
     var z = q.zones.indexOf(zoneOf(from)) > -1 ? zoneOf(from) : zoneOf(q), on = !!lineOf(q.id, z);
     return '<div class="pair' + (dark ? ' d' : '') + '" data-href="' + urlOf(q) + '"><span class="th"><img src="' + esc(picW(q, 300)) + '" alt="" decoding="async"' + posOf(q) + '></span>' +
-      '<div><a href="' + urlOf(q) + '"><b>' + esc(nameOf(q, z)) + '</b></a><small>' + esc(WHY[from.id + '>' + q.id] || 'Se completează bine') + '</small><span class="pz"><s>' + lei(q.full) + '</s> <b>' + lei(q.price) + '</b></span></div>' +
+      '<div><a href="' + urlOf(q) + '"><b>' + esc(nameOf(q, z)) + '</b></a><small>' + esc(WHY[from.id + '>' + q.id] || 'Se completează bine') + '</small><span class="pz"><s>' + lei(zpr(q, z).f) + '</s> <b>' + lei(zpr(q, z).a) + '</b></span></div>' +
       '<button type="button" class="sh-plus' + (on ? ' in' : '') + '" data-plus="' + esc(q.id) + '" data-pz="' + esc(z) + '" aria-label="' + (on ? 'În coș' : 'Adaugă') + '">' + (on ? I.check : I.plus) + '</button></div>';
 
   }
@@ -952,7 +1007,7 @@
     if (r === 'full') { capSay(); return false; }
     if (r === 'same') return true; // (already in it: no second „AddToCart” for Meta)
     fev('cart');
-    px('AddToCart', { value: p.price * q, currency: 'RON', content_ids: [id], content_type: 'product', content_name: nameOf(p, zone) });
+    px('AddToCart', { value: zpr(p, zone).a * q, currency: 'RON', content_ids: [id], content_type: 'product', content_name: nameOf(p, zone) });
     changed(true); repaintAll();
     if (sheetOn && S.step === 'cart') paneCart();
     return true;
@@ -1095,32 +1150,40 @@
   // would come with (1, or the ones it had a moment ago on this card, said under its name). q: a row's sessions on its stepper
   // (0: none)
   function ckState(bp, g, n) {
-    var o = bp.bundle ? null : allOpt(bp), allOn = gAllOn(g), out = {}, k = gk(bp), has1 = !!(g && g.lines.length);
+    var o = bp.bundle ? null : allOpt(bp), allOn = gAllOn(g), out = {}, k = gk(bp), has1 = !!(g && g.lines.length), cz = o ? covOf(bp) : [];
     // (an empty card: a treatment's Full Face / Full Body comes with one session, as its tick puts it in; a package's next zone
     // with the popover's count)
     n = has1 ? g.ses : bp.bundle ? n || 1 : 1;
     // (on the cart's card a row she unticked stays, unticked, until the cart closes: a second tap brings it back)
     var kept = function (z) { return !!S.zkeep[k + '|' + z]; };
     bp.zones.forEach(function (z) {
-      var x = g && g.zl.filter(function (y) { return y.zone === z; })[0], zq = !x && !allOn && !bp.bundle ? ZQ[k + '|' + z] || 1 : 0;
-      // (under its Full Face / Full Body line a zone costs nothing more: „inclus”, no sessions of its own, Full Face has them; on a
-      // package another zone is another package: „+990 lei”, no sessions of its own)
-      out[z] = { label: z, on: allOn || !!x, q: bp.bundle || allOn ? 0 : x ? sesOf(x) : 0,
-        pr: allOn ? 'inclus' : x ? lei(x.p.price * x.qty) : bp.bundle ? (has1 ? '+' : '') + lei(costOf(bp, n).a) : lei(costOf(bp, zq).a),
-        sub: bp.bundle && x && g.mixed ? sesWord(x.qty) : zq > 1 ? sesWord(zq) : '', hid: allOn || (!x && !kept(z)) };
+      // (under its Full Face / Full Body line a zone it holds costs nothing more: „inclus”, no sessions of its own, Full Face has
+      // them; a zone it does not hold, HIFU Gât and Decolteu, keeps its row, its price and its sessions; on a package another zone
+      // is another package: „+990 lei”, no sessions of its own)
+      var inc = allOn && cz.indexOf(z) > -1;
+      var x = g && g.zl.filter(function (y) { return y.zone === z; })[0], zq = !x && !inc && !bp.bundle ? ZQ[k + '|' + z] || 1 : 0;
+      out[z] = { label: z, on: inc || !!x, q: bp.bundle || inc ? 0 : x ? sesOf(x) : 0,
+        pr: inc ? 'inclus' : x ? lei(x.pr * x.qty) : bp.bundle ? (has1 ? '+' : '') + lei(costOf(bp, n).a) : lei(costOf(bp, zq, z).a),
+        sub: bp.bundle && x && g.mixed ? sesWord(x.qty) : zq > 1 ? sesWord(zq) : '', hid: inc || (!x && !kept(z)) };
     });
     if (o) {
-      // its price: what the card costs with it, else every zone at the most sessions a zone has, the cheaper way (allRows; what a
-      // tick on it puts in the cart, said under it: „câte 2 ședințe”)
-      var ap = allOn ? g.amount : Math.min(costOf(o.p, n).a, bp.zones.length * costOf(bp, n).a), sum = g ? g.zl.reduce(function (s, x) { return s + x.p.price * x.qty; }, 0) : 0;
-      var deal = !allOn && !!g && g.zl.length > 1 && sum >= ap;
+      // its price: what its part of the card costs with it, else its zones at the most sessions one of them has, the cheaper way
+      // (allRows; what a tick on it puts in the cart, said under it: „câte 2 ședințe”)
+      var cv = g ? g.cv : [], nA = cv.length ? Math.max.apply(null, cv.map(sesOf)) : 1;
+      var ap = allOn ? (g.all ? g.all.pr * g.all.qty : cv.reduce(function (s, x) { return s + x.pr * x.qty; }, 0)) : Math.min(costOf(o.p, nA).a, cz.reduce(function (s, z) { return s + costOf(bp, nA, z).a; }, 0));
+      var sum = cv.reduce(function (s, x) { return s + x.pr * x.qty; }, 0);
+      var deal = !allOn && cv.length > 1 && sum >= ap;
       // (on the cart's card it shows once it is ticked, or cheaper than the zones ticked: „Mai avantajos acum”)
-      out[ALLZ] = { label: o.label, all: true, on: allOn, q: allOn ? g.ses : 0, pr: lei(ap),
-        sub: (o.label === 'Full Face' ? 'toată fața, ' : '') + 'toate cele ' + bp.zones.length + ' zone' + (!allOn && n > 1 ? ', câte ' + sesWord(n) : ''), hid: !allOn && !deal && !kept(ALLZ), deal: deal };
+      out[ALLZ] = { label: o.label, all: true, on: allOn, q: allOn ? allSes(g) : 0, pr: lei(ap),
+        sub: covSub(bp, o) + (!allOn && nA > 1 ? ', câte ' + sesWord(nA) : ''), hid: !allOn && !deal && !kept(ALLZ), deal: deal };
     }
     return out;
   }
-  var ckKeys = function (bp, st) { return st[ALLZ] ? [ALLZ].concat(bp.zones) : bp.zones.slice(); };
+  // what Full Face / Full Body holds, under its name: „toată fața: gușa, conturul, pomeții și fruntea” (HIFU, the owner 2.12),
+  // „toată fața, toate cele 5 zone”, „toate cele 7 zone”
+  function covSub(bp, o) { return o.p.covers && o.p.coverText ? 'toată fața: ' + o.p.coverText : (o.label === 'Full Face' ? 'toată fața, ' : '') + 'toate cele ' + covOf(bp).length + ' zone'; }
+  // the rows: its „all zones” option first, then the zones it holds, then the others (HIFU: Gât and Decolteu last, apart)
+  var ckKeys = function (bp, st) { if (!st[ALLZ]) return bp.zones.slice(); var cz = covOf(bp); return [ALLZ].concat(cz, bp.zones.filter(function (z) { return cz.indexOf(z) < 0; })); };
   // a row's own sessions, under its name inside its frame: they unfold when the row is ticked and fold away when it is not
   // (the minus stops at 1: the box takes the zone out)
   function zsHtml(k, z, s) {
@@ -1171,7 +1234,7 @@
   function totSub(g, bp) {
     if (!g || !g.lines.length) return bp.zones.length ? 'bifează o zonă' : '';
     if (g.pack) return g.ses === 1 ? 'un pachet' : g.ses + ' pachete';
-    if (gAllOn(g)) return g.opt.label + (g.ses > 1 ? ', ' + sesWord(g.ses) : '');
+    if (gAllOn(g)) { var as = allSes(g); return g.opt.label + (as > 1 ? ', ' + sesWord(as) : '') + g.ex.map(function (x) { var s1 = sesOf(x); return ' + ' + x.zone + (s1 > 1 ? ', ' + sesWord(s1) : ''); }).join(''); }
     // (a treatment without zones: its sessions are on the stepper right above it)
     var n = g.zl.length, s = g.zl.reduce(function (t, x) { return t + sesOf(x); }, 0);
     return !g.zl[0] || !g.zl[0].zone ? '' : n === 1 ? '1 zonă' + (s > 1 ? ', ' + sesWord(s) : '') : n + ' zone' + (s > n ? ', ' + sesWord(s) + ' în total' : '');
@@ -1337,7 +1400,7 @@
   function miniHtml(q, why, zone, title) {
     var z = zone || zoneOf(q), has = !!lineOf(q.id, z);
     return '<div class="sh-pc sh-card" data-href="' + urlOf(q) + '"><span class="th"><img src="' + esc(picW(q, 600)) + '" alt="" loading="lazy" decoding="async"' + posOf(q) + '></span><b>' + esc(title || nameOf(q, z)) + '</b>' + (why ? '<small>' + esc(why) + '</small>' : '') +
-      '<span class="pz"><b>' + lei(q.price) + '</b><s>' + lei(q.full) + '</s></span>' +
+      '<span class="pz"><b>' + lei(zpr(q, z).a) + '</b><s>' + lei(zpr(q, z).f) + '</s></span>' +
       '<button type="button" class="sh-plus' + (has ? ' in' : '') + '" data-plus="' + esc(q.id) + '" data-pz="' + esc(z) + '" aria-label="' + (has ? 'În coș, scoate ' : 'Adaugă ') + esc(nameOf(q, z)) + '">' + (has ? I.check : I.plus) + '</button></div>';
   }
   // „Recomandăm X ședințe pentru rezultate optime” (the owner, 25.11), on a line with fewer sessions than that; „pe zonă” where
@@ -1411,7 +1474,7 @@
     var rec = build([2, 3, 1]), all = build([3, 2, 1]);
     if (all && rec && all.items.every(function (o, i) { return rec.items[i] && rec.items[i].k === o.k; }) && all.items.length === rec.items.length) all = null;
     if (!rec) return null;
-    var now = t.lines.filter(function (x) { return rec.keys.indexOf(x.key) > -1; }).reduce(function (s, x) { return s + x.p.price * x.qty; }, 0);
+    var now = t.lines.filter(function (x) { return rec.keys.indexOf(x.key) > -1; }).reduce(function (s, x) { return s + x.pr * x.qty; }, 0);
     if (all && all.price <= rec.price) all = null;
     return { rec: rec, all: all, now: now };
   }
@@ -1453,7 +1516,7 @@
     // the cheap step (the owner, 25.11: „upsell-urile ieftine sunt bune, nu le elimina, doar oferă-le când chiar e nevoie”): only
     // when the solution is more than twice and a half what she has of those treatments; the price list's packages only with
     // no problem package for her
-    var have = t.lines.reduce(function (s, x) { return s + (sol && (sol.k.for || []).indexOf((x.p.base || x.p.id).replace(/-toate$/, '')) > -1 ? x.p.price * x.qty : 0); }, 0);
+    var have = t.lines.reduce(function (s, x) { return s + (sol && (sol.k.for || []).indexOf((x.p.base || x.p.id).replace(/-toate$/, '')) > -1 ? x.pr * x.qty : 0); }, 0);
     var start = !sol || sol.k.price > have * 2.5 ? of(1).filter(function (y) { return y.k.price > have; })[0] : null;
     var pick = [sol, more, top, start].filter(function (y, i, a) { return y && a.indexOf(y) === i; });
     if (!bs.length) ls.forEach(function (y) { if (pick.length < 3) pick.push(y); });
@@ -1491,11 +1554,18 @@
   function postersOf(area) { return ((D && D.packs) || []).filter(function (k) { return k.ladder === area; }).sort(function (a, b) { return (a.tier - b.tier) || (a.price - b.price); }); }
   // what is in it, one line: how many sessions of each treatment, each treatment once („3× HIFU · 5× BioLifting · 1× Restart”;
   // the × keeps a count apart from a name that starts with a number: „4× 40K Slim”, never „4 40K Slim”)
+  // a part's word: a part on a zone of its own says it („HIFU gât”, „HIFU decolteu”, never merged into „HIFU”); in a package with
+  // such parts the Full Face ones say Full Face (2.12: „3× HIFU Full Face · 12× BioLifting Full Face · 3× Antirid · 3× HIFU gât”)
+  function partW(k, x, q) {
+    var b = q.base || q.id, w = PART_W[b] || q.name;
+    if (x.z) return w + ' ' + x.z.toLowerCase();
+    return (k.parts || []).some(function (y) { return y.z; }) && /-full-face$/.test(b) ? (byId(b) || q).name : w;
+  }
   function incLine(k) {
     var out = [], at = {};
     (k.parts || []).forEach(function (x) {
       var q = byId(x.id); if (!q) return;
-      var w = PART_W[q.base || q.id] || q.name, n = x.n * (q.pack || 1);
+      var w = partW(k, x, q), n = x.n * (q.pack || 1);
       if (at[w] != null) out[at[w]].n += n; else { at[w] = out.length; out.push({ w: w, n: n }); }
     });
     // (a count stays with its name, and a dot with the name before it, when the line wraps)
@@ -1705,7 +1775,7 @@
   // ticked ones, each with its own sessions; the others one tap away, „Adaugă o zonă”, the card growing in place); the
   // recommended sessions. A treatment without zones: its sessions once, on its card. A package the same, its zones the places
   // it is done on. Untick the last zone: the card folds away.
-  var partsOf = function (k) { return (k.parts || []).map(function (x) { var q = byId(x.id); return q ? x.n * (q.pack || 1) + ' ' + (PART_W[q.base || q.id] || q.name) : ''; }).filter(Boolean).join(' · ') || k.inc || ''; };
+  var partsOf = function (k) { return (k.parts || []).map(function (x) { var q = byId(x.id); return q ? x.n * (q.pack || 1) + ' ' + partW(k, x, q) : ''; }).filter(Boolean).join(' · ') || k.inc || ''; };
   // (a card with zones says nothing more under its name: its ticked zones and its sessions say it)
   var gSub = function (g) { return g.pack ? partsOf(g.bp) : g.bp.zones.length ? '' : (NEED[g.bp.need] || '') + ' · ' + g.bp.minutes + ' min'; };
   // (a package: another zone is another package, at its price, said on the button and on the row: „+990 lei”)
@@ -1755,7 +1825,7 @@
     totSoft();
   }
   // the discount of the treatments (the card has its own price, no -%): the same as the payment says
-  var tlPct = function (t) { var f = 0, a = 0; t.tl.forEach(function (x) { f += x.p.full * x.qty; a += x.p.price * x.qty; }); return pctOf(f, a); };
+  var tlPct = function (t) { var f = 0, a = 0; t.tl.forEach(function (x) { f += x.fu * x.qty; a += x.pr * x.qty; }); return pctOf(f, a); };
   // the cart's sums and its bottom bar, rolled to the new numbers
   function totSoft() {
     var el = pane('cart'), t = totals(), set = function (sel, v) { var x = $(sel, el); if (x) roll(x, v); };
@@ -1801,7 +1871,7 @@
     });
     // the posters (2.12) in place of the plans and the packages: the area of her dearest treatment, until she takes a package
     packs = []; PLANS = null;
-    var main = t.lines.filter(function (x) { return !x.p.card && !x.p.bundle; }).sort(function (a, b) { return b.p.price - a.p.price; })[0];
+    var main = t.lines.filter(function (x) { return !x.p.card && !x.p.bundle; }).sort(function (a, b) { return b.pr - a.pr; })[0];
     var posters = main && !t.lines.some(function (x) { return x.p.ladder; }) ? postersHtml(main.p.need, main.zone, main.key) : '';
     // (not a procedure that already has its card: its zones and its Full Face / Full Body are chosen on that card)
     var common = COMMON.map(function (c) { var q = byId(c[1]); return q && here(q) && !S.cart.some(function (l) { var lp = byId(l.id); return l.id === q.id || (lp && (lp.base === q.id || (lp.bundle && lp.for.indexOf(q.id) > -1) || (!lp.card && gkeyOf(lp) === gkeyOf(q)))); }) ? { c: c, q: q } : null; }).filter(Boolean).slice(0, 6);
@@ -1835,8 +1905,8 @@
       li.animate([{ opacity: 1, transform: 'none', height: li.offsetHeight + 'px' }, { opacity: 0, transform: 'scale(.96)', height: '0px', paddingTop: '0px', paddingBottom: '0px', marginTop: '-10px' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' }).onfinish = paneCart;
       return;
     }
-    var p = byId(l.id), q = l.qty, t = totals();
-    roll($('.pz b', li), lei(p.price * q)); $('.pz s', li).textContent = lei(p.full * q);
+    var p = byId(l.id), q = l.qty, t = totals(), zp = zpr(p, l.zone || '');
+    roll($('.pz b', li), lei(zp.a * q)); $('.pz s', li).textContent = lei(zp.f * q);
     $('.sh-li-b small', li).textContent = p.bundle ? p.inc : lei(perSes(p)) + ' / ședință';
     var rc = $('.sh-rec', li), rh = recHtml({ p: p, qty: q, zone: l.zone, key: key });
     if (rc) rc.remove();
@@ -1980,7 +2050,7 @@
     if (!t.tl.length) { if (t.cards.length && S.city) payCard(el, t.cards[0], mine); else go('cart'); return; }
     // what this payment holds: the treatments, and the card when the server takes them together
     var mix = mixOn() && t.cards.length > 0, pl = mix ? t.lines : t.tl;
-    t = { lines: pl, amount: pl.reduce(function (s, x) { return s + x.p.price * x.qty; }, 0), full: pl.reduce(function (s, x) { return s + x.p.full * x.qty; }, 0) };
+    t = { lines: pl, amount: pl.reduce(function (s, x) { return s + x.pr * x.qty; }, 0), full: pl.reduce(function (s, x) { return s + x.fu * x.qty; }, 0) };
     // its words: one per card, as the cart shows them („HIFU Gușă + Gât”); the server's lines stay one per zone
     var ws = gLabels(groups(pl));
     // „Rezerv cu avans” (the owner, 26.11: new clients reached the payment and did not pay the whole treatment online): 49 lei now,
@@ -2173,7 +2243,7 @@
       if (cr === 'same') { if (inPop) popPaint(); return; }
       // (on the cart's card the row she unticked stays in sight, unticked, until the cart closes)
       if (!con && !inPop) S.zkeep[ckg + '|' + cz] = 1;
-      if (con) { fev('cart'); px('AddToCart', { value: cz === ALLZ ? (allOpt(cbp) || { p: cbp }).p.price : cbp.price, currency: 'RON', content_ids: [cz === ALLZ && allOpt(cbp) ? allOpt(cbp).p.id : cbp.id], content_type: 'product', content_name: cz === ALLZ && allOpt(cbp) ? allOpt(cbp).p.name : nameOf(cbp, cz) }); }
+      if (con) { fev('cart'); px('AddToCart', { value: cz === ALLZ ? (allOpt(cbp) || { p: cbp }).p.price : zpr(cbp, cz).a, currency: 'RON', content_ids: [cz === ALLZ && allOpt(cbp) ? allOpt(cbp).p.id : cbp.id], content_type: 'product', content_name: cz === ALLZ && allOpt(cbp) ? allOpt(cbp).p.name : nameOf(cbp, cz) }); }
       changed(con); repaintAll();
       if (inPop) popPaint(); else if (sheetOn && S.step === 'cart') gSoft(ckg);
       // (a row ticked near the foot of the list: its sessions, unfolding under it, come into sight)
@@ -2366,7 +2436,7 @@
         });
         if (!want.length) return false;
         // (Full Face / Full Body put on zones she had: unticked in the cart, it gives them back, as a tick on its row does)
-        var mine = g ? g.zl.map(function (x) { return { id: noPack(x.p).id, zone: x.zone, qty: sesOf(x) }; }) : [];
+        var cz = covOf(bp), mine = g ? g.zl.filter(function (x) { return cz.indexOf(x.zone) > -1; }).map(function (x) { return { id: noPack(x.p).id, zone: x.zone, qty: sesOf(x) }; }) : [];
         var prev = PREV[k];
         if (whole && !gAllOn(g)) PREV[k] = mine; else if (!whole) delete PREV[k];
         if (!gPut(k, want)) { if (prev) PREV[k] = prev; else delete PREV[k]; capSay(); openSheet('cart', from); return false; }
@@ -2382,8 +2452,8 @@
     posters: function (area, zone) { return D ? postersHtml(area, zone, '') : ''; },
     price: function (id, zone, qty) {
       var p = byId(id); if (!p) return null;
-      var q = qOf(qty), z = p.zones.indexOf(zone) > -1 ? zone : zoneOf(p);
-      return { amount: p.price * q, full: p.full * q, saved: (p.full - p.price) * q, unit: p.price, unitFull: p.full, pct: pctOf(p.full, p.price), qty: q, zone: z, name: nameOf(p, z) };
+      var q = qOf(qty), z = p.zones.indexOf(zone) > -1 ? zone : zoneOf(p), u = zpr(p, z);
+      return { amount: u.a * q, full: u.f * q, saved: (u.f - u.a) * q, unit: u.a, unitFull: u.f, pct: pctOf(u.f, u.a), qty: q, zone: z, name: nameOf(p, z) };
     },
     catalog: function () { return CAT.then(function () { return D ? { terms: D.terms, products: D.products.map(function (p) { return Object.assign({}, p, { photo: picOf(p) }); }) } : null; }); },
     // the Card de Sărbători (its page, v2/cs-buy.js): tier 490 / 990 / 9900, her clinic when she chose it there; the cart opens
