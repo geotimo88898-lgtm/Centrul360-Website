@@ -167,7 +167,6 @@
       if (e.target.name === 'cttab') setTab(e.target.value);
       if (e.target.name === 'ctgal') { S.gal.seg = ['fav', 'best'].includes(e.target.value) ? e.target.value : 'all'; paintGallery(); }
       if (e.target.name === 'ctcalv') { S.cal.view = e.target.value === 'month' ? 'month' : 'week'; paint(true); }
-      if (e.target.name === 'ctfm') { S.fm = e.target.value === 'prev' ? 'prev' : 'month'; paint(true); }
       if (e.target.matches('[data-ctan]')) { S.an = e.target.value; paint(true); }
     });
     // a carousel: which photo is showing
@@ -1324,15 +1323,34 @@
       return '<li class="' + (v ? '' : 'is-zero') + '"><span class="cn-fn-ic">' + icon(ic) + '</span><b>' + full(Math.round(v)) + '</b><small>' + label + '</small>' + (rate != null ? '<em>' + rate + '%</em>' : '') + '</li>';
     }).join('') + '</ol>';
   }
+  // the period (the owner, 2.12: the portal's one control, exact days, Tot timpul; portal-range.js): Luna asta and Luna trecută
+  // come with Insights, any other days are asked for (api/portal-content.js funnel)
+  const RF = K.range.use('continut.palnie', { def: 'month', onChange: () => paint(true) });
+  const FN = { key: '', d: null, busy: '' };
+  function fnOf(F) {
+    const r = RF.get();
+    if (r.p === 'month' && F.month) return F.month;
+    if (r.p === 'lastmonth' && F.prev) return F.prev;
+    const key = r.p === 'max' ? 'max' : r.since + '_' + r.until;
+    if (FN.key === key) return FN.d;
+    if (FN.busy !== key) {
+      FN.busy = key;
+      K.api('/api/portal-content', r.p === 'max' ? { action: 'funnel', period: 'max' } : { action: 'funnel', since: r.since, until: r.until })
+        .then((j) => j.funnel || null, () => null).then((d) => { if (FN.busy !== key) return; FN.d = d; FN.key = key; FN.busy = ''; paint(true); }); // a newer pick wins
+    }
+    return undefined;
+  }
   function funnelBlock(R) {
     const F = R.funnel;
     if (!F || !F.month) return '';
-    const m = S.fm === 'prev' && F.prev ? F.prev : F.month;
+    const m = fnOf(F);
+    if (m === undefined) return '<section class="cn-sec"><div class="cn-sh"><h3>Pâlnia organică</h3>' + RF.html() + '</div><div class="k-skel" style="height:140px"></div></section>';
+    if (!m) return '<section class="cn-sec"><div class="cn-sh"><h3>Pâlnia organică</h3>' + RF.html() + '</div><p class="k-muted">Nu am putut citi pâlnia pentru zilele alese.</p></section>';
     const t = m.total || {}, p = m.profil || {};
     const tot = '<div class="cn-fn-t"><span class="cn-fn-tl"><b>Organic total</b><small>cu cele venite din profil în mesaje</small></span>' +
       [['leads', 'leaduri'], ['booked', 'programări'], ['showed', 'au venit'], ['clients', 'cliente']].map(([k2, l]) => '<span><b>' + full(t[k2] || 0) + '</b>' + l + (p[k2] ? '<small>' + full(p[k2]) + ' din profil</small>' : '') + '</span>').join('') +
       '<span class="is-money"><b>' + lei(t.revenue) + '</b>încasări</span></div>';
-    return '<section class="cn-sec"><div class="cn-sh"><h3>Pâlnia organică</h3>' + K.seg('ctfm', [['month', 'Luna asta'], ['prev', 'Luna trecută']], S.fm, 'cn-seg-sm') + '</div><div class="cn-fnw">' + strip(m) + tot + '</div></section>';
+    return '<section class="cn-sec"><div class="cn-sh"><h3>Pâlnia organică</h3>' + RF.html() + '</div><div class="cn-fnw">' + strip(m) + tot + '</div></section>';
   }
   // Organic → vânzări (21.11): the last 14 days, per source (network × bio / story / dm / reel): visits, how far they went
   // on the site, the cards paid and their lei, the site's lead-filter leads; then the keyword messages per network

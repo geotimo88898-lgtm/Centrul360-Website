@@ -43,19 +43,13 @@
   // =====================================================================================
   // ÎNCASĂRI
   // =====================================================================================
-  const PERIODS = [['today', 'Azi'], ['yesterday', 'Ieri'], ['week', 'Săptămâna asta'], ['month', 'Luna asta'], ['prev', 'Luna trecută'], ['custom', 'Alte date']];
-  const S = { period: 'today', from: '', to: '', loc: 'all', method: '', q: '', day: '' }; // opens on today (the owner, 20.10)
+  const S = { loc: 'all', method: '', q: '', day: '' };
   let panel;
-
-  function range() {
-    const t = K.today();
-    if (S.period === 'today') return [t, t];
-    if (S.period === 'yesterday') { const y = K.addDays(t, -1); return [y, y]; }
-    if (S.period === 'week') return [K.mondayOf(t), t];
-    if (S.period === 'prev') { const m = K.addMonths(K.thisMonth(), -1); return [m + '-01', m + '-' + K.pad(K.daysIn(m))]; }
-    if (S.period === 'custom' && S.from && S.to) return S.from <= S.to ? [S.from, S.to] : [S.to, S.from];
-    return [K.thisMonth() + '-01', t];
-  }
+  // the period: the portal's one control (portal-range.js; the owner, 2.12: exact days, Tot timpul), remembered on this
+  // device; it opens on today the first time (the owner, 20.10). Tot timpul: from the first payment there is.
+  const R = K.range.use('incasari', { def: 'today', onChange: () => { S.day = ''; if (panel) render(); } });
+  const firstDay = () => { let f = ''; ((K.data && K.data.incasari) || []).forEach((s) => { if (s.date && (!f || s.date < f)) f = s.date; }); return f || K.today(); };
+  function range() { const r = R.get(); return [r.since || firstDay(), r.until]; }
   const rangeLabel = () => {
     const [a, b] = range();
     if (a === b) return K.relDay(a) === K.dateLong(a) ? K.dateLong(a) : K.relDay(a) + ' · ' + K.dateShort(a);
@@ -67,23 +61,19 @@
     panel.classList.add('k-panel', 'mo');
     const locked = !!(K.data && K.data.city); // cosmeticians: only their city, no switch
     if (locked) S.loc = K.data.city;
-    S.from = K.thisMonth() + '-01'; S.to = K.today();
     panel.innerHTML =
       '<div class="k-head"><div><div class="k-eyebrow">' + (K.data && K.data.isAdmin ? 'Bani' : 'Clinică') + '</div><h2>Încasări</h2></div>' +
-      '<div class="k-head-actions"><button type="button" class="k-btn is-outline" data-act="customize">' + icon('sliders') + 'Personalizează</button><button type="button" class="k-btn is-outline" data-act="csv">' + icon('download') + 'Export</button>' +
+      '<div class="k-head-actions">' + COLS.html('is-md') + '<button type="button" class="k-btn is-outline" data-act="csv">' + icon('download') + 'Export</button>' +
       '<button type="button" class="k-btn is-outline" data-act="print">' + icon('printer') + 'Printează</button>' +
       (K.frontDesk && K.frontDesk() ? '<button type="button" class="k-btn is-accent" data-act="new">' + icon('plus') + 'Încasare<kbd>N</kbd></button>' : '') + '</div></div>' +
       '<div class="mo-filters k-card">' +
         (locked ? '' : '<div class="mo-filter"><span>Oraș</span>' + K.seg('moloc', [['all', 'Ambele'], ['Timișoara', 'Timișoara'], ['Arad', 'Arad']], S.loc) + '</div>') +
-        '<div class="mo-filter"><span>Perioadă</span><div class="k-chips" data-periods>' + PERIODS.map(([k, l]) => '<button type="button" class="k-chip' + (S.period === k ? ' is-on' : '') + '" data-period="' + k + '">' + l + '</button>').join('') + '</div></div>' +
-        '<div class="mo-custom" data-custom' + (S.period === 'custom' ? '' : ' hidden') + '><label>De la<input type="date" data-from value="' + S.from + '"></label><label>Până la<input type="date" data-to value="' + S.to + '"></label></div>' +
+        '<div class="mo-filter"><span>Perioadă</span>' + R.html() + '</div>' +
       '</div>' +
       '<div data-body></div>';
     panel.addEventListener('click', onClick);
     panel.addEventListener('change', (e) => {
       if (e.target.name === 'moloc') { S.loc = e.target.value; S.day = ''; render(); }
-      if (e.target.matches('[data-from]')) { S.from = e.target.value; S.day = ''; render(); }
-      if (e.target.matches('[data-to]')) { S.to = e.target.value; S.day = ''; render(); }
     });
     panel.addEventListener('input', (e) => { if (e.target.matches('[data-q]')) { S.q = e.target.value; renderList(); } });
     document.addEventListener('keydown', (e) => {
@@ -97,17 +87,9 @@
     if (a) {
       if (a.dataset.act === 'new') return K.frontDesk && K.frontDesk() ? openNew({}) : null;
       if (a.dataset.act === 'csv') return exportCsv();
-      if (a.dataset.act === 'customize') return customizeInc();
       if (a.dataset.act === 'print') return printList();
       if (a.dataset.act === 'clear-day') { S.day = ''; return render(); }
       if (a.dataset.act === 'calendar') return K.go('programari');
-    }
-    const per = e.target.closest('[data-period]');
-    if (per) {
-      S.period = per.dataset.period; S.day = '';
-      panel.querySelectorAll('[data-period]').forEach((b) => b.classList.toggle('is-on', b === per));
-      panel.querySelector('[data-custom]').hidden = S.period !== 'custom';
-      return render();
     }
     const meth = e.target.closest('[data-method]');
     if (meth) { S.method = S.method === meth.dataset.method ? '' : meth.dataset.method; return renderList(); }
@@ -122,30 +104,23 @@
   const inLoc = (s) => S.loc === 'all' || s.location === S.loc;
   function periodRows() { const [a, b] = range(); return ((K.data && K.data.incasari) || []).filter((s) => s.date >= a && s.date <= b && inLoc(s)); }
 
-  // what Personalizează offers on this page (set by render)
+  // what the page shows (Coloane, 2.12: the same button everywhere): the numbers on top and the sections, for this person on
+  // this device; the first time, what she had picked before (K.prefs inc.kpis / inc.blocks, Personalizează)
   let incCtx = null;
   const INC_DEF = ['total', 'card', 'cash', 'transfer'];
   const INC_BLOCKS = { chart: 'Graficul pe zile', split: 'Pe categorii și pe persoane', dues: 'Rest de plată din pachete', list: 'Lista încasărilor' };
-  function customizeInc() {
-    const c = incCtx; if (!c) return;
-    const catalog = {};
-    Object.keys(c.INC).forEach((k) => { catalog[k] = { label: c.INC[k].label, group: c.INC[k].group, only: ['kpis'] }; });
-    Object.keys(INC_BLOCKS).forEach((b) => { catalog['b:' + b] = { label: INC_BLOCKS[b], group: 'Secțiuni', only: ['blocks'] }; });
-    K.customize({
-      title: 'Personalizează Încasări', 
-      catalog, groups: ['Bani', 'Metode', 'Categorii și orașe', 'Upsell', 'Secțiuni'],
-      parts: [
-        { key: 'kpis', label: 'Cifrele de sus', hint: 'Oricâte; se așază pe rânduri. Toate sunt pentru orașul și perioada alese.', value: c.kpis, def: INC_DEF },
-        { key: 'blocks', label: 'Secțiunile', value: c.blocks.map((b) => 'b:' + b), def: Object.keys(INC_BLOCKS).map((b) => 'b:' + b) },
-      ],
-      async onSave(v) {
-        await K.prefs.set('inc.kpis', v.kpis);
-        await K.prefs.set('inc.blocks', v.blocks.map((b) => b.slice(2)));
-        await K.prefs.set('inc.duesSeen', true);
-        render();
-      },
-    });
-  }
+  const COLS = K.cols.use('incasari', {
+    title: 'Coloane',
+    get parts() {
+      const c = incCtx;
+      return [
+        { key: 'kpis', title: 'Cifrele de sus', min: 0, def: INC_DEF, items: c ? Object.keys(c.INC).map((k) => ({ id: k, label: c.INC[k].label, group: c.INC[k].group })) : [] },
+        { key: 'blocks', title: 'Secțiunile', min: 0, def: Object.keys(INC_BLOCKS), items: Object.keys(INC_BLOCKS).map((b) => ({ id: b, label: INC_BLOCKS[b] })) },
+      ];
+    },
+    seed: () => ({ kpis: K.prefs.get('inc.kpis', null), blocks: K.prefs.get('inc.blocks', null) }),
+    onChange: () => { if (!K.prefs.get('inc.duesSeen', false)) K.prefs.set('inc.duesSeen', true).catch(() => {}); if (panel) render(); },
+  });
 
   function render() {
     if (!panel || !K.data) return;
@@ -154,9 +129,15 @@
     // net: the payments minus the refunds of the period (K.net, as the server's api/_lib/money.js); a refund is no payment
     const total = K.net(rows), paysR = K.pays(rows), back = K.refundsOf(rows), mgr = K.canManage();
     const m = byMethod(rows);
-    const days = [];
-    for (let d = from; d <= to && days.length < 120; d = K.addDays(d, 1)) days.push(d);
-    const daily = days.map((d) => sum(rows.filter((s) => s.date === d)));
+    // day by day; a period over 120 days (Tot timpul, a long interval) a bar a week, so none of it is left out
+    const nDays = Math.round((Date.parse(to + 'T12:00:00Z') - Date.parse(from + 'T12:00:00Z')) / 864e5) + 1;
+    const step = nDays > 120 ? 7 : 1;
+    const byDate = new Map();
+    rows.forEach((s) => { const l = byDate.get(s.date) || []; l.push(s); byDate.set(s.date, l); });
+    const days = [], ends = [];
+    for (let d = from; d <= to; d = K.addDays(d, 1)) { if ((days.length === 0) || (Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(days[days.length - 1] + 'T12:00:00Z')) / 864e5) >= step)) { days.push(d); ends.push(d); } else ends[ends.length - 1] = d; }
+    const inBar = (i) => [].concat(...[...byDate.keys()].filter((d) => d >= days[i] && d <= ends[i]).map((d) => byDate.get(d)));
+    const daily = days.map((d, i) => (step === 1 ? sum(byDate.get(d) || []) : sum(inBar(i))));
     const byCat = { 'epilare-laser': 0, faciale: 0, corporale: 0 };
     rows.forEach((s) => { const c = K.catsOf(s); c.forEach((k) => { byCat[k] += Number(s.amount || 0) / c.length; }); });
     const catKeys = Object.keys(byCat).filter((k) => byCat[k] > 0).sort((a, b) => byCat[b] - byCat[a]);
@@ -172,7 +153,7 @@
     // ---- every number Încasări can show on top (her pick, K.prefs 'inc.kpis'), for the city and period chosen
     const card = (cls, ic, color, label, value, fmt, key, sub) => '<div class="k-stat' + (cls ? ' ' + cls : '') + '"><div class="k-stat-top"><span class="k-stat-ic"' + (color ? ' style="color:' + color + '"' : '') + '>' + icon(ic) + '</span>' + label + '</div>' +
       (fmt === 'lei' ? '<div class="k-stat-value" data-count="' + Math.round(value) + '" data-fmt="lei" data-key="mo-' + key + '-' + from + to + S.loc + '">0</div>' : '<div class="k-stat-value">' + value + '</div>') + '<div class="k-stat-sub">' + sub + '</div></div>';
-    const best = days.map((d, i) => [d, daily[i]]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
+    const best = [...byDate.keys()].map((d) => [d, sum(byDate.get(d))]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
     const ups = paysR.filter((x) => Number(x.upsell) > 0);
     const cross = paysR.filter((x) => x.crossSell);
     const upsValue = ups.reduce((a, x) => a + Number(x.upsell || 0), 0);
@@ -182,7 +163,7 @@
       total: { label: 'Total încasat', group: 'Bani', html: () => card('is-accent', 'wallet', '', 'Total încasat', total, 'lei', 't', K.plural(paysR.length, 'încasare', 'încasări') + (paysR.length ? ' · bon mediu ' + K.lei(back.gross / paysR.length) : '') + (back.count ? ' · net, după rambursări' : '')) },
       count: { label: 'Număr de încasări', group: 'Bani', html: () => card('', 'receipt', '', 'Încasări', K.num(paysR.length), '', '', 'plăți în perioadă') },
       ticket: { label: 'Bon mediu', group: 'Bani', html: () => card('', 'wallet', '', 'Bon mediu', paysR.length ? back.gross / paysR.length : 0, 'lei', 'tk', 'pe încasare') },
-      perDay: { label: 'Medie pe zi', group: 'Bani', html: () => card('', 'trend', '', 'Medie pe zi', days.length ? total / days.length : 0, 'lei', 'pd', 'în ' + K.plural(days.length, 'zi', 'zile')) },
+      perDay: { label: 'Medie pe zi', group: 'Bani', html: () => card('', 'trend', '', 'Medie pe zi', nDays ? total / nDays : 0, 'lei', 'pd', 'în ' + K.plural(nDays, 'zi', 'zile')) },
       bestDay: { label: 'Cea mai bună zi', group: 'Bani', html: () => card('is-good', 'trophy', '', 'Cea mai bună zi', best ? best[1] : 0, 'lei', 'bd', best ? esc(K.dateLong(best[0])) : '-') },
       topPerson: { label: 'Cine a făcut cele mai multe', group: 'Bani', html: () => card('', 'users', '', 'Cel mai mult', top ? byPerson[top] : 0, 'lei', 'tp', top ? esc(top) : '-') },
       card: { label: 'Card', group: 'Metode', html: () => card('', 'card', 'var(--accent)', 'Card', m.card, 'lei', 'c', pct(m.card) + '% din total') },
@@ -202,14 +183,15 @@
     if (solo) delete INC.topPerson;
     // the refunds (the owner and the manager): their sum, how many, their share of what came in
     if (mgr) INC.refunds = { label: 'Rambursări', group: 'Bani', html: () => card(back.lei ? 'is-warn' : '', 'refresh', '', 'Rambursări', back.lei, 'lei', 'rf', back.count ? K.plural(back.count, 'rambursare', 'rambursări') + ' · ' + String(back.pct).replace('.', ',') + '% din încasări' : 'niciuna în perioadă') };
-    const kpis = (K.prefs.get('inc.kpis', null) || INC_DEF).filter((k) => INC[k]);
-    const blocks = (K.prefs.get('inc.blocks', null) || Object.keys(INC_BLOCKS)).filter((b) => INC_BLOCKS[b]);
+    incCtx = { INC, kpis: [], blocks: [] };
+    const kpis = COLS.get('kpis').filter((k) => INC[k]);
+    const blocks = COLS.get('blocks').filter((b) => INC_BLOCKS[b]);
     // the rests (5.11) show for her too when she picked her sections before they existed, until she customizes again
     if (!blocks.includes('dues') && !K.prefs.get('inc.duesSeen', false)) blocks.splice(Math.max(0, blocks.indexOf('list')), 0, 'dues');
     incCtx = { INC, kpis, blocks };
 
     const BLOCK = {
-      chart: () => (days.length > 1 ? '<section class="k-card"><div class="k-card-head"><h3>' + icon('trend') + 'Pe zile</h3></div><div data-chart></div></section>' : ''),
+      chart: () => (days.length > 1 ? '<section class="k-card"><div class="k-card-head"><h3>' + icon('trend') + (step === 1 ? 'Pe zile' : 'Pe săptămâni') + '</h3></div><div data-chart></div></section>' : ''),
       split: () => '<div class="mo-row">' +
         '<section class="k-card"><div class="k-card-head"><h3>' + icon('sparkles') + 'Pe categorii</h3></div>' +
           (catKeys.length ? catKeys.map((k) => '<div class="mo-bar"><span>' + esc(K.cats[k]) + '</span><b>' + K.lei(byCat[k]) + '</b><div class="k-bar"><i style="--w:' + (byCat[k] / byCat[catKeys[0]]) * 100 + '%"></i></div></div>').join('') : '<p class="k-muted">Nicio încasare în perioada aleasă.</p>') + '</section>' +
@@ -232,16 +214,21 @@
 
     const ch = panel.querySelector('[data-chart]');
     if (ch) K.chart(ch, {
-      labels: days.map((d) => (days.length > 31 ? K.dateShort(d) : String(Number(d.slice(8, 10))))), height: 210, format: K.lei,
+      labels: days.map((d) => (days.length > 31 || step > 1 ? K.dateShort(d) : String(Number(d.slice(8, 10))))), height: 210, format: K.lei,
       highlight: S.day ? days.indexOf(S.day) : days.indexOf(K.today()),
       axis: (v) => (v >= 1000 ? (Math.round(v / 100) / 10).toLocaleString('ro-RO') + 'k' : Math.round(v)),
       series: [{ name: 'Încasări', values: daily, color: 'var(--accent)', kind: 'bar' }],
-      tip: (i) => '<b>' + esc(K.dateLong(days[i])) + '</b><span>' + K.lei(daily[i]) + ' · ' + K.plural(rows.filter((s) => s.date === days[i]).length, 'încasare', 'încasări') + '</span>',
-      onClick: (i) => { S.day = S.day === days[i] ? '' : days[i]; render(); },
+      tip: (i) => '<b>' + esc(step === 1 ? K.dateLong(days[i]) : K.range.span(days[i], ends[i])) + '</b><span>' + K.lei(daily[i]) + ' · ' + K.plural(step === 1 ? (byDate.get(days[i]) || []).length : inBar(i).length, 'încasare', 'încasări') + '</span>',
+      onClick: (i) => { if (step > 1) return; S.day = S.day === days[i] ? '' : days[i]; render(); },
     });
     K.countAll(panel);
     renderList();
-    if (K.data.isAdmin || K.data.me.role === 'manager') paintPos(from, to);
+    // the POS's own list is read from myPOS for the days chosen: a long period (over 93 days) would be a huge read, so then
+    // it says so instead of showing part of it as if it were all
+    if (K.data.isAdmin || K.data.me.role === 'manager') {
+      if (nDays <= 93) paintPos(from, to);
+      else { const slot = panel.querySelector('[data-pos]'); if (slot) slot.innerHTML = '<p class="k-range-note">' + icon('info') + '<span>Plățile de pe POS: alege cel mult 93 de zile ca să le vezi lângă încasări.</span></p>'; POS.r = null; }
+    }
     loadDues();
   }
 
@@ -842,7 +829,7 @@
         const c = r.commission, commTxt = r.upsell ? (c && c.rule === 'cash' ? '. Comision' + (byName ? ' ' + byName : '') + ' acum ' + K.lei(c.now, 2) + (c.later > 0 ? ', încă ' + K.lei(c.later, 2) + ' la restul' : '') + '.' : '. Comision ' + K.lei(c ? c.now : r.upsell.commission, 2) + '.') : '';
         K.ui().toast((amt > 0 ? 'Încasat ' + K.lei(amt, 2) : 'Upsell salvat, 0 lei acum') + ' · ' + a.clientName + commTxt + dueTxt, 'success'); K.emit('sale:recorded');
         DUES.at = 0; loadDues(true);
-        if (!(a.date >= range()[0] && a.date <= range()[1])) { S.period = a.date === K.today() ? 'today' : 'month'; }
+        if (!(a.date >= range()[0] && a.date <= range()[1])) R.set({ p: a.date === K.today() ? 'today' : 'month' });
         K.reload();
         K.emit('remote');
       } catch (err) {
@@ -1122,10 +1109,8 @@
   K.on('incasari:new', (pre) => { if (K.frontDesk && K.frontDesk()) openNew(pre || {}); else K.ui().toast('Încasările le face recepția.', 'info'); });
   K.on('incasari:day', (d) => {
     if (!d || !panel) return;
-    S.period = 'custom'; S.from = d.slice(0, 8) + '01'; S.to = K.today(); S.day = d;
-    panel.querySelectorAll('[data-period]').forEach((b) => b.classList.toggle('is-on', b.dataset.period === 'custom'));
-    panel.querySelector('[data-custom]').hidden = false;
-    panel.querySelector('[data-from]').value = S.from; panel.querySelector('[data-to]').value = S.to;
+    R.set({ p: 'custom', since: d.slice(0, 8) + '01', until: K.today() });
+    S.day = d;
     render();
   });
 

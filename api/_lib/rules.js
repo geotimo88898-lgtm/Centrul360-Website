@@ -33,13 +33,18 @@ const d9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
 const mondayOf = (d) => addDay(d, -(Number(TS.isoDow(d)) - 1));
 const OPEN = ['programata', 'confirmata', 'reprogramata'];
 
-// since: the first day counted (the regulation's first day, or a test's); now: { date, min } in Romania
-async function compute({ clinics, team, period, since, now, light }) {
+// since: the first day counted (the regulation's first day, or a test's); now: { date, min } in Romania; range: the days asked
+// ({ since, until }, api/_lib/range.js; 2.12: exact days, Tot timpul), else today (azi) or the last 7 days (7z). Today's
+// checks still wait for the hour (a shift not begun, a visit still running); the state of the team (leave, hours to make
+// up, next week's schedule) is always now's.
+async function compute({ clinics, team, period, since, now, light, range }) {
   const N = now || TB.bucharestNow();
   const today = N.date || N.today, nowMin = N.min != null ? N.min : toMin(N.time);
   const first = since || process.env.RULES_SINCE || SINCE; // RULES_SINCE: the QA harness, to see its made-up days
-  let from = period === 'azi' ? today : addDay(today, -6);
+  let from = range ? range.since || first : period === 'azi' ? today : addDay(today, -6);
+  let to = range && range.until && range.until < today ? range.until : today;
   if (from < first) from = first;
+  if (to < from) to = from;
   const ctx = await FIX.load(readJSON);
   const [sales, clients, tball] = await Promise.all([readJSON('data/sales.json', []), readJSON('data/clients.json', []), TB.loadAll(readJSON)]);
   const emps = ctx.employees || [];
@@ -51,7 +56,7 @@ async function compute({ clinics, team, period, since, now, light }) {
   clinics.forEach((c) => { out[c] = { late: [], noIn: [], noOut: [], unmarked: [], sheets: [], photos: [], desk: [], leave: [], recover: [], schedule: null }; });
   const box = (c) => out[C.clinicOf(c)] || null;
   const name = (id) => (byId.get(id) || {}).name || '';
-  const days = []; for (let d = from; d <= today; d = addDay(d, 1)) days.push(d);
+  const days = []; for (let d = from; d <= to; d = addDay(d, 1)) days.push(d);
 
   // ---------------------------------------------------------------- the pontaj against Program echipă
   people.forEach((e) => {
@@ -95,11 +100,11 @@ async function compute({ clinics, team, period, since, now, light }) {
   const keysOf = (a) => { const k = []; if (a.clientId) k.push('c:' + a.clientId); const p = d9(a.clientPhone); if (p.length === 9) k.push('p:' + p); return k; };
   const brief = (a) => ({ id: a.id, date: a.date, time: a.time || '', clientName: a.clientName || '', clientId: a.clientId || '', treatment: a.treatment || '', cosmeticianName: a.cosmeticianName || '', status: a.status });
   // not marked: a past day of the window (today's are still running)
-  appts.filter((a) => a.date >= from && a.date < today && OPEN.includes(a.status) && !C.cameBy(a, paid)).forEach((a) => { const b = box(a.location); if (b) b.unmarked.push(brief(a)); });
+  appts.filter((a) => a.date >= from && a.date <= to && a.date < today && OPEN.includes(a.status) && !C.cameBy(a, paid)).forEach((a) => { const b = box(a.location); if (b) b.unmarked.push(brief(a)); });
   // made or moved by a cosmetician
   appts.forEach((a) => {
-    const made = cosm.has(a.createdBy) && dayOfIso(a.createdAt) >= from && dayOfIso(a.createdAt) <= today;
-    const moved = cosm.has(a.movedBy) && dayOfIso(a.movedAt) >= from && dayOfIso(a.movedAt) <= today;
+    const made = cosm.has(a.createdBy) && dayOfIso(a.createdAt) >= from && dayOfIso(a.createdAt) <= to;
+    const moved = cosm.has(a.movedBy) && dayOfIso(a.movedAt) >= from && dayOfIso(a.movedAt) <= to;
     if (!made && !moved) return;
     const b = box(a.location); if (b) b.desk.push(Object.assign(brief(a), { by: name(made ? a.createdBy : a.movedBy), how: made ? 'creată' : 'mutată' }));
   });
@@ -112,7 +117,7 @@ async function compute({ clinics, team, period, since, now, light }) {
     const firstVisit = !k.some((x) => seen.has(x)), consult = C.isConsult(a);
     const firstTreat = !consult && !k.some((x) => seenTreat.has(x));
     k.forEach((x) => { seen.set(x, 1); if (!consult) seenTreat.set(x, 1); });
-    if (a.date < from || a.date > today || !box(a.location)) return;
+    if (a.date < from || a.date > to || !box(a.location)) return;
     if (consult || firstVisit || firstTreat) candidates.push({ a, sheet: consult || firstVisit, photo: firstTreat });
   });
   // her client card: by her id, else by her phone
@@ -151,7 +156,7 @@ async function compute({ clinics, team, period, since, now, light }) {
     out[c].schedule = { monday: next, due: dow >= 3, missing };
   });
   Object.values(out).forEach((b) => { b.late.sort((x, y) => (x.date < y.date ? 1 : -1)); b.noIn.sort((x, y) => (x.date < y.date ? 1 : -1)); b.unmarked.sort((x, y) => (x.date < y.date ? 1 : -1)); });
-  return { from, to: today, period: period === 'azi' ? 'azi' : '7z', cities: out };
+  return { from, to, period: range ? 'range' : period === 'azi' ? 'azi' : '7z', cities: out };
 }
 
 // the number of things to look at (the schedule counts only from Wednesday)

@@ -497,16 +497,26 @@ function summaryOf(rep) {
   return out;
 }
 
+// day by day; a period over 120 days (Tot timpul, a long interval: 2.12) a point a week, so nothing of it is left out
+// (each point: its first day, and `to` its last when it holds more than one). One pass over the records.
 function trendOf(M, r, daily) {
   const days = [];
-  for (let d = r.since; d <= r.until && days.length < 120; d = addDay(d, 1)) days.push(d);
-  const spend = new Map((daily || []).map((x) => [x.day, x.spend]));
-  return days.map((day) => ({ day,
-    leads: M.L.filter((l) => l.fresh && l.day === day).length,
-    made: M.A.filter((a) => a.fresh && a.madeDay === day).length,
-    came: M.A.filter((a) => a.fresh && a.came && a.date === day).length,
-    revenue: r2(M.P.filter((p) => p.counts && p.day === day).reduce((n, p) => n + p.amount, 0)),
-    spend: r2(spend.get(day) || 0) }));
+  for (let d = r.since; d <= r.until; d = addDay(d, 1)) days.push(d);
+  const step = days.length > 120 ? 7 : 1;
+  const at = new Map(), out = [];
+  days.forEach((d, i) => {
+    if (i % step === 0) out.push({ day: d, leads: 0, made: 0, came: 0, revenue: 0, spend: 0 });
+    const b = out[out.length - 1];
+    if (step > 1) b.to = d;
+    at.set(d, b);
+  });
+  const add = (day, k, v) => { const b = at.get(day); if (b) b[k] += v; };
+  M.L.forEach((l) => { if (l.fresh) add(l.day, 'leads', 1); });
+  M.A.forEach((a) => { if (!a.fresh) return; add(a.madeDay, 'made', 1); if (a.came) add(a.date, 'came', 1); });
+  M.P.forEach((p) => { if (p.counts) add(p.day, 'revenue', p.amount); });
+  (daily || []).forEach((x) => add(x.day, 'spend', Number(x.spend) || 0));
+  out.forEach((b) => { b.revenue = r2(b.revenue); b.spend = r2(b.spend); });
+  return out;
 }
 
 // what stands out in the period, facts only

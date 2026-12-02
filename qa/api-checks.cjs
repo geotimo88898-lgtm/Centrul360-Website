@@ -1989,6 +1989,35 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     wr('data/sales.json', rd('data/sales.json', []).filter((x) => !x.cardOrderId));
   }
 
+  // the period of every page with numbers (the owner, 2.12: exact days and „Tot timpul” everywhere, portal-range.js): each
+  // endpoint takes since / until (or period=max) and gives those days; the old ?days= / ?period= still work; where the data
+  // stops (Meta's 37 months, the site's first day, a cap), the answer says so in one line
+  {
+    const R = require('../api/_lib/range');
+    const r1 = R.dayRange({ since: '2026-11-13', until: '2026-11-12' }), r2 = R.dayRange({ period: 'max' }), r3 = R.dayRange({ days: 7 }), r4 = R.dayRange({ since: '2026-10-01', until: '2026-10-02' }, { first: '2026-10-14' });
+    check('per', 'range.js: exact days in order, Tot timpul without a first day, the old ?days=7, a day before the data counted from its first', r1.since === '2026-11-12' && r1.until === '2026-11-13' && r1.days === 2 &&
+      r2.all && r2.since === '' && r2.until === TODAY && r3.since === day(-6) && r3.until === TODAY && r4.since === '2026-10-14' && r4.cutFirst && R.dayRange({}) === null, { r1, r2, r3, r4 });
+    const k1 = await api('admin', 'kpi', null, 'period=custom&since=' + day(-3) + '&until=' + day(-2));
+    const k2 = await api('admin', 'kpi', null, 'period=max');
+    check('per', 'KPI: two exact days, and Tot timpul from 16 oct', k1.range && k1.range.since === day(-3) && k1.range.until === day(-2) && k1.trend.length === 2 && k2.range && k2.range.since === '2026-10-16' && k2.range.until === TODAY, { k1: k1.range, k2: k2.range });
+    const s1 = await api('admin', 'site-pulse', null, 'view=stats&from=' + day(-2) + '&to=' + day(-1));
+    const s2 = await api('admin', 'site-pulse', null, 'view=stats&period=max');
+    const s3 = await api('admin', 'site-pulse', null, 'view=stats&since=2026-01-01&until=' + TODAY);
+    check('per', 'Site: exact days; Tot timpul from its first counted day (7 nov); a day before it says so', s1.period && s1.period.start === day(-2) && s1.period.end === day(-1) && s1.period.n === 2 && !s1.period.clipped &&
+      s2.period && s2.period.start === '2026-11-07' && s3.period && s3.period.start === '2026-11-07' && /7 nov 2026/.test(s3.period.clipped), { s1: s1.period && [s1.period.start, s1.period.end], s2: s2.period && s2.period.start, s3: s3.period && s3.period.clipped });
+    const o1 = await api('admin', 'portal-orders', null, 'since=' + day(-6) + '&until=' + TODAY), o2 = await api('admin', 'portal-orders', null, 'period=max'), o3 = await api('admin', 'portal-orders', null, 'days=7');
+    check('per', 'Comenzi și plăți: exact days, Tot timpul, the old ?days=7 the same as its days', o1.since === day(-6) && o1.until === TODAY && o2.all === true && o2.rows.length >= o1.rows.length && o3.rows.length === o1.rows.length, { o1: [o1.since, o1.until, (o1.rows || []).length], o2: [o2.all, (o2.rows || []).length], o3: (o3.rows || []).length });
+    const a1 = await api('admin', 'portal-activity', null, 'since=' + day(-1) + '&until=' + TODAY), a2 = await api('admin', 'portal-activity', null, 'days=1'), a3 = await api('manager', 'portal-activity', null, 'period=max');
+    check('per', 'Activitate: exact days (the old ?days=1 too); still the owner\'s only', a1.ok && a1.since === day(-1) && a1.until === TODAY && Array.isArray(a2.lines) && a3._status === 403, { a1: [a1.since, a1.until], a3: a3._status });
+    const l1 = await api('admin', 'portal-leadfilter', { action: 'get', since: day(-6), until: TODAY }), l2 = await api('admin', 'portal-leadfilter', { action: 'get' });
+    check('per', 'Formular pachete: the days asked as `range` (7 days = the week), nothing asked as before', l1.range && l1.since === day(-6) && l1.range.leads === l1.week.leads && !l2.range && l2.week, { l1: l1.range, l2: !!l2.range });
+    const g1 = await api('manager', 'portal-manager', { action: 'rules', since: day(-2), until: day(-1) }), g2 = await api('manager', 'portal-manager', { action: 'rules', period: 'azi' });
+    check('per', 'Reguli: exact days (from the regulation\'s first day), azi as before', g1.ok && g1.to === day(-1) && g1.from <= day(-1) && g2.ok && g2.to === TODAY && g2.period === 'azi', { g1: [g1.from, g1.to], g2: [g2.from, g2.to, g2.period] });
+    const AM = require('../api/ads-manager');
+    const m1 = AM.dayRange({ since: '2020-01-01', until: day(-1) }), m2 = AM.dayRange({ from: day(-3), to: day(-2) });
+    check('per', 'Reclame: a day older than Meta\'s 37 months starts at its first day (and says it was cut); ?from=&to= like ?since=&until=', m1.since > '2023-01-01' && m1.cut === '2020-01-01' && m1.until === day(-1) && m2.since === day(-3) && m2.until === day(-2) && !m2.cut, { m1, cut: m1.cut, m2 });
+  }
+
   // the independent second reading agrees with production on the harness's data
   {
     const lh = await api('admin', 'lead-health', null, 'verify=1');

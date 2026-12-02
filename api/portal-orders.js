@@ -1,7 +1,7 @@
 // /api/portal-orders, Admin → Site → Comenzi și plăți (api/_lib/pay-orders.js): every order of the site's checkout, paid or
 // not, with where it came from and what happened to it; the win-back message for one order, by hand. Admin only: everyone
 // else gets 403 (the names and phones of the clients stay here).
-//   GET  ?days=30                      the orders of those days (1 to 120), newest first, and their totals
+//   GET  ?since=&until= | ?period=max | ?days=30   the orders of those days (api/_lib/range.js), newest first, and their totals
 //   GET  ?id=C360-…                    one order, all of it
 //   POST { action: 'winback', id }     the win-back message to her phone for this order (api/_lib/pay-winback.js sendOne)
 //   POST { action: 'check', id }       myPOS asked now; a payment it confirms is marked paid
@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
         const d = await O.detail(String(q.id));
         return res.status(d.error ? 404 : 200).json(d);
       }
-      return res.status(200).json(await O.list({ days: q.days }));
+      return res.status(200).json(await O.list({ days: q.days, since: q.since, until: q.until, from: q.from, to: q.to, period: q.period }));
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
     const b = req.body || {};

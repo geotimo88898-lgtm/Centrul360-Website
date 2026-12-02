@@ -24,11 +24,14 @@
   };
   var TONE = { paid: 'is-good', partial: 'is-warn', checking: 'is-warn', refused: 'is-bad', unfinished: 'is-bad', open: 'is-accent', later: '', clinic: '', double: '' };
   var FILTERS = [['all', 'Toate'], ['paid', 'Plătite'], ['lost', 'Neterminate'], ['checking', 'De verificat']];
-  var DAYS = [['1', 'Azi'], ['7', '7 zile'], ['30', '30 de zile']];
+  // the period: the portal's one control (portal-range.js, 2.12), remembered on this device (the old choice carried over once)
+  (function () { var o = mem('c360.orders.days'), m = { '1': 'today', '7': '7d', '30': '30d' }; if (m[o] && !mem('c360.range.site.orders')) mem('c360.range.site.orders', JSON.stringify({ p: m[o] })); })();
+  var RO = window.K.range.use('site.orders', { def: '7d', onChange: function () { S.d = null; draw(); load(); } });
+  var roQuery = function () { var r = RO.get(); return r.p === 'max' ? 'period=max' : 'since=' + r.since + '&until=' + r.until; };
   var inFilter = function (r, f) { return f === 'all' || (f === 'paid' ? r.state === 'paid' : f === 'lost' ? ['unfinished', 'refused', 'open', 'partial'].indexOf(r.state) > -1 : r.state === 'checking'); };
 
   // Trafic (the live site) first, always (the owner, 1.12: „aici vreau să fie prima asta cu site-ul live”)
-  var S = { view: 'traffic', kind: 'all', days: ['1', '7', '30'].indexOf(mem('c360.orders.days')) > -1 ? mem('c360.orders.days') : '7', filter: 'all', q: '', d: null, err: null, seq: 0, at: 0 };
+  var S = { view: 'traffic', kind: 'all', filter: 'all', q: '', d: null, err: null, seq: 0, at: 0 };
   var panel = null, box = null, timer = 0;
 
   // ------------------------------------------------------------------ the switch on top of Admin → Site
@@ -77,7 +80,7 @@
   // ------------------------------------------------------------------ data
   function load() {
     var my = ++S.seq;
-    return K().api('/api/portal-orders?days=' + S.days).then(function (d) {
+    return K().api('/api/portal-orders?' + roQuery()).then(function (d) {
       if (my !== S.seq) return; S.d = d; S.err = null; S.at = Date.now(); draw();
     }, function (e) { if (my !== S.seq) return; S.err = K().errText ? K().errText(e) : 'Nu am putut citi comenzile.'; draw(); });
   }
@@ -105,12 +108,11 @@
   function draw() {
     if (!box) return;
     var d = S.d;
-    var bar = '<div class="so-bar"><div class="k-seg so-days" role="tablist" aria-label="Perioada">' + DAYS.map(function (x) {
-      return '<button type="button" data-so-days="' + x[0] + '" class="' + (S.days === x[0] ? 'is-on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+    var bar = '<div class="so-bar">' + RO.html() +
       '<button type="button" class="k-btn is-outline is-sm" data-so-reload>' + ic('refresh') + 'Reîncarcă</button></div>';
     if (!d) { box.innerHTML = bar + (S.err ? K().empty('alert', 'Nu am putut citi comenzile', esc(S.err)) : '<div class="k-skel" style="height:110px;border-radius:18px"></div><div class="k-skel" style="height:320px;margin-top:1rem;border-radius:18px"></div>'); return; }
     var t = d.totals;
-    box.innerHTML = bar +
+    box.innerHTML = bar + (d.cut ? '<p class="k-range-note">' + ic('info') + '<span>' + esc(d.cut) + '</span></p>' : '') +
       '<div class="so-tiles">' +
         tile('wallet', 'Plătite online', lei(t.paidLei), t.paid + (t.paid === 1 ? ' comandă' : ' comenzi'), 'is-good', 'paid') +
         tile('alert', 'Neterminate', lei(t.lostLei), t.lost + (t.lost === 1 ? ' comandă, ' : ' comenzi, ') + t.lostPeople + (t.lostPeople === 1 ? ' clientă' : ' cliente') + (t.messaged ? ', ' + t.messaged + ' cu mesaj' : ''), 'is-bad', 'lost') +
@@ -133,7 +135,7 @@
       if (!q) return true;
       return String(r.name).toLowerCase().indexOf(q) > -1 || (qd.length >= 3 && String(r.phone).replace(/\D/g, '').indexOf(qd) > -1) || String(r.title).toLowerCase().indexOf(q) > -1;
     });
-    if (!rows.length) { el.innerHTML = K().empty('card', q ? 'Nimic pentru „' + esc(S.q) + '”' : 'Nicio comandă aici', S.days === '1' ? 'Azi încă nimic. Alege 7 zile sau 30 de zile.' : ''); return; }
+    if (!rows.length) { el.innerHTML = K().empty('card', q ? 'Nimic pentru „' + esc(S.q) + '”' : 'Nicio comandă aici', RO.get().p === 'today' ? 'Azi încă nimic. Alege altă perioadă.' : ''); return; }
     el.innerHTML = '<ul class="so-rows">' + rows.map(function (r) {
       // a sum over 990 lei paid in parts (28.11): how much of it came in
       var meta = [when(r.at), r.city, r.src, r.tries > 1 ? r.tries + ' încercări' : '', r.parts ? 'în ' + r.parts.count + ' tranșe: ' + r.parts.paid + (r.parts.paid === 1 ? ' plătită, ' : ' plătite, ') + lei(r.parts.paidLei) : ''].filter(Boolean).map(esc).join(' · ');
@@ -238,8 +240,6 @@
     var v = e.target.closest('[data-so-view]');
     if (v) { S.view = v.getAttribute('data-so-view'); mem('c360.site.view', S.view); apply(); return; }
     if (!box || !box.contains(e.target)) return;
-    var dd = e.target.closest('[data-so-days]');
-    if (dd) { S.days = dd.getAttribute('data-so-days'); mem('c360.orders.days', S.days); S.d = null; draw(); load(); return; }
     if (e.target.closest('[data-so-reload]')) { var rb = e.target.closest('[data-so-reload]'); K().busy(rb, load); return; }
     var kk = e.target.closest('[data-so-k]');
     if (kk) { S.kind = S.kind === kk.getAttribute('data-so-k') ? 'all' : kk.getAttribute('data-so-k'); draw(); return; }

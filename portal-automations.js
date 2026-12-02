@@ -17,7 +17,10 @@
   const RUN = { waiting: ['Programat', 'info'], done: ['Terminat', 'good'], stopped: ['Oprit', ''], error: ['Eroare', 'bad'] };
   // sel: the flows ticked; closed: the folders folded; h: the history filters
   const S = { d: null, tab: 'flows', loading: false, q: '', show: 'all', folder: '', trig: '', sel: new Set(), closed: new Set(),
-    h: { wf: '', folder: '', form: '', status: '', period: 'today', q: '' } }; // the history opens on today
+    h: { wf: '', folder: '', form: '', status: '', q: '' } };
+  // the history's period: the portal's one control (portal-range.js, 2.12), today the first time, remembered on this device
+  const RH = K.range.use('automatizari.istoric', { def: 'today', onChange: () => { if (S.d) paintLog(); } });
+  const roDayOf = (iso) => (iso ? K.range.roDay(Date.parse(iso) || 0) : '');
   let panel;
 
   const NONE = '__none';
@@ -45,12 +48,20 @@
     count: { label: 'Automatizări', group: 'Detalii', only: ['cards'], val: (x) => x.count },
     activeCount: { label: 'Pornite', group: 'Detalii', only: ['cards'], val: (x) => x.on },
   };
-  const GROUPS = ['Rulări', 'Ce au făcut', 'Detalii'];
   const DEF_COLS = ['waiting', 'runs', 'runs7d', 'sent', 'lastRun'];
   const DEF_CARDS = ['activeCount', 'waiting', 'runs', 'runs7d', 'sent'];
   const okIds = (list, part) => (Array.isArray(list) ? list : []).filter((id) => M[id] && (!M[id].only || M[id].only.includes(part)));
-  const cols = () => okIds(K.prefs.get('wf.cols', DEF_COLS), 'cols');
-  const cards = () => okIds(K.prefs.get('wf.cards', DEF_CARDS), 'cards');
+  // Coloane (2.12: the same button everywhere): the cards on top and the list's columns, for this person on this device; the first
+  // time, what was picked before (K.prefs wf.cards / wf.cols)
+  const itemsOf = (part) => Object.keys(M).filter((id) => !M[id].only || M[id].only.includes(part)).map((id) => ({ id, label: M[id].label, group: M[id].group, hint: M[id].hint }));
+  const CW = K.cols.use('automatizari', {
+    title: 'Coloane',
+    parts: [{ key: 'cards', title: 'Cifrele de sus', min: 0, def: DEF_CARDS, items: itemsOf('cards') }, { key: 'cols', title: 'Coloanele listei', min: 0, def: DEF_COLS, items: itemsOf('cols') }],
+    seed: () => ({ cards: K.prefs.get('wf.cards', null), cols: K.prefs.get('wf.cols', null) }),
+    onChange: () => { if (S.d) render(); },
+  });
+  const cols = () => okIds(CW.get('cols'), 'cols');
+  const cards = () => okIds(CW.get('cards'), 'cards');
 
   // ------------------------------------------------------------------ page
   function mount(p) {
@@ -58,7 +69,7 @@
     panel.classList.add('k-panel', 'au', 'ad');
     panel.innerHTML =
       '<div class="k-head"><div><div class="k-eyebrow">Mesaje și sarcini</div><h2>Automatizări</h2></div>' +
-      '<div class="k-head-actions"><button type="button" class="k-btn is-outline" data-act="customize">' + icon('sliders') + 'Coloane și KPI</button>' +
+      '<div class="k-head-actions">' + CW.html('is-md') +
       '<button type="button" class="k-btn is-outline" data-act="folder-new">' + icon('folder') + 'Folder nou</button>' +
       '<button type="button" class="k-btn is-accent" data-act="new">' + icon('plus') + 'Automatizare nouă</button></div></div>' +
       '<div data-body><div class="k-skel" style="height:110px;margin-bottom:1rem"></div><div class="k-skel" style="height:320px"></div></div>';
@@ -403,15 +414,16 @@
       '<select data-h="folder" aria-label="Folder">' + K.options([['', 'Toate folderele']].concat((S.d.folders || []).map((f) => [f.id, f.name])), h.folder) + '</select>' +
       '<select data-h="form" aria-label="Formular">' + K.options([['', 'Toate formularele']].concat(forms.map((f) => [f, f])), h.form) + '</select>' +
       '<select data-h="status" aria-label="Stare">' + K.options([['', 'Orice stare']].concat(Object.keys(RUN).map((k) => [k, RUN[k][0]])), h.status) + '</select>' +
-      '<select data-h="period" aria-label="Perioadă">' + K.options([['today', 'Azi'], ['7d', 'Ultimele 7 zile'], ['30d', 'Ultimele 30 de zile'], ['all', 'Tot']], h.period) + '</select>' +
+      RH.html() +
       '</div>';
   }
   function logRows() {
     const h = S.h, q = K.norm(h.q);
     const wfFolder = new Map(S.d.workflows.map((w) => [w.id, w.folder]));
-    const since = h.period === 'today' ? new Date(new Date().setHours(0, 0, 0, 0)).getTime() : h.period === '7d' ? Date.now() - 7 * 864e5 : h.period === '30d' ? Date.now() - 30 * 864e5 : 0;
+    // the days chosen (Romania's); the ones still waiting always show (they run later)
+    const R = RH.get(), inDays = (iso) => { const d = roDayOf(iso); return (!R.since || d >= R.since) && d <= R.until; };
     return (S.d.recent || []).filter((r) => (!h.wf || r.workflowId === h.wf) && (!h.folder || wfFolder.get(r.workflowId) === h.folder) &&
-      (!h.form || r.form === h.form) && (!h.status || r.status === h.status) && (!since || r.status === 'waiting' || Date.parse(r.updatedAt) >= since) &&
+      (!h.form || r.form === h.form) && (!h.status || r.status === h.status) && (r.status === 'waiting' || inDays(r.updatedAt)) &&
       (!q || K.norm(r.who + ' ' + r.workflow).includes(q)));
   }
   function paintLog() {
@@ -419,7 +431,10 @@
     const rows = logRows();
     if (!rows.length) { box.innerHTML = K.empty('clock', (S.d.recent || []).length ? 'Nimic pentru filtrele alese' : 'Nimic încă', 'Aici vezi fiecare rulare: pentru cine, ce automatizare, ce s-a întâmplat.'); return; }
     const by = (k) => rows.filter((r) => r.status === k).length;
-    box.innerHTML = '<p class="au-hsum"><b>' + rows.length + '</b> ' + (rows.length === 1 ? 'rulare' : 'rulări') + ' · ' + by('waiting') + ' programate · ' + by('done') + ' terminate · ' + by('stopped') + ' oprite' + (by('error') ? ' · <span class="au-herr">' + by('error') + ' erori</span>' : '') + '</p>' +
+    // the engine keeps the last 400 finished runs (api/_lib/workflows.js): a period older than them says so
+    const done = (S.d.recent || []).filter((r) => r.status !== 'waiting'), oldest = done.length >= 400 ? roDayOf(done[done.length - 1].updatedAt) : '', R = RH.get();
+    const kept = oldest && (!R.since || R.since < oldest) ? '<p class="k-range-note">' + icon('info') + '<span>Se păstrează ultimele 400 de rulări terminate: cele mai vechi sunt de pe ' + esc(K.range.span(oldest, oldest)) + '.</span></p>' : '';
+    box.innerHTML = kept + '<p class="au-hsum"><b>' + rows.length + '</b> ' + (rows.length === 1 ? 'rulare' : 'rulări') + ' · ' + by('waiting') + ' programate · ' + by('done') + ' terminate · ' + by('stopped') + ' oprite' + (by('error') ? ' · <span class="au-herr">' + by('error') + ' erori</span>' : '') + '</p>' +
       '<div class="k-card au-log">' + rows.slice(0, 300).map((x) => '<div class="au-log-row"><div class="au-log-main"><b>' + esc(x.who) + '</b><span>' + esc(x.workflow) + (x.form ? ' · ' + esc(x.form) : '') + '</span>' +
         '<div class="au-log-steps">' + x.log.map((l) => '<i>' + esc(l.text) + '</i>').join('') + '</div></div>' +
         '<div class="au-log-side"><span class="k-tag is-' + (RUN[x.status] || ['', ''])[1] + '">' + esc((RUN[x.status] || [x.status])[0]) + '</span><small>' + esc(x.status === 'waiting' ? 'la ' + whenShort(x.dueAt) : whenShort(x.updatedAt)) + '</small></div></div>').join('') + '</div>' +
@@ -481,7 +496,6 @@
       const a = act.dataset.act;
       if (a === 'reload') return load();
       if (a === 'new') return openEditor(null, S.folder && S.folder !== NONE ? S.folder : '');
-      if (a === 'customize') return customize();
       if (a === 'folder-new') {
         const n = await K.ui().prompt({ title: 'Folder nou', label: 'Numele folderului', confirmText: 'Fă folderul' });
         if (n && n.trim()) { try { await post({ action: 'folder', name: n.trim() }); K.ui().toast('Folder făcut.', 'success'); } catch (err) { fail(err); } }
@@ -533,18 +547,6 @@
       catch (err) { t.checked = !on; K.ui().toast(K.errText(err), 'error'); }
     }
   }
-  function customize() {
-    K.customize({
-      title: 'Coloane și KPI', 
-      catalog: M, groups: GROUPS,
-      parts: [
-        { key: 'cards', label: 'Cifrele de sus', hint: 'Pentru automatizările bifate, sau pentru toate. Oricâte.', value: cards(), def: DEF_CARDS },
-        { key: 'cols', label: 'Coloanele listei', hint: 'Dacă sunt multe, lista se derulează în lateral.', value: cols(), def: DEF_COLS },
-      ],
-      async onSave(v) { await K.prefs.set('wf.cards', v.cards); await K.prefs.set('wf.cols', v.cols); render(); },
-    });
-  }
-
   // ------------------------------------------------------------------ editor
   // The flow itself is built on a canvas, like in GoHighLevel (portal-builder.js); a new one starts in its folder.
   function openEditor(wf, folder) {

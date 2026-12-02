@@ -38,62 +38,60 @@
 
   var panel = null, timer = 0, htimer = 0, S = { d: null, h: null, dots: {}, pd: null, fn: null, seq: 0 };
 
-  // ------------------------------------------------------------------ the period (the owner, 22.11: „Ieri”, 7 / 30 de zile, an interval)
-  // Acum = the live page (globe, who is on the site, today); the others: every number of the section over those days.
-  // Remembered per viewer (this browser only). The days are Bucharest's.
-  var PERS = [['now', 'Acum'], ['today', 'Azi'], ['yday', 'Ieri'], ['7', '7 zile'], ['30', '30 de zile'], ['range', 'Interval']];
-  var PER_KEY = 'c360.site.period';
+  // ------------------------------------------------------------------ the period (the owner, 22.11; 2.12: the portal's one control)
+  // Acum = the live page (globe, who is on the site, today); the others: every number of the section over those days, Azi …
+  // Tot timpul or exact days (portal-range.js). Remembered on this device. The days are Bucharest's. The site is counted from
+  // 7 nov 2026 (no day before that is offered).
+  var SITE_FIRST = '2026-11-07';
   var roDay = function (ms) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms)); };
   var calAdd = function (day, n) { var t = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) + n * 864e5; return new Date(t).toISOString().slice(0, 10); };
   var okDay = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(String(x || '')); };
-  function perLoad() {
-    var v = null;
-    try { v = JSON.parse(localStorage.getItem(PER_KEY) || 'null'); } catch (e) { v = null; }
-    if (!v || !PERS.some(function (x) { return x[0] === v.p; })) v = { p: 'now' };
-    if (v.p === 'range' && !(okDay(v.from) && okDay(v.to))) { var t = roDay(Date.now()); v.from = calAdd(t, -6); v.to = t; }
-    return v;
-  }
-  function perSave() { try { localStorage.setItem(PER_KEY, JSON.stringify(S.per)); } catch (e) {} }
-  S.per = perLoad();
+  // the choice kept before (c360.site.period) carried over once
+  try {
+    var was = JSON.parse(localStorage.getItem('c360.site.period') || 'null');
+    if (was && !localStorage.getItem('c360.range.site')) {
+      var map = { now: 'now', today: 'today', yday: 'yesterday', '7': '7d', '30': '30d' };
+      var st = was.p === 'range' && okDay(was.from) && okDay(was.to) ? { p: 'custom', since: was.from, until: was.to } : map[was.p] ? { p: map[was.p] } : null;
+      if (st) localStorage.setItem('c360.range.site', JSON.stringify(st));
+    }
+    localStorage.removeItem('c360.site.period');
+  } catch (e) { /* this device keeps nothing */ }
+  var RS = K().range.use('site', { def: 'now', min: SITE_FIRST, minNote: 'Site-ul se numără de pe', extra: [['now', 'Acum']], onChange: function () { perSet(); } });
+  var per = function () { return RS.get(); };
   function perQuery() {
-    var p = S.per, t = roDay(Date.now());
-    if (p.p === 'today') return 'days=1';
-    if (p.p === 'yday') { var y = calAdd(t, -1); return 'from=' + y + '&to=' + y; }
-    if (p.p === '7' || p.p === '30') return 'days=' + p.p;
-    if (p.p === 'range') return 'from=' + encodeURIComponent(p.from) + '&to=' + encodeURIComponent(p.to);
-    return '';
+    var p = per();
+    return p.p === 'now' ? '' : 'from=' + encodeURIComponent(p.since || SITE_FIRST) + '&to=' + encodeURIComponent(p.until);
   }
   var MON = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'];
   var WD = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
   var dayLabel = function (x, wd) { var d = new Date(Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10), 12)); return (wd ? WD[d.getUTCDay()] + ', ' : '') + d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
   function perTitle(q) {
-    var p = S.per.p;
+    var p = per().p;
     if (p === 'today') return 'Azi · ' + dayLabel(q.start, true);
-    if (p === 'yday') return 'Ieri · ' + dayLabel(q.start, true);
+    if (p === 'yesterday') return 'Ieri · ' + dayLabel(q.start, true);
     if (q.start === q.end) return dayLabel(q.start, true);
     return 'De la ' + dayLabel(q.start) + ' până la ' + dayLabel(q.end) + ' · ' + q.n + ' zile';
   }
+  // the tiles of a period, chosen with „Coloane” (the live page, Acum, keeps its own)
+  var TILES = [['visitors', 'Vizitatori'], ['avg', 'Media pe zi'], ['views', 'Pagini văzute'], ['pagesPer', 'Pagini pe vizitator'], ['forms', 'Formulare site'], ['books', 'Programări online'],
+    ['conv', 'Conversie'], ['load', 'Se încarcă în'], ['phone', 'De pe telefon'], ['source', 'Sursa principală'], ['page', 'Pagina cea mai văzută']];
+  var CS = K().cols.use('site', { title: 'Coloane', items: TILES.map(function (x) { return { id: x[0], label: x[1] }; }), def: ['visitors', 'avg', 'forms', 'books', 'conv', 'load'],
+    onChange: function () { var b = panel && panel.querySelector('[data-body]'); if (b) { b.dataset.key = ''; draw(); } } });
   function perBar() {
-    var p = S.per, t = roDay(Date.now());
-    return '<div class="k-seg st2-per-seg" role="tablist" aria-label="Perioada">' + PERS.map(function (x) {
-      return '<button type="button" role="tab" data-per="' + x[0] + '" aria-selected="' + (p.p === x[0]) + '"' + (p.p === x[0] ? ' class="is-on"' : '') + '>' + esc(x[1]) + '</button>';
-    }).join('') + '</div>' +
-      '<div class="st2-range"' + (p.p === 'range' ? '' : ' hidden') + '>' +
-        '<label class="k-field"><span>De la</span><input type="date" data-rfrom max="' + t + '" value="' + esc(p.from || calAdd(t, -6)) + '"></label>' +
-        '<label class="k-field"><span>Până la</span><input type="date" data-rto max="' + t + '" value="' + esc(p.to || t) + '"></label>' +
-      '</div>';
+    var on = per().p !== 'now';
+    return RS.html() + (on ? CS.html() : '');
   }
-  function perSet(v) {
-    S.per = v; perSave();
-    var bar = panel.querySelector('[data-per-bar]');
+  function perSet() {
+    var p = per();
+    var bar = panel && panel.querySelector('[data-per-bar]');
     if (bar) bar.innerHTML = perBar();
-    var lv = panel.querySelector('[data-lv]');
-    if (lv) lv.hidden = v.p !== 'now';
-    if (v.p === 'now') lvEnter(); else lvLeave(true);
+    var lv = panel && panel.querySelector('[data-lv]');
+    if (lv) lv.hidden = p.p !== 'now';
+    if (p.p === 'now') lvEnter(); else lvLeave(true);
     S.pd = null;
-    var body = panel.querySelector('[data-body]');
+    var body = panel && panel.querySelector('[data-body]');
     if (body) { body.dataset.key = ''; body.innerHTML = '<div class="k-skel" style="height:260px;border-radius:28px"></div>'; }
-    stats();
+    if (panel) stats();
   }
 
   // ------------------------------------------------------------------ the menu entry and the page
@@ -131,7 +129,7 @@
         '<button type="button" class="k-btn is-accent" data-act="check">' + ic('refresh') + 'Verifică acum</button></div></div>' +
       '<div class="st2-per" data-per-bar>' + perBar() + '</div>' +
       // the live band, ported from Summitlane's Live: the globe on black, the people on the site now, the list that turns it
-      '<section class="sx-lv island" data-lv' + (S.per.p === 'now' ? '' : ' hidden') + '><div class="lv-hero"><div class="lv-stage" data-lvstage><div class="glabels" data-glabels></div>' +
+      '<section class="sx-lv island" data-lv' + (per().p === 'now' ? '' : ' hidden') + '><div class="lv-hero"><div class="lv-stage" data-lvstage><div class="glabels" data-glabels></div>' +
         '<div class="lv-txt"><p class="eb"><i class="dot"></i>Live · se actualizează singur</p><h1><b data-lt>0</b> <span data-lw>vizitatori chiar acum</span></h1><p data-ls>&nbsp;</p></div>' +
         '<div class="lv-leg"><span><i style="background:var(--accent)"></i>vizitator</span><span><i style="background:#bcd3ff"></i>pe Programare</span><span><i style="background:#fff"></i>clinica</span></div></div>' +
         '<aside class="lv-feed"><h3>Pe site acum<span data-rate></span></h3><ul class="ev" data-feed></ul></aside></div>' +
@@ -144,36 +142,20 @@
       '<div data-body><div class="k-skel" style="height:260px;border-radius:28px"></div><div class="k-skel" style="height:120px;margin-top:1rem"></div></div>';
     panel.addEventListener('click', function (e) {
       if (e.target.closest('[data-act="check"]')) { health(true); stats(); }
-      var pb = e.target.closest('[data-per]');
-      if (pb) {
-        var k = pb.getAttribute('data-per');
-        if (k === S.per.p) return;
-        var v = { p: k };
-        if (k === 'range') { var t = roDay(Date.now()); v.from = S.per.from || calAdd(t, -6); v.to = S.per.to || t; }
-        else if (S.per.from) { v.from = S.per.from; v.to = S.per.to; }
-        perSet(v);
-      }
-    });
-    panel.addEventListener('change', function (e) {
-      if (!e.target.matches('[data-rfrom], [data-rto]')) return;
-      var f = panel.querySelector('[data-rfrom]').value, t = panel.querySelector('[data-rto]').value;
-      if (!okDay(f) || !okDay(t)) return;
-      if (f > t) { var x = f; f = t; t = x; }
-      perSet({ p: 'range', from: f, to: t });
     });
     // Comenzi și plăți (portal-site-orders.js, the owner 27.11): its switch on top, this page under „Trafic”
     if (window.C360SiteOrders) window.C360SiteOrders.attach(panel);
   }
   function show() {
     if (window.C360SiteOrders) window.C360SiteOrders.shown();
-    if (S.per.p === 'now') lvEnter();
+    if (per().p === 'now') lvEnter();
     stats(); health(false);
     clearInterval(timer); clearInterval(htimer);
     // Acum: every 15 s; a period with today in it: every minute; a closed period (Ieri, an interval in the past): once
     timer = setInterval(function () {
       if (!(K().isActive('site'))) { clearInterval(timer); lvLeave(); return; }
       if (document.hidden) return;
-      if (S.per.p === 'now') stats();
+      if (per().p === 'now') stats();
       else if (S.pd && S.pd.period && S.pd.period.open && Date.now() - (S.pdAt || 0) > 55e3) stats();
     }, 15000);
     htimer = setInterval(function () { if (K().isActive('site') && !document.hidden) health(false); else clearInterval(htimer); }, 60000);
@@ -185,7 +167,7 @@
     var fail = function (e) { if (my !== S.seq) return; S.err = K().errText ? K().errText(e) : 'Nu am putut citi site-ul.'; draw(); };
     if (q) return K().api('/api/site-pulse?view=stats&' + q).then(function (d) { if (my !== S.seq) return; S.err = null; S.pd = d; S.pdAt = Date.now(); draw(); }, fail);
     // Acum: the live page; the funnel per source (7 days) at most once a minute
-    if (!S.fn || Date.now() - S.fnAt > 60e3) { S.fnAt = Date.now(); K().api('/api/site-pulse?view=funnel&days=7').then(function (f) { S.fn = f; if (S.per.p === 'now' && panel) { var b = panel.querySelector('[data-funnel]'); if (b) b.innerHTML = funnelRows(f.total); } }, function () {}); }
+    if (!S.fn || Date.now() - S.fnAt > 60e3) { S.fnAt = Date.now(); K().api('/api/site-pulse?view=funnel&days=7').then(function (f) { S.fn = f; if (per().p === 'now' && panel) { var b = panel.querySelector('[data-funnel]'); if (b) b.innerHTML = funnelRows(f.total); } }, function () {}); }
     return K().api('/api/site-pulse?view=stats').then(function (d) { if (my !== S.seq) return; S.err = null; S.d = d; draw(); }, fail);
   }
   function health(btn) {
@@ -208,7 +190,7 @@
   function draw() {
     if (!panel) return;
     var body = panel.querySelector('[data-body]');
-    if (S.per.p !== 'now') return drawPeriod(body);
+    if (per().p !== 'now') return drawPeriod(body);
     var d = S.d, h = S.h;
     if (!d) { if (S.err) body.innerHTML = K().empty('alert', 'Nu am putut citi site-ul', esc(S.err)); return; }
     var t = d.today, w = d.week;
@@ -263,7 +245,7 @@
     if (!d || !d.period) { if (S.err) body.innerHTML = K().empty('alert', 'Nu am putut citi site-ul', esc(S.err)); return; }
     var q = d.period;
     var up = h && h.history && h.history.length ? Math.round(h.history.reduce(function (a, c) { return a + c.ok / c.n; }, 0) / h.history.length * 1000) / 10 : null;
-    var key = JSON.stringify([S.per, q, d.funnel, h && h.check]);
+    var pp = per(), key = JSON.stringify([pp.p, pp.since, pp.until, CS.get(), q, d.funnel, h && h.check]);
     if (body.dataset.key === key) return;
     body.dataset.key = key;
     var one = q.n === 1, span = one ? (q.start === q.today ? 'azi' : 'în ziua aleasă') : q.n + ' zile';
@@ -271,15 +253,26 @@
     var hourNow = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', hour: '2-digit', hourCycle: 'h23' }).format(new Date());
     var hours = q.hours || [];
     var mx = Math.max.apply(null, hours.concat([1]));
+    // every tile a period can show (Coloane picks them and their order)
+    var dv = q.dev || {}, dm = dv.m || 0, dd = dv.d || 0;
+    var firstOf = function (list) { return (list || []).filter(function (x) { return !/^\/v2(\/|$)/.test(x.k || ''); })[0] || null; };
+    var TILE = {
+      visitors: function () { return tile('users', 'Vizitatori', '<span data-count="' + q.visitors + '">' + num(q.visitors) + '</span>', num(q.views) + ' pagini văzute', 'is-accent'); },
+      avg: function () { return tile('trend', one ? 'Pe vizitator' : 'Media pe zi', one ? (q.visitors ? (q.views / q.visitors).toLocaleString('ro-RO', { maximumFractionDigits: 1 }) : '0') : num(Math.round(q.visitors / q.n)), one ? 'pagini văzute de fiecare' : 'vizitatori pe zi · ' + num(Math.round(q.views / q.n)) + ' pagini'); },
+      views: function () { return tile('eye', 'Pagini văzute', num(q.views), one ? 'în ziua aleasă' : num(Math.round(q.views / q.n)) + ' pe zi'); },
+      pagesPer: function () { return tile('layers', 'Pagini pe vizitator', q.visitors ? (q.views / q.visitors).toLocaleString('ro-RO', { maximumFractionDigits: 1 }) : '0', 'în medie, ' + span); },
+      forms: function () { return tile('file', 'Formulare site', num(q.forms), 'în Pipeline, ' + span, 'is-good'); },
+      books: function () { return tile('calendar', 'Programări online', num(q.books), 'din pagina de programare', 'is-good'); },
+      conv: function () { return tile('zap', 'Conversie', conv.toLocaleString('ro-RO') + '%', 'formulare + programări din vizitatori'); },
+      load: function () { return tile('clock', 'Se încarcă în', sec(q.load), 'media la vizitatori, ' + span, q.load && q.load > 4000 ? 'is-warn' : ''); },
+      phone: function () { return tile('phone', 'De pe telefon', (dm + dd ? Math.round(pct(dm, dm + dd)) : 0) + '%', num(dm) + ' telefon · ' + num(dd) + ' calculator'); },
+      source: function () { var x = firstOf(q.from); return tile('link', 'Sursa de top', x ? esc(x.k) : '-', x ? num(x.n) + ' vizite' : 'încă nimic', 'is-text'); },
+      page: function () { var x = firstOf(q.pages); return tile('file', 'Pagina de top', x ? esc(pageName(x.k)) : '-', x ? num(x.n) + ' vizualizări' : 'încă nimic', 'is-text'); },
+    };
     body.innerHTML =
       '<div class="st2-per-t"><h3>' + esc(perTitle(q)) + '</h3>' + (q.open ? '<small><i class="n-live-dot"></i>se actualizează singur</small>' : '') + '</div>' +
-      '<div class="st2-kpis">' +
-        tile('users', 'Vizitatori', '<span data-count="' + q.visitors + '">' + num(q.visitors) + '</span>', num(q.views) + ' pagini văzute', 'is-accent') +
-        tile('trend', one ? 'Pe vizitator' : 'Media pe zi', one ? (q.visitors ? (q.views / q.visitors).toLocaleString('ro-RO', { maximumFractionDigits: 1 }) : '0') : num(Math.round(q.visitors / q.n)), one ? 'pagini văzute de fiecare' : 'vizitatori pe zi · ' + num(Math.round(q.views / q.n)) + ' pagini') +
-        tile('file', 'Formulare site', num(q.forms), 'în Pipeline, ' + span, 'is-good') +
-        tile('calendar', 'Programări online', num(q.books), 'din pagina de programare', 'is-good') +
-        tile('zap', 'Conversie', conv.toLocaleString('ro-RO') + '%', 'formulare + programări din vizitatori') +
-        tile('clock', 'Se încarcă în', sec(q.load), 'media la vizitatori, ' + span, q.load && q.load > 4000 ? 'is-warn' : '') +
+      (q.clipped ? '<p class="k-range-note">' + ic('info') + '<span>' + esc(q.clipped) + '</span></p>' : '') +
+      '<div class="st2-kpis">' + CS.get().map(function (id) { return TILE[id] ? TILE[id]() : ''; }).join('') +
       '</div>' +
       (one
         ? '<section class="k-card st2-card"><div class="k-card-head"><h3>' + ic('trend') + 'Oră cu oră</h3><small>pagini văzute</small></div>' +

@@ -9,14 +9,21 @@
   const K = window.K;
   const { esc, icon } = K;
   // sel: the campaigns picked (the numbers on top are theirs; none picked = the whole account)
-  // range: { since, until } when "Personalizat" is chosen
-  const A = { d: null, period: 'today', range: null, show: 'active', q: '', open: new Set(), keep: new Set(), sel: new Set(), loading: false, cache: new Map(), seq: 0, want: new Map(), drawn: '' };
+  const A = { d: null, show: 'active', q: '', open: new Set(), keep: new Set(), sel: new Set(), loading: false, cache: new Map(), seq: 0, want: new Map(), drawn: '' };
   let panel;
 
-  const PERIODS = [['today', 'Azi'], ['yesterday', 'Ieri'], ['7d', '7 zile'], ['30d', '30 zile'], ['max', 'Tot']];
-  const dayLabel = (d) => K.dateShort(d);
-  const rangeLabel = (r) => (r.since === r.until ? dayLabel(r.since) : dayLabel(r.since) + ' - ' + dayLabel(r.until));
-  const periodPairs = () => PERIODS.concat([['custom', A.range ? rangeLabel(A.range) : 'Personalizat', 'calendar']]);
+  // the period (the owner, 2.12: the same control everywhere, exact days or all of it; portal-range.js), remembered on the
+  // device for Campanii and for Clasament each. Meta gives the numbers of the last 37 months: no day before that is offered.
+  const META_FIRST = (() => {
+    const t = K.range.roDay(), f = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 - 37, 1));
+    const last = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() + 1, 0)).getUTCDate();
+    return K.range.addDay(f.toISOString().slice(0, 8) + String(Math.min(+t.slice(8, 10), last)).padStart(2, '0'), 1); // the same day 37 months ago, and one more
+  })();
+  const META_NOTE = 'Meta păstrează doar ultimele 37 de luni: de la';
+  const RA = K.range.use('reclame', { def: 'today', min: META_FIRST, minNote: META_NOTE, onChange: () => { A.keep.clear(); load(); } });
+  const RT = K.range.use('reclame.top', { def: 'max', min: META_FIRST, minNote: META_NOTE, onChange: () => loadTop() });
+  // Azi and Tot timpul as Meta names them (today, maximum: its own 37 months); every other choice as its exact days
+  const qsOfRange = (r) => (r.p === 'today' || r.p === 'max' ? 'period=' + r.p : 'since=' + r.since + '&until=' + r.until);
   const STATUS = {
     ACTIVE: ['Activă', 'good'], PAUSED: ['Oprită', ''], CAMPAIGN_PAUSED: ['Campania e oprită', ''], ADSET_PAUSED: ['Setul e oprit', ''],
     PENDING_REVIEW: ['În verificare', 'info'], IN_PROCESS: ['Se pregătește', 'info'], PREAPPROVED: ['Pre-aprobată', 'info'],
@@ -59,7 +66,7 @@
     panel.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-budget-input]')) { e.preventDefault(); saveBudget(e.target.closest('[data-budget-box]')); } });
   }
   // quiet: refresh after a change (statuses that follow from it) without dimming the page
-  const qsOf = () => (A.range ? 'since=' + A.range.since + '&until=' + A.range.until : 'period=' + A.period);
+  const qsOf = () => qsOfRange(RA.get());
   async function load(quiet) {
     const qs = qsOf(), seq = ++A.seq;
     const body = panel.querySelector('[data-body]');
@@ -125,6 +132,7 @@
     box.innerHTML = (d.notices || []).map((n) => line(n.tone, esc(n.text))).join('') +
       (d.scope && d.scope.text ? line('', esc(d.scope.text)) : '') +
       (d.partial ? line('', esc(d.partial)) : '') +
+      (d.limit ? line('warn', esc(d.limit)) : '') +
       (stale ? line('warn', (d.stale ? 'Meta limitează acum citirile contului: ' : 'Nu am putut reîmprospăta: ') + 'cifrele sunt de la ' + esc(new Date(stale).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })) + '.') : '');
     const n = (d.guard && d.guard.log || []).length, btn = panel.querySelector('[data-act="changes"] span');
     if (btn) btn.textContent = n ? String(n) : '';
@@ -142,14 +150,15 @@
     });
   }
   function paintAll() { paintChips(); paintStats(); paintNotes(); paintList(); }
-  // the other periods load quietly, one after another, so Azi / Ieri / 30 zile show at once
+  // the other periods load quietly, one after another, so Azi / Ieri / 7 / 30 de zile show at once
   let prefetching = false;
   async function prefetch() {
     if (prefetching) return;
     prefetching = true;
     try {
-      for (const [p] of PERIODS) {
-        const qs = 'period=' + p, kept = A.cache.get(qs);
+      const t = K.range.roDay();
+      for (const qs of ['period=today', 'since=' + K.range.addDay(t, -1) + '&until=' + K.range.addDay(t, -1), 'since=' + K.range.addDay(t, -6) + '&until=' + t, 'since=' + K.range.addDay(t, -29) + '&until=' + t]) {
+        const kept = A.cache.get(qs);
         if (kept && Date.now() - kept.at < 5 * 60e3) continue;
         if (!K.isActive('reclame') || document.hidden) break;
         try { A.cache.set(qs, { d: await K.api('/api/ads-manager?' + qs), at: Date.now() }); } catch (e) { break; }
@@ -208,7 +217,7 @@
   };
   const SUMS = ['spend', 'spendNew', 'leads', 'impressions', 'reach', 'clicks', 'linkClicks', 'pLeads', 'booked', 'showed', 'clients', 'revenue', 'upsells', 'upsellValue', 'visits', 'carts', 'checkouts', 'purchases', 'purchaseValue',
     'schedules', 'pixelLeads', 'sCardPaid', 'sCardPaidLei', 'sCardRes', 'sCardResLei', 'sCardOpen', 'sBook', 'sPay', 'sPayLei', 'sLead',
-    'uLeads', 'oBooked', 'oShowed', 'oCardRes', 'oCardPaid', 'oCardPaidLei', 'oCardOpen', 'oCashed', 'oCashedOnline'];
+    'uLeads', 'oBooked', 'oShowed', 'oCardRes', 'oCardPaid', 'oCardPaidLei', 'oCardOpen', 'oCashed', 'oCashedOnline', 'oClients'];
   // what the ads spent in the days our own data counts (from 16.10.2026, 22:05): the costs after the form use it
   const sNew = (x) => (x.spendNew != null ? x.spendNew : x.spend);
   const fmt = (id, v) => {
@@ -242,7 +251,7 @@
     body.innerHTML =
       (d.readOnly ? '<div class="k-card ad-note is-warn">' + icon('alert') + '<span>Doar vizualizare: tokenul pentru reclame n-are permisiunea ads_management, așa că nu poți porni, opri sau schimba nimic de aici.</span><button type="button" class="k-btn is-sm" data-goto="integrari">Integrări</button></div>' : '') +
       (tok && days != null && days < 14 ? '<div class="k-card ad-note is-warn">' + icon('clock') + '<span>Conexiunea pentru reclame expiră ' + (days <= 0 ? 'azi' : 'în ' + K.plural(days, 'zi', 'zile')) + '.<span class="ad-sm-hide"> Integrări → Facebook → Reclame: lipește un token nou (unul de System User nu mai expiră).</span></span><button type="button" class="k-btn is-sm" data-goto="integrari">Integrări</button></div>' : '') +
-      '<div class="ad-bar">' + K.seg('adperiod', periodPairs(), A.range ? 'custom' : A.period) +
+      '<div class="ad-bar">' + RA.html() + CA.html() +
         '<div class="ad-bar-right"><label class="ad-search">' + icon('search') + '<input data-q type="search" placeholder="Caută o campanie sau o reclamă…" value="' + esc(A.q) + '"></label>' +
         '<div class="k-chips"><button type="button" class="k-chip' + (A.show === 'active' ? ' is-on' : '') + '" data-show="active">Pornite<span>' + active + '</span></button><button type="button" class="k-chip' + (A.show === 'all' ? ' is-on' : '') + '" data-show="all">Toate<span>' + d.campaigns.length + '</span></button></div>' +
         '<button type="button" class="k-btn is-outline is-sm" data-act="changes" title="Schimbările din ultimele 3 zile">' + icon('clock') + '<span class="ad-sm-hide">Schimbări</span><span class="ad-count"></span></button>' +
@@ -256,7 +265,6 @@
         '<div class="ad-list" data-list></div></div></div>';
     A.drawn = qsOf();
     paintNotes();
-    dockPeriod();
     paintStats();
     paintList();
     if (sx) body.querySelector('.ad-scroll').scrollLeft = sx;
@@ -278,7 +286,7 @@
     const t = sumOf(list);
     box.innerHTML =
       (picked.length ? '<div class="ad-scope">' + icon('check') + '<span>Cifrele sunt pentru <b>' + K.plural(picked.length, 'campanie selectată', 'campanii selectate') + '</b></span><button type="button" class="k-btn is-ghost is-sm" data-pick-clear>Toate campaniile</button></div>' : '') +
-      outBox(t, list.some((c) => c.site), 'sum') +
+      outBox(t, list.some((c) => c.site), 'sum', list.length > 1) +
       (reachesBack() ? '<p class="k-muted ad-partial">Programările, prezentările, cardurile, încasările și costurile lor: de pe 16 oct, 22:05 (datele din portal), cu cheltuiala din aceleași zile.</p>' : '');
     syncPickAll();
   }
@@ -290,29 +298,47 @@
   const leiOf = (v) => K.lei(nOr(v), 0);
   // her leads: a lead form's (Meta's count) and the site's forms (ours, by the ad's tags)
   const leadsOf = (x, site) => (site ? 0 : nOr(x.leads)) + nOr(x.sLead);
-  function outTiles(x, site) {
-    const cost = (base, n) => (n ? money(base / n) : '-');
-    const spentNew = sNew(x);
-    const big = [
-      ['Cheltuit', money(nOr(x.spend)), site && x.impressions ? K.plural(nOr(x.impressions), 'afișare', 'afișări') : ''],
-      ['Leaduri', K.num(nOr(x.uLeads)), ''],
-      ['Programări', K.num(nOr(x.oBooked)), ''],
-      ['Carduri plătite', K.num(nOr(x.oCardPaid)), [x.oCardPaid ? leiOf(x.oCardPaidLei) : '', x.oCardOpen ? K.plural(x.oCardOpen, 'început neplătit', 'începute neplătite') : ''].filter(Boolean).join(' · ')],
-      ['Încasat', money(nOr(x.oCashed)), x.oCashedOnline ? leiOf(x.oCashedOnline) + ' online' : ''],
-      ['ROAS', spentNew && x.oCashed ? fmt('roas', x.oCashed / spentNew) : '-', ''],
-    ];
-    const small = [
-      ['Prezentări', K.num(nOr(x.oShowed))],
-      ['Carduri rezervate', K.num(nOr(x.oCardRes))],
-      ['Cost/lead', cost(nOr(x.spend), nOr(x.uLeads))],
-      ['Cost/programare', cost(spentNew, nOr(x.oBooked))],
-      ['Cost/card plătit', cost(spentNew, nOr(x.oCardPaid))],
-    ].concat(site ? [
-      ['Vizite pe pagină', K.num(nOr(x.visits))],
-      ['Cost/vizită', cost(nOr(x.spend), nOr(x.visits))],
-      ['CTR', x.impressions ? fmt('linkCtr', nOr(x.linkClicks) / x.impressions) : '-'],
-    ] : []);
-    return { big, small };
+  // Every number a campaign, an ad or the summary can show, picked with „Coloane” (the owner, 2.12: „azi ROAS-ul, mâine
+  // CPM-ul”); the first six big, the rest in the compact row. The website ones only on a website campaign. Persoane atinse
+  // and Frecvență are Meta's per campaign or ad: over several campaigns they don't add up, so the summary shows „-” there.
+  const costOf = (base, n) => (n ? money(base / n) : '-');
+  const pctOf = (a, b) => (b ? (Math.round((a / b) * 1000) / 10).toLocaleString('ro-RO') + '%' : '-');
+  const TILE = {
+    spend: { label: 'Cheltuit', group: 'Bani', v: (x, o) => [money(nOr(x.spend)), o.site && x.impressions ? K.plural(nOr(x.impressions), 'afișare', 'afișări') : ''] },
+    cashed: { label: 'Încasat', group: 'Bani', hint: 'Ce au plătit cele venite din reclamă', v: (x) => [money(nOr(x.oCashed)), x.oCashedOnline ? leiOf(x.oCashedOnline) + ' online' : ''] },
+    roas: { label: 'ROAS', group: 'Bani', hint: 'Lei încasați pe 1 leu cheltuit', v: (x) => [sNew(x) && x.oCashed ? fmt('roas', x.oCashed / sNew(x)) : '-'] },
+    profit: { label: 'Încasat minus cheltuit', group: 'Bani', v: (x) => [money(nOr(x.oCashed) - nOr(sNew(x)))] },
+    leads: { label: 'Leaduri', group: 'Leaduri și programări', v: (x) => [K.num(nOr(x.uLeads))] },
+    cpl: { label: 'Cost/lead', group: 'Leaduri și programări', v: (x) => [costOf(nOr(x.spend), nOr(x.uLeads))] },
+    booked: { label: 'Programări', group: 'Leaduri și programări', v: (x) => [K.num(nOr(x.oBooked))] },
+    costBooked: { label: 'Cost/programare', group: 'Leaduri și programări', v: (x) => [costOf(nOr(sNew(x)), nOr(x.oBooked))] },
+    showed: { label: 'Prezentări', group: 'Leaduri și programări', hint: 'Au venit la salon', v: (x) => [K.num(nOr(x.oShowed))] },
+    costShowed: { label: 'Cost/prezentare', group: 'Leaduri și programări', v: (x) => [costOf(nOr(sNew(x)), nOr(x.oShowed))] },
+    clients: { label: 'Cliente', group: 'Leaduri și programări', hint: 'Au plătit cel puțin o dată', v: (x) => [K.num(nOr(x.oClients))] },
+    costClient: { label: 'Cost/clientă', group: 'Leaduri și programări', v: (x) => [costOf(nOr(sNew(x)), nOr(x.oClients))] },
+    cardsPaid: { label: 'Carduri plătite', group: 'Carduri', v: (x) => [K.num(nOr(x.oCardPaid)), [x.oCardPaid ? leiOf(x.oCardPaidLei) : '', x.oCardOpen ? K.plural(x.oCardOpen, 'început neplătit', 'începute neplătite') : ''].filter(Boolean).join(' · ')] },
+    costCard: { label: 'Cost/card plătit', group: 'Carduri', v: (x) => [costOf(nOr(sNew(x)), nOr(x.oCardPaid))] },
+    cardsRes: { label: 'Carduri rezervate', group: 'Carduri', v: (x) => [K.num(nOr(x.oCardRes))] },
+    impressions: { label: 'Afișări', group: 'Meta', v: (x) => [K.num(nOr(x.impressions))] },
+    reach: { label: 'Persoane atinse', group: 'Meta', hint: 'Pe campanie sau reclamă; între campanii nu se adună', v: (x, o) => [o.multi ? '-' : K.num(nOr(x.reach))] },
+    frequency: { label: 'Frecvență', group: 'Meta', hint: 'Afișări pe persoană', v: (x, o) => [o.multi || !x.reach ? '-' : (Math.round((nOr(x.impressions) / x.reach) * 100) / 100).toLocaleString('ro-RO')] },
+    cpm: { label: 'CPM', group: 'Meta', hint: 'Cost pe 1.000 de afișări', v: (x) => [x.impressions ? money((nOr(x.spend) / x.impressions) * 1000) : '-'] },
+    clicks: { label: 'Clickuri', group: 'Meta', hint: 'Toate clickurile', v: (x) => [K.num(nOr(x.clicks))] },
+    ctr: { label: 'CTR', group: 'Meta', hint: 'Clickuri din afișări', v: (x) => [pctOf(nOr(x.clicks), nOr(x.impressions))] },
+    linkClicks: { label: 'Clickuri pe link', group: 'Meta', v: (x) => [K.num(nOr(x.linkClicks))] },
+    cpc: { label: 'CPC', group: 'Meta', hint: 'Cost pe click pe link', v: (x) => [costOf(nOr(x.spend), nOr(x.linkClicks) || nOr(x.clicks))] },
+    visits: { label: 'Vizite pe pagină', group: 'Site', site: true, hint: 'Doar la reclamele cu site', v: (x) => [K.num(nOr(x.visits))] },
+    costVisit: { label: 'Cost/vizită', group: 'Site', site: true, hint: 'Doar la reclamele cu site', v: (x) => [costOf(nOr(x.spend), nOr(x.visits))] },
+    linkCtr: { label: 'CTR link', group: 'Site', site: true, hint: 'Doar la reclamele cu site', v: (x) => [pctOf(nOr(x.linkClicks), nOr(x.impressions))] },
+    purchases: { label: 'Achiziții pe site', group: 'Site', site: true, hint: 'Cum le numără Meta, din pixel', v: (x) => [K.num(nOr(x.purchases))] },
+  };
+  const TILE_DEF = ['spend', 'leads', 'booked', 'cardsPaid', 'cashed', 'roas', 'showed', 'cardsRes', 'cpl', 'costBooked', 'costCard', 'visits', 'costVisit', 'linkCtr'];
+  const CA = K.cols.use('reclame', { title: 'Coloane', items: Object.keys(TILE).map((id) => ({ id, label: TILE[id].label, group: TILE[id].group, hint: TILE[id].hint })), def: TILE_DEF,
+    onChange: () => { if (A.d && A.d.ready && panel.querySelector('[data-list]')) { paintStats(); paintList(); } } });
+  function outTiles(x, site, multi) {
+    const o = { site, multi };
+    const vals = CA.get().filter((id) => site || !TILE[id].site).map((id) => { const [v, sub] = TILE[id].v(x, o); return [TILE[id].label, v, sub || '']; });
+    return { big: vals.slice(0, 6), small: vals.slice(6) };
   }
   // Meta's own count of the pixel's events on a website ad, when it has any
   const pixelLine = (x) => {
@@ -321,8 +347,8 @@
     return p.length ? '<p class="ad-sx-px" title="Cum le numără Meta, din pixel">Pixel Meta: ' + esc(p.join(' · ')) + '</p>' : '';
   };
   // kind: 'sum' (the summary), 'camp' (under a campaign), 'ad'
-  function outBox(x, site, kind) {
-    const { big, small } = outTiles(x, site);
+  function outBox(x, site, kind, multi) {
+    const { big, small } = outTiles(x, site, multi);
     return '<div class="ad-sx is-' + kind + '"><div class="ad-sx-grid">' + big.map(([label, val, sub]) =>
       '<div class="ad-sx-t' + (val === '-' ? ' is-none' : '') + '"><small>' + esc(label) + '</small><b>' + esc(val) + '</b>' + (sub ? '<i>' + esc(sub) + '</i>' : '') + '</div>').join('') + '</div>' +
       '<div class="ad-sx-row">' + small.map(([label, val]) => '<span' + (val === '-' ? ' class="is-none"' : '') + '><small>' + esc(label).replace('/', '/<wbr>') + '</small><b>' + esc(val) + '</b></span>').join('') + '</div>' +
@@ -345,7 +371,7 @@
     });
   }
   // the period starts before the portal's own data (16.10.2026): the after-form numbers cover only part of it
-  const reachesBack = () => (A.range ? A.range.since < '2026-10-16' : A.period === '30d' || A.period === 'max');
+  const reachesBack = () => { const r = RA.get(); return r.p === 'max' || (!!r.since && r.since < '2026-10-16'); };
   // the "all" box in the header: on when every shown campaign is picked, half when some are
   function syncPickAll() {
     const all = panel.querySelector('[data-pick-all]');
@@ -404,25 +430,6 @@
     const v = fmt(id, M[id].val(x));
     return '<div class="ad-cell' + (key.includes(id) ? ' is-key' : '') + '" data-l="' + esc(M[id].label) + '">' + (M[id].strong ? '<b>' + esc(v) + '</b>' : esc(v)) + '</div>';
   }
-  // a phone: the period sits at the bottom of the screen, beside "Meniu" (on <body>: the panel's animation would carry a
-  // fixed bar along with the page); its changes go to the same handler
-  let dock = null;
-  const phone = window.matchMedia ? window.matchMedia('(max-width:640px)') : null;
-  function dockPeriod() {
-    if (!phone) return;
-    // the period of the view on screen (Campanii or Clasament)
-    const name = T.view === 'top' ? 'topperiod' : 'adperiod', barSel = T.view === 'top' ? '[data-top] .ad-bar' : '[data-body] .ad-bar';
-    if (!phone.matches) { // a window grown past a phone's: the period goes back into the toolbar
-      const bar = panel.querySelector(barSel), seg = dock && dock.querySelector('[data-k-seg="' + name + '"]');
-      if (bar && seg) bar.insertBefore(seg, bar.firstChild);
-      return;
-    }
-    const seg = panel.querySelector(barSel + ' > [data-k-seg="' + name + '"]');
-    if (!seg) return;
-    if (!dock) { dock = document.createElement('div'); dock.className = 'ad-dock'; dock.addEventListener('change', onChange); document.body.appendChild(dock); }
-    dock.replaceChildren(seg);
-  }
-  if (phone && phone.addEventListener) phone.addEventListener('change', () => { if (panel) dockPeriod(); });
   // under a campaign: what the guard sees on it now and what was changed on it that still holds, with the why
   const NOTE = { top: ['is-good', '🚀 TOP'], bad: ['is-bad', '⚠️ ATENȚIE'], watch: ['is-warn', '👀 De urmărit'] };
   function notesHtml(c) {
@@ -464,16 +471,8 @@
   async function onChange(e) {
     const t = e.target;
     if (t.name === 'adview') return setView(t.value);
-    if (t.name === 'topperiod') {
-      if (t.value === 'custom') return openRange(t.closest('[data-k-seg]').querySelector('[data-v="custom"]'), TOP_RANGE);
-      T.period = t.value; T.range = null; return loadTop();
-    }
     if (t.matches('[data-tf]')) { T.f[t.dataset.tf] = t.value; saveTop(); T.shown = PAGE; return paintTopList(); }
     if (t.matches('[data-tsort-pick]')) { const c = TCOL[t.value]; T.sort = t.value; T.dir = c ? c.dir : 1; saveTop(); return paintTopList(); }
-    if (t.name === 'adperiod') {
-      if (t.value === 'custom') return openRange(t.closest('[data-k-seg]').querySelector('[data-v="custom"]'));
-      A.period = t.value; A.range = null; A.keep.clear(); return load();
-    }
     if (t.matches('[data-pick]')) {
       if (t.checked) A.sel.add(t.dataset.pick); else A.sel.delete(t.dataset.pick);
       const art = t.closest('.ad-camp'); if (art) art.classList.toggle('is-picked', t.checked);
@@ -551,60 +550,6 @@
       } catch (err) { K.ui().toast(err.data && err.data.message ? err.data.message : K.errText(err), 'error'); }
     });
   }
-  // "Personalizat": two days, from and to (the results of every day in between)
-  let rangeEl = null;
-  function closeRange(apply) {
-    if (!rangeEl) return;
-    const m = rangeEl; rangeEl = null;
-    m.classList.remove('is-open');
-    setTimeout(() => m.remove(), 200);
-    document.removeEventListener('mousedown', outsideRange, true);
-    document.removeEventListener('keydown', escRange, true);
-    // cancelled: the period chosen before stays lit
-    if (!apply) document.querySelectorAll('[data-k-seg="' + rangeOf.seg + '"] > button').forEach((b) => b.classList.toggle('is-on', b.dataset.v === rangeOf.on()));
-  }
-  // the campaigns' period (Campanii) or the leaderboard's (Clasament)
-  const CAMP_RANGE = { seg: 'adperiod', on: () => (A.range ? 'custom' : A.period), get: () => A.range, set: (r) => { A.range = r; A.keep.clear(); load(); } };
-  const TOP_RANGE = { seg: 'topperiod', on: () => (T.range ? 'custom' : T.period), get: () => T.range, set: (r) => { T.range = r; loadTop(); } };
-  let rangeOf = CAMP_RANGE;
-  const outsideRange = (e) => { if (rangeEl && !rangeEl.contains(e.target) && !e.target.closest('[data-v="custom"]')) closeRange(false); };
-  const escRange = (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeRange(false); } };
-  function openRange(anchor, which) {
-    if (rangeEl) { closeRange(false); return; }
-    rangeOf = which || CAMP_RANGE;
-    const today = K.today();
-    const r = rangeOf.get() || { since: K.addDays(today, -6), until: today };
-    const m = document.createElement('div');
-    m.className = 'k-menu ad-range';
-    m.innerHTML = '<div class="k-menu-label">Perioadă personalizată</div>' +
-      '<div class="ad-range-fields"><label><span>De la</span><input type="date" data-since value="' + r.since + '" max="' + today + '"></label>' +
-      '<label><span>Până la</span><input type="date" data-until value="' + r.until + '" max="' + today + '"></label></div>' +
-      '<div class="ad-range-quick">' + [['Luna asta', K.thisMonth() + '-01', today], ['Luna trecută', K.addMonths(K.thisMonth(), -1) + '-01', K.addDays(K.thisMonth() + '-01', -1)], ['90 de zile', K.addDays(today, -89), today]]
-        .map(([l, a, b]) => '<button type="button" class="k-chip" data-q-since="' + a + '" data-q-until="' + b + '">' + l + '</button>').join('') + '</div>' +
-      '<div class="ad-range-acts"><button type="button" class="k-btn is-ghost is-sm" data-range-cancel>Renunță</button><button type="button" class="k-btn is-primary is-sm" data-range-ok>' + icon('check') + 'Aplică</button></div>';
-    document.body.appendChild(m);
-    const b = anchor.getBoundingClientRect();
-    // under its button, or above it when the button is at the bottom of the screen (a phone)
-    m.style.top = (b.bottom + 6 + m.offsetHeight > window.innerHeight ? Math.max(8, b.top - 6 - m.offsetHeight) : b.bottom + 6) + 'px';
-    m.style.left = Math.max(8, Math.min(b.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
-    m.style.transformOrigin = 'top left';
-    requestAnimationFrame(() => m.classList.add('is-open'));
-    rangeEl = m;
-    setTimeout(() => { document.addEventListener('mousedown', outsideRange, true); document.addEventListener('keydown', escRange, true); }, 0);
-    m.addEventListener('click', (e) => {
-      const qb = e.target.closest('[data-q-since]');
-      if (qb) { m.querySelector('[data-since]').value = qb.dataset.qSince; m.querySelector('[data-until]').value = qb.dataset.qUntil; return; }
-      if (e.target.closest('[data-range-cancel]')) return closeRange(false);
-      if (!e.target.closest('[data-range-ok]')) return;
-      let a = m.querySelector('[data-since]').value, z = m.querySelector('[data-until]').value;
-      if (!a || !z) { K.ui().toast('Alege ambele zile.', 'error'); return; }
-      if (a > z) [a, z] = [z, a];
-      const set = rangeOf.set;
-      closeRange(true);
-      set({ since: a, until: z > today ? today : z });
-    });
-  }
-
   // ------------------------------------------------------------------ Previzualizare / Editează
   // A running campaign: what its ads say and show (each text and headline copied with one tap, the
   // picture saved), and changing them: the words, the button, the form, the audience, the budget.
@@ -943,7 +888,7 @@
   // frame-uri, să le pot sorta după obiectiv”: every ad of ours that spent in the period, in the three ad accounts
   // (api/_lib/ads-top.js: Meta's spend and leads, in lei, and what came after, by ad), ranked; ROAS first. Read only.
   const PAGE = 60;
-  const T = { view: 'camp', period: 'max', range: null, d: null, at: 0, cache: new Map(), seq: 0, sort: 'roas', dir: -1, q: '', shown: PAGE,
+  const T = { view: 'camp', d: null, at: 0, cache: new Map(), seq: 0, sort: 'roas', dir: -1, q: '', shown: PAGE,
     f: { obj: 'all', city: 'all', act: 'all', on: 'all' }, min: 50, minT: 0 };
   const TOP_KEY = 'c360-ads-top';
   try {
@@ -978,14 +923,27 @@
     ['cashed', 'Încasat', (x) => x.cashed, 'money', -1],
     ['roas', 'ROAS', (x) => (after(x) && x.spendNew > 0 ? x.cashed / x.spendNew : null), 'x', -1],
     ['cardsPaid', 'Carduri plătite', (x) => x.cardsPaid, 'num', -1],
+    // more, for „Coloane” (2.12)
+    ['costClient', 'Cost/clientă', (x) => (after(x) ? cost(x.spendNew, x.clients) : null), 'money', 1],
+    ['cardsRes', 'Carduri rezervate', (x) => x.cardsReserved, 'num', -1],
+    ['impressions', 'Afișări', (x) => x.impressions, 'num', -1],
+    ['cpm', 'CPM', (x) => (x.impressions > 0 ? (x.spend / x.impressions) * 1000 : null), 'money', 1],
+    ['linkClicks', 'Clickuri pe link', (x) => x.linkClicks, 'num', -1],
+    ['ctr', 'CTR link', (x) => (x.impressions > 0 ? (x.linkClicks || 0) / x.impressions : null), 'pct', -1],
+    ['cpc', 'CPC', (x) => cost(x.spend, x.linkClicks), 'money', 1],
+    ['visits', 'Vizite pe pagină', (x) => x.visits, 'num', -1],
   ];
   // the table's head is narrow: a shorter name where the full one doesn't fit (the full one on hover and on a phone's card)
-  const SHORT = { cpb: 'Cost/progr.', cps: 'Cost/prez.', cardsPaid: 'Carduri' };
+  const SHORT = { cpb: 'Cost/progr.', cps: 'Cost/prez.', cardsPaid: 'Carduri', costClient: 'Cost/cl.', cardsRes: 'Rezervate', linkClicks: 'Clickuri', visits: 'Vizite' };
   const TCOL = Object.fromEntries(TCOLS.map(([id, label, val, f, dir]) => [id, { id, label, short: SHORT[id] || label, val, f, dir }]));
   const TLIST = Object.values(TCOL);
-  const tfmt = (f, v) => (v == null || !Number.isFinite(v) ? '-' : f === 'money' ? money(v) : f === 'x' ? (Math.round(v * 100) / 100).toLocaleString('ro-RO') + 'x' : K.num(v));
-  const topQs = () => 'view=top&' + (T.range ? 'since=' + T.range.since + '&until=' + T.range.until : 'period=' + T.period);
-  const topPairs = () => PERIODS.concat([['custom', T.range ? rangeLabel(T.range) : 'Personalizat', 'calendar']]);
+  // the columns shown (Coloane, this person on this device): the eleven of before, unless chosen otherwise
+  const CT = K.cols.use('reclame.top', { title: 'Coloane', items: TLIST.map((c) => ({ id: c.id, label: c.label })), def: TCOLS.slice(0, 11).map((c) => c[0]),
+    onChange: () => { if (T.d && T.d.ready) paintTopList(); } });
+  const TSHOW = () => CT.get().map((id) => TCOL[id]).filter(Boolean);
+  const tfmt = (f, v) => (v == null || !Number.isFinite(v) ? '-' : f === 'money' ? money(v) : f === 'x' ? (Math.round(v * 100) / 100).toLocaleString('ro-RO') + 'x'
+    : f === 'pct' ? (Math.round(v * 1000) / 10).toLocaleString('ro-RO') + '%' : K.num(v));
+  const topQs = () => 'view=top&' + qsOfRange(RT.get());
   const accName = (act) => { const a = ((T.d && T.d.accounts) || []).find((x) => x.act === act); return a ? a.name : act; };
 
   // Campanii ⇄ Clasament: the view on screen is drawn anew, so it slides in from its side (portal-motion.js)
@@ -996,7 +954,6 @@
     if (T.view === 'top') { if (!T.d || T.drawn !== topQs()) topShell(); else paintTop(); loadTop(true); }
     else if (A.d) { A.key = ''; render(); if (Date.now() - (A.at || 0) > 20e3) load(true); }
     else load();
-    dockPeriod();
   }
   // the bar (period, search, refresh) and the filters, then the numbers
   function topShell() {
@@ -1005,7 +962,7 @@
     const d = T.d || { accounts: [], rows: [] };
     const objs = OBJ.filter(([k]) => k === T.f.obj || d.rows.some((x) => objOf(x.objective) === k));
     top.innerHTML =
-      '<div class="ad-bar">' + K.seg('topperiod', topPairs(), T.range ? 'custom' : T.period) +
+      '<div class="ad-bar">' + RT.html() + CT.html() +
         '<div class="ad-bar-right"><label class="ad-search">' + icon('search') + '<input data-tq type="search" placeholder="Caută o reclamă sau o campanie…" value="' + esc(T.q) + '"></label>' +
         '<button type="button" class="k-icon-btn ad-refresh" data-act="top-refresh" title="Actualizează" aria-label="Actualizează">' + icon('refresh') + '</button></div></div>' +
       '<div class="at-filters">' +
@@ -1019,7 +976,6 @@
       '<div data-top-notes></div><div data-top-best></div><div data-top-sum></div><div data-top-list>' +
       (T.d ? '' : '<div class="k-skel" style="height:96px;margin-bottom:.8rem"></div><div class="k-skel" style="height:420px"></div>') + '</div>';
     T.drawn = topQs();
-    dockPeriod();
     if (T.d) paintTop();
   }
   // quiet: the numbers kept for this period stay as they are while fresh ones come (no dimming)
@@ -1060,6 +1016,7 @@
     const line = (tone, html) => '<p class="k-muted ad-partial' + (tone ? ' is-' + tone : '') + '">' + html + '</p>';
     const bad = (d.accounts || []).filter((a) => !a.ok), cad = (d.accounts || []).filter((a) => a.ok && a.currency && a.currency !== 'RON' && a.rate);
     top.querySelector('[data-top-notes]').innerHTML =
+      (d.limit ? line('warn', esc(d.limit)) : '') +
       bad.map((a) => line('warn', 'Contul „' + esc(a.name) + '” nu s-a putut citi acum (' + esc(a.error || 'Meta n-a răspuns') + '): reclamele lui lipsesc din listă.')).join('') +
       (d.reachesBack ? line('', 'Programările, prezentările, clientele și încasările: de pe 16 oct (datele din portal). Costurile lor și ROAS-ul: pe cheltuiala din aceleași zile, de la ' + esc(money(T.min)) + ' în sus.') : '') +
       (cad.length ? line('', 'Banii din ' + (cad.length === 1 ? 'contul „' + esc(cad[0].name) + '”' : 'conturile ' + cad.map((a) => '„' + esc(a.name) + '”').join(', ')) + ' (' + esc(cad[0].currency) + ') sunt în lei, la ' + esc(String(cad[0].rate).replace('.', ',')) + ' lei.') : '');
@@ -1085,7 +1042,7 @@
     : x.status === 'ARCHIVED' || x.status === 'DELETED' ? '<span class="k-tag">Arhivată</span>' : '<span class="k-tag">Oprită</span>');
   const metaLine = (x) => [esc(accName(x.act)), esc(OBJ_L[objOf(x.objective)] || ''), x.city ? esc(x.city === 'TM+AR' ? 'TM + AR' : x.city) : ''].filter(Boolean).join(' · ');
   function topRowHtml(x, i) {
-    const cells = TLIST.map((c) => { const v = tfmt(c.f, c.val(x)); return '<span class="at-cell' + (c.id === T.sort ? ' is-sort' : '') + (v === '-' ? ' is-none' : '') + '" data-l="' + esc(c.short) + '" title="' + esc(c.label) + '">' + esc(v) + '</span>'; }).join('');
+    const cells = TSHOW().map((c) => { const v = tfmt(c.f, c.val(x)); return '<span class="at-cell' + (c.id === T.sort ? ' is-sort' : '') + (v === '-' ? ' is-none' : '') + '" data-l="' + esc(c.short) + '" title="' + esc(c.label) + '">' + esc(v) + '</span>'; }).join('');
     return '<article class="at-row' + (x.on ? '' : ' is-off') + '" data-top-ad="' + esc(x.adId) + '" tabindex="0">' +
       '<span class="at-rank">' + (i + 1) + '</span>' +
       '<div class="at-name">' + thumbHtml(x.thumb) + '<div class="at-title"><b>' + esc(x.ad || x.adId) + '</b><small>' + esc(x.campaign) + '</small><small class="at-meta">' + statusTag(x) + metaLine(x) + '</small></div></div>' +
@@ -1106,11 +1063,14 @@
       return;
     }
     const shown = rows.slice(0, T.shown);
-    const head = '<div class="at-head"><span class="at-rank">#</span><span class="at-hname">Reclamă</span>' + TLIST.map((c) =>
+    const head = '<div class="at-head"><span class="at-rank">#</span><span class="at-hname">Reclamă</span>' + TSHOW().map((c) =>
       '<button type="button" class="at-h' + (c.id === T.sort ? ' is-on' : '') + '" data-tsort="' + c.id + '" title="' + esc(c.label) + '" aria-sort="' + (c.id === T.sort ? (T.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' +
       '<span>' + esc(c.short).replace('/', '/<wbr>') + '</span>' + (c.id === T.sort ? icon(T.dir < 0 ? 'down' : 'up') : '') + '</button>').join('') + '</div>';
     const old = box.querySelector('.at-scroll'), sx = old ? old.scrollLeft : 0;
-    box.innerHTML = '<div class="at-scroll"><div class="at-table">' + head + '<div class="at-list">' + shown.map(topRowHtml).join('') + '</div></div></div>' +
+    // the table as wide as its columns (the eleven of before fit a wide screen; more of them scroll inside the box, a little
+    // wider each, so a long name like „Programări” stays whole)
+    const n = TSHOW().length, cw = n > 11 ? 74 : 68;
+    box.innerHTML = '<div class="at-scroll"><div class="at-table" style="--at-cols:24px minmax(210px, 3.2fr) repeat(' + n + ', minmax(' + cw + 'px, 1fr));--at-minw:' + (266 + n * (cw + 6)) + 'px">' + head + '<div class="at-list">' + shown.map(topRowHtml).join('') + '</div></div></div>' +
       (rows.length > shown.length ? '<button type="button" class="k-btn is-outline is-sm at-more" data-act="top-more">' + icon('down') + 'Încă ' + Math.min(PAGE, rows.length - shown.length) + ' din ' + (rows.length - shown.length) + '</button>' : '');
     if (sx) box.querySelector('.at-scroll').scrollLeft = sx;
     if (was.size && !(window.C360Motion && window.C360Motion.reduced)) {

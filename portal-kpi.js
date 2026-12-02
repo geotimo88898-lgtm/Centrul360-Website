@@ -2,8 +2,8 @@
 // „Azi pe clinici” block of Panou → Azi. Everything from /api/kpi. From 16.10.2026, 22:05 on (before: HighLevel).
 //
 // The page, top to bottom (the owner, 15 and 16.11: „să aibă maxim sens”, „foarte clean, fără lucruri useless”):
-//   the period bar     one slim sticky line: Azi, 7 zile, Luna asta, Luna trecută; „Altă perioadă” opens Ieri, Săptămâna
-//                      asta / trecută, 30 / 90 de zile, Anul acesta and the interval; the range small beside it
+//   the period bar     one slim sticky line: the portal's period control (portal-range.js: Azi … Tot timpul, or exact
+//                      days) and „Coloane” (which numbers the deck shows); what the ↑ / ↓ compare with, small beside them
 //   the deck           the animated numbers of the period (portal-summit-kpi.js): collected, bookings, show rate, clients
 //   to do              at most 3 problems to act on (leads not called, clients not coming, messages unanswered)
 //   the owner          leads per city (cost per lead, how far they went), the ads, money per clinic and method, packages,
@@ -16,11 +16,20 @@
   'use strict';
   const K = window.K;
   const { esc, icon } = K;
-  const S = { period: 'today', since: '', until: '', d: null, el: null, bar: null, deck: null, body: null, at: 0, err: '', want: '', trend: 'money', open: false, dq: '' };
+  const S = { d: null, el: null, bar: null, deck: null, body: null, at: 0, err: '', want: '', trend: 'money', dq: '' };
   try { localStorage.removeItem('c360.kpi'); } catch (e) { /* the period once kept between openings */ }
-  const PERIODS = [['today', 'Azi'], ['yesterday', 'Ieri'], ['week', 'Săptămâna asta'], ['lastweek', 'Săptămâna trecută'], ['month', 'Luna asta'], ['lastmonth', 'Luna trecută'],
-    ['7d', 'Ultimele 7 zile'], ['30d', 'Ultimele 30 de zile'], ['90d', 'Ultimele 90 de zile'], ['year', 'Anul acesta'], ['custom', 'Interval']];
-  const LABEL = Object.fromEntries(PERIODS);
+  // the period (the owner, 2.12: the same control everywhere, exact days, all of it), remembered on this device; the portal's
+  // numbers start on 16 oct 2026, 22:05 (what came before was HighLevel's): no day before that is offered
+  const R = K.range.use('kpi', { def: 'today', min: '2026-10-16', minNote: 'Cifrele portalului încep pe', onChange: () => load() });
+  // the deck's numbers (Coloane): the owner's and the manager's are different sets (portal-summit-kpi.js), each kept for its person
+  const deckItems = (mgr) => () => ((window.C360Deck && window.C360Deck.catalog && window.C360Deck.catalog(mgr)) || []);
+  const deckDef = (mgr) => ((window.C360Deck && window.C360Deck.defaults && window.C360Deck.defaults(mgr)) || []);
+  const COL = {
+    own: K.cols.use('kpi', { title: 'Coloane', get items() { return deckItems(false)(); }, get def() { return deckDef(false); }, onChange: () => { if (S.d) paint(); } }),
+    mgr: K.cols.use('kpi.mgr', { title: 'Coloane', get items() { return deckItems(true)(); }, get def() { return deckDef(true); }, onChange: () => { if (S.d) paint(); } }),
+  };
+  const isMgr = () => !!(K.data && !K.data.isAdmin && K.data.isManager);
+  const cols = () => (isMgr() ? COL.mgr : COL.own);
 
   // ------------------------------------------------------------------ formatting
   const dec = (n, d) => (n == null ? '-' : (Math.round(Number(n) * Math.pow(10, d == null ? 1 : d)) / Math.pow(10, d == null ? 1 : d)).toLocaleString('ro-RO'));
@@ -60,7 +69,8 @@
     return p;
   }
   const qOf = (period, since, until) => 'period=' + period + (period === 'custom' ? '&since=' + since + '&until=' + until : '');
-  const curQ = () => qOf(S.period, S.since, S.until);
+  // the server knows the presets by these names (api/_lib/kpi.js PERIODS); exact days as custom
+  const curQ = () => { const r = R.get(); return r.p === 'custom' ? qOf('custom', r.since, r.until) : qOf(r.p); };
 
   // load the period on screen: an answer kept is drawn at once (and read again behind it when older than 30 s); a new one
   // keeps the numbers on the page, the bar shows it is reading, the page changes when it is there
@@ -95,45 +105,18 @@
   function busy(on) { if (S.bar) S.bar.classList.toggle('is-busy', !!on); if (S.body) S.body.classList.toggle('is-stale', !!on && !!S.d && S.dq !== S.want); } // the numbers of another period, until the new ones come
 
   // ------------------------------------------------------------------ the period bar: one slim line (the owner, 16.11: „cu o tentă foarte clean”)
-  // the four used most in a segmented control, „Altă perioadă” opens the rest (and the interval), the range small beside it
-  const MAIN = [['today', 'Azi'], ['7d', '7 zile'], ['30d', '30 zile'], ['month', 'Luna asta'], ['lastmonth', 'Luna trecută']];
-  const MAIN_S = { lastmonth: 'Luna trec.' }; // on a phone: the five fit on one line
-  const MORE = [['yesterday', 'Ieri'], ['week', 'Săptămâna asta'], ['lastweek', 'Săptămâna trecută'], ['90d', 'Ultimele 90 de zile'], ['year', 'Anul acesta']];
-  const SHORT = { yesterday: 'Ieri', week: 'Săpt. asta', lastweek: 'Săpt. trecută', '30d': '30 zile', '90d': '90 zile', year: 'Anul acesta' };
-  const span = (r) => { if (!r) return ''; const a = K.dateShort(r.since), b = K.dateShort(r.until); if (r.since === r.until) return a; return r.since.slice(0, 7) === r.until.slice(0, 7) ? a.split(' ')[0] + '-' + b : a + '-' + b; };
+  // the period control and „Coloane”; what the ↑ / ↓ compare with, small beside them (a wide screen)
+  const span = (r) => (r ? K.range.span(r.since, r.until) : '');
   function barHtml() {
-    return '<div class="kq-bar-in"><div class="kq-seg" role="tablist" aria-label="Perioada">' + MAIN.map(([k, l]) => '<button type="button" role="tab" data-kp-period="' + k + '"><span class="l">' + esc(l) + '</span>' + (MAIN_S[k] ? '<span class="s">' + esc(MAIN_S[k]) + '</span>' : '') + '</button>').join('') + '</div>' +
-      '<button type="button" class="kq-other" data-kq-other aria-haspopup="true" aria-expanded="false" aria-label="Altă perioadă">' + icon('calendar') + '<span data-kq-other-l>Altă perioadă</span></button>' +
-      '<span class="kq-span" data-kq-range></span><i class="kq-load" aria-hidden="true"></i>' +
-      '<div class="kq-pop" data-kq-pop hidden><div class="kq-pop-g">' + MORE.map(([k, l]) => '<button type="button" data-kp-period="' + k + '">' + esc(l) + '</button>').join('') + '</div>' +
-        '<form class="kq-range" data-kp-range><label><span>De la</span><input type="date" name="since" min="2026-10-16" required></label><label><span>Până la</span><input type="date" name="until" min="2026-10-16" required></label>' +
-        '<button type="submit" class="k-btn is-sm is-accent">Arată</button></form></div></div>';
+    return '<div class="kq-bar-in">' + R.html() + cols().html() + '<span class="kq-span" data-kq-range></span><i class="kq-load" aria-hidden="true"></i></div>';
   }
   function syncBar() {
     if (!S.bar) return;
-    const inMain = MAIN.some((x) => x[0] === S.period);
-    S.bar.querySelectorAll('[data-kp-period]').forEach((b) => { const on = b.dataset.kpPeriod === S.period; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    const o = S.bar.querySelector('[data-kq-other]');
-    o.classList.toggle('is-on', !inMain);
-    const d = S.d, r = d && d.range;
-    S.bar.querySelector('[data-kq-other-l]').textContent = inMain ? 'Altă perioadă' : S.period === 'custom' ? (r && S.dq === curQ() ? span(r) : 'Interval') : SHORT[S.period] || 'Altă perioadă';
-    const f = S.bar.querySelector('[data-kp-range]');
-    const today = (d && d.now && d.now.date) || K.today();
-    f.since.max = today; f.until.max = today;
-    if (!f.since.value) f.since.value = S.since || today;
-    if (!f.until.value) f.until.value = S.until || today;
-    const el = S.bar.querySelector('[data-kq-range]');
-    el.textContent = r && !(S.period === 'custom' && !inMain) ? span(r) : '';
-    el.title = d && d.prev ? (d.prev.cut ? 'comparat cu ieri, la aceeași oră' : 'comparat cu ' + span(d.prev.range)) : '';
+    const d = S.d, el = S.bar.querySelector('[data-kq-range]');
+    if (!el) return;
+    el.textContent = d && d.prev && S.dq === curQ() ? (d.prev.cut ? 'față de ieri, la aceeași oră' : 'față de ' + span(d.prev.range)) : '';
+    el.title = el.textContent ? 'Săgețile ↑ / ↓ compară cu perioada de dinainte, de aceeași lungime' : '';
   }
-  function pop(open) {
-    const p = S.bar && S.bar.querySelector('[data-kq-pop]'); if (!p) return;
-    S.open = open == null ? p.hidden : !!open;
-    p.hidden = !S.open;
-    S.bar.querySelector('[data-kq-other]').setAttribute('aria-expanded', S.open ? 'true' : 'false');
-  }
-  document.addEventListener('click', (e) => { if (S.open && S.bar && !S.bar.contains(e.target)) pop(false); });
-  document.addEventListener('keydown', (e) => { if (S.open && e.key === 'Escape') pop(false); });
 
   // ------------------------------------------------------------------ the pieces: one idea per card, the big number first, one short line;
   // a card without data is not drawn; how a number is counted sits behind the small ⓘ of its card
@@ -364,7 +347,7 @@
       : [{ name: 'Leaduri', values: t.map((x) => x.leads), color: 'var(--accent)', kind: 'bar' }, { name: 'Au venit', values: t.map((x) => x.came), color: 'var(--muted)', kind: 'line' }];
     el.innerHTML = ''; el._kro = null;
     K.chart(el, { labels, height: 200, series, format: money ? K.lei : K.num, axis: (v) => (money && v >= 1000 ? dec(v / 1000, 1) + 'k' : Math.round(v)),
-      tip: (i) => '<b>' + esc(K.dateLong(t[i].day)) + '</b>' + series.map((s) => '<span><i style="background:' + s.color + '"></i>' + s.name + ': ' + (money ? K.lei(s.values[i]) : K.num(s.values[i])) + '</span>').join('') });
+      tip: (i) => '<b>' + esc(t[i].to ? K.range.span(t[i].day, t[i].to) : K.dateLong(t[i].day)) + '</b>' + series.map((s) => '<span><i style="background:' + s.color + '"></i>' + s.name + ': ' + (money ? K.lei(s.values[i]) : K.num(s.values[i])) + '</span>').join('') });
   }
 
   function offersHtml(d) {
@@ -385,7 +368,7 @@
         : '<div class="k-skel" style="height:220px;border-radius:24px"></div><div class="k-skel" style="height:320px;margin-top:1rem;border-radius:24px"></div>';
       return;
     }
-    if (S.deck && window.C360Deck) window.C360Deck.render(S.deck, d, LABEL[d.period] || '');
+    if (S.deck && window.C360Deck) window.C360Deck.render(S.deck, d, R.get().label, cols().get());
     const own = owner(d);
     // the owner: where the leads come from and what they cost first; the manager: her targets first, then the team's work
     const list = own
@@ -433,9 +416,6 @@
 
   // ------------------------------------------------------------------ events
   function onClick(e) {
-    if (e.target.closest('[data-kq-other]')) { pop(); return; }
-    const p = e.target.closest('[data-kp-period]');
-    if (p) { S.period = p.dataset.kpPeriod; pop(false); syncBar(); load(); return; }
     const to = e.target.closest('[data-kq-to]');
     if (to) { const c = S.body.querySelector('[data-part="' + to.dataset.kqTo + '"]'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const inf = e.target.closest('[data-kq-i]');
@@ -448,17 +428,6 @@
     const g = e.target.closest('[data-go]');
     if (g && !S.el.closest('#panel-panou')) { e.preventDefault(); K.go(g.dataset.go); }
   }
-  function onSubmit(e) {
-    const f = e.target.closest('[data-kp-range]');
-    if (!f) return;
-    e.preventDefault();
-    if (!f.since.value || !f.until.value) return;
-    const s = [f.since.value, f.until.value].sort();
-    S.since = s[0]; S.until = s[1]; S.period = 'custom';
-    f.since.value = s[0]; f.until.value = s[1];
-    pop(false); syncBar(); load();
-  }
-
   // ------------------------------------------------------------------ Panou → Azi: the day of each clinic (morning and evening), only what needs doing coloured
   function todayHtml(d) {
     const n = d.now; if (!n) return '';
@@ -549,13 +518,12 @@
         el.innerHTML = '<div class="kq-bar" data-kq-bar>' + barHtml() + '</div><section class="sx-deck kq-deck" data-kq-deck aria-label="KPI"></section><div class="kq-body" data-kq-body></div><p class="kq-foot"><span data-kp-ago></span></p>';
         S.bar = el.querySelector('[data-kq-bar]'); S.deck = el.querySelector('[data-kq-deck]'); S.body = el.querySelector('[data-kq-body]');
         el.addEventListener('click', onClick);
-        el.addEventListener('submit', onSubmit);
         // the bar sits under the portal's top bar
         const h = document.querySelector('header.topbar');
         if (h) el.style.setProperty('--kq-top', Math.round(h.getBoundingClientRect().height) + 'px');
         paint();
       }
-      const picking = () => !!(S.el && S.el.querySelector('[data-kp-range] input:focus'));
+      const picking = () => document.documentElement.classList.contains('k-sheet-open'); // a period or the columns being chosen
       if (!S.d || (Date.now() - S.at > 20e3 && !picking())) load(!!S.d); else paint();
       clearInterval(timer);
       timer = setInterval(() => {

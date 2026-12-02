@@ -413,11 +413,14 @@ async function templates(b) {
 }
 
 // ---------------------------------------------------------------- the numbers
-// per zone, package and clinic, today and the last 7 days: leads, messaged, wrote back, booked (no names, no phones)
-async function kpi(now) {
+// per zone, package and clinic, today and the last 7 days: leads, messaged, wrote back, booked (no names, no phones); with r
+// ({ since, until }, Romania's days, api/_lib/range.js; since '' = from the first), the same for those days, as `range`
+async function kpi(now, r) {
   const t = now || Date.now();
   const day = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date(ms));
   const today = day(t), since7 = day(t - 6 * 864e5);
+  const R = r && r.until ? r : null;
+  const inR = (d) => !!R && (!R.since || d >= R.since) && d <= R.until;
   const leads = (await readJSON(LEADS_KEY, [])).filter((l) => l.lf && l.lf.at);
   const stages = await require('../portal-leads').loadStages().catch(() => []);
   const booked = stages.find((s) => s.kind === 'booked');
@@ -427,13 +430,21 @@ async function kpi(now) {
   const blank = () => ({ leads: 0, messaged: 0, replied: 0, booked: 0, hot: 0 });
   const add = (o, l) => { o.leads++; if (l.lf.sentAt) o.messaged++; if (l.lf.sentAt && wroteSince(convos, l.phone, l.lf.sentAt)) o.replied++; if (isBooked(l)) o.booked++; if (HOT.includes(l.lf.tier)) o.hot++; };
   const out = { at: new Date(t).toISOString(), today: blank(), week: blank(), byCity: {}, byZone: {}, byTier: {}, byZoneTier: {} };
+  if (R) Object.assign(out, { range: blank(), since: R.since, until: R.until });
   for (const l of leads) {
     const d = day(Date.parse(l.lf.at));
-    if (d < since7) continue;
+    const inW = d >= since7, inRg = inR(d);
+    if (!inW && !inRg) continue;
     const city = l.lf.city || l.location || '?', zone = l.lf.zone || '?', tier = l.lf.tier || '?';
-    add(out.week, l);
+    if (inW) add(out.week, l);
     if (d === today) add(out.today, l);
-    [[out.byCity, city], [out.byZone, zone], [out.byTier, tier], [out.byZoneTier, zone + ' · ' + tier]].forEach(([m, k]) => { m[k] = m[k] || { week: blank(), today: blank() }; add(m[k].week, l); if (d === today) add(m[k].today, l); });
+    if (inRg) add(out.range, l);
+    [[out.byCity, city], [out.byZone, zone], [out.byTier, tier], [out.byZoneTier, zone + ' · ' + tier]].forEach(([m, k]) => {
+      m[k] = m[k] || Object.assign({ week: blank(), today: blank() }, R ? { range: blank() } : {});
+      if (inW) add(m[k].week, l);
+      if (d === today) add(m[k].today, l);
+      if (inRg) add(m[k].range, l);
+    });
   }
   const d = await load();
   out.forms = d.forms;

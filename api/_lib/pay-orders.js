@@ -2,7 +2,7 @@
 // detaliu important, iar la cele nereușite un buton Trimite mesaj”): every order of the site's checkout (api/_lib/pay.js), read
 // from the orders themselves, newest first. Only the admin's calls reach this (api/portal-orders.js, and api/portal-contacts.js
 // action orders checks the admin too): the names and phones stay in the admin.
-//   list({ days })   the rows and the totals of those days (Romania)
+//   list({ days } | { since, until } | { period })   the rows and the totals of those days (Romania; api/_lib/range.js)
 //   detail(id)       one order, all of it: her checkout's lines, the steps, the messages, the booking, where she came from
 //   check(id)        myPOS asked now: its word, and a payment it confirms is marked paid (api/_lib/pay.js check)
 //   forPhone(phone)  her orders (the same phone), for her card in Contacte → Istoric
@@ -59,16 +59,19 @@ function stateOf(o, laterPaid) {
   return 'unfinished';
 }
 
-async function readAll(days) {
-  const since = Date.now() - Math.max(1, Math.min(120, Number(days) || 30)) * 864e5;
-  // the newest 500 at most (one screen's reads stay well inside a request's limits)
-  const idx = ((await readJSON(P.INDEX, [])) || []).filter((x) => x && x.id && Date.parse(x.at) >= since).slice(-500);
+const MAX_ORDERS = 500;
+async function readAll(r) {
+  // the orders of those days (Romania), the newest 500 at most (one screen's reads stay well inside a request's limits; more:
+  // `cut` says so on the page)
+  const all = ((await readJSON(P.INDEX, [])) || []).filter((x) => { if (!x || !x.id) return false; const d = dayRO(Date.parse(x.at) || 0); return (!r.since || d >= r.since) && d <= r.until; });
+  const idx = all.slice(-MAX_ORDERS);
   const out = [];
+  Object.defineProperty(out, 'cut', { value: all.length > idx.length ? all.length : 0 });
   for (let i = 0; i < idx.length; i += 16) {
     const part = await Promise.all(idx.slice(i, i + 16).map((x) => P.readOrder(x.id).then((r) => r.data, () => null)));
     part.forEach((o) => { if (o && !o.test && o.kind !== 'test') out.push(o); });
   }
-  return out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  return out.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)); // sorted in place: `cut` stays on it
 }
 
 function rowOf(o, ctx) {
@@ -100,8 +103,9 @@ async function ctxOf(orders) {
 }
 
 async function list(opts) {
-  const days = Math.max(1, Math.min(120, Number(opts && opts.days) || 30));
-  const orders = withoutOwner(await readAll(days));
+  const r = require('./range').dayRange(opts || {}) || require('./range').dayRange({ days: 30 });
+  const read = await readAll(r);
+  const orders = withoutOwner(read);
   const ctx = await ctxOf(orders);
   const rows = orders.map((o) => rowOf(o, ctx));
   const sum = (f) => r2(rows.filter(f).reduce((s, r) => s + r.amount, 0));
@@ -110,7 +114,8 @@ async function list(opts) {
   const inLei = (r) => (r.state === 'partial' && r.parts ? r.parts.paidLei : 0), leftLei = (r) => r2(r.amount - inLei(r));
   const lostPhones = new Set(rows.filter(lost).map((r) => p9(r.phone)).filter(Boolean));
   return {
-    days, at: new Date().toISOString(), rows,
+    days: r.days, since: r.since, until: r.until, all: r.all, at: new Date().toISOString(), rows,
+    cut: read.cut ? 'Se văd cele mai noi ' + MAX_ORDERS + ' din ' + read.cut + ' de comenzi ale perioadei: alege mai puține zile ca să le vezi pe celelalte.' : '',
     totals: {
       paid: rows.filter((r) => r.state === 'paid').length, paidLei: r2(sum((r) => r.state === 'paid') + rows.reduce((s, r) => s + inLei(r), 0)),
       lost: rows.filter(lost).length, lostLei: r2(rows.filter(lost).reduce((s, r) => s + leftLei(r), 0)), lostPeople: lostPhones.size,

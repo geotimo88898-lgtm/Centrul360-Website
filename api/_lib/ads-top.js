@@ -65,7 +65,7 @@ function cityOfTargeting(t) {
 // one account's ads of the period: Meta's numbers in lei, the picture, the status, the city, where it sends
 async function readAccount(c, when, whenNew, noNew) {
   const tok = c.userToken, act = c.adAccountId;
-  const acc = await ads.call('GET', '/' + act, tok, { fields: 'name,currency,account_status' });
+  const acc = await ads.call('GET', '/' + act, tok, { fields: 'name,currency,account_status,created_time' });
   if (!acc.ok) return { error: why(acc.j) };
   // not the connected account: its own currency's rate (Meta says which), never 1 on CAD
   if (!c.connected) Object.defineProperty(c, 'fx', { value: await FXL.rateOf(acc.j.currency || FXL.KNOWN[act] || 'RON'), enumerable: false, configurable: true });
@@ -95,10 +95,10 @@ async function readAccount(c, when, whenNew, noNew) {
       objective: x.objective || '', site, city: cityOfName(x.adset_name) || cityOfName(x.campaign_name) || cityOfName(x.ad_name) || cityOfTargeting(s.targeting),
       status: a.effective_status || (adm && adm.error ? '' : 'ARCHIVED'), created: a.created_time || '', thumb: (a.creative && (a.creative.thumbnail_url || a.creative.image_url)) || '',
       spend, spendNew: noNew ? 0 : whenNew ? r2(spentNew.get(String(x.ad_id)) || 0) : spend,
-      leads: ads.leadsOf(x), impressions: Number(x.impressions) || 0, linkClicks: Number(x.inline_link_clicks) || 0, visits: st.visits, purchases: st.purchases,
+      leads: ads.leadsOf(x), impressions: Number(x.impressions) || 0, reach: Number(x.reach) || 0, clicks: Number(x.clicks) || 0, linkClicks: Number(x.inline_link_clicks) || 0, visits: st.visits, purchases: st.purchases,
     };
   });
-  return { ok: true, act, name: acc.j.name || act, currency: acc.j.currency || '', rate: ads.FX(c), accountStatus: acc.j.account_status,
+  return { ok: true, act, name: acc.j.name || act, currency: acc.j.currency || '', rate: ads.FX(c), accountStatus: acc.j.account_status, created: acc.j.created_time || '',
     rows: out, partial: !!(rows.truncated || (adm && adm.error) || (setm && setm.error)) };
 }
 
@@ -165,10 +165,11 @@ async function top(conn, period, range) {
       status: a.status, on: a.status === 'ACTIVE', created: a.created, thumb: a.thumb,
       spend: r2(a.spend), spendNew: r2(a.spendNew), leads, booked: n(a.oBooked), showed: n(a.oShowed), clients: n(a.oClients),
       cashed: r2(a.oCashed), cardsPaid: n(a.oCardPaid), cardsPaidLei: r2(a.oCardPaidLei), cardsReserved: n(a.oCardRes),
+      impressions: n(a.impressions), linkClicks: n(a.linkClicks), visits: n(a.visits),
       cpl: div(n(a.spend), leads), cpb: div(n(a.spendNew), n(a.oBooked)), cps: div(n(a.spendNew), n(a.oShowed)), cpc: div(n(a.spendNew), n(a.oClients)), roas: div(n(a.oCashed), n(a.spendNew)),
     });
   })));
-  const accounts = per.map(({ c, g }) => ({ act: c.adAccountId, connected: !!c.connected, name: g.name || c.adAccountId, currency: g.currency || '', rate: g.rate || null,
+  const accounts = per.map(({ c, g }) => ({ act: c.adAccountId, connected: !!c.connected, name: g.name || c.adAccountId, currency: g.currency || '', rate: g.rate || null, created: g.created || '',
     ok: !g.error, error: g.error ? require('./meta-error').ui(g.error) : '', partial: !!g.partial, readAt: g.readAt || null, stale: g.stale || null }));
   return { ok: true, ready: true, period: range ? 'custom' : period, range: range || null, since: first, reachesBack: !!whenNew || noNew, accounts, rows };
 }

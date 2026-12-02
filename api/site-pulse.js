@@ -102,30 +102,42 @@ async function readDay(date, isToday) {
 }
 const top = (o, n) => Object.keys(o || {}).map((k) => ({ k, n: o[k] })).sort((a, b) => b.n - a.n).slice(0, n);
 
-// the period Admin → Site asks for (the owner, 22.11: „Ieri”, „7 zile”, an interval): the days are Bucharest's calendar days.
-//   ?days=N (1..93, ending today) · ?from=YYYY-MM-DD&to=YYYY-MM-DD (at most 93 days, never after today) · nothing = the live page
-const MAX_DAYS = 93;
+// the period Admin → Site asks for (the owner, 22.11: „Ieri”, „7 zile”, an interval; 2.12: exact days and Tot timpul): the days
+// are Bucharest's calendar days.
+//   ?days=N (ending today) · ?from=YYYY-MM-DD&to=YYYY-MM-DD (or ?since=&until=) · ?period=max (from the site's first counted day)
+//   · nothing = the live page
+// Never before FIRST (the counter's first day) nor after today, and at most MAX_DAYS at once (each day is a read): a period
+// cut by either says so in `clipped`, one short line the page shows.
+const MAX_DAYS = 180;
+const FIRST = '2026-11-07';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const calAdd = (day, n) => { const t = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) + n * 864e5; return new Date(t).toISOString().slice(0, 10); };
 const validDay = (x) => ISO.test(x) && calAdd(x, 0) === x;
+const MON = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const short = (d) => Number(d.slice(8, 10)) + ' ' + MON[Number(d.slice(5, 7)) - 1] + ' ' + d.slice(0, 4);
 function rangeOf(q) {
   q = q || {};
   const today = dayOf(new Date());
-  let from, to;
-  if (q.from != null || q.to != null) {
-    from = String(q.from || ''); to = String(q.to || q.from || '');
+  const a = q.from != null ? q.from : q.since, b = q.to != null ? q.to : q.until;
+  let from, to, clipped = '';
+  if (a != null || b != null) {
+    from = String(a || ''); to = String(b || a || '');
     if (!validDay(from) || !validDay(to)) return { error: 'bad_range' };
     if (to > today) to = today;
     if (from > to) return { error: 'bad_range' };
-    if (from < calAdd(to, -(MAX_DAYS - 1))) from = calAdd(to, -(MAX_DAYS - 1));
+  } else if (q.period === 'max' || q.period === 'all') {
+    from = FIRST; to = today;
   } else if (q.days != null) {
     const n = Math.round(Number(q.days));
     if (!(n >= 1)) return { error: 'bad_range' };
-    to = today; from = calAdd(today, -(Math.min(MAX_DAYS, n) - 1));
+    to = today; from = calAdd(today, -(n - 1));
   } else return null;
+  if (to < FIRST) to = FIRST;
+  if (from < FIRST) { if (a != null && q.period !== 'max') clipped = 'Site-ul se numără de pe ' + short(FIRST) + ': cifrele sunt de atunci.'; from = FIRST; }
+  if (from < calAdd(to, -(MAX_DAYS - 1))) { from = calAdd(to, -(MAX_DAYS - 1)); clipped = 'Cel mult ' + MAX_DAYS + ' de zile odată: cifrele sunt de pe ' + short(from) + ' până pe ' + short(to) + '.'; }
   const list = [];
   for (let d = from; d <= to; d = calAdd(d, 1)) list.push(d);
-  return { from, to, today, list };
+  return { from, to, today, list, clipped };
 }
 
 async function stats(req, res) {
@@ -198,7 +210,7 @@ async function period(res, now, r) {
   res.status(200).json({
     now: now.toISOString(), live,
     period: {
-      start: r.from, end: r.to, n: r.list.length, today: r.today, open: r.to === r.today,
+      start: r.from, end: r.to, n: r.list.length, today: r.today, open: r.to === r.today, clipped: r.clipped || '',
       views: m.views, visitors: m.visitors, load: m.t[1] ? Math.round(m.t[0] / m.t[1]) : null,
       pages: top(m.p, 10), from: top(m.r, 10), dev: m.d, places: top(m.g, 10), hours: r.list.length === 1 ? m.hours : null,
       forms: sum(forms), books: sum(books),
@@ -241,7 +253,8 @@ module.exports = async (req, res) => {
     // both take ?days=N or ?from=&to= (Bucharest days, as the stats)
     const v = (req.query || {}).view;
     if (v === 'organic' || v === 'funnel') {
-      const r = (req.query.from != null || req.query.to != null) ? rangeOf({ from: req.query.from, to: req.query.to }) : null;
+      const q = req.query;
+      const r = (q.from != null || q.to != null || q.since != null || q.until != null || q.period === 'max') ? rangeOf(q) : null;
       if (r && r.error) { res.status(400).json({ error: r.error }); return; }
       const arg = r ? r.list : req.query.days;
       res.setHeader('Cache-Control', 'no-store');

@@ -128,6 +128,12 @@ function funnelOf(src, nowMs) {
     week: span(P.addDays(today, -6), today) };
 }
 async function funnel(list, nowMs) { return funnelOf(await sources(), nowMs); }
+// the organic funnel of any days (Insights → Pâlnia organică, the owner, 2.12: exact days, Tot timpul): r = { since, until }
+// (api/_lib/range.js; since '' = everything)
+async function funnelSpan(r, nowMs) {
+  const m = funnelOf(await sources(), nowMs).span(r.since || '2000-01-01', r.until);
+  return { from: r.since || '', to: r.until, kw: m.kw, dms: m.dms, replies: m.replies, leads: m.leads, booked: m.booked, showed: m.showed, clients: m.clients, revenue: m.revenue, profil: m.profil, total: m.total };
+}
 
 // ---------------------------------------------------------------- the audience
 // a day and hh:00 in a time zone, as a UTC time (ms)
@@ -641,6 +647,6 @@ async function summary(nowMs) {
     funnelMonth: fn ? { kw: fn.month.kw, dms: fn.month.dms, replies: fn.month.replies, leads: fn.month.leads, booked: fn.month.booked, clients: fn.month.clients, profilLeads: fn.month.profil.leads } : null };
 }
 
-module.exports = { AUD_KEY, VOICE_KEY, ANALYSIS_KEY, GOALS_KEY, STATE_KEY, funnel, funnelOf, sources, audience, audienceRun, audienceView, onlineGrid, mergeOnline, parseAgeGender, parseCities,
+module.exports = { AUD_KEY, VOICE_KEY, ANALYSIS_KEY, GOALS_KEY, STATE_KEY, funnel, funnelOf, funnelSpan, sources, audience, audienceRun, audienceView, onlineGrid, mergeOnline, parseAgeGender, parseCities,
   atZone, recommend, applyHours, replanAll, voice, voiceRun, ourComments, similar, analyses, analysisRun, weekNumbers, forProducer, goals, saveGoals, progress, itemInsights, extra, run,
   summary, readState };

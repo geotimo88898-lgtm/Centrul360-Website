@@ -828,13 +828,13 @@
 .of-kpi-t{ display:flex; flex-direction:column; }
 .of-kpi-h h3{ flex-wrap:wrap; row-gap:.1rem; }
 .of-kpi-from{ flex-basis:100%; padding-left:calc(18px + .45rem); font-size:.74rem; font-weight:500; color:var(--muted); letter-spacing:0; }
-.of-kpi-per{ display:flex; flex-direction:column; align-items:flex-end; gap:.5rem; }
+.of-kpi-per{ display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.5rem; }
 .of-kpi-per .k-chip .k-ic{ width:14px; height:14px; }
 @media (max-width:760px){ .of-kpi-per{ align-items:stretch; width:100%; } }
 .of-kpi-g{ display:flex; align-items:center; gap:.45rem; margin:.4rem 0 -.3rem; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
 .of-kpi-g svg{ width:15px; height:15px; color:var(--accent); }
 .of-kpi-g span{ margin-left:auto; color:var(--fg); font-size:.9rem; letter-spacing:0; text-transform:none; font-variant-numeric:tabular-nums; }
-.of-kpi-r{ display:grid; grid-template-columns:minmax(150px, 1.5fr) repeat(8, minmax(0, 1fr)); gap:.5rem; align-items:center; padding:.6rem .4rem; border-top:1px solid var(--line); font-size:.86rem; font-variant-numeric:tabular-nums; }
+.of-kpi-r{ display:grid; grid-template-columns:minmax(150px, 1.5fr) repeat(var(--of-n, 8), minmax(0, 1fr)); gap:.5rem; align-items:center; padding:.6rem .4rem; border-top:1px solid var(--line); font-size:.86rem; font-variant-numeric:tabular-nums; }
 .of-kpi-r > div:not(.of-kpi-name){ text-align:right; }
 .of-kpi-r.is-head > div:first-child{ text-align:left; }
 .of-kpi-r.is-head{ border-top:0; font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding-top:0; }
@@ -1837,22 +1837,11 @@ main.ad-full{ max-width:none; }
   .ad:not(.au) .k-head{ align-items:center; }
   .ad:not(.au) .k-head-actions{ flex-wrap:nowrap; }
   .ad:not(.au) .k-head-actions .k-btn{ padding-left:.8rem; padding-right:.8rem; }
-  /* the period on one line, sideways */
+  /* the period and „Coloane” on the first line (portal-range.js), the search under them, then the rest */
   .ad-bar{ gap:.55rem; margin-bottom:.8rem; }
-  .ad-bar > .k-seg{ width:100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
-  .ad-bar > .k-seg::-webkit-scrollbar{ display:none; }
-  .ad-bar > .k-seg button{ flex:none; }
-  /* the period at the bottom, always at hand, with only "Meniu" beside it (the other tabs step aside in Reclame) */
-  html:has(#panel-reclame.active) .c360-tabbar{ display:flex; justify-content:flex-end; }
-  html:has(#panel-reclame.active) .c360-tabbar button[data-go]{ display:none; }
-  html:has(#panel-reclame.active) .c360-tabbar button[data-menu]{ flex:0 0 68px; }
-  .ad-dock{ position:fixed; z-index:31; left:.6rem; right:84px; bottom:calc(max(.6rem, calc(env(safe-area-inset-bottom) + .25rem)) + 13px); transition:transform .25s var(--ease); }
-  .ad-dock > .k-seg{ width:100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; background:var(--paper); box-shadow:0 8px 24px -10px rgba(0,0,0,.5); }
-  .ad-dock > .k-seg::-webkit-scrollbar{ display:none; }
-  .ad-dock > .k-seg button{ flex:none; }
-  html:not(:has(#panel-reclame.active)) .ad-dock{ display:none; }
-  html.c360-mnav-open .ad-dock{ transform:translateY(calc(100% + 6rem)); }
-  .ad-bar-right{ flex:1 1 100%; display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:.45rem; }
+  .ad-bar > .k-range{ flex:1 1 auto; justify-content:flex-start; }
+  .ad-bar > .k-range .k-range-v{ margin-left:auto; }
+  .ad-bar-right{ flex:1 1 100%; display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; gap:.45rem; }
   .ad-bar-right .ad-search{ grid-column:1 / -1; }
   .ad-bar-right .k-chips{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
   .ad-bar-right .k-btn{ padding:.45rem .6rem; }
@@ -4032,7 +4021,7 @@ html.ui-nou #panel-panou.sx-host > .mg-strip{ order:1; }
 /* the table: sortable columns; narrower than it needs, it scrolls in its own box (the name stays) */
 .at-scroll{ overflow-x:auto; margin:0 -.3rem; padding:0 .3rem .4rem; scrollbar-width:thin; }
 /* 24 + 210 + 11 × 68 + 12 gaps of 6px + the row's padding and border = 1080 */
-.at-table{ --at-cols:24px minmax(210px, 3.2fr) repeat(11, minmax(68px, 1fr)); min-width:1080px; }
+.at-table{ --at-cols:24px minmax(210px, 3.2fr) repeat(11, minmax(68px, 1fr)); min-width:var(--at-minw, 1080px); }
 .at-head, .at-row{ display:grid; grid-template-columns:var(--at-cols); align-items:center; gap:6px; }
 .at-head{ align-items:end; padding:0 .75rem .45rem; font-size:.62rem; font-weight:650; letter-spacing:.02em; text-transform:uppercase; color:var(--muted-2); }
 .at-hname{ line-height:1.25; }

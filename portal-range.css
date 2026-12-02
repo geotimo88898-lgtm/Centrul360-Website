@@ -1,0 +1,110 @@
+/* Centrul360 portal: the period control and the „Coloane” button (portal-range.js), the same in every section.
+   The button sits in a section's bar; its sheet is a .k-menu on <body> (portal-motion.js opens it out of the button).
+   Phone first: big targets, the sheet across the screen with 16px on each side, nothing wider than the screen. */
+
+/* ---------------------------------------------------------------- the period button */
+.k-range{ display:inline-flex; align-items:center; gap:8px; min-width:0; max-width:100%; height:40px; padding:0 10px 0 12px; border:0; border-radius:12px;
+  background:var(--paper); color:var(--fg); box-shadow:0 0 0 1px color-mix(in srgb, var(--fg) 11%, transparent), 0 1px 2px rgb(0 0 0 / .05);
+  font-family:inherit; font-weight:600; font-size:13.5px; line-height:1; letter-spacing:-.01em; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:box-shadow .15s ease, background .15s ease; }
+.k-range:hover{ box-shadow:0 0 0 1px color-mix(in srgb, var(--fg) 18%, transparent), 0 6px 16px -12px rgb(0 0 0 / .35); }
+.k-range:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.k-range.is-open{ box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.k-range > .k-ic{ width:16px; height:16px; flex:none; color:var(--accent); }
+.k-range .k-range-v{ width:14px; height:14px; color:var(--muted); transition:transform .2s var(--ease, ease); }
+.k-range.is-open .k-range-v{ transform:rotate(180deg); }
+.k-range-t{ display:inline-flex; align-items:baseline; gap:7px; min-width:0; overflow:hidden; white-space:nowrap; }
+.k-range-t b{ font-weight:650; overflow:hidden; text-overflow:ellipsis; }
+.k-range-t small{ font-size:12px; font-weight:500; color:var(--muted); overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+@media (max-width:640px){
+  .k-range{ height:44px; padding:0 12px; font-size:14px; }
+}
+
+/* ---------------------------------------------------------------- the sheets (both) */
+.k-menu.k-sheet{ padding:10px; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; border-radius:18px; transform-origin:top left; }
+:where(html.ui-nou) .k-menu.k-sheet{ border:0; box-shadow:0 0 0 1px color-mix(in srgb, var(--fg) 9%, transparent), 0 28px 60px -24px rgb(0 0 0 / .55); }
+:where(html.ui-nou:not([data-theme="light"])) .k-menu.k-sheet{ background:#0c0f10; }
+
+/* ---------------------------------------------------------------- the period's sheet */
+.k-rp-q{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.k-rp-q button{ min-width:0; height:40px; padding:0 12px; border:0; border-radius:11px; background:color-mix(in srgb, var(--fg) 5%, transparent); color:var(--fg);
+  font-family:inherit; font-weight:550; font-size:13.5px; line-height:1; text-align:left; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-tap-highlight-color:transparent; }
+.k-rp-q button:hover{ background:color-mix(in srgb, var(--fg) 9%, transparent); }
+.k-rp-q button.is-on{ background:color-mix(in srgb, var(--accent) 16%, transparent); color:var(--accent); font-weight:700; }
+.k-rp-cal{ margin-top:10px; padding-top:10px; border-top:1px solid color-mix(in srgb, var(--fg) 8%, transparent); }
+.k-rp-ttl{ display:flex; align-items:center; gap:7px; padding:0 2px 6px; font-size:13px; }
+.k-rp-ttl .k-ic{ width:15px; height:15px; color:var(--accent); }
+.k-rp-mh{ display:grid; grid-template-columns:40px 1fr 40px; align-items:center; text-align:center; }
+.k-rp-mh b{ font-size:14px; font-weight:650; }
+.k-rp-mh .k-icon-btn{ width:40px; height:40px; }
+.k-rp-mh .k-icon-btn[disabled]{ opacity:.3; pointer-events:none; }
+.k-rp-dow, .k-rp-grid{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); }
+.k-rp-dow{ margin:4px 0 2px; }
+.k-rp-dow span{ text-align:center; font-size:11px; font-weight:650; color:var(--muted-2, var(--muted)); padding:4px 0; }
+.k-rp-grid{ row-gap:3px; }
+.k-rp-grid button{ position:relative; height:40px; min-width:0; padding:0; border:0; border-radius:0; background:none; color:var(--fg); font-family:inherit; font-weight:500; font-size:14px; line-height:1;
+  font-variant-numeric:tabular-nums; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.k-rp-grid button:hover:not([disabled]):not(.is-a):not(.is-b){ background:color-mix(in srgb, var(--fg) 7%, transparent); border-radius:10px; }
+.k-rp-grid button[disabled]{ color:var(--muted); opacity:.35; cursor:default; }
+.k-rp-grid button.is-today::after{ content:""; position:absolute; left:50%; bottom:5px; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--accent); }
+.k-rp-grid button.is-in{ background:color-mix(in srgb, var(--accent) 14%, transparent); }
+.k-rp-grid button.is-a{ border-top-left-radius:10px; border-bottom-left-radius:10px; }
+.k-rp-grid button.is-b{ border-top-right-radius:10px; border-bottom-right-radius:10px; }
+.k-rp-grid button.is-a, .k-rp-grid button.is-b{ background:var(--accent); color:var(--accent-fg, #fff); font-weight:700; }
+.k-rp-grid button.is-a.is-today::after, .k-rp-grid button.is-b.is-today::after{ background:var(--accent-fg, #fff); }
+/* what is chosen now (not a new pick): only a soft band */
+.k-rp-grid button.is-cur.is-a, .k-rp-grid button.is-cur.is-b{ background:color-mix(in srgb, var(--accent) 30%, transparent); color:var(--fg); }
+.k-rp-grid button.is-cur.is-a.is-today::after, .k-rp-grid button.is-cur.is-b.is-today::after{ background:var(--accent); }
+.k-rp-foot{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; margin-top:8px; flex-wrap:wrap; }
+.k-rp-hint{ font-size:12.5px; line-height:1.4; color:var(--muted); }
+.k-rp-pick{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.k-rp-pick b{ font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; }
+.k-rp-pick small{ font-size:12px; color:var(--muted); }
+.k-rp-foot .k-btn{ height:40px; padding:0 16px; margin-left:auto; }
+.k-rp-min{ display:flex; align-items:center; gap:6px; margin:8px 2px 0; font-size:12px; color:var(--muted); }
+.k-rp-min .k-ic{ width:13px; height:13px; flex:none; }
+/* a wide screen: the choices on the left, the calendar beside them (the sheet stays short) */
+@media (min-width:641px){
+  .k-rp-in{ display:grid; grid-template-columns:150px minmax(0, 1fr); gap:14px; }
+  .k-rp-q{ grid-template-columns:1fr; align-content:start; gap:4px; }
+  .k-rp-q button{ height:38px; }
+  .k-rp-cal{ margin-top:0; padding:0 0 0 14px; border-top:0; border-left:1px solid color-mix(in srgb, var(--fg) 8%, transparent); }
+}
+@media (max-width:640px){
+  .k-rp-q button{ height:44px; font-size:14px; }
+  .k-rp-grid button{ height:44px; font-size:15px; }
+  .k-rp-foot .k-btn{ height:44px; }
+}
+
+/* ---------------------------------------------------------------- „Coloane” */
+.k-cols-btn{ flex:none; }
+.k-cols-btn.is-open{ box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.k-cp-h{ display:flex; flex-direction:column; gap:3px; padding:4px 6px 10px; }
+.k-cp-h b{ font-size:14.5px; }
+.k-cp-h small{ font-size:12px; color:var(--muted); line-height:1.35; }
+.k-cp-part + .k-cp-part{ margin-top:8px; padding-top:8px; border-top:1px solid color-mix(in srgb, var(--fg) 8%, transparent); }
+.k-cp-part h4{ margin:2px 6px 6px; font-size:12.5px; font-weight:700; }
+.k-cp-part h5{ margin:10px 6px 4px; font-size:10.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted-2, var(--muted)); }
+.k-cp-l{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+.k-cp-l li{ display:flex; align-items:center; gap:2px; min-height:42px; padding-right:2px; border-radius:11px; }
+.k-cp-l li.is-on{ background:color-mix(in srgb, var(--accent) 8%, transparent); }
+.k-cp-l label{ flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:6px 8px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.k-cp-l input{ flex:none; width:19px; height:19px; margin:0; accent-color:var(--accent); cursor:pointer; }
+.k-cp-l label span{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.k-cp-l label b{ font-size:13.5px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.k-cp-l label small{ font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.k-cp-l .k-icon-btn{ flex:none; width:34px; height:34px; }
+.k-cp-l .k-icon-btn[disabled]{ opacity:.25; pointer-events:none; }
+.k-cp-f{ display:flex; justify-content:flex-start; margin-top:8px; padding-top:8px; border-top:1px solid color-mix(in srgb, var(--fg) 8%, transparent); }
+@media (max-width:640px){
+  .k-cp-l li{ min-height:46px; }
+  .k-cp-l .k-icon-btn{ width:40px; height:40px; }
+}
+
+/* a phone: while a sheet is open, Nuki's button steps aside (it would sit on „Aplică”) */
+@media (max-width:640px){
+  html.k-sheet-open :is(.nk-fab, .n-jpeek, .n-hello){ opacity:0; pointer-events:none; transition:opacity .15s ease; }
+}
+
+/* ---------------------------------------------------------------- a short line under a period: where the data stops */
+.k-range-note{ display:flex; align-items:flex-start; gap:7px; margin:0; font-size:12.5px; line-height:1.45; color:var(--muted); }
+.k-range-note .k-ic{ width:14px; height:14px; flex:none; margin-top:1px; color:var(--warn, var(--muted)); }

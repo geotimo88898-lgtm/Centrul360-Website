@@ -742,20 +742,6 @@
       '<div class="of-flow">' + ['Site public', 'Recepție & încasări', 'Comision', 'Creative · reclame'].map((x, i) => '<span>' + icon(['globe', 'wallet', 'percent', 'sparkles'][i] || 'tag') + x + '</span>').join(icon('arrow')) + '</div>' +
       '<div data-kpi></div><div data-body><div class="k-skel" style="height:260px"></div></div>';
     opanel.addEventListener('click', onOfferClick);
-    opanel.addEventListener('click', (e) => {
-      const p = e.target.closest('[data-kpi-period]');
-      if (!p) return;
-      KPI.period = p.dataset.kpiPeriod;
-      if (KPI.period === 'custom' && !(KPI.since && KPI.until)) { paintKpi(); const i = opanel.querySelector('[data-kpi-range] input'); if (i) i.focus(); return; }
-      loadKpi(true);
-    });
-    opanel.addEventListener('submit', (e) => {
-      const f = e.target.closest('[data-kpi-range]');
-      if (!f) return;
-      e.preventDefault();
-      KPI.since = f.since.value; KPI.until = f.until.value;
-      if (KPI.since && KPI.until) loadKpi(true);
-    });
     opanel.addEventListener('change', (e) => {
       const sw = e.target.closest('.of-toggles .k-switch input');
       if (!sw) return;
@@ -777,15 +763,19 @@
   }
   // What each offer brought through the door: the payments of the clients its leads became (upsells included), the
   // leads, the clients, and its share of the ad spend (/api/offers-kpi). Biggest first. From 16.10.2026, 22:05 on (what
-  // came before was brought over from HighLevel); "Alege" picks the days.
-  const KPI = { period: 'today', since: '', until: '', d: null }; // opens on today (the owner, 20.10)
-  const KPI_PERIODS = [['today', 'Azi'], ['7d', '7 zile'], ['30d', '30 zile'], ['max', 'Tot timpul'], ['custom', 'Alege']];
+  // came before was brought over from HighLevel). The period: the portal's one control (portal-range.js, 2.12), remembered on
+  // this device, today the first time (the owner, 20.10); the columns of the table: Coloane.
+  const KPI = { d: null };
+  const KPI_R = K.range.use('oferte', { def: 'today', min: '2026-10-16', minNote: 'Cifrele portalului încep pe', onChange: () => loadKpi(true) });
+  const KPI_COLS = [['revenue', 'Încasat'], ['upsell', 'Upsell'], ['leads', 'Leaduri'], ['clients', 'Clienți'], ['perLead', 'Încasat / lead'], ['spend', 'Reclame'], ['roas', 'La 1 leu'], ['cpl', 'Cost / lead'],
+    ['booked', 'Programate'], ['came', 'Au venit'], ['payments', 'Plăți'], ['bookRate', '% programate'], ['cameRate', '% venite'], ['cpa', 'Cost / client']];
+  const KPI_C = K.cols.use('oferte', { title: 'Coloane', items: KPI_COLS.map(([id, label]) => ({ id, label })), def: KPI_COLS.slice(0, 8).map((x) => x[0]), onChange: () => paintKpi() });
   async function loadKpi(force) {
     const box = opanel && opanel.querySelector('[data-kpi]');
     if (!box) return;
     if (!KPI.d || force) box.innerHTML = '<section class="k-card of-kpi"><div class="k-skel" style="height:180px"></div></section>';
-    const q = KPI.period === 'custom' && KPI.since && KPI.until ? '&since=' + KPI.since + '&until=' + KPI.until : '';
-    try { KPI.d = await K.api('/api/offers-kpi?period=' + KPI.period + q); } catch (e) { box.innerHTML = ''; return; }
+    const r = KPI_R.get();
+    try { KPI.d = await K.api('/api/offers-kpi?' + (r.p === 'custom' ? 'period=custom&since=' + r.since + '&until=' + r.until : 'period=' + r.p)); } catch (e) { box.innerHTML = ''; return; }
     paintKpi();
   }
   function paintKpi() {
@@ -798,12 +788,28 @@
     const cell = (label, v, cls) => '<div class="of-kpi-c' + (cls ? ' ' + cls : '') + '" data-l="' + label + '">' + v + '</div>';
     const dash = '<span class="k-muted">-</span>';
     const rg = d.range || {};
+    // the table's columns (Coloane): id → [its head, its cell]
+    const pc = (v) => (v != null ? String(v).replace('.', ',') + '%' : dash);
+    const OFC = {
+      revenue: ['Încasat', (x) => cell('Încasat', '<b>' + K.lei(x.revenue) + '</b>')],
+      upsell: ['Upsell', (x) => cell('Upsell', x.upsell ? K.lei(x.upsell) + ' <small>' + K.plural(x.upsells, 'dată', 'ori') + '</small>' : dash)],
+      leads: ['Leaduri', (x) => cell('Leaduri', x.key === 'org:direct' ? dash : K.num(x.leads))],
+      clients: ['Clienți', (x) => cell('Clienți', K.num(x.clients))],
+      perLead: ['Încasat / lead', (x) => cell('Încasat / lead', x.perLead != null ? K.lei(x.perLead) : dash)],
+      spend: ['Reclame', (x) => cell('Reclame', sp.ready && x.spend ? K.lei(x.spend) : dash)],
+      roas: ['La 1 leu', (x) => cell('La 1 leu', x.roas != null ? K.num(x.roas) + ' lei' : dash, x.roas != null && x.roas >= 1 ? 'is-good' : '')],
+      cpl: ['Cost / lead', (x) => cell('Cost / lead', x.cpl != null ? K.lei(x.cpl) : dash)],
+      booked: ['Programate', (x) => cell('Programate', x.key === 'org:direct' ? dash : K.num(x.booked))],
+      came: ['Au venit', (x) => cell('Au venit', x.key === 'org:direct' ? dash : K.num(x.came))],
+      payments: ['Plăți', (x) => cell('Plăți', K.num(x.payments))],
+      bookRate: ['% programate', (x) => cell('% programate', pc(x.bookRate))],
+      cameRate: ['% venite', (x) => cell('% venite', pc(x.cameRate))],
+      cpa: ['Cost / client', (x) => cell('Cost / client', x.cpa != null ? K.lei(x.cpa) : dash)],
+    };
+    const shown = KPI_C.get().filter((id) => OFC[id]);
     box.innerHTML = '<section class="k-card of-kpi"><div class="of-kpi-h"><h3>' + icon('trend') + 'Bani aduși de fiecare ofertă<small class="of-kpi-from">' +
         esc(rg.since === rg.until ? K.dateLong(rg.since) : K.dateShort(rg.since) + ' → ' + K.dateShort(rg.until)) + ' · de la 16 oct</small></h3>' +
-        '<div class="of-kpi-per"><div class="k-chips">' + KPI_PERIODS.map(([k, l]) => '<button type="button" class="k-chip' + (KPI.period === k ? ' is-on' : '') + '" data-kpi-period="' + k + '">' + (k === 'custom' ? icon('calendar') : '') + l + '</button>').join('') + '</div>' +
-        (KPI.period === 'custom' ? '<form class="kp-range" data-kpi-range><label><span>De la</span><input type="date" name="since" value="' + esc(KPI.since || rg.since || '') + '" min="2026-10-16" required></label>' +
-          '<label><span>Până la</span><input type="date" name="until" value="' + esc(KPI.until || rg.until || '') + '" min="2026-10-16" required></label><button type="submit" class="k-btn is-sm is-accent">' + icon('check') + 'Arată</button></form>' : '') +
-        '</div></div>' +
+        '<div class="of-kpi-per">' + KPI_R.html() + KPI_C.html() + '</div></div>' +
       '<div class="of-kpi-sum">' +
         '<div><span>Încasat</span><b>' + K.lei(t.revenue) + '</b><small>din care upsell ' + K.lei(t.upsell) + '</small></div>' +
         '<div><span>Din reclame</span><b>' + K.lei(t.ads || 0) + '</b><small>' + (t.revenue ? Math.round(((t.ads || 0) / t.revenue) * 100) + '% din încasat' : 'Facebook') + '</small></div>' +
@@ -815,16 +821,10 @@
         const rows = d.rows.filter((x) => (x.group || 'ads') === g);
         if (!rows.length) return '';
         return '<h4 class="of-kpi-g">' + icon(g === 'ads' ? 'zap' : 'globe') + gl + '<span>' + K.lei(rows.reduce((a, x) => a + x.revenue, 0)) + '</span></h4>' +
-        '<div class="of-kpi-t"><div class="of-kpi-r is-head"><div>' + first + '</div><div>Încasat</div><div>Upsell</div><div>Leaduri</div><div>Clienți</div><div>Încasat / lead</div><div>Reclame</div><div>La 1 leu</div><div>Cost / lead</div></div>' +
+        '<div class="of-kpi-t" style="--of-n:' + shown.length + '"><div class="of-kpi-r is-head"><div>' + first + '</div>' + shown.map((id) => '<div>' + esc(OFC[id][0]) + '</div>').join('') + '</div>' +
         rows.map((x, i) => '<div class="of-kpi-r' + (i === 0 && x.revenue > 0 ? ' is-top' : '') + (x.key === '_ads' || x.key === 'org:direct' ? ' is-other' : '') + '">' +
           '<div class="of-kpi-name"><b>' + esc(x.title) + '</b><i style="--w:' + Math.round((x.revenue / top) * 100) + '%"></i></div>' +
-          cell('Încasat', '<b>' + K.lei(x.revenue) + '</b>') +
-          cell('Upsell', x.upsell ? K.lei(x.upsell) + ' <small>' + K.plural(x.upsells, 'dată', 'ori') + '</small>' : dash) +
-          cell('Leaduri', x.key === 'org:direct' ? dash : K.num(x.leads)) + cell('Clienți', K.num(x.clients)) +
-          cell('Încasat / lead', x.perLead != null ? K.lei(x.perLead) : dash) +
-          cell('Reclame', sp.ready && x.spend ? K.lei(x.spend) : dash) +
-          cell('La 1 leu', x.roas != null ? K.num(x.roas) + ' lei' : dash, x.roas != null && x.roas >= 1 ? 'is-good' : '') +
-          cell('Cost / lead', x.cpl != null ? K.lei(x.cpl) : dash) + '</div>').join('') + '</div>';
+          shown.map((id) => OFC[id][1](x)).join('') + '</div>').join('') + '</div>';
       }).join('')
         : K.empty('trend', 'Nimic în perioada asta', '')) +
       (!sp.ready ? '<p class="k-muted of-kpi-note">' + icon(sp.error ? 'alert' : 'info') + (sp.error ? 'Meta: ' + esc(sp.error) : 'Cheltuiala pe reclame apare după ce lipești tokenul pentru reclame (Integrări → Facebook).') + '</p>'

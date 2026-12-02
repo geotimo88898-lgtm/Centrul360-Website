@@ -1142,7 +1142,9 @@ html.ui-nou .nk-edit.is-no{ opacity:.6; }
 html.ui-nou .nk-edit.is-no .nk-diff li.is-in{ background:transparent; box-shadow:none; }
 
 /* Admin → Site: the period (Acum · Azi · Ieri · 7 zile · 30 de zile · Interval) */
-html.ui-nou .st2-per{ display:grid; gap:10px; margin:0 0 1.1rem; }
+html.ui-nou .st2-per{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 1.1rem; }
+html.ui-nou .st2-kpis .st2-t.is-text .k-stat-value{ font-size:1.05rem; line-height:1.25; white-space:normal; overflow-wrap:anywhere; }
+html.ui-nou .st2-kpis + .k-range-note, html.ui-nou .st2-per-t + .k-range-note{ margin:-.3rem 0 .85rem; }
 html.ui-nou .st2-per .k-seg{ justify-self:start; max-width:100%; }
 html.ui-nou .st2-range{ display:flex; gap:10px; flex-wrap:wrap; }
 html.ui-nou .st2-range[hidden]{ display:none; }

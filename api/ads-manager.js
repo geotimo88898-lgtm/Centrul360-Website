@@ -206,15 +206,36 @@ const REASONS = {
   no_ads_permission: 'Tokenul pentru reclame n-are permisiunea ads_management. Integrări → Facebook → Reclame: lipește un token care o are.',
 };
 
-// a custom range: two real days, in order, not in the future (Meta keeps 37 months)
+// Meta gives the numbers of the last 37 months only (its insights refuse an earlier start): the first day it still has
+function metaFirst(today) {
+  const t = today || bucharestDay(Date.now());
+  const f = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 - 37, 1));
+  const last = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() + 1, 0)).getUTCDate();
+  const same = f.toISOString().slice(0, 8) + String(Math.min(+t.slice(8, 10), last)).padStart(2, '0');
+  return bucharestDay(Date.parse(same + 'T12:00:00Z') + 864e5); // the same day 37 months ago, and one more
+}
+const shortDay = (d) => Number(d.slice(8, 10)) + ' ' + ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'][Number(d.slice(5, 7)) - 1] + ' ' + d.slice(0, 4);
+// a custom range: two real days, in order, not in the future, not before Meta's 37 months (cut: the day asked, said on the
+// page in one line; ?from=&to= work as ?since=&until=)
 function dayRange(qs) {
   const ok = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !isNaN(Date.parse(s + 'T00:00:00Z'));
-  if (!ok(qs.since) || !ok(qs.until)) return null;
-  let [since, until] = [String(qs.since), String(qs.until)].sort();
-  const today = bucharestDay(Date.now());
+  const a = qs.since != null ? qs.since : qs.from, b = qs.until != null ? qs.until : qs.to;
+  if (!ok(a) || !ok(b)) return null;
+  let [since, until] = [String(a), String(b)].sort();
+  const today = bucharestDay(Date.now()), first = metaFirst(today);
   if (until > today) until = today;
   if (since > until) since = until;
-  return { since, until };
+  const out = { since, until };
+  if (since < first) { Object.defineProperty(out, 'cut', { value: since, enumerable: false }); out.since = first; if (out.until < first) out.until = first; }
+  return out;
+}
+// the one line the page shows when the period reaches past what Meta keeps (never totals that look whole but aren't)
+function limitOf(period, range, created) {
+  const first = metaFirst();
+  if (range && range.cut) return 'Meta păstrează cifrele doar pe ultimele 37 de luni: sunt de la ' + shortDay(first) + ', nu de la ' + shortDay(range.cut) + '.';
+  const made = String(created || '').slice(0, 10);
+  if (period === 'max' && !range && made && made < first) return 'Tot timpul, la Meta: ultimele 37 de luni (de la ' + shortDay(first) + '); contul e mai vechi.';
+  return '';
 }
 
 // the period's campaigns from Meta, kept a while: at most every 3 minutes for today, every 20 for past days (the same for
@@ -261,7 +282,10 @@ module.exports = async (req, res) => {
     if (req.method === 'GET' && req.query && req.query.view === 'top') {
       if (problem) { res.status(200).json({ ok: true, ready: false, reason: problem, message: REASONS[problem] }); return; }
       const period = ads.PERIODS[req.query.period] ? req.query.period : 'max';
-      res.status(200).json(await require('./_lib/ads-top').top(conn, period, dayRange(req.query)));
+      const range = dayRange(req.query);
+      const top = await require('./_lib/ads-top').top(conn, period, range);
+      if (top && top.accounts) top.limit = limitOf(range ? 'custom' : period, range, top.accounts.map((a) => a.created).filter(Boolean).sort()[0]);
+      res.status(200).json(top);
       return;
     }
     if (req.method === 'GET') {
@@ -296,7 +320,8 @@ module.exports = async (req, res) => {
       const once = (await readJSON('data/ads-once.json', {}).catch(() => ({}))) || {};
       if (stopped) stopped.log = standing((once.log || []).filter((e) => e.campaignId && Date.parse(e.at) > Date.now() - 3 * 864e5)
         .map((e) => Object.assign({ type: e.status ? (e.status === 'ACTIVE' ? 'start' : 'stop') : e.to < e.from ? 'down' : 'up', trim: !e.status && e.to < e.from, why: 'cerut de voi' }, e)).concat(stopped.log).sort((a, b) => (a.at < b.at ? 1 : -1)), view);
-      res.status(200).json(Object.assign({ ready: true, defaults, scope, token, readOnly, adsManager: ads.adsManagerUrl(conn.adAccountId), guard: stopped, notices: notices(view, stopped) }, view));
+      res.status(200).json(Object.assign({ ready: true, defaults, scope, token, readOnly, adsManager: ads.adsManagerUrl(conn.adAccountId), guard: stopped, notices: notices(view, stopped),
+        limit: limitOf(range ? 'custom' : period, range, view.account && view.account.created) }, view));
       return;
     }
     if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }

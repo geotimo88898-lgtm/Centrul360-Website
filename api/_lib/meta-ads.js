@@ -686,7 +686,7 @@ async function overview(conn, period, range, recentIds) {
     childrenOf(conn, 'ads', 'id,name,adset_id,campaign_id,status,effective_status,created_time,ad_review_feedback,creative{thumbnail_url,image_url,body,title}', ids, '200'),
     all('/' + act + '/insights', tok, Object.assign({ level: 'adset', fields: 'adset_id,' + RESULTS, limit: '500' }, when), 3),
     all('/' + act + '/insights', tok, Object.assign({ level: 'ad', fields: 'ad_id,' + RESULTS, limit: '500' }, when), 3),
-    call('GET', '/' + act, tok, { fields: 'name,currency,account_status,amount_spent' }),
+    call('GET', '/' + act, tok, { fields: 'name,currency,account_status,amount_spent,created_time' }),
   ]);
   // the ad sets or the ads refused (often Meta's "too many calls"): no half picture (campaigns without their ads) that
   // could be kept as if whole; the last whole one is shown instead (ads-cache.js)
@@ -732,7 +732,7 @@ async function overview(conn, period, range, recentIds) {
   }).sort((a, b) => (a.status === 'ACTIVE') === (b.status === 'ACTIVE') ? (a.created < b.created ? 1 : -1) : a.status === 'ACTIVE' ? -1 : 1);
   const totals = campaigns.reduce((t, c) => ({ spend: t.spend + c.spend, leads: t.leads + c.leads }), { spend: 0, leads: 0 });
   return {
-    ok: true, period: range ? 'custom' : period, range: range || null, account: { id: act, name: (acc.ok && acc.j.name) || conn.adAccountName || act, currency: (acc.ok && acc.j.currency) || 'RON', status: acc.ok ? acc.j.account_status : null },
+    ok: true, period: range ? 'custom' : period, range: range || null, account: { id: act, name: (acc.ok && acc.j.name) || conn.adAccountName || act, currency: (acc.ok && acc.j.currency) || 'RON', status: acc.ok ? acc.j.account_status : null, created: (acc.ok && acc.j.created_time) || '' },
     totals, campaigns, partial: [iC, iS, iA, sets, ads].some((x) => x.truncated) ? 'Lista e lungă: Meta n-a dat tot, unele cifre pot lipsi.' : '',
   };
 }

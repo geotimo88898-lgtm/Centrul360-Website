@@ -292,8 +292,20 @@ function watch(req, res, session) {
   } catch (err) { console.error('activity.watch:', err.message); }
 }
 
-// the lines of the last days, newest first (Admin → Activitate)
+// the lines of the last days, newest first (Admin → Activitate). days: N (the last N, at most 31), or a range (2.12: exact
+// days, Tot timpul; api/_lib/range.js): at most MAX_DAYS of it, the newest (each day is a read), and `cut` says so.
+const FIRST = '2026-10-14'; // the log's first day
+const MAX_DAYS = 92;
 async function lines(days) {
+  if (days && typeof days === 'object') {
+    const R = require('./range');
+    const r = R.dayRange(days, { first: FIRST }) || R.dayRange({ days: 1 });
+    const { list, cut } = R.daysOf(r, MAX_DAYS, FIRST);
+    const all = (await Promise.all(list.map((d) => readJSON(keyOf(d), [])))).flat().sort((a, b) => (a.at < b.at ? 1 : -1));
+    const out = all.slice(0, 3000);
+    Object.defineProperty(out, 'info', { value: { since: list[0] || r.since, until: r.until, cut, more: all.length > out.length } });
+    return out;
+  }
   const n = Math.max(1, Math.min(31, Number(days) || 1));
   const keys = [];
   for (let i = 0; i < n; i++) keys.push(keyOf(dayOf(new Date(Date.now() - i * 864e5).toISOString())));

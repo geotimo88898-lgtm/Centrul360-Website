@@ -158,6 +158,12 @@ module.exports = async (req, res) => {
       await require('./_lib/content-insights').replanAll(st);
       // Ținte lunare
       if (b.goals && typeof b.goals === 'object') await require('./_lib/content-insights').saveGoals(b.goals, session.username || session.employeeId || '');
+    } else if (b.action === 'funnel') {
+      // Pâlnia organică for the days chosen (portal-range.js: since / until, or period: 'max')
+      const r = require('./_lib/range').dayRange(b);
+      if (!r) { res.status(400).json({ error: 'invalid_range' }); return; }
+      res.status(200).json({ ok: true, funnel: await require('./_lib/content-insights').funnelSpan(r) });
+      return;
     } else if (b.action === 'results') {
       const list = await C.items(), now = Date.now();
       const organic = await require('./_lib/organic-sales').view(14).catch(() => null);

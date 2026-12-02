@@ -6,21 +6,22 @@
   'use strict';
   const K = window.K;
   const { esc, icon } = K;
-  const A = { days: '1', who: '', area: '', q: '', lines: [], loaded: false };
+  const A = { who: '', area: '', q: '', lines: [], loaded: false, cut: '' };
   let panel, timer = 0;
+  // the period: the portal's one control (portal-range.js, 2.12); the log starts on 14 oct 2026
+  const R = K.range.use('activitate', { def: 'today', min: '2026-10-14', minNote: 'Activitatea se ține de pe', onChange: () => { A.loaded = false; load(); } });
 
   function mount(p) {
     panel = p;
     panel.classList.add('k-panel', 'ac');
     panel.innerHTML =
       '<div class="k-head"><div><div class="k-eyebrow">Setări</div><h2>Activitate</h2></div>' +
-      '<div class="k-head-actions">' + K.seg('acdays', [['1', 'Azi'], ['7', '7 zile'], ['30', '30 zile']], A.days) + '</div></div>' +
+      '<div class="k-head-actions">' + R.html() + '</div></div>' +
       '<div class="ac-filters"><input type="search" data-acq placeholder="Caută (clientă, ce s-a schimbat…)" autocomplete="off">' +
         '<select data-acwho></select><select data-acarea></select></div>' +
       '<div class="ac-people" data-acpeople></div>' +
       '<div data-acfeed><div class="k-skel" style="height:320px"></div></div>';
     panel.addEventListener('change', (e) => {
-      if (e.target.name === 'acdays') { A.days = e.target.value; load(); }
       if (e.target.matches('[data-acwho]')) { A.who = e.target.value; paint(); }
       if (e.target.matches('[data-acarea]')) { A.area = e.target.value; paint(); }
     });
@@ -35,8 +36,10 @@
 
   async function load() {
     try {
-      const j = await K.api('/api/portal-activity?days=' + encodeURIComponent(A.days));
+      const r = R.get();
+      const j = await K.api('/api/portal-activity?' + (r.p === 'max' ? 'period=max' : 'since=' + r.since + '&until=' + r.until));
       A.lines = j.lines || [];
+      A.cut = [j.cut, j.more ? 'Se văd primele 3.000 de modificări ale perioadei.' : ''].filter(Boolean).join(' ');
       A.loaded = true;
       paint();
     } catch (err) {
@@ -86,7 +89,7 @@
         (l.detail ? '<small>' + esc(l.detail) + '</small>' : '') + '</div>' +
         '<div class="ac-side"><span class="k-tag">' + esc(l.area) + '</span><time>' + hm(l.at) + '</time></div></li>';
     });
-    feed.innerHTML = html + '</ol>' + (list.length > 600 ? '<p class="k-muted ac-more">Se văd primele 600. Alege o perioadă mai scurtă sau o persoană.</p>' : '');
+    feed.innerHTML = (A.cut ? '<p class="k-range-note">' + icon('info') + '<span>' + esc(A.cut) + '</span></p>' : '') + html + '</ol>' + (list.length > 600 ? '<p class="k-muted ac-more">Se văd primele 600. Alege o perioadă mai scurtă sau o persoană.</p>' : '');
   }
 
   // live: a change anywhere comes in by itself (the line is written a moment after the change)

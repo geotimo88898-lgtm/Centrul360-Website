@@ -199,9 +199,12 @@
   // ------------------------------------------------------------------ Reguli (Regulament intern, 18.11)
   // Read only, from what the portal already has (api/_lib/rules.js): per clinic, today or the last 7 days; each line opens
   // the place where it is fixed. Calm: what is in order is one quiet line, the rest a count with a short list.
+  // the period: the portal's one control (portal-range.js, 2.12), 7 days the first time; the regulation is in force from 18.11
+  const RR = K.range.use('manager.reguli', { def: '7d', min: '2026-11-18', minNote: 'Regulamentul se aplică de pe', onChange: () => { if (S.tab === 'reguli') body(); } });
   async function reguli(el) {
     el.innerHTML = skel(320);
-    try { S.rules = await K.api('/api/portal-manager', { action: 'rules', period: S.rlPer || '7z' }); }
+    const rr = RR.get();
+    try { S.rules = await K.api('/api/portal-manager', rr.p === 'max' ? { action: 'rules', period: 'max' } : { action: 'rules', since: rr.since, until: rr.until }); }
     catch (e) { return fail(el, 'regulile'); }
     if (S.tab === 'reguli' && el.isConnected) el.innerHTML = reguliHtml();
   }
@@ -209,9 +212,10 @@
   function reguliHtml() {
     const r = S.rules;
     if (!r) return skel(320);
-    const per = S.rlPer || '7z';
-    const head = '<div class="rl-top">' + K.seg('rlper', [['azi', 'Azi'], ['7z', '7 zile']], per) +
-      '<p class="rl-span">' + icon('calendar') + (r.from === r.to ? esc(K.dateLong(r.to)) : esc(K.dateShort(r.from)) + ' - ' + esc(K.dateShort(r.to))) + ' · <a href="#regulament" class="rl-reg">Regulamentul</a></p></div>';
+    const head = '<div class="rl-top">' + RR.html() +
+      // the days only when they aren't the ones on the button (the regulation counts from 18.11)
+      '<p class="rl-span">' + (r.from !== RR.get().since || r.to !== RR.get().until ? icon('calendar') + (r.from === r.to ? esc(K.dateLong(r.to)) : esc(K.dateShort(r.from)) + ' - ' + esc(K.dateShort(r.to))) + ' · ' : '') +
+      '<a href="#regulament" class="rl-reg">Regulamentul</a></p></div>';
     return head + cities().filter((c) => r.cities[c]).map((c) => rulesCard(c, r.cities[c])).join('');
   }
   function rulesCard(city, b) {
@@ -740,7 +744,6 @@
     if (e.target.name === 'mgtab') { S.tab = e.target.value; body(); }
     else if (e.target.name === 'mgcity') { S.city = e.target.value; if (S.tab === 'cifre') { const el = panel.querySelector('[data-body]'); el.innerHTML = cifreHtml(); } else body(); }
     else if (e.target.name === 'poscity') { S.posCity = e.target.value; body(); }
-    else if (e.target.name === 'rlper') { S.rlPer = e.target.value; body(); }
   }
 
   // ------------------------------------------------------------------ on her Panou (the owner, 15.11): under the day's money,

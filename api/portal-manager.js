@@ -24,7 +24,7 @@
 //   { action: 'ready' }               „Ce au citit” (20.11): per person of her clinics, the regulation and the job description
 //                                      confirmed or not, the trainings read and passed
 //   { action: 'ready_remind', ids? }   a reminder to each one (or to those ids) of what she still has to read
-//   { action: 'rules', period: 'azi' | '7z' }  Reguli: the regulation kept or not, per clinic (api/_lib/rules.js)
+//   { action: 'rules', period: 'azi' | '7z' | 'max', since, until }  Reguli: the regulation kept or not, per clinic (api/_lib/rules.js)
 // Data: data/manager-feedback.json, data/day-closes.json, data/manager-reports.json (newest last, the last 400 kept).
 
 const MONEY = require('./_lib/money');
@@ -371,7 +371,9 @@ module.exports = async (req, res) => {
     // the manager sees her clinics' people, never herself
     if (b.action === 'rules') {
       const team = await require('./_lib/roles').teamOf(session, readJSON);
-      const r = await require('./_lib/rules').compute({ clinics: [].concat(mine), team, period: b.period === 'azi' ? 'azi' : '7z' });
+      // the days asked (2.12: exact days, Tot timpul; api/_lib/range.js), else azi / 7z as before
+      const range = (b.since || b.from || b.period === 'max') ? require('./_lib/range').dayRange(b) : null;
+      const r = await require('./_lib/rules').compute({ clinics: [].concat(mine), team, period: b.period === 'azi' ? 'azi' : '7z', range });
       res.status(200).json(Object.assign({ ok: true }, r));
       return;
     }

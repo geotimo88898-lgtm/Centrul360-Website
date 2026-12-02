@@ -36,27 +36,52 @@
     var ok = team.filter(function (p) { return p.ok; }).length;
     var near = team.filter(function (p) { return !p.ok; })[0];
     var first = function (n) { return String(n || '').split(' ')[0]; };
-    out.push({ cls: 'hero', html:
+    out.push({ id: 'bonus', cls: 'hero', html:
       '<small>Bonusul · ' + esc(pl) + '</small>' +
       (team.length ? '<div class="row"><b class="big" data-count="' + ok + '">0</b><em class="unit">din ' + team.length + '</em></div>' +
         '<p>cosmeticiene peste <b>' + num(T) + ' lei</b> pe zi lucrată</p>' +
         (near ? '<p class="sx-near">' + esc(first(near.name)) + ' e cea mai aproape: mai are nevoie de <b>' + num(near.gap) + ' lei</b> pe zi</p>' : '<p class="sx-near">Toate sunt peste țintă.</p>') +
         '<ol class="sx-bon">' + shown.map(function (p, i) { return '<li style="--i:' + i + '" class="' + (p.ok ? 'ok' : p.trainee ? 'tr' : '') + '"><span>' + esc(p.name) + (p.trainee ? ' <small>în formare</small>' : '') + '</span><em>' + num(p.perDay) + ' lei</em><i><u style="--w:' + Math.min(1, p.perDay / (T * 2)).toFixed(3) + '"></u><s></s></i></li>'; }).join('') + '</ol>'
         : '<div class="row"><b class="big">-</b></div><p>nicio zi lucrată în perioada asta</p>') });
-    var lever = function (label, val, target, line) {
+    var lever = function (id, label, val, target, line) {
       if (val == null) return;
-      out.push({ cls: 'gauge', html: '<small>' + label + '</small>' + gauge(Math.min(100, (val / target) * 100)) + '<b class="mid" data-count="' + Math.round(val) + '" data-suf="%">0</b><p>' + line + '</p>' });
+      out.push({ id: id, cls: 'gauge', html: '<small>' + label + '</small>' + gauge(Math.min(100, (val / target) * 100)) + '<b class="mid" data-count="' + Math.round(val) + '" data-suf="%">0</b><p>' + line + '</p>' });
     };
-    lever('Calendar, 7 zile', cap ? Math.round((booked / cap) * 100) : null, F, 'ținta ' + F + '% · ' + (Math.round(Math.max(0, cap - booked)) === 1 ? '1 oră liberă' : num(Math.max(0, cap - booked)) + ' h libere') + (orphanH > 0 ? ' · + ' + num(orphanH, 1) + ' h rămase fără cosmeticiană' : ''));
-    lever('Sunate în 5 minute', tot ? Math.round((w5 / tot) * 100) : null, 100, w5 + ' din ' + tot + (never ? ' · <b>' + (never === 1 ? '1 nesunat' : never + ' nesunate') + '</b>' : ''));
-    lever('Consultații cu upsell', ct ? Math.round((cp / ct) * 100) : null, 50, 'ținta 50% · ' + cp + ' din ' + ct);
+    lever('calendar', 'Calendar, 7 zile', cap ? Math.round((booked / cap) * 100) : null, F, 'ținta ' + F + '% · ' + (Math.round(Math.max(0, cap - booked)) === 1 ? '1 oră liberă' : num(Math.max(0, cap - booked)) + ' h libere') + (orphanH > 0 ? ' · + ' + num(orphanH, 1) + ' h rămase fără cosmeticiană' : ''));
+    lever('reception', 'Sunate în 5 minute', tot ? Math.round((w5 / tot) * 100) : null, 100, w5 + ' din ' + tot + (never ? ' · <b>' + (never === 1 ? '1 nesunat' : never + ' nesunate') + '</b>' : ''));
+    lever('consults', 'Consultații cu upsell', ct ? Math.round((cp / ct) * 100) : null, 50, 'ținta 50% · ' + cp + ' din ' + ct);
+    // more she may put on her deck (Coloane): no money totals here either
+    var f = r.funnel || {}, b = r.bookings || {}, v = r.visits || {};
+    if (f.leads != null) out.push(plain('leads', 'Leaduri · ' + pl, f.leads, { sub: f.contacted ? num(f.contacted) + ' contactate' : '' }));
+    if (b.made) out.push(plain('made', 'Programări făcute', Math.max(0, b.made - (b.cancelled || 0)), { sub: b.cancelled ? num(b.cancelled) + ' anulate, nu intră' : 'fără anulări' }));
+    var rate = v.rate != null ? v.rate : b.rates && b.rates.came;
+    if (rate != null) out.push({ id: 'showRate', cls: 'gauge', html: '<small>Au venit · ' + esc(pl) + '</small>' + gauge(rate) + '<b class="mid" data-count="' + Math.round(rate) + '" data-suf="%">0</b><p>' + num(v.came || b.came) + ' au venit din ' + num(v.due || b.due) + ' programate (și anulate)</p>' });
     return out;
   }
-  function tiles(r, pl) {
-    if (r.scope) return mgrTiles(r, pl);
+  // a tile with one number (Coloane's extras): its label, the number (lei, %, decimals), a short line
+  function plain(id, label, val, o) {
+    o = o || {};
+    if (val == null || !isFinite(Number(val))) return null;
+    return { id: id, cls: '', html: '<small>' + esc(label) + '</small><b data-count="' + Number(val) + '"' + (o.suf ? ' data-suf="' + esc(o.suf) + '"' : '') + (o.dec ? ' data-dec="' + o.dec + '"' : '') + '>0</b>' + (o.sub ? '<p>' + o.sub + '</p>' : '') };
+  }
+  // the deck's numbers, picked with „Coloane” in KPI (portal-kpi.js), in the order picked; nothing picked: the four of before.
+  // A number without a value isn't shown.
+  var OWN = [['revenue', 'Încasări', 'Bani'], ['payments', 'Plăți', 'Bani'], ['ticket', 'Bon mediu', 'Bani'], ['packages', 'Pachete vândute', 'Bani'], ['refunds', 'Rambursări', 'Bani'],
+    ['leads', 'Leaduri', 'Cliente'], ['booked', 'Programări', 'Cliente'], ['showRate', 'Au venit (rata)', 'Cliente'], ['clients', 'Cliente care au plătit', 'Cliente'],
+    ['upsellRate', 'Upsell la vizită', 'Cliente'], ['cancelRate', 'Anulări', 'Cliente'], ['rebookRate', 'Revin', 'Cliente'],
+    ['spend', 'Cheltuit pe reclame', 'Reclame'], ['cpl', 'Cost pe lead', 'Reclame'], ['perBooked', 'Cost pe programare', 'Reclame'], ['perCame', 'Cost pe clientă venită', 'Reclame'], ['roas', 'ROAS', 'Reclame']];
+  var MGR = [['bonus', 'Bonusul, 1.500 lei pe zi'], ['calendar', 'Calendar, 7 zile'], ['reception', 'Sunate în 5 minute'], ['consults', 'Consultații cu upsell'],
+    ['leads', 'Leaduri'], ['made', 'Programări făcute'], ['showRate', 'Au venit (rata)']];
+  var DEF = { own: ['revenue', 'booked', 'showRate', 'clients'], mgr: ['bonus', 'calendar', 'reception', 'consults'] };
+  function tiles(r, pl, ids) {
+    var list = (r.scope ? mgrTiles(r, pl) : ownTiles(r, pl)).filter(Boolean), by = {};
+    list.forEach(function (t) { if (!by[t.id]) by[t.id] = t; });
+    return (ids && ids.length ? ids : DEF[r.scope ? 'mgr' : 'own']).map(function (id) { return by[id]; }).filter(Boolean);
+  }
+  function ownTiles(r, pl) {
     var out = [], m = r.money || {}, v = r.visits || {}, b = r.bookings || {}, f = r.funnel || {}, a = r.ads && r.ads.totals;
     var trend = (r.trend || []).map(function (x) { return x.revenue || 0; });
-    out.push({ cls: 'hero', html:
+    out.push({ id: 'revenue', cls: 'hero', html:
       '<small>Încasări · ' + esc(pl) + '</small>' +
       '<div class="row"><b class="big" data-count="' + (m.revenue || 0) + '">0</b><em class="unit">lei</em></div>' +
       // the ticket and the upsell are in „Banii” below: here only the count
@@ -68,12 +93,29 @@
     // George, 24.11: the ones made from the ads first, the sessions of packages already sold apart (not new bookings)
     if (made && b.fromAdsLive != null) {
       var other = Math.max(0, live - (b.fromAdsLive || 0) - (b.packLive || 0));
-      out.push({ cls: '', html: '<small>Programări din reclame</small><b data-count="' + (b.fromAdsLive || 0) + '">0</b><p>+ ' + num(other) + ' din alte surse' + (b.packLive ? ' · ' + num(b.packLive) + (b.packLive === 1 ? ' ședință' : ' ședințe') + ' din pachete, separat' : '') + (b.cancelled ? ' · ' + num(b.cancelled) + ' anulate, nu intră' : '') + '</p>' });
-    } else if (made || sch) out.push({ cls: '', html: '<small>' + (made ? 'Programări făcute' : 'Programări') + '</small><b data-count="' + live + '">0</b><p>' + (made ? (b.confirmed ? num(b.confirmed) + ' confirmate' : 'fără anulări') + (b.cancelled ? ' · ' + num(b.cancelled) + ' anulate, nu intră' : '') : 'în calendar, inclusiv anulate') + '</p>' });
+      out.push({ id: 'booked', cls: '', html: '<small>Programări din reclame</small><b data-count="' + (b.fromAdsLive || 0) + '">0</b><p>+ ' + num(other) + ' din alte surse' + (b.packLive ? ' · ' + num(b.packLive) + (b.packLive === 1 ? ' ședință' : ' ședințe') + ' din pachete, separat' : '') + (b.cancelled ? ' · ' + num(b.cancelled) + ' anulate, nu intră' : '') + '</p>' });
+    } else if (made || sch) out.push({ id: 'booked', cls: '', html: '<small>' + (made ? 'Programări făcute' : 'Programări') + '</small><b data-count="' + live + '">0</b><p>' + (made ? (b.confirmed ? num(b.confirmed) + ' confirmate' : 'fără anulări') + (b.cancelled ? ' · ' + num(b.cancelled) + ' anulate, nu intră' : '') : 'în calendar, inclusiv anulate') + '</p>' });
     var rate = v.rate != null ? v.rate : b.rates && b.rates.came;
-    if (rate != null) out.push({ cls: 'gauge', html: '<small>Au venit · ' + esc(pl) + '</small>' + gauge(rate) + '<b class="mid" data-count="' + Math.round(rate) + '" data-suf="%">0</b><p>' + num(v.came || b.came) + ' au venit din ' + num(v.due || b.due) + ' programate (și anulate)</p>' });
+    if (rate != null) out.push({ id: 'showRate', cls: 'gauge', html: '<small>Au venit · ' + esc(pl) + '</small>' + gauge(rate) + '<b class="mid" data-count="' + Math.round(rate) + '" data-suf="%">0</b><p>' + num(v.came || b.came) + ' au venit din ' + num(v.due || b.due) + ' programate (și anulate)</p>' });
     // the leads are in the row below (Leaduri): the tile only counts the clients who paid
-    if (m.clients) out.push({ cls: '', html: '<small>Cliente care au plătit</small><b data-count="' + m.clients + '">0</b>' });
+    if (m.clients) out.push({ id: 'clients', cls: '', html: '<small>Cliente care au plătit</small><b data-count="' + m.clients + '">0</b>' });
+    // the extras (Coloane, 2.12)
+    var ps = r.prev && r.prev.summary, R = r.rates && r.rates.all, pk = r.packages || {}, lei2 = function (x) { return x != null && x < 100 ? 2 : 0; };
+    out.push(plain('leads', 'Leaduri · ' + pl, f.leads, { sub: (f.contacted ? num(f.contacted) + ' contactate' : 'niciunul contactat încă') + delta(f.leads || 0, ps && ps.leads, r.prev) }));
+    out.push(plain('payments', 'Plăți', m.payments, { sub: m.payments ? 'bon mediu ' + num(m.ticket) + ' lei' : '' }));
+    if (m.payments) out.push(plain('ticket', 'Bon mediu', m.ticket, { suf: ' lei' }));
+    out.push(plain('packages', 'Pachete vândute', pk.count || 0, { sub: pk.count ? 'medie ' + num(pk.avg) + ' lei' : '' }));
+    if (m.refunds && m.refunds.count) out.push(plain('refunds', 'Rambursări', m.refunds.lei, { suf: ' lei', sub: num(m.refunds.count) + (m.refunds.count === 1 ? ' rambursare' : ' rambursări') }));
+    if (R && R.upsell && R.upsell.came) out.push(plain('upsellRate', 'Upsell la vizită', R.upsell.pct, { suf: '%', sub: num(R.upsell.upsold) + ' din ' + num(R.upsell.came) + ' vizite' }));
+    if (R && R.cancel && R.cancel.made) out.push(plain('cancelRate', 'Anulări', R.cancel.pct, { suf: '%', sub: num(R.cancel.cancelled) + ' din ' + num(R.cancel.made) + ' programări' }));
+    if (R && R.rebook && R.rebook.clients) out.push(plain('rebookRate', 'Revin', R.rebook.pct, { suf: '%', sub: num(R.rebook.back) + ' din ' + num(R.rebook.clients) + ' cu o nouă programare' }));
+    if (a && a.spend) {
+      out.push(plain('spend', 'Cheltuit pe reclame', a.spend, { suf: ' lei', sub: delta(a.spend, ps && ps.spend, r.prev).replace(/^ · /, '') }));
+      out.push(plain('cpl', 'Cost pe lead', a.cpl, { suf: ' lei', dec: lei2(a.cpl) }));
+      out.push(plain('perBooked', 'Cost pe programare', a.perBooked, { suf: ' lei', dec: lei2(a.perBooked) }));
+      out.push(plain('perCame', 'Cost pe clientă venită', a.perCame, { suf: ' lei', dec: lei2(a.perCame) }));
+      out.push(plain('roas', 'ROAS', a.roas, { dec: 2, sub: 'lei încasați la 1 leu' }));
+    }
     // the ads and the cosmeticians' race have their own full sections below (Reclamele, Echipa): not twice
     return out;
   }
@@ -131,11 +173,11 @@
   function play(deck, from) {
     var nodes = deck.querySelectorAll('[data-count]');
     Array.prototype.forEach.call(nodes, function (el, i) {
-      var to = Number(el.dataset.count) || 0, suf = el.dataset.suf || '', f0 = from ? from[el.dataset.k] : null;
-      if (calm()) { el.textContent = num(to) + suf; return; }
+      var to = Number(el.dataset.count) || 0, suf = el.dataset.suf || '', f0 = from ? from[el.dataset.k] : null, dec = Number(el.dataset.dec) || 0;
+      if (calm()) { el.textContent = num(to, dec) + suf; return; }
       if (f0 != null) {
         var s0 = performance.now();
-        (function slide(t) { var p = Math.min(1, (t - s0) / 520), e = 1 - Math.pow(1 - p, 3); el.textContent = num(f0 + (to - f0) * e) + suf; if (p < 1) requestAnimationFrame(slide); })(s0);
+        (function slide(t) { var p = Math.min(1, (t - s0) / 520), e = 1 - Math.pow(1 - p, 3); el.textContent = num(f0 + (to - f0) * e, dec) + suf; if (p < 1) requestAnimationFrame(slide); })(s0);
         return;
       }
       var t0 = performance.now() + 250 + i * 110, ms = 1600, digits = String(Math.round(to)).length;
@@ -144,14 +186,14 @@
         var p = Math.min(1, (t - t0) / ms), e = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
         // the first moments: the digits spin like a counter, then it lands on the real number
         if (p < 0.18 && to > 9) { var s = ''; for (var k = 0; k < digits; k++) s += Math.floor(Math.random() * 10); el.textContent = num(Number(s)) + suf; }
-        else el.textContent = num(to * e) + suf;
-        if (p < 1) requestAnimationFrame(step); else el.textContent = num(to) + suf;
+        else el.textContent = num(to * e, dec) + suf;
+        if (p < 1) requestAnimationFrame(step); else el.textContent = num(to, dec) + suf;
       })(performance.now());
     });
     if (!from) { deck.classList.remove('go'); void deck.offsetWidth; deck.classList.add('go'); }
   }
-  function render(deck, r, pl) {
-    var t = tiles(r, pl);
+  function render(deck, r, pl, ids) {
+    var t = tiles(r, pl, ids);
     var key = JSON.stringify([pl, r.range, t.map(function (x) { return x.html; })]);
     if (deck._key === key) return;
     var shape = t.map(function (x) { return x.cls; }).join('|');
@@ -170,5 +212,10 @@
     if (from) deck.classList.add('go', 'kq-still'); else deck.classList.remove('kq-still');
     play(deck, from);
   }
-  window.C360Deck = { render: render };
+  window.C360Deck = {
+    render: render,
+    // what Coloane offers (portal-kpi.js): the owner's numbers or the manager's, and the ones shown when nothing is picked
+    catalog: function (mgr) { return (mgr ? MGR : OWN).map(function (x) { return { id: x[0], label: x[1], group: x[2] || '' }; }); },
+    defaults: function (mgr) { return DEF[mgr ? 'mgr' : 'own'].slice(); },
+  };
 })();

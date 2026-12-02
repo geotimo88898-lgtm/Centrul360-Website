@@ -117,6 +117,12 @@
   const errText = (e) => ERR[e && e.code] || 'Nu am putut salva. Încearcă din nou.';
 
   // ------------------------------------------------------------------ state
+  // „Creat” (Filtre): the portal's period control (portal-range.js, 2.12: exact days too); like the other filters, only while
+  // the page is open (nothing kept from the last time)
+  try { localStorage.removeItem('c360.range.pipeline.creat'); } catch (e) { /* nothing kept */ }
+  let fRepaint = null;
+  const RP = window.K.range.use('pipeline.creat', { def: 'any', extra: [['any', 'Oricând', { none: true }]], onChange: (r) => { S.f.period = r.p === 'any' ? '' : r.p + '|' + r.since + '|' + r.until; renderAll(); if (fRepaint) fRepaint(); } });
+  const clearPeriod = () => { if (RP.get().p !== 'any') RP.set({ p: 'any' }); };
   const S = {
     ctx: { isAdmin: false, categories: {} },
     stages: [], leads: [], loaded: false, sig: '',
@@ -261,18 +267,14 @@
   // the lead's Facebook forms: campaign, ad, form name
   const formsOf = (l) => (Array.isArray(l.forms) ? l.forms : []);
   const wasBooked = (l) => !!l.appointmentId || l.kind === 'booked' || l.kind === 'won';
+  // created in the days chosen (Romania's)
   function inPeriod(iso, p) {
     if (!p) return true;
-    const t = new Date(iso); if (isNaN(t)) return false;
-    const day = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
-    const today = day(new Date());
-    if (p === 'today') return t >= today;
-    if (p === '7d') return t >= new Date(today - 6 * 864e5);
-    if (p === '30d') return t >= new Date(today - 29 * 864e5);
-    const m0 = new Date(today); m0.setDate(1);
-    if (p === 'month') return t >= m0;
-    if (p === 'lastmonth') { const p0 = new Date(m0); p0.setMonth(p0.getMonth() - 1); return t >= p0 && t < m0; }
-    return true;
+    const r = RP.get();
+    if (r.p === 'any') return true;
+    const t = Date.parse(iso); if (!Number.isFinite(t)) return false;
+    const d = window.K.range.roDay(t);
+    return (!r.since || d >= r.since) && d <= r.until;
   }
   const activeFilters = () => Object.keys(S.f).filter((k) => S.f[k]);
   function matchesF(l) {
@@ -450,7 +452,7 @@
     if (m === 'angajari' && !quiet) loadCandidates();
     if (was !== m) {
       // another kind of lead: the filters made for the last tab's leads don't carry over
-      S.filter = 'all'; Object.keys(S.f).forEach((k) => { S.f[k] = ''; });
+      S.filter = 'all'; Object.keys(S.f).forEach((k) => { S.f[k] = ''; }); clearPeriod();
       // the new tab's board slides in from the side of the tab tapped
       if (!quiet && !reduceMotion) {
         const pane = root.querySelector(m === 'angajari' ? '[data-hire]' : m === 'aparate' ? '[data-dev]' : '[data-board]');
@@ -578,9 +580,8 @@
     catch (err) { l.devStage = was; renderDevices(); K.ui().toast(K.errText(err), 'error'); }
   }
   // the filters in use, as chips (each one off with ✕) and what they find
-  const PERIOD = { today: 'Azi', '7d': 'Ultimele 7 zile', '30d': 'Ultimele 30 de zile', month: 'Luna asta', lastmonth: 'Luna trecută' };
   const F_LABEL = { proc: 'Procedură', campaign: 'Campanie', ad: 'Reclamă', form: 'Formular', stage: 'Etapă', period: 'Creat', booked: 'Programare' };
-  const fValue = (k, v) => (k === 'stage' ? (stageById(v) || {}).name || v : k === 'period' ? PERIOD[v] : k === 'booked' ? (v === 'yes' ? 'cu programare' : 'fără programare') : v);
+  const fValue = (k, v) => (k === 'stage' ? (stageById(v) || {}).name || v : k === 'period' ? RP.get().label : k === 'booked' ? (v === 'yes' ? 'cu programare' : 'fără programare') : v);
   function renderFilters() {
     const box = root.querySelector('[data-factive]'), cnt = root.querySelector('[data-fcount]');
     const on = activeFilters();
@@ -609,7 +610,7 @@
         K.field('Reclamă', '<select name="ad">' + opts(count(ads), f.ad, f.campaign ? 'Toate reclamele campaniei' : 'Toate reclamele') + '</select>', 'full') +
         K.field('Formular', '<select name="form">' + opts(count(forms.map((x) => x.name)), f.form, 'Toate formularele') + '</select>', 'full') +
         K.field('Etapă', '<select name="stage">' + K.options([['', 'Toate etapele']].concat(S.stages.map((s) => [s.id, s.name + ' (' + cityLeads().filter((l) => l.stage === s.id).length + ')'])), f.stage) + '</select>') +
-        K.field('Creat', '<select name="period">' + K.options([['', 'Oricând']].concat(Object.keys(PERIOD).map((k) => [k, PERIOD[k]])), f.period) + '</select>') +
+        '<div class="k-field"><span>Creat</span>' + RP.html() + '</div>' +
         K.field('Programare', '<select name="booked">' + K.options([['', 'Toate'], ['yes', 'Cu programare'], ['no', 'Fără programare']], f.booked) + '</select>') +
         '</form>';
     };
@@ -618,8 +619,10 @@
       title: 'Filtre', icon: 'filter', width: 460, 
       body: '<div data-fbody>' + body() + '</div>',
       footer: '<span class="pl-fcount-foot" data-ffoot>' + foot() + '</span><span class="k-grow"></span><button type="button" class="k-btn is-ghost" data-fx>Șterge filtrele</button><button type="button" class="k-btn is-primary" data-fok>Gata</button>',
+      onClose() { fRepaint = null; },
       onMount(el) {
         const repaint = () => { el.querySelector('[data-fbody]').innerHTML = body(); el.querySelector('[data-ffoot]').innerHTML = foot(); };
+        fRepaint = repaint;
         el.addEventListener('change', (e) => {
           const t = e.target; if (!t.name || !(t.name in S.f)) return;
           S.f[t.name] = t.value;
@@ -627,7 +630,7 @@
           if (t.name === 'stage' && t.value && (stageById(t.value) || {}).kind === 'lost') S.showLost = true;
           renderAll(); repaint();
         });
-        el.querySelector('[data-fx]').addEventListener('click', () => { Object.keys(S.f).forEach((k) => { S.f[k] = ''; }); renderAll(); repaint(); });
+        el.querySelector('[data-fx]').addEventListener('click', () => { Object.keys(S.f).forEach((k) => { S.f[k] = ''; }); clearPeriod(); renderAll(); repaint(); });
         el.querySelector('[data-fok]').addEventListener('click', () => dr.close());
       },
     });
@@ -828,7 +831,7 @@
     if (hl && !t.closest('[data-quick]')) return openLead(hl.dataset.id);
     if (t.closest('[data-hire]')) return; // the candidates' board has its own controls (portal-whatsapp opens the chats)
     const fc = t.closest('[data-fclear]');
-    if (fc) { if (fc.dataset.fclear === '*') Object.keys(S.f).forEach((k) => { S.f[k] = ''; }); else S.f[fc.dataset.fclear] = ''; return renderAll(); }
+    if (fc) { if (fc.dataset.fclear === '*') { Object.keys(S.f).forEach((k) => { S.f[k] = ''; }); clearPeriod(); } else if (fc.dataset.fclear === 'period') clearPeriod(); else S.f[fc.dataset.fclear] = ''; return renderAll(); }
     const act = t.closest('[data-act]');
     if (act) {
       const a = act.dataset.act;
