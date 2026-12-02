@@ -3519,24 +3519,6 @@ html .cn-tp-c .cn-tp-done > .k-btn.is-good:not(.is-accent):not(.is-primary):not(
 .cn-seg-sm{ min-width:0 !important; }
 .cn-seg-sm button{ padding:.3rem .65rem !important; font-size:.78rem; }
 /* the week's analysis */
-.cn-an{ display:grid; gap:.8rem; padding:1rem 1.1rem 1.1rem; border-radius:22px; background:linear-gradient(160deg, color-mix(in srgb, var(--accent) 9%, var(--paper)), var(--paper) 60%); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, var(--line)); }
-.cn-an-h{ display:flex; align-items:center; gap:.7rem; }
-.cn-an-ic{ flex:none; width:36px; height:36px; border-radius:12px; display:grid; place-items:center; background:var(--accent); color:#fff; }
-.cn-an-ic .k-ic{ width:18px; height:18px; }
-.cn-an-h p{ flex:1; margin:.1rem 0 0; font-size:1.02rem; font-weight:650; line-height:1.4; letter-spacing:-.005em; }
-.cn-an-sel{ flex:none; width:auto; max-width:150px; padding:.3rem .5rem; border:0; border-radius:9px; background:var(--glass-2); color:var(--fg); font:inherit; font-size:.8rem; font-weight:620; }
-.cn-an-g{ display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap:.6rem; }
-.cn-an-c{ padding:.75rem .85rem; border-radius:16px; background:var(--paper); box-shadow:inset 0 0 0 1px var(--line); }
-.cn-an-c h4{ display:flex; align-items:center; gap:.4rem; margin:0 0 .45rem; font-size:.8rem; font-weight:700; }
-.cn-an-c h4 .k-ic{ width:15px; height:15px; }
-.cn-an-c.is-good h4{ color:var(--good); }
-.cn-an-c.is-bad h4{ color:var(--bad); }
-.cn-an-c.is-next{ background:color-mix(in srgb, var(--accent) 7%, var(--paper)); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 35%, var(--line)); }
-.cn-an-c.is-next h4{ color:var(--accent); }
-.cn-an-l{ margin:0; padding-left:1.1rem; display:grid; gap:.35rem; font-size:.88rem; line-height:1.45; }
-.cn-an-l li::marker{ color:var(--muted); }
-.cn-an-l.is-num{ list-style:decimal; padding-left:1.3rem; }
-.cn-an-l.is-num li::marker{ color:var(--accent); font-weight:750; }
 /* the goals */
 .cn-gl{ padding:.9rem 1rem .8rem; border-radius:22px; background:var(--paper); box-shadow:inset 0 0 0 1px var(--line); }
 .cn-gl.is-empty{ display:grid; place-items:center; min-height:120px; }
@@ -3698,9 +3680,6 @@ b.is-f, b.is-m{ background:none !important; }
   .cn-kpis > .k-stat:first-child:nth-last-child(odd){ grid-column:1 / -1; }
   .cn-kpis .k-stat{ padding:.8rem .85rem; }
   .cn-kpis .k-stat-value{ font-size:1.35rem; }
-  .cn-an{ padding:.85rem .85rem 1rem; }
-  .cn-an-h{ align-items:flex-start; }
-  .cn-an-h p{ font-size:.95rem; }
   .cn-fnw{ padding:.6rem; }
   .cn-fn{ gap:.3rem; }
   .cn-fn li{ padding:.5rem .45rem; }

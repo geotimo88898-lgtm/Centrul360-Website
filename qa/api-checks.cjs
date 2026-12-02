@@ -3031,8 +3031,10 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     // the pushes: what waits for his look opens Transit, the Insights ones open Insights; a network on the phone still
     // says what stops its API (its stories may go by it, settings.storyMode)
     const src = (m) => fs.readFileSync(path.join(__dirname, '..', 'api', '_lib', m + '.js'), 'utf8');
-    const ins = ['content-stats', 'content-learn', 'content-insights'].map(src), gP = await api('admin', 'portal-content', { action: 'get' });
-    check('CT', 'the Insights pushes open Insights, the ones about what waits open Transit; a phone network still names what stops its API', ins.every((x) => !/go: 'continut'[\s,}]/.test(x) && /go: 'continut\/insights'/.test(x)) &&
+    // (the week's analysis tells him nothing since 2.12, „asta am zis să o scoți”: only the producer reads it)
+    const ins = ['content-stats', 'content-learn'].map(src), gP = await api('admin', 'portal-content', { action: 'get' });
+    check('CT', 'the Insights pushes open Insights, the ones about what waits open Transit; the week\'s analysis is no push; a phone network still names what stops its API', ins.every((x) => !/go: 'continut'[\s,}]/.test(x) && /go: 'continut\/insights'/.test(x)) &&
+      !/notifyMany|ANALIZA SĂPTĂMÂNII/.test(src('content-insights')) &&
       /go: 'continut\/transit'/.test(src('content')) && /go: 'continut\/transit'/.test(src('wait-push')) && gP.posting && gP.posting.ig.mode === 'app' && !!gP.posting.ig.why, gP.posting && gP.posting.ig);
 
     // the producer's skip on one story frame takes that frame alone (it hands in another with the same seq in its place);

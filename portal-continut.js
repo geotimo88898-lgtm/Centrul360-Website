@@ -29,9 +29,12 @@
 //    „Favorite” (the star, on any item: the Transit card, the grid, the drawer, here) and „Cele mai bune” (by the real
 //    numbers: views, then saves and shares; empty until the first posts have numbers). A tap opens the item's drawer.
 //  - „Insights” (#continut/insights; the owner, 2.12: „foarte mult scris, nu înțeleg nimic”): four numbers, each one
-//    number and one short line, „Merge tare 🔥” (with „Fă reclamă din asta”), the best three of the month; the rest
-//    (goals, networks, the organic funnel, what works, the audience, the hours, what people say, last month, the week's
-//    analysis) behind „Mai multe” (api/_lib/content-learn.js, content-insights.js). No paragraphs.
+//    number and one short line, „Pe rețele” right under them (each network: followers, the 7 and 30 days, views, saves,
+//    shares, comments and its rates; the owner, 2.12: „KPI-urile astea sunt mult mai importante”), „Merge tare 🔥”
+//    (with „Fă reclamă din asta”), the best three of the month; the rest (the goals once set, the organic funnel, what
+//    works, the audience, the hours, what people say, last month) behind „Mai multe” (api/_lib/content-learn.js,
+//    content-insights.js). No paragraphs. The week's analysis is not shown here (the owner, 2.12: „asta am zis să o
+//    scoți”): only the producer reads it.
 // „Cere content” (the owner, 2.12): what (Reel-uri, Video, Poze), how many, about what (optional) → a request for the
 // producer, its state under Transit (portal-continut-cereri.js, api/_lib/content-requests.js).
 // TikTok and YouTube (the owner, 2.12: they post automatically too) are first-class like Instagram and Facebook: the
@@ -197,7 +200,6 @@
       if (e.target.name === 'cttab') setTab(e.target.value);
       if (e.target.name === 'ctgal') { S.gal.seg = ['fav', 'best'].includes(e.target.value) ? e.target.value : 'all'; paintGallery(); }
       if (e.target.name === 'ctcalv') { S.cal.view = e.target.value === 'month' ? 'month' : 'week'; paint(true); }
-      if (e.target.matches('[data-ctan]')) { S.an = e.target.value; paint(true); }
     });
     // a carousel: which photo is showing
     panel.addEventListener('scroll', (e) => {
@@ -1356,20 +1358,21 @@
   const n1 = (v) => (v == null ? '-' : (Math.round(v * 10) / 10).toLocaleString('ro-RO'));
   const lei = (v) => full(Math.round(v || 0)) + ' lei';
   // Insights (the owner, 2.12: „foarte mult scris, nu înțeleg nimic, fă-l mult mai clean, să fie foarte ușor de
-  // parcurs”): four numbers, each one number and one short line; „Merge tare 🔥”; the best three; every other block
-  // behind „Mai multe”, as it was (side by side on a wide screen), without the lines that explained them
+  // parcurs”): four numbers, each one number and one short line; „Pe rețele” right under them (the owner, 2.12:
+  // „KPI-urile astea sunt mult mai importante”); „Merge tare 🔥”; the best three; every other block behind „Mai multe”,
+  // without the lines that explained them. No week's analysis (the owner, 2.12: „asta am zis să o scoți”).
   function resTab() {
     const R = S.r;
     if (!R) return S.rErr ? K.empty('alert', 'Nu am putut încărca insights', esc(S.rErr)) : '<div class="k-skel" style="height:420px"></div>';
     const L = R.learn || {};
-    const any = Object.keys(R.followers || {}).length || (R.last30 && R.last30.total.posts) || (R.month && R.month.total.posts) || R.audience || (R.analysis || []).length || (R.goals && R.goals.set);
+    const any = Object.keys(R.followers || {}).length || (R.last30 && R.last30.total.posts) || (R.month && R.month.total.posts) || R.audience || (R.goals && R.goals.set);
     const og = orgBlock(R);
     if (!any && !og) return '<div class="cn-ins0"><span class="cn-ins0-ic">' + icon('trend') + '</span><b>Cifrele apar după primele postări</b></div>';
     const w = (cls, html) => (html ? '<div class="cn-dw ' + cls + '">' + html + '</div>' : '');
-    const an = analysisBlock(R), gl = goalsBlock(R), vo = voiceBlock(R), mo = monthCard(R);
-    const more = !any ? w('is-w12', og) : w(an && gl ? 'is-w7' : 'is-w12', an) + w(an && gl ? 'is-w5' : 'is-w12', gl) + w('is-w12', netCards(R)) + w('is-w12', og) + w('is-w12', funnelBlock(R)) +
+    const gl = goalsBlock(R), vo = voiceBlock(R), mo = monthCard(R);
+    const more = !any ? w('is-w12', og) : w('is-w12', gl) + w('is-w12', og) + w('is-w12', funnelBlock(R)) +
       w('is-w12', moreLike(L)) + w('is-w12', topTen(R)) + w('is-w12', ranks(L)) + w('is-w12', audienceBlock(R)) + w('is-w12', hoursBlock(R, L)) + w(vo && mo ? 'is-w7' : 'is-w12', vo) + w(vo && mo ? 'is-w5' : 'is-w12', mo);
-    return (any ? kpis(R) : '') + hotBlock(R) + topThree(R) + (more ? '<div class="cn-more' + (S.insMore ? ' is-open' : '') + '"><button type="button" class="k-btn is-outline cn-more-b" data-ctmore aria-expanded="' + S.insMore + '">' +
+    return (any ? kpis(R) + netCards(R) : '') + hotBlock(R) + topThree(R) + (more ? '<div class="cn-more' + (S.insMore ? ' is-open' : '') + '"><button type="button" class="k-btn is-outline cn-more-b" data-ctmore aria-expanded="' + S.insMore + '">' +
       '<span>' + (S.insMore ? 'Mai puține' : 'Mai multe') + '</span>' + icon('down') + '</button>' + (S.insMore ? '<div class="cn-dash">' + more + '</div>' : '') + '</div>' : '');
   }
   // „Mai multe” opens in place, under its button (and closes back into it)
@@ -1399,22 +1402,12 @@
       tile(full(x.leadsMonth || 0), 'leaduri din organic, luna asta') +
       tile(lei(x.revenueMonth), 'încasări din organic, luna asta', x.revenueMonth > 0 ? 'is-good' : '') + '</section>';
   }
-  // Analiza săptămânii: the latest, the older ones in the list
-  function analysisBlock(R) {
-    const list = R.analysis || [];
-    if (!list.length) return '';
-    const a = list.find((x) => x.week === S.an) || list[0];
-    const opts = list.length > 1 ? '<select class="cn-an-sel" data-ctan aria-label="Săptămâna">' + list.map((x) => '<option value="' + esc(x.week) + '"' + (x === a ? ' selected' : '') + '>' + esc(x.label || range(x.week)) + '</option>').join('') + '</select>' : '<span class="k-tag">' + esc(a.label || range(a.week)) + '</span>';
-    const ul = (arr, cls) => (arr && arr.length ? '<ul class="cn-an-l ' + cls + '">' + arr.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '');
-    return '<section class="cn-sec"><div class="cn-sh"><h3>Analiza săptămânii</h3>' + opts + '</div><div class="cn-an"><div class="cn-an-h"><span class="cn-an-ic">' + icon('sparkles') + '</span><p>' + esc(a.summary || '') + '</p></div>' +
-      '<div class="cn-an-g"><div class="cn-an-c is-good"><h4>' + icon('check') + 'Ce a mers și de ce</h4>' + ul(a.worked, '') + '</div><div class="cn-an-c is-bad"><h4>' + icon('alert') + 'Ce n-a mers</h4>' + ul(a.notWorked, '') + '</div></div>' +
-      '<div class="cn-an-c is-next"><h4>' + icon('arrow') + 'Ce schimbăm săptămâna viitoare</h4>' + ul(a.changes, 'is-num') + '</div></div></section>';
-  }
   // Ținte: this month, the progress and the pace
   function goalsBlock(R) {
     const g = R.goals;
     if (!g) return '';
-    if (!g.set) return '<section class="cn-sec"><h3>Ținte</h3><div class="cn-gl is-empty"><button type="button" class="k-btn is-outline" data-ctgoals>' + icon('target') + 'Setează ținte lunare</button></div></section>';
+    // none set: nothing here (an empty box only took room); they are set in Setări → Ținte lunare
+    if (!g.set) return '';
     const row = (x) => {
       const p = Math.min(100, x.pct), exp = Math.min(100, (x.expected / x.target) * 100);
       const tag = x.pace === 'done' ? '<span class="k-tag is-good">' + icon('check') + 'Atinsă</span>' : x.pace === 'ok' ? '<span class="k-tag is-good">În grafic</span>' : '<span class="k-tag is-bad">În urmă</span>';

@@ -17,8 +17,9 @@
 //    data/content/ideas.json unless one like it is there), the objections and the sentiment;
 //  - the week's analysis (Monday from 9:30, after the day's numbers, data/content/analysis.json): Claude reads the
 //    week (per post metrics, the rankings, the funnel, the audience, what people say) and writes „Ce a mers și de ce”,
-//    „Ce n-a mers”, „Ce schimbăm săptămâna viitoare”; the owners hear it once („ANALIZA SĂPTĂMÂNII 📊”) and the
-//    producer reads the changes first (content.js status → `analysis`, reels/PRODUCER.md);
+//    „Ce n-a mers”, „Ce schimbăm săptămâna viitoare”; only the producer reads it, the changes first (content.js status
+//    → `analysis`, reels/PRODUCER.md); the owner neither sees it in Insights nor hears it (2.12: „asta am zis să o
+//    scoți”);
 //  - the monthly goals (data/content/goals.json, Setări → Ținte lunare): followers gained per network, views, organic
 //    leads; progress and pace for the current month.
 // No names leave here (the health page gets counts only); Claude never gets a commenter's name.
@@ -54,13 +55,6 @@ const monthLabel = (ym) => MONTHS[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(0
 const postedMs = (e) => Date.parse(e.postedAt || e.at);
 const readState = async () => Object.assign({}, (await readJSON(STATE_KEY, null)) || {});
 const writeState = (s) => writeJSON(STATE_KEY, s, { quiet: true });
-async function tell(n) {
-  try {
-    const N = require('./notify'), store = { readJSON, writeJSON };
-    await N.notifyMany(store, await N.ownerIds(store), Object.assign({ kind: 'report', tone: 'good', go: 'continut/insights' }, n));
-    return true;
-  } catch (e) { console.error('content insights notify:', e.message); return false; }
-}
 function readJSONish(text) {
   const m = /\{[\s\S]*\}/.exec(String(text || ''));
   if (!m) return null;
@@ -547,7 +541,7 @@ async function extra(list, nowMs) {
   const now = nowMs || Date.now(), today = P.roDay(now), from30 = P.addDays(today, -29);
   const ST = S(), LL = L();
   const lr = LL.learn(list, now);
-  const [aud, v, an, g, growth, st, src] = await Promise.all([audience(), voice(), analyses(), goals(), LL.growth(), C().settings(), sources()]);
+  const [aud, v, g, growth, st, src] = await Promise.all([audience(), voice(), goals(), LL.growth(), C().settings(), sources()]);
   const fn = funnelOf(src, now);
   // the rates over the last 30 days, per network and all together (weighted by views)
   const acc = {}, all = { v: 0, i: 0, f: 0, fv: 0, pct: [], hook: [], hold: [], n: 0 };
@@ -586,7 +580,7 @@ async function extra(list, nowMs) {
   const strip = (m) => ({ ym: m.ym, label: m.label, kw: m.kw, dms: m.dms, replies: m.replies, leads: m.leads, booked: m.booked, showed: m.showed, clients: m.clients, revenue: m.revenue, profil: m.profil, total: m.total });
   const gl = progress(g, { followers: mfol, views: mspan.total.views, leads: fn.month.total.leads }, now);
   return { kpi, netRates, funnel: { month: strip(fn.month), prev: strip(fn.prev), items }, hot, audience: audienceView(aud, now), hoursRec: recommend(lr, aud, st),
-    voice: v, analysis: an.slice(0, 12), goals: Object.assign(gl, { values: { followers: g.followers || {}, views: g.views || 0, leads: g.leads || 0 } }) };
+    voice: v, goals: Object.assign(gl, { values: { followers: g.followers || {}, views: g.views || 0, leads: g.leads || 0 } }) };
 }
 
 // ---------------------------------------------------------------- the clock
@@ -617,11 +611,6 @@ async function run(opts) {
     if (r.retry && (s.analysisTries || 0) < 2 && !o.force) s.analysisTries = (s.analysisTries || 0) + 1;
     else { s.analysisWeek = last; s.analysisTries = 0; }
     save = true;
-    // the owners hear it once a week
-    if (r.rec && s.analysisTold !== r.week) {
-      const text = (r.rec.summary || r.rec.changes[0] || '').slice(0, 160);
-      if (await tell({ tag: 'ct-analysis-' + r.week, title: 'ANALIZA SĂPTĂMÂNII 📊', text })) s.analysisTold = r.week;
-    }
   }
   if (save) await writeState(s);
   return Object.keys(out).length ? out : { skipped: true };
