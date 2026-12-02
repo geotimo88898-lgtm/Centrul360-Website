@@ -48,9 +48,10 @@ const ROUTES = [
   { re: / (abdomen|burta|burtica|talie|talia|grasime|grasimea|liposonix|lipo|cavitatie|ems) /, to: 'abdomen', din: 'abdomen', page: '/grasime-localizata' },
   { re: / (celulita|celulitei|coapse|fese) /, to: 'celulita', din: 'celulita', page: '/celulita' },
   { re: / (riduri|ridurile|fata|ten|lifting|restart|facial|pleoape|ochi) /, to: 'fata', din: 'fata', page: '/riduri-linii-fine' },
+  // laser epilation is not sold any more (the owner, 25.11): its page, only to read (no prices, no /start; linkFor)
   { re: / (laser|epilare|epilarea|par|picioare|axile) /, to: 'laser', din: 'laser', page: '/epilare-laser' },
 ];
-const LINE = { card: 'Cardul de Sărbători îl găsiți aici: ', consult: 'Vă alegeți ziua și ora aici: ', zone: 'Variantele și prețurile, aici: ', home: 'Totul despre noi, aici: ' };
+const LINE = { card: 'Cardul de Sărbători îl găsiți aici: ', consult: 'Vă alegeți ziua și ora aici: ', zone: 'Variantele și prețurile, aici: ', home: 'Totul despre noi, aici: ', read: 'Mai multe, aici: ' };
 // /start (the link in bio, with the reel's topic on top) once it is live; until then the topic's own page
 let startLive = { at: 0, ok: false };
 async function hasStart() {
@@ -73,6 +74,7 @@ async function linkFor(channel, keyword, topic) {
   if (!r) { url = SITE + '/?' + tag(camp); line = LINE.home; }
   else if (r.to === 'card') { url = SITE + '/card-sarbatori?' + tag('card'); line = LINE.card; }
   else if (r.to === 'consult') { url = SITE + '/programare?' + tag(camp); line = LINE.consult; }
+  else if (r.to === 'laser') { url = SITE + r.page + '?' + tag(camp); line = LINE.read; }
   else if (await hasStart()) { url = SITE + '/start?din=' + r.din + '&' + tag(camp); line = LINE.zone; }
   else { url = SITE + r.page + '?' + tag(camp); line = LINE.zone; }
   return { url, line: line + url, to: r ? r.to : 'home' };
@@ -165,7 +167,7 @@ const settle = (id, fields) => update((d) => { const e = d.sent.find((x) => x.id
 const drop = (id) => update((d) => { const n = d.sent.length; d.sent = d.sent.filter((x) => x.id !== id); return d.sent.length !== n; });
 
 // ---------------------------------------------------------------- the message
-const RULES = `Scrii mesajul privat pe care clinica Centrul360 îl trimite cuiva care a scris în comentarii cuvântul cerut de o postare a clinicii (un clip sau un carusel, pe Instagram sau Facebook). Postarea i-a promis: „Scrie cuvântul în comentarii și îți trimitem…”. Acum îi trimiți ce i s-a promis. Centrul360: două clinici de medicină estetică non-invazivă, în Timișoara și Arad (corp, față, epilare laser).
+const RULES = `Scrii mesajul privat pe care clinica Centrul360 îl trimite cuiva care a scris în comentarii cuvântul cerut de o postare a clinicii (un clip sau un carusel, pe Instagram sau Facebook). Postarea i-a promis: „Scrie cuvântul în comentarii și îți trimitem…”. Acum îi trimiți ce i s-a promis. Centrul360: două clinici de medicină estetică non-invazivă, în Timișoara și Arad (corp și față).
 
 Cum scrii:
 - în română, cu diacritice, cald și firesc, ca echipa clinicii, la plural („noi”, „vă trimitem”); îi vorbești cu „dumneavoastră” (vă, v-ar plăcea), frumos și respectuos, nu rigid (proprietarul, 14.11);
@@ -260,14 +262,15 @@ function cardFacts(now) {
   } catch (e) { return ''; }
 }
 // the message, by Claude: { text } or { error }. o: { via: 'comment' | 'message' (a story reply or a message with the
-// word), maxBytes (room left for the link line), card (the word is about the card) }
+// word), maxBytes (room left for the link line), card (the word is about the card), epil (the word or the post is about
+// laser epilation, not sold any more since 25.11: no price, no consultation or booking for it) }
 async function write(c, hit, o) {
   if (!process.env.ANTHROPIC_API_KEY) return { error: 'Lipsește cheia Claude' };
   const opt = o || {};
   const N = require('../portal-nuki').lib;
   const it = hit.item || {};
-  const card = !!opt.card;
-  const priceOk = card || ABOUT_PRICE.test([it.topic, it.rubric, hit.keyword].join(' ')) || /c[aâ]t\s+cost|pre[tț]/i.test(c.text || '');
+  const card = !!opt.card, epil = !!opt.epil;
+  const priceOk = !epil && (card || ABOUT_PRICE.test([it.topic, it.rubric, hit.keyword].join(' ')) || /c[aâ]t\s+cost|pre[tț]/i.test(c.text || ''));
   const system = [{ type: 'text', text: RULES, cache_control: { type: 'ephemeral' } }, { type: 'text', text: await factsText() }];
   const first = firstName(c);
   const what = it.kind === 'carousel' || it.kind === 'slideshow' ? 'caruselului' : it.kind === 'story' ? 'story-ului' : 'clipului';
@@ -279,6 +282,7 @@ async function write(c, hit, o) {
     (opt.via === 'message' ? 'Mesajul ei: ' : 'Comentariul ei: ') + clip(c.text, 500),
     facts ? 'Datele cardului (singurele prețuri pe care le poți da, exact așa): ' + facts : '',
     card ? 'Poți da prețurile cardului de mai sus; nu inventezi altele și nu spui câte carduri au rămas.' : priceOk ? 'Poți da prețul (postarea e despre preț sau ea îl cere), doar cel exact din „Ofertele active”.' : 'Fără prețuri în mesajul ăsta.',
+    epil ? 'Epilarea laser nu se mai programează acum: nu dai preț și nu propui consultație sau programare pentru ea; întrebarea de la final nu e despre epilare.' : '',
     'Linkul îl adăugăm noi într-un rând separat, după mesajul tău: tu nu scrii niciun link și nu spui „vezi linkul de mai jos”.'].filter(Boolean).join('\n');
   let why = '';
   for (let i = 0; i < 3; i++) {
@@ -296,7 +300,7 @@ async function compose(c, hit, via) {
   const it = hit.item || {};
   const L = await linkFor(c.channel, hit.keyword, [it.topic, it.rubric].join(' '));
   const room = 990 - Buffer.byteLength('\n\n' + L.line);
-  const w = await write(c, hit, { via, maxBytes: Math.min(MAX_BYTES, room), card: L.to === 'card' });
+  const w = await write(c, hit, { via, maxBytes: Math.min(MAX_BYTES, room), card: L.to === 'card', epil: L.to === 'laser' });
   if (w.error) return w;
   return { text: w.text + '\n\n' + L.line, url: L.url, ai: w.text };
 }

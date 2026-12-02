@@ -71,6 +71,10 @@ Răspunsul (prescurtat):
 - `ideas`, `season`, `recycle`, `learn`: ce faci și în ce ordine (mai jos).
 
 ## Ce faci, în ordinea asta
+**Epilarea laser nu se mai vinde (proprietarul, 25.11): niciun material despre epilare, laser, fire de păr sau păr
+nedorit, nici din idei, comentarii, cereri sau câștigătoarele vechi; o cerere de genul ăsta o lași și îi spui de ce în
+predare** (una din „Cere content” o închizi cu `state: "gata"` și `note`, mai jos la „Cererile”).
+
 Adminul învață singur din cifre: fiecare postare primește un scor (vizualizări + 5 × salvări + 5 × distribuiri + 3 ×
 comentarii), împărțit la mediana rețelei ei, ca TikTok, YouTube, Instagram și Facebook să se compare. `score` 1 e o
 postare obișnuită, 2 e de două ori mai bună. Doar postările de cel puțin 3 zile intră în socoteală.
@@ -86,7 +90,7 @@ postare obișnuită, 2 e de două ori mai bună. Doar postările de cel puțin 3
    Cele cu `source: "comentarii"` sunt întrebări care se repetă în comentarii (adminul le adaugă singur): le faci
    după celelalte idei, cel mult 2 pe săptămână, de obicei ca „Întrebarea zilei”, tot cu `ideaId`.
 4. **`season`**: momentele care prind săptămâna care vine (`reels/calendar.json`). Cel puțin un material pe moment,
-   cu unghiul lui (`angle`), tot fără preț, ofertă sau programare. `note` are restricțiile (epilarea doar Timișoara).
+   cu unghiul lui (`angle`), tot fără preț, ofertă sau programare. `note` are restricțiile momentului, când are.
 5. **`recycle`** (cel mult 2 pe săptămână): câștigătoare postate acum 60+ zile. Faci o variantă **nouă** (alt cârlig,
    alt început, aceeași temă), cu `variantOf` = id-ul originalului. Niciodată același fișier din nou.
 6. Restul săptămânii: **cam 40% „mai mult din ce merge”** (`learn.more_like`, `learn.topics`, `learn.rubrics`,
@@ -404,7 +408,7 @@ din `redo`.
 | `caption` | rezerva: merge pe rețelele fără text propriu. Trimite `captions` pentru toate rețelele, nu te baza pe ea |
 | `hook` | primele cuvinte spuse și scrise în reel (cârligul), exact cum sunt |
 | `hookType` | felul cârligului: `intrebare`, `cifra`, `pov`, `socant`, `poveste`, `experiment` (un cuvânt; adminul învață care merge; nu `mit`) |
-| `topicTag` | familia subiectului, scurt și la fel de fiecare dată: `hifu-gusa`, `liposonix-abdomen`, `epilare-laser`, `rf-fata` |
+| `topicTag` | familia subiectului, scurt și la fel de fiecare dată: `hifu-gusa`, `liposonix-abdomen`, `restart-ten`, `rf-fata` |
 | `ideaId` | ideea proprietarului pe care o face materialul (din `ideas`) |
 | `variantOf` | id-ul câștigătoarei refăcute (din `recycle`) |
 | `requestId` | cererea proprietarului pe care o face materialul (din `requests`): starea ei urmează materialele |

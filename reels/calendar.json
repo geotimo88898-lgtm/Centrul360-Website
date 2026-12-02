@@ -8,12 +8,6 @@
       "rubrics": ["Top 3", "Mit sau adevăr?", "Nuki"]
     },
     {
-      "id": "iarna-laser-2026", "name": "Iarna, sezonul epilării laser", "from": "2026-11-01", "to": "2027-02-28",
-      "angle": "Pielea nebronzată: de ce toamna și iarna sunt momentul pentru epilarea laser, câte ședințe și de ce la distanță. Doar Timișoara.",
-      "ideas": ["De ce laserul se începe iarna, nu în mai", "Ce se întâmplă cu firul de păr la fiecare ședință", "Mit sau adevăr: laserul doare"],
-      "rubrics": ["Ce se întâmplă de fapt", "Mit sau adevăr?", "Întrebarea zilei"], "note": "epilarea doar Timișoara"
-    },
-    {
       "id": "mos-nicolae-2026", "name": "Moș Nicolae", "from": "2026-11-30", "to": "2026-12-06",
       "angle": "Amuzant: ce și-ar pune în ghetuțe pielea, tenul sau Nuki. O dorință, un adevăr scurt la final.",
       "ideas": ["Nuki își curăță ghetuțele: ce pune în ele pentru ten", "Ce n-ar trebui să primească pielea ta de la Moș Nicolae"],
@@ -99,7 +93,7 @@
     },
     {
       "id": "vara-soare-2027", "name": "Vara: soarele și tratamentele", "from": "2027-06-15", "to": "2027-08-31",
-      "angle": "Soare și tratamente: ce faci vara, ce amâni (laserul pe pielea bronzată nu), protecția solară, pete.",
+      "angle": "Soare și tratamente: ce faci vara, ce amâni, protecția solară, pete.",
       "ideas": ["Ce tratamente merg vara și ce amâni", "Mit sau adevăr: SPF-ul din fond de ten e suficient", "Nuki la plajă (fun)"],
       "rubrics": ["Mit sau adevăr?", "Întrebarea zilei", "Nuki"]
     },
@@ -111,8 +105,8 @@
     },
     {
       "id": "toamna-ten-2027", "name": "Toamna, sezonul tenului", "from": "2027-09-15", "to": "2027-11-15",
-      "angle": "Toamna e momentul pentru ten (pete, riduri fine, textură) și pentru laser: de ce nu vara, ce se poate face acum.",
-      "ideas": ["De ce toamna e sezonul tenului", "Petele de după vară: ce se întâmplă în piele", "Iarna se începe laserul (doar Timișoara)"],
+      "angle": "Toamna e momentul pentru ten (pete, riduri fine, textură): de ce nu vara, ce se poate face acum.",
+      "ideas": ["De ce toamna e sezonul tenului", "Petele de după vară: ce se întâmplă în piele"],
       "rubrics": ["Ce se întâmplă de fapt", "Cazuri", "Întrebarea zilei"]
     },
     {
@@ -120,12 +114,6 @@
       "angle": "Fun: Nuki costumat, „mituri înfricoșătoare” despre tratamente, ce sperie de fapt pielea.",
       "ideas": ["Mituri înfricoșătoare despre HIFU, demontate", "Nuki în costum: ce sperie pielea de fapt"],
       "rubrics": ["Nuki", "Mit sau adevăr?"]
-    },
-    {
-      "id": "iarna-laser-2027", "name": "Iarna, sezonul epilării laser", "from": "2027-11-01", "to": "2028-02-29",
-      "angle": "Pielea nebronzată: de ce toamna și iarna sunt momentul pentru epilarea laser. Doar Timișoara.",
-      "ideas": ["De ce laserul se începe în noiembrie", "Câte ședințe și de ce la distanță"],
-      "rubrics": ["Ce se întâmplă de fapt", "Întrebarea zilei"], "note": "epilarea doar Timișoara"
     },
     {
       "id": "black-friday-2027", "name": "Black Friday", "from": "2027-11-08", "to": "2027-11-30",

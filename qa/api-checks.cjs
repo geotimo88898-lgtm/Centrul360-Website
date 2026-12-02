@@ -3262,6 +3262,107 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
         /data-qa-period/.test(reading) && /data-qa-cols/.test(reading) && /k-skel/.test(reading) && asked.length === 1 && asked[0] && asked[0].timeout > 0 &&
         /Nu s-au putut citi cifrele/.test(after) && /data-qa-period/.test(after), { err, reading: reading.slice(0, 160), after: after.slice(0, 160), asked });
     }
+
+    // laser epilation is not sold any more (the owner, 25.11): no moment of it in the weeks of December 2026, no topic of
+    // it in the bank, a question about it in the comments makes no idea (the other question does) and an older idea about
+    // it is not served to the producer, a post about it gets no ad form (an epilation offer is never one to pick) and is
+    // never proposed again (more like these, recycle)
+    {
+      const LR = require('../api/_lib/content-learn'), INS = require('../api/_lib/content-insights'), BO = require('../api/_lib/content-boost');
+      const dec = ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21', '2026-12-28'].map((w) => LR.season(w));
+      const decEpil = [].concat(...dec).filter((x) => LR.epil([x.id, x.name, x.angle, x.note].concat(x.ideas).join(' ')));
+      const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'reels', 'topics.json'), 'utf8')).topics;
+      const bankEpil = bank.filter((t) => t.topic === 'epilare' || LR.epil([t.topic, t.title, t.keyword, t.facts].join(' ')));
+      const SC = 'data/social-comments.json', VK = 'data/content/voice.json', keepSC = rd(SC, []), keepV = rd(VK, null);
+      wr(SC, keepSC.concat([1, 2, 3].map((i) => ({ id: 'qa-ep-c' + i, channel: 'ig', text: 'Comentariu de probă ' + i, at: ago(1), dm: { item: 'qa-ep' } }))));
+      const qs = [{ q: 'Faceți epilare laser pe picioare?', n: 5, idea: 'Proba: câte ședințe de epilare laser trebuie' },
+        { q: 'Doare laserul?', n: 4, idea: 'Proba: doare sau nu, spus pe scurt' },
+        { q: 'Se înroșește pielea după peeling?', n: 3, idea: 'Proba: de ce se înroșește pielea după un peeling chimic' }];
+      const said = { themes: [{ t: 'Proba', n: 3 }], questions: qs, objections: [], sentiment: { pos: 60, neu: 30, neg: 10 }, summary: 'Proba' };
+      const vr = await INS.voiceRun(Date.now(), { ask: async () => ({ text: JSON.stringify(said) }) });
+      const made = rd(IDK, []).filter((d) => d.source === 'comentarii' && /^Proba: /.test(d.text)).map((d) => d.text);
+      const vq = ((rd(VK, {}) || {}).questions || []).map((x) => (x.added ? '+' : '') + x.q);
+      wr(SC, keepSC); if (keepV) wr(VK, keepV); else fs.rmSync(f(VK), { force: true });
+      // the producer's status: an idea about epilation already in the list (from before) is not served, the other one is
+      wr(IDK, rd(IDK, []).concat([{ id: '00000000-0000-4000-8000-0000000009e1', text: 'Proba veche: epilarea laser pe axile', rubric: '', state: 'new', at: ago(20) },
+        { id: '00000000-0000-4000-8000-0000000009e2', text: 'Proba veche: tenul după frig', rubric: '', state: 'new', at: ago(20) }]));
+      const stP = await prod(null, 'action=status'), stIdeas = (stP.ideas || []).map((d) => d.text);
+      const stOk = stP._status === 200 && stIdeas.includes('Proba veche: tenul după frig') && !stIdeas.some((t) => LR.epil(t)) &&
+        !(stP.season || []).some((x) => LR.epil([x.id, x.name, x.angle, x.note].concat(x.ideas).join(' ')));
+      // the boost: a post about epilation (its topic, its tag, its text) gets no form, whatever offer; an epilation offer is not one to pick
+      const offers = [{ id: 'qa-o1', key: 'hifu-gusa-1sedinta', title: 'HIFU gușă', active: true, ads: true, forms: { 'Timișoara': '1234567' } },
+        { id: 'qa-o2', key: 'epilare-full-body', title: 'Epilare laser · Full Body', category: 'epilare', active: true, ads: true, forms: { 'Timișoara': '2234567' } }];
+      const bo = [BO.offerFor({ topic: 'Epilare laser: câte ședințe', keyword: '360' }, 'ig', offers), BO.offerFor({ topic: 'Picioare fine toată iarna', topicTag: 'epilare-laser' }, 'ig', offers, 'qa-o1'),
+        BO.offerFor({ topic: 'Picioare fine', captions: { ig: 'Laserul lucrează pe firele active.' } }, 'ig', offers), BO.offerFor({ topic: 'Nuki împodobește bradul' }, 'ig', offers, 'qa-o2'),
+        BO.offerFor({ topic: 'HIFU pe gușă, 3 luni după', keyword: '360' }, 'ig', offers)];
+      // what works: an epilation winner posted 70 days ago is in neither more like these nor recycle (the HIFU one is)
+      const old = new Date(Date.now() - 70 * 864e5).toISOString();
+      const post = (id, topic, views, o) => Object.assign({ id, kind: 'reel', topic, state: 'ready', review: 'approved', createdAt: old, plan: [{ net: 'ig', kind: 'reel', state: 'posted', at: old, postedAt: old }], stats: { ig: { views } } }, o || {});
+      const W = [post('qa-w1', 'Epilare laser: câte ședințe', 9000, { topicTag: 'epilare-laser' }), post('qa-w2', 'HIFU pe gușă, 3 luni după', 8000, { topicTag: 'hifu-gusa' }), post('qa-w3', 'Liposonix pe talie', 500),
+        post('qa-w4', 'Restart: tenul după vară', 400), post('qa-w5', 'Nuki împodobește bradul', 300), post('qa-w6', 'Ce face RF pe față', 200)];
+      const lw = LR.learn(W, Date.now()), rc = LR.recycle(W, Date.now(), '2026-12-07', lw).map((x) => x.id), ml = lw.more_like.map((x) => x.id), ct = LR.compact(lw).topics.map((x) => x.topic);
+      check('CT', 'laser epilation is not sold (25.11): no moment of it in December 2026, no topic of it, a question about it makes no idea (the other does), no idea of it served, its post gets no ad form and is never proposed again',
+        dec.every((l) => l.length) && !decEpil.length && bank.length >= 30 && !bankEpil.length &&
+        vr.ideas === 1 && made.length === 1 && /peeling/.test(made[0]) && vq.length === 3 && vq.filter((q) => q[0] === '+').length === 1 && /^\+Se înroșește/.test(vq.find((q) => q[0] === '+') || '') && stOk &&
+        bo.slice(0, 3).every((r) => r.error === 'no_form') && bo[3].error === 'choose_offer' && !(bo[3].offers || []).some((o) => o.id === 'qa-o2') && bo[4].offer && bo[4].offer.id === 'qa-o1' &&
+        rc.join() === 'qa-w2' && ml.includes('qa-w2') && !ml.includes('qa-w1') && ct.length && !ct.some((t) => LR.epil(t)),
+        { dec: dec.map((l) => l.map((x) => x.id)), decEpil: decEpil.map((x) => x.id), bankEpil: bankEpil.map((t) => t.id), vr, made, vq, st: [stP._status, stIdeas], bo: bo.map((r) => r.error || (r.offer && r.offer.id)), rc, ml, ct });
+    }
+
+    // laser epilation, what is left of it: a post whose text only has „râs”, „din fire” or „ceară” is boosted with
+    // the offer picked (none picked: he picks it, never a no_form); the story guard never reposts an evergreen story of
+    // it (one frame of a sequence is enough); its post is never in the week's top, never „Merge tare 🔥” (nor shown
+    // there with „Fă reclamă din asta”); an approved one of it never goes out (the API nor De postat), its slot waits
+    // with the reason on the page and is never moved, a De postat card of it goes back to waiting; the others go on
+    {
+      const BO = require('../api/_lib/content-boost'), SY = require('../api/_lib/content-story'), ST = require('../api/_lib/content-stats'), PL = require('../api/_lib/content-plan');
+      const offers = [{ id: 'qa-o1', key: 'hifu-gusa-1sedinta', title: 'HIFU gușă', active: true, ads: true, forms: { 'Timișoara': '1234567' } },
+        { id: 'qa-o2', key: 'epilare-full-body', title: 'Epilare laser · Full Body', category: 'epilare', active: true, ads: true, forms: { 'Timișoara': '2234567' } },
+        { id: 'qa-o3', key: 'liposonix', title: 'LipoSonix', active: true, ads: true, forms: { 'Timișoara': '3234567' } }];
+      const bo = [BO.offerFor({ topic: 'Nuki împodobește bradul', captions: { ig: 'Nuki a râs toată seara' } }, 'ig', offers, 'qa-o1'),
+        BO.offerFor({ topic: 'Echipa', captions: { ig: 'Suntem veseli din fire' } }, 'ig', offers, 'qa-o1'),
+        BO.offerFor({ topic: 'Seară la clinică', captions: { ig: 'Lumânări de ceară și ceai' } }, 'ig', offers, 'qa-o3'),
+        BO.offerFor({ topic: 'Nuki împodobește bradul', captions: { ig: 'Nuki a râs toată seara' } }, 'ig', offers)];
+      const boOk = bo[0].offer && bo[0].offer.id === 'qa-o1' && bo[1].offer && bo[1].offer.id === 'qa-o1' && bo[2].offer && bo[2].offer.id === 'qa-o3' &&
+        bo[3].error === 'choose_offer' && (bo[3].offers || []).some((o) => o.id === 'qa-o1') && !(bo[3].offers || []).some((o) => o.id === 'qa-o2');
+      // the story guard's reserve
+      const sto = (id, topic, o) => Object.assign({ id, kind: 'story', topic, evergreen: true, state: 'ready', review: 'approved', plan: [] }, o || {});
+      const pk = [SY.pick([sto('qa-s1', 'Epilare laser: de ce iarna'), sto('qa-s2', 'HIFU gușă: 3 luni după')], 'ig'), SY.pick([sto('qa-s1', 'Epilare laser: de ce iarna')], 'ig'),
+        SY.pick([sto('qa-s3', 'Iarna la clinică', { seq: { id: 'qa-q', i: 0, n: 2 } }), sto('qa-s4', 'Iarna la clinică', { seq: { id: 'qa-q', i: 1, n: 2 }, hook: 'Epilarea laser merge iarna' })], 'ig')];
+      const pkOk = pk[0] && pk[0].id === 'qa-s2' && pk[1] === null && pk[2] === null;
+      // the week's top and „Merge tare 🔥”: the epilation reel has the most views, the HIFU one is the one told
+      const now = Date.now(), ago2 = new Date(now - 2 * 864e5).toISOString(), ago5h = new Date(now - 5 * 3600e3).toISOString();
+      const reel = (id, topic, views, at, o) => Object.assign({ id, kind: 'reel', topic, week: PL.weekOf(now), state: 'ready', review: 'approved', createdAt: at, plan: [{ net: 'ig', kind: 'reel', state: 'posted', at, postedAt: at }], stats: { ig: { views } } }, o || {});
+      const tp = ST.top([reel('qa-t1', 'Epilare laser: câte ședințe', 9000, ago2), reel('qa-t2', 'HIFU gușă: 3 luni după', 3000, ago2)], now - 7 * 864e5, 3).map((x) => x.id);
+      const snaps = { ig: [{ g: 1, h: 1, v: 20, i: 1 }, { g: 4, h: 4, v: 100, i: 2 }, { g: 6, h: 6, v: 120, i: 2 }] };
+      const peers = [1, 2, 3, 4].map((i) => reel('qa-p' + i, 'Proba ' + i, 120, ago2, { snaps }));
+      const fresh = (id, topic) => reel(id, topic, 5000, ago5h, { stats: { ig: { views: 5000, likes: 400, comments: 40, shares: 30, saves: 30, interactions: 500, at: new Date(now).toISOString() } } });
+      const hc = ST.hotCheck(peers.concat([fresh('qa-h1', 'Epilare laser: iarna e sezonul'), fresh('qa-h2', 'HIFU gușă: pe scurt')]), now).map((x) => x.it.id);
+      // posting: an approved epilation reel and a HIFU one due now, on the API and on the phone; a De postat card of it
+      const due = (id, topic) => ({ id, kind: 'reel', topic, week: PL.weekOf(now), state: 'ready', review: 'approved', plan: [{ net: 'ig', kind: 'reel', at: new Date(now - 60e3).toISOString(), state: 'planned', slot: 0 }] });
+      const sA = { on: true, nets: { ig: true, fb: true }, modes: { ig: 'auto', fb: 'auto' } }, sP = { on: true, nets: { ig: true, fb: true }, modes: { ig: 'app', fb: 'app' } };
+      const dA = PL.due([due('qa-d1', 'Epilare laser pe axile'), due('qa-d2', 'HIFU gușă')], sA, now).map((x) => x.it.id);
+      const dP = PL.appDue([due('qa-d1', 'Epilare laser pe axile'), due('qa-d2', 'HIFU gușă')], sP, now).map((x) => x.it.id);
+      const card = due('qa-d3', 'Fire de păr nedorit, iarna'); Object.assign(card.plan[0], { state: 'todo', todoAt: new Date(now).toISOString() });
+      const late = due('qa-d4', 'Epilare laser: câte ședințe'); late.plan[0].at = new Date(now - 3 * 3600e3).toISOString();
+      const lateAt = late.plan[0].at;
+      PL.reflow([card, late], sP, now);
+      const flowOk = card.plan[0].state === 'planned' && !card.plan[0].todoAt && late.plan[0].state === 'planned' && late.plan[0].at === lateAt;
+      // the page: Merge tare 🔥 (a mark the bar backs on both), the week's top, the slot's reason
+      const mark = { net: 'ig', at: new Date(now - 864e5).toISOString(), h: 20, views: 5000, inter: 500, med: 1000, x: 5 };
+      const keepCK = rd(CK, []);
+      const planned = due('qa-v1', 'Epilare laser: câte ședințe'); planned.plan[0].at = new Date(now + 864e5).toISOString();
+      wr(CK, keepCK.concat([reel('qa-m1', 'Epilare laser: câte ședințe', 990000, ago2, { hot: mark }), reel('qa-m2', 'HIFU gușă: 3 luni după', 900000, ago2, { hot: mark }), planned]));
+      const rs = await api('admin', 'portal-content', { action: 'results' });
+      const pg = await api('admin', 'portal-content', { action: 'get' });
+      wr(CK, keepCK);
+      const rh = (rs.hot || []).map((x) => x.id), pt = (pg.top || []).map((x) => x.id);
+      const pv = (pg.items || []).find((x) => x.id === 'qa-v1'), pvHold = pv && pv.plan[0] ? pv.plan[0].hold : '';
+      check('CT', 'laser epilation, the rest: „râs”, „din fire”, „ceară” are boosted with the offer picked (none: he picks), no evergreen story of it, never the top or Merge tare 🔥, never posted, it waits with its reason',
+        boOk && pkOk && tp.join() === 'qa-t2' && hc.join() === 'qa-h2' && dA.join() === 'qa-d2' && dP.join() === 'qa-d2' && flowOk &&
+        rs._status === 200 && rh.includes('qa-m2') && !rh.includes('qa-m1') && pg._status === 200 && pt.includes('qa-m2') && !pt.includes('qa-m1') && pvHold === PL.EPIL_HOLD,
+        { rs: [rs._status, rh.filter((id) => /^qa-/.test(id))], pg: [pg._status, pt, pvHold, !!pv], bo: bo.map((r) => r.error || (r.offer && r.offer.id)), pk: pk.map((x) => x && x.id), tp, hc, dA, dP, card: card.plan[0].state, late: [late.plan[0].state, late.plan[0].at === lateAt] });
+    }
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
 

@@ -154,9 +154,9 @@ de sunet precis; lumini difuze ca o auroră; text care iese din blur; un panou d
 ecrane prin care zboară camera, cu o replică scurtă centrată în mijloc; ecrane care trec pe lângă cameră; un contor
 într-o pastilă de sticlă, cu curbe luminoase; cuvinte care se adaugă pe rând („Pro” → „Pro Workflow” → „Pro Workflow
 Unleashed”); logo-ul la final, apoi tăietură pe alb. O idee nouă la 0,5-1 s. La noi: lumina în turcoaz și rose gold;
-panouri de sticlă cu paginile site-ului (capturi `site.cjs`, fără prețuri) și pozele clinicii (`brand_asset/g-tm-*`,
-`g-ar-*`, `loc-*`); tunelul; contoare doar cu cifre reale de pe site (de ex. nota și numărul recenziilor Google, cum
-sunt pe site în ziua randării); cuvinte care se construiesc („Corp.” → „Corp. Față.” → „Corp. Față. Epilare laser.”,
+panouri de sticlă cu paginile site-ului (capturi `site.cjs`, fără prețuri) și pozele clinicii (`brand_asset/g-tm-*`
+fără cele cu laserul, `g-ar-*`, `loc-*`); tunelul; contoare doar cu cifre reale de pe site (de ex. nota și numărul
+recenziilor Google, cum sunt pe site în ziua randării); cuvinte care se construiesc („Corp.” → „Corp. Față.”,
 „Timișoara și Arad”, „Consultația e gratuită” doar dacă site-ul o spune); cazuri înainte/după doar din catalog, cu
 „Publicat cu acordul clientei. Rezultatele diferă de la o persoană la alta.”; Nuki o singură dată; logo-ul la final
 (singurul format în care logo-ul își are locul), apoi centrul360.com ca bară de căutare sau un card final curat.
@@ -169,11 +169,11 @@ rând).
 cu lumină caldă de contur; rotiri lente; o vedere explodată (carcasa se desface în straturi); explozii de particule
 aurii în jurul produsului; subtitrări mici, centrate; un card final cu sloganul și logo-ul (referința are și scurte
 glume; la noi, umor doar după ce proprietarul spune da). La noi: doar pozele reale ale aparatelor clinicii, niciodată
-aparate generate (`brand_asset/g-tm-laser.webp`, Elysion-pro; `g-tm-810.webp`, piesa de mână 810 nm;
-`g-tm-aparate.webp`, laserul și aparatul HIFU; `g-tm-fiole.webp`, fiolele profesionale); tratament 2.5D: poza tăiată în
+aparate generate (`brand_asset/g-tm-fiole.webp`, fiolele profesionale; fără pozele cu laserul, `g-tm-laser`, `g-tm-810`
+și `g-tm-aparate`, unde laserul e în față: epilarea laser nu se mai vinde, 25.11); tratament 2.5D: poza tăiată în
 planuri de adâncime cu paralaxă, apropiere lentă, focus care trece de pe un plan pe altul, lumini care alunecă pe
 suprafețe; explozii de particule cu bun gust, lumină turcoaz cu scântei rose gold; replici scurte doar cu fapte de pe site
-(„Laser cu diodă 810 nm”, „Elysion-pro”, „Epilare laser · Timișoara”); tema turcoaz poate folosi #0b7f74 pentru
+(„Energie în stratul profund (SMAS)”, „Timișoara și Arad”); tema turcoaz poate folosi #0b7f74 pentru
 adâncime; cardul final cu logo-ul. Aceleași reguli ca filmul de brand.
 
 **(iv) Scheciul cu personaj 3D**. Cum arată: o mini poveste amuzantă, în care publicul se regăsește, cu un personaj 3D
@@ -187,7 +187,7 @@ pe ecran, mari, centrate, pe ritmul muzicii (un cuvânt pe bătaie sau pe jumăt
 fiecare tăietură între deschis și închis; un singur cuvânt cheie are culoarea de accent și e mai mare („just code”);
 un cuvânt se construiește literă cu literă ca la tastat („la” → „laun.” → „launch.”); la final logo-ul. Fără voce, fără
 alte elemente. La noi: alternanța alb / turcoaz (#14a596), accentul rose gold pe un singur cuvânt, de ex. „Noi” ·
-„nu promitem.” · „Îți arătăm.” (sloganul site-ului) · „Corp.” · „Față.” · „Epilare laser.” · „Te întorci
+„nu promitem.” · „Îți arătăm.” (sloganul site-ului) · „Corp.” · „Față.” · „Te întorci
 imediat la ziua ta.” (o propoziție întreagă, construită cuvânt cu cuvânt; niciodată o listă „fără ace, fără
 operație”, exact formularea care nu-i place proprietarului) · „grijă” · „precizie” · „Timișoara” · „Arad”, apoi „centrul360.com” tastat și logo-ul. Cuvintele doar din
 ce spune site-ul. Același tip `"kind": "brand"` ca (ii), cu un set de scene `word` (cuvânt pe bătaie, fundal alternant,
@@ -688,13 +688,14 @@ Pentru scenele `panel` și decorurile `bg`: stilul temei (`imagery` + paleta), c
 - Înainte/după doar din `brand_asset/catalog` (cazuri publicate cu acordul clientei), puse exact cum sunt (scena
   `photo` nu taie și nu retușează poza; jumătatea „după” poate sta sub un capac până la dezvăluire), cu
   „Publicat cu acordul clientei. Rezultatele diferă de la o persoană la alta.” Niciodată generate sau inventate.
-- Fără nume de cliente, fără liniuțe lungi, cu diacritice (ș, ț cu virgulă). Epilarea și EMS doar Timișoara.
+- Fără nume de cliente, fără liniuțe lungi, cu diacritice (ș, ț cu virgulă). EMS doar Timișoara. Nimic despre
+  epilarea laser (nu se mai vinde, 25.11).
 
 ## Rubricile
 1. **Cazuri** (rubrica principală): povestea unui caz real din catalog, cu tensiune, dezvăluirea pozei reale.
 2. **Ce nu-ți spune nimeni / Unde se duce, de fapt / Experimentul**: o credință des întâlnită, desfăcută cu o
    întorsătură vizuală (fără cuvântul „mit”, fără ștampile).
-3. **Ce se întâmplă de fapt**: ce face HIFU / Liposonix / laserul sub piele, desenat.
+3. **Ce se întâmplă de fapt**: ce face HIFU / Liposonix sub piele, desenat.
 4. **Întrebarea zilei**: o întrebare reală a clientelor, un răspuns scurt.
 5. **Nuki**: un sketch cu mascota care se termină cu adevărul.
 6. **Top 3 / greșeli**: trei lucruri, fiecare cu scena lui.
@@ -717,7 +718,7 @@ Exemple v2: `v2-gusa-slabe` (buclă, aurora, house), `v2-caz-real` (site, burgun
   pe care producătorul o citește prima (`analysis` în stare); țintele lunare.
 - **Ceasul**: un job zilnic (Cron-ul Workerului sau GitHub Actions cu `workflow_dispatch` + `schedule`) pornește la
   ora fixă. Cum randarea cere Chromium și ffmpeg, rulează în GitHub Actions (ubuntu, `npx playwright install chromium`).
-- **Subiectele**: `topics.json` (40 de subiecte de pornire: HIFU gușă/față, Liposonix, RF, epilare laser, ten). Fiecare
+- **Subiectele**: `topics.json` (34 de subiecte de pornire: HIFU gușă/față, Liposonix, RF, ten). Fiecare
   zi ia următoarele 3 rubrici din `rotation` (Cazuri apare de 2 ori pe săptămână cel puțin) și, pentru fiecare, un
   subiect nefolosit în ultimele 30 de zile (`used`). Faptele subiectului și paginile site-ului sunt singura sursă.
 - **Scriptul**: Claude (API) primește rubrica, subiectul, faptele, schema `script.json`, exemplele din `scripts/` și

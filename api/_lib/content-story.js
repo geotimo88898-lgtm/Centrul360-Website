@@ -31,13 +31,14 @@ function shown(list, net) {
   });
   return out.sort((a, b) => b.at - a.at);
 }
-// the evergreen reserve: approved, ready, and not a sale that has ended (a Card de Sărbători story after 24.12)
+// the evergreen reserve: approved, ready, not a sale that has ended (a Card de Sărbători story after 24.12) and never
+// laser epilation (not sold any more, the owner, 25.11: content-learn.js epilItem())
 // an evergreen sequence (21.11: every story tells one story over a few taps) counts once, by its first; it goes only whole
 // (every place filled, every frame approved: the rule due() posts it by, content-plan.js)
 const members = (list, it) => (P.seqOf(it) ? list.filter((x) => isStory(x) && P.seqOf(x) && P.seqOf(x).id === P.seqOf(it).id).sort((a, b) => P.seqOf(a).i - P.seqOf(b).i) : [it]);
 const okItem = (it) => it.state === 'ready' && P.review(it) === 'approved';
 const pool = (list) => list.filter((it) => isStory(it) && it.evergreen && !P.follower(it) && okItem(it) && !(it.promo && !C.promoOn(it))
-  && (!P.seqOf(it) || P.seqReady(list, P.seqOf(it).id)));
+  && !members(list, it).some(require('./content-learn').epilItem) && (!P.seqOf(it) || P.seqReady(list, P.seqOf(it).id)));
 // the next approved story planned on a network from `now` (a sequence's first: its followers come with it)
 function nextOf(list, net, now) {
   let best = 0;
