@@ -853,7 +853,61 @@ const GADS_AR = { id: 'gads-search-ar-2026-12-01', why: 'Google Ads: campania de
 const B3_UP2 = { id: 'leads-b3-up-2026-12-01', act: 'act_4502494523405059', why: 'Video-ul iPad (TM): 10 leaduri la 4,3 lei și o programare, +20% după plan', actions: [
   { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 58, why: '4,3 lei pe lead, o programare' },
 ] };
+// 2.12, dimineața (George, 1.12 noaptea: „pregătește câteva reclame pentru mâine dimineață în sistemul nou de ads … cost per lead
+// cât mai mic, costul pe programare cât mai mic și costul pe achiziție cât mai mic; le aprob sau le șterg”): new lead ads, into
+// Transit reclame first (nothing reaches Meta before his yes). All HIFU gușă 190 (206 of the 285 bookings since 16.10; facials
+// off since 24.11, his rule), into the simple forms (TM 1649159630586598, AR 2726705401061098), women 28-64 within 7 km, 40 lei a
+// day each (the guard's rules as usual). Built on the cheapest bookings ever (what=ads&period=max): „Până la sărbători” (TM 28 lei
+// per booking, 33 clients; AR 33), the magazine cover with the city (TM 32; AR 19), the iPad video with the real case (B3, TM:
+// ~7 lei a lead now). New faces and new scenes (Gemini, 2.12), so nothing looks like what these women already saw; his rules of
+// 28.11 kept on the pictures (no logo, no drawn button, not full) and his copy formula (the city, who we look for, 3 lines, the
+// form, „te sunăm noi”). Pictures: creative machine output/2026-12-02_dimineata (make.cjs); the reels: output/2026-11-28_fill/video.
+const M2 = 'https://www.centrul360.com/brand_asset/ads/';
+const M2_FTM = '1649159630586598', M2_FAR = '2726705401061098';
+const M2_END = '\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.';
+const M2_S = (up, n) => up + '! 📍 Până la sărbători: HIFU gușă. Căutăm ' + n + ' doamne care vor o bărbie și un gât mai definite, fără ace și fără operație.\n\n' +
+  '✅ O singură ședință, te întorci la treabă în aceeași zi\n✅ 190 lei în loc de 290\n✅ Doar primele ' + n + ' programări' + M2_END;
+const M2_C = (up, city, n) => up + '! 📍 Cum să ai o bărbie mai definită fără ace și fără operație, chiar dacă nu ai timp de pauză.\n\nCăutăm ' + n + ' doamne din ' + city + '.\n' +
+  '✅ HIFU gușă: o singură ședință\n✅ Te întorci la treabă în aceeași zi\n✅ 190 lei în loc de 290, doar ' + n + ' locuri' + M2_END;
+const M2_V = (up, n) => up + '! 📍 Căutăm ' + n + ' doamne care vor o bărbie mai definită până la sărbători.\n\n' +
+  '✅ HIFU gușă: o singură ședință, fără ace și fără operație\n✅ 190 lei în loc de 290, doar pentru primele ' + n + '\n✅ În video: clienta noastră, înainte și după o ședință' + M2_END;
+const M2_B3 = 'ARAD! 📍 Căutăm 5 doamne din Arad care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
+  '✅ HIFU gușă: o singură ședință, fără ace\n✅ Te întorci la treabă în aceeași zi\n✅ 190 lei în loc de 290, doar 5 locuri săptămâna aceasta' + M2_END;
+const m2 = (name, city, formId, ad) => ({ name, adsetName: name, city, radiusKm: 7, budget: 40, formId, ads: [Object.assign({ name }, ad)] });
+const LEADS_M2_FEED = { id: 'leads-m2-feed-2026-12-02', transit: true, why: 'Reclame noi pe formular, HIFU gușă 190, pe ce a adus cele mai ieftine programări', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    m2('C360 · TM · HIFU G · M2 Sărbători', 'Timișoara', M2_FTM, { image: 'm2-s1-sarbatori-tm.jpg', text: M2_S('TIMIȘOARA', 10),
+      headlines: ['PÂNĂ LA SĂRBĂTORI: HIFU GUȘĂ 👉', 'PRIMELE 10 LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], description: 'O singură ședință',
+      why: 'Reclama nr. 1 din istoric („Până la sărbători”: 28 lei pe programare, 33 de cliente), cu o doamnă și o scenă noi' }),
+    m2('C360 · TM · HIFU G · M2 Copertă', 'Timișoara', M2_FTM, { image: 'm2-c1-coperta-tm.jpg', text: M2_C('TIMIȘOARA', 'Timișoara', 10),
+      headlines: ['BĂRBIE MAI DEFINITĂ ÎNTR-O ȘEDINȚĂ 👉', 'DOAR 10 LOCURI LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], description: 'Fără ace, fără operație',
+      why: 'Coperta cu orașul (a doua cea mai bună: 32 lei pe programare în Timișoara), cu o doamnă nouă' }),
+    m2('C360 · AR · HIFU G · M2 Sărbători', 'Arad', M2_FAR, { image: 'm2-s1-sarbatori-ar.jpg', text: M2_S('ARAD', 8),
+      headlines: ['PÂNĂ LA SĂRBĂTORI: HIFU GUȘĂ 👉', 'PRIMELE 8 LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], description: 'O singură ședință',
+      why: '„Până la sărbători” a adus în Arad programări la 33 lei; scenă nouă (masa de Crăciun). În Arad nu rulează acum nimic' }),
+    m2('C360 · AR · HIFU G · M2 Copertă', 'Arad', M2_FAR, { image: 'm2-c1-coperta-ar.jpg', text: M2_C('ARAD', 'Arad', 8),
+      headlines: ['BĂRBIE MAI DEFINITĂ ÎNTR-O ȘEDINȚĂ 👉', 'DOAR 8 LOCURI LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], description: 'Fără ace, fără operație',
+      why: 'Coperta cu orașul a adus în Arad programări la 19 lei (cea mai ieftină din istoric); doamnă nouă' }),
+    m2('C360 · AR · HIFU G · M2 iPad', 'Arad', M2_FAR, { video: { url: M2 + 'b3-ipad-gusa-tm.mp4', thumb: M2 + 'b3-ipad-gusa-tm.jpg' }, text: M2_B3,
+      headlines: ['CĂUTĂM 5 DOAMNE DIN ARAD 👉', 'DOAR 5 LOCURI LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], description: 'O singură ședință',
+      why: 'Video-ul iPad care merge acum în Timișoara (B3: ~7 lei pe lead), același, pus și în Arad; în video nu apare orașul' }),
+  ] } };
+// the two 9:16 reels of 28.11 (the iPad with the real case, „până la sărbători”, the offer at the end), never run: Reels and
+// Stories only (a 9:16 in the feed would lose its banner), the same forms; George 2.12: „video, static, reel”
+const LEADS_M2_REELS = { id: 'leads-m2-reels-2026-12-02', transit: true, why: 'Reel-uri pe formular (Reels și Stories), cazul real pe iPad, HIFU gușă 190', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_reels', 'ig_reels', 'fb_story', 'ig_story'],
+  campaigns: [
+    m2('C360 · TM · HIFU G · M2 Reel', 'Timișoara', M2_FTM, { video: { url: M2 + 'm2-v7-ipad-sarbatori-tm.mp4', thumb: M2 + 'm2-v7-ipad-sarbatori-tm.jpg' }, text: M2_V('TIMIȘOARA', 10),
+      headlines: ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'PRIMELE 10 LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], description: 'O singură ședință',
+      why: 'Reel 9:16 (Reels și Stories, unde nu am mai rulat pe formular): cazul real pe iPad, cosmeticiana, oferta la final' }),
+    m2('C360 · AR · HIFU G · M2 Reel', 'Arad', M2_FAR, { video: { url: M2 + 'm2-v8-ipad-sarbatori-ar.mp4', thumb: M2 + 'm2-v8-ipad-sarbatori-ar.jpg' }, text: M2_V('ARAD', 8),
+      headlines: ['CĂUTĂM 8 DOAMNE DIN ARAD 👉', 'PRIMELE 8 LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], description: 'O singură ședință',
+      why: 'Același reel pentru Arad (banner „ARAD! Căutăm 8 doamne”), în Reels și Stories' }),
+  ] } };
 const JOBS = [
+  LEADS_M2_FEED,
+  LEADS_M2_REELS,
   B3_UP2,
   GADS_CONV,
   GADS_TM,
