@@ -16,6 +16,8 @@
      C360Shop.add({ id, zone, qty }, originEl)  puts it in the cart (qty = sessions 1-10; zone = one of the product's zones,
                                                else its first) and opens „Adăugat în coș” growing from originEl
                                                → Promise<boolean> (false: unknown id, or no catalog)
+     C360Shop.put(id, [{ id, zone, qty }], originEl)  a product page's zones, each with its own sessions (or its Full Face /
+                                               Full Body): the procedure's card becomes exactly that → Promise<boolean>
      C360Shop.open(originEl)                    opens the cart sheet (growing from originEl when given) → Promise
      C360Shop.price(id, zone, qty)              → { amount, full, saved, unit, unitFull, pct, qty, zone, name } at this
                                                moment's prices, or null (no catalog yet, unknown id)
@@ -396,6 +398,8 @@
     S.cart = S.cart.filter(function (l) { return raw.indexOf(l) < 0; });
     Array.prototype.splice.apply(S.cart, [Math.min(at, S.cart.length), 0].concat(add));
     packNorm();
+    // (a card left empty forgets its zones' sessions: a zone ticked on it again, or the procedure added again, starts at 1)
+    if (!add.length) zqDrop(k);
     return true;
   }
   // a zone of a procedure ticked or not (z: a zone, or ALLZ for its „all zones” option), the same as on the product pages: the
@@ -404,7 +408,8 @@
   // comes in (a tile's, a product page's); else a zone she ticks has 1, or the sessions it had before she unticked it (ZQ); the
   // „all zones” option the most a zone of the card has; another package on a package's card, the card's. → true, 'same'
   // (nothing to change: Full Face already holds that zone), or 'full' (more than one order holds)
-  var ZQ = {}; // a zone's sessions while this page is open (unticked and ticked again, it comes back as it was)
+  var ZQ = {}; // a zone's sessions while its card is in the cart (unticked and ticked again, it comes back as it was)
+  var zqDrop = function (k) { Object.keys(ZQ).forEach(function (q) { if (q.indexOf(k + '|') === 0) delete ZQ[q]; }); };
   function gSet(bp, z, on, ses) {
     var k = gk(bp), g = gOf(k) || gNew(bp), o = g.opt, n = ses || g.ses || 1, all = gAllOn(g);
     var row = function (zz, s) { return { id: bp.id, zone: zz, qty: s || n }; };
@@ -446,10 +451,11 @@
     return gPut(k, gAllOn(g) ? allRows(g.bp, g.opt, n) : g.lines.map(function (x) { return { id: g.pack ? x.p.id : noPack(x.p).id, zone: x.zone, qty: n }; }));
   }
   // one zone's own sessions (the owner, 2.12: „poate vreau 2 ședințe de lipo abdomen și doar una de șolduri”): d more or fewer
-  // (abs: exactly d), from 1 to 10; the other zones keep theirs. Its Full Face / Full Body row: every zone at once (gSes). A zone
-  // under Full Face / Full Body: that zone changes, the others keep the sessions they had and are zones again, each at its price;
-  // every zone at the same sessions again is Full Face / Full Body again (the cheaper way: packNorm, as ticking the last zone).
-  // → true, 'same' (nothing to change), 'full' (more lines than one order holds)
+  // (abs: exactly d), from 1 to 10; the other zones keep theirs. Its Full Face / Full Body row: every zone at once (gSes). Under
+  // Full Face / Full Body a zone has no sessions of its own (its row says „inclus”, no stepper): Full Face is one count, and a
+  // zone split from it one by one was dearer for fewer sessions (HIFU Full Face × 2, 1.020 lei; Gușă -1, 1.305). To give the
+  // zones different counts she unticks it. Every zone at the same sessions again is Full Face / Full Body again (the cheaper
+  // way: packNorm, as ticking the last zone). → true, 'same' (nothing to change), 'full' (more lines than one order holds)
   function gZoneSes(bp, z, d, abs) {
     var k = gk(bp), g = gOf(k);
     if (!g || g.pack || g.card || !bp.zones.length) return 'same';
@@ -459,16 +465,17 @@
       if (!all || na === g.ses) return 'same';
       return gSes(k, na) ? true : 'full';
     }
-    var x = g.zl.filter(function (y) { return y.zone === z; })[0], cur = all ? g.ses : x ? sesOf(x) : 0;
+    if (all) return 'same';
+    var x = g.zl.filter(function (y) { return y.zone === z; })[0], cur = x ? sesOf(x) : 0;
     if (!cur) return 'same';
     var n = abs ? qOf(d) : clamp(cur + d, 1, 10);
     if (n === cur) return 'same';
-    var mine = all ? bp.zones.map(function (zz) { return { id: bp.id, zone: zz, qty: g.ses }; }) : g.zl.map(function (y) { return { id: noPack(y.p).id, zone: y.zone, qty: sesOf(y) }; });
+    var mine = g.zl.map(function (y) { return { id: noPack(y.p).id, zone: y.zone, qty: sesOf(y) }; });
     var want = mine.map(function (w) { return w.zone === z ? { id: w.id, zone: z, qty: n } : w; });
     // (every zone at the same sessions now: Full Face / Full Body; unticked, it gives back the zones she had before it, or else
-    // the zones as they were a tap ago; a zone changed under Full Face keeps that choice: every zone is still ticked)
+    // the zones as they were a tap ago)
     var prev = PREV[k];
-    if (!all && !prev && g.opt && want.length === bp.zones.length && want.every(function (w) { return w.qty === n; })) PREV[k] = mine;
+    if (!prev && g.opt && want.length === bp.zones.length && want.every(function (w) { return w.qty === n; })) PREV[k] = mine;
     if (!gPut(k, want)) { if (prev) PREV[k] = prev; else delete PREV[k]; return 'full'; }
     ZQ[k + '|' + z] = n;
     return true;
@@ -1073,22 +1080,26 @@
     return null;
   }
   // ---- the zones' checklist (the product pages' rows, v2/pp.css .tp-ck, on the light sheets): a big row for each zone (its box,
-  // its name, its price), the „all zones” option last, set apart, with what it covers. In the popover every row shows; on the
-  // cart's card the ticked ones, the others one tap away („Adaugă o zonă”). A ticked row has its own sessions under its name
-  // („Ședințe” and its stepper), its price follows them (what it costs in the cart); a row not ticked: what that zone costs
-  // with the sessions it would come with (1, or the ones it had a moment ago). q: a row's sessions on its stepper (0: none)
+  // its name, its price), the „all zones” option first, right under „Alege zonele”, set apart, with what it covers (the owner,
+  // 2.12: „nu am văzut full face”; last, it was under the fold on a phone). In the popover every row shows; on the cart's card
+  // the ticked ones, the others one tap away („Adaugă o zonă”). A ticked row has its own sessions under its name („Ședințe” and
+  // its stepper), its price follows them (what it costs in the cart); a row not ticked: what that zone costs with the sessions it
+  // would come with (1, or the ones it had a moment ago on this card, said under its name). q: a row's sessions on its stepper
+  // (0: none)
   function ckState(bp, g, n) {
     var o = bp.bundle ? null : allOpt(bp), allOn = gAllOn(g), out = {}, k = gk(bp), has1 = !!(g && g.lines.length);
-    n = has1 ? g.ses : n || 1;
+    // (an empty card: a treatment's Full Face / Full Body comes with one session, as its tick puts it in; a package's next zone
+    // with the popover's count)
+    n = has1 ? g.ses : bp.bundle ? n || 1 : 1;
     // (on the cart's card a row she unticked stays, unticked, until the cart closes: a second tap brings it back)
     var kept = function (z) { return !!S.zkeep[k + '|' + z]; };
     bp.zones.forEach(function (z) {
-      var x = g && g.zl.filter(function (y) { return y.zone === z; })[0];
-      // (under its Full Face / Full Body line a zone costs nothing more: „inclus”, with that line's sessions; on a package another
-      // zone is another package: „+990 lei”, no sessions of its own)
-      out[z] = { label: z, on: allOn || !!x, q: bp.bundle ? 0 : x ? sesOf(x) : allOn ? g.ses : 0,
-        pr: x ? lei(x.p.price * x.qty) : allOn ? 'inclus' : bp.bundle ? (has1 ? '+' : '') + lei(costOf(bp, n).a) : lei(costOf(bp, ZQ[k + '|' + z] || 1).a),
-        sub: bp.bundle && x && g.mixed ? sesWord(x.qty) : '', hid: allOn || (!x && !kept(z)) };
+      var x = g && g.zl.filter(function (y) { return y.zone === z; })[0], zq = !x && !allOn && !bp.bundle ? ZQ[k + '|' + z] || 1 : 0;
+      // (under its Full Face / Full Body line a zone costs nothing more: „inclus”, no sessions of its own, Full Face has them; on a
+      // package another zone is another package: „+990 lei”, no sessions of its own)
+      out[z] = { label: z, on: allOn || !!x, q: bp.bundle || allOn ? 0 : x ? sesOf(x) : 0,
+        pr: allOn ? 'inclus' : x ? lei(x.p.price * x.qty) : bp.bundle ? (has1 ? '+' : '') + lei(costOf(bp, n).a) : lei(costOf(bp, zq).a),
+        sub: bp.bundle && x && g.mixed ? sesWord(x.qty) : zq > 1 ? sesWord(zq) : '', hid: allOn || (!x && !kept(z)) };
     });
     if (o) {
       // its price: what the card costs with it, else every zone at the most sessions a zone has, the cheaper way (allRows; what a
@@ -1101,7 +1112,7 @@
     }
     return out;
   }
-  var ckKeys = function (bp, st) { return st[ALLZ] ? bp.zones.concat([ALLZ]) : bp.zones.slice(); };
+  var ckKeys = function (bp, st) { return st[ALLZ] ? [ALLZ].concat(bp.zones) : bp.zones.slice(); };
   // a row's own sessions, under its name inside its frame: they unfold when the row is ticked and fold away when it is not
   // (the minus stops at 1: the box takes the zone out)
   function zsHtml(k, z, s) {
@@ -1122,7 +1133,7 @@
     var st = ckState(bp, g, n), cart = where === 'cart', k = gk(bp);
     return '<div class="sh-ck" role="group" aria-label="Zonele">' + ckKeys(bp, st).map(function (z) {
       var s = st[z];
-      return '<div class="ckw' + (cart && s.hid ? ' hid' : '') + '"><div><div class="ckr' + (s.on ? ' on' : '') + (s.all ? ' all' + (s.deal ? ' deal' : '') : '') + '">' +
+      return '<div class="ckw' + (s.all ? ' wall' : '') + (cart && s.hid ? ' hid' : '') + '"><div><div class="ckr' + (s.on ? ' on' : '') + (s.all ? ' all' + (s.deal ? ' deal' : '') : '') + '">' +
         '<button type="button" class="ckb" role="checkbox" aria-checked="' + s.on + '" data-zc="' + esc(z) + '" data-zcg="' + esc(k) + '"><i class="bx" aria-hidden="true"></i><span class="zl">' + esc(s.label) + '<small>' + esc(s.sub) + '</small></span><span class="zp">' + s.pr + '</span></button>' +
         (bp.bundle ? '' : zsHtml(k, z, s)) + '</div></div></div>';
     }).join('') + '</div>';
@@ -1214,12 +1225,14 @@
   // more zones under the fold (Liposonix: 7 and Full Body): the list's foot fades, so she sees it goes on
   function scMore(sc) { sc.classList.toggle('sp-fd', sc.scrollHeight - sc.scrollTop - sc.clientHeight > 6); }
   // a zone's row that grew (its sessions unfolded under it): in sight in the list that scrolls (the popover's zones, the cart),
-  // only up and down, above the list's faded foot, its top never pushed out
+  // only up and down, above the list's faded foot, its top never pushed out (in the popover, never under Full Face / Full Body,
+  // which stays at the list's top: v2/shop.css .sp-sc .wall)
   function seeRow(el) {
     setTimeout(function () {
       var r = el && el.isConnected && el.closest('.ckr'), sc = r && (r.closest('.sp-sc') || r.closest('.sh-pane'));
       if (!sc) return;
-      var a = r.getBoundingClientRect(), b = sc.getBoundingClientRect(), d = Math.min(a.top - b.top - 8, a.bottom - b.bottom + (sc.classList.contains('sp-sc') ? 52 : 16));
+      var w = sc.classList.contains('sp-sc') && !r.classList.contains('all') ? $('.ckw.wall', sc) : null, top = w ? w.offsetHeight : 0;
+      var a = r.getBoundingClientRect(), b = sc.getBoundingClientRect(), d = Math.min(a.top - b.top - 8 - top, a.bottom - b.bottom + (sc.classList.contains('sp-sc') ? 52 : 16));
       if (d > 0) { try { sc.scrollBy({ top: d, behavior: reduce ? 'auto' : 'smooth' }); } catch (x) { sc.scrollTop += d; } }
     }, 470);
   }
@@ -1977,11 +1990,12 @@
     var nb = t.closest('[data-n]');
     if (nb) {
       var host = nb.closest('[data-p]') || nb.closest('[data-pp]'), pid = host && (host.getAttribute('data-p') || host.getAttribute('data-pp'));
-      // in the cart already: a treatment without zones, Full Face / Full Body, its sessions; a treatment with zones, only the zone
-      // the card names, when it is in the cart on its own (every other zone keeps its own sessions)
+      // in the cart already: a treatment without zones, Full Face / Full Body (also when the card names one of its zones: they are
+      // in it, at its sessions), its sessions; a treatment with zones, only the zone the card names, when it is in the cart on its
+      // own (every other zone keeps its own sessions)
       if (pid) {
         S.n[pid] = +nb.getAttribute('data-n'); var p0 = byId(pid);
-        if (has(p0)) { var b0 = procOf(p0); if (b0.bundle || !b0.zones.length || altBase(noPack(p0))) gSes(gk(b0), S.n[pid]); else if (!gAllOn(gOf(gk(b0)))) gZoneSes(b0, zoneOf(p0), S.n[pid], true); changed(); }
+        if (has(p0)) { var b0 = procOf(p0); if (b0.bundle || !b0.zones.length || altBase(noPack(p0)) || gAllOn(gOf(gk(b0)))) gSes(gk(b0), S.n[pid]); else gZoneSes(b0, zoneOf(p0), S.n[pid], true); changed(); }
         repaint(pid); pause();
       }
       return;
@@ -2177,6 +2191,37 @@
         (list || []).forEach(function (o) { var p = o && byId(o.id); if (!p) return; var z = p.zones.indexOf(o.zone) > -1 ? o.zone : zoneOf(p); if (add(p.id, z, qOf(o.qty))) n++; });
         if ((n || S.cap) && D) openSheet('cart', from);
         return n > 0;
+      });
+    },
+    // a product page's choice for a treatment with zones (v2/pp.js, 2.12): its zones, each with its own sessions, or its Full
+    // Face / Full Body with its own; the procedure's card becomes exactly that (a zone she unticked there goes, a zone's count is
+    // the page's), then „Adăugat în coș” (one zone) or the cart (more). list: [{ id, zone, qty }], id a treatment, its N-session
+    // package or its Full Face / Full Body. → Promise<boolean>
+    put: function (id, list, from) {
+      return CAT.then(function () {
+        var bp = procOf(byId(id));
+        if (!bp || bp.bundle || !bp.zones.length) return false;
+        var k = gk(bp), g = gOf(k), want = [], whole = false;
+        (list || []).forEach(function (o) {
+          var p = o && byId(o.id), q = noPack(p);
+          if (!p || p.card || procOf(p) !== bp) return;
+          var ses = qOf(o.qty) * (p.pack || 1);
+          if (altBase(q)) { whole = true; want.push({ id: q.id, zone: '', qty: ses }); return; }
+          var z = zoneIn(bp.zones, o.zone || '');
+          if (z) want.push({ id: bp.id, zone: z, qty: ses });
+        });
+        if (!want.length) return false;
+        // (Full Face / Full Body put on zones she had: unticked in the cart, it gives them back, as a tick on its row does)
+        var mine = g ? g.zl.map(function (x) { return { id: noPack(x.p).id, zone: x.zone, qty: sesOf(x) }; }) : [];
+        var prev = PREV[k];
+        if (whole && !gAllOn(g)) PREV[k] = mine; else if (!whole) delete PREV[k];
+        if (!gPut(k, want)) { if (prev) PREV[k] = prev; else delete PREV[k]; capSay(); openSheet('cart', from); return false; }
+        var g1 = gOf(k);
+        fev('cart');
+        px('AddToCart', { value: g1 ? g1.amount : 0, currency: 'RON', content_ids: want.map(function (w) { return w.id; }), content_type: 'product', content_name: g1 ? gName(g1) : bp.name });
+        changed(true); repaintAll();
+        if (want.length === 1) openPop(want[0].id, want[0].zone, from); else openSheet('cart', from);
+        return true;
       });
     },
     open: function (from) { return CAT.then(function () { if (D) openSheet('cart', from); }); },

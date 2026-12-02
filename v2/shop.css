@@ -848,7 +848,8 @@ body:has(.top.away) .bfo-f{ top:auto; }
 /* ================= the zones as a checklist in the shop, one card per procedure (the owner, 2.12: „când bag ceva în coș…
    checkbox cu multiple choice, așa vreau să fie peste tot”; „în coș… procedura HIFU și mai jos toate zonele selectate; să nu se
    creeze mai multe carduri cu HIFU”). The product pages' rows (v2/pp.css .tp-ck) on the light sheets: a big row for each zone,
-   its box, its name, its price; Full Face / Full Body last, in rose gold, with what it covers. „Adăugat în coș”: the procedure,
+   its box, its name, its price; Full Face / Full Body first, right under „Alege zonele”, in rose gold, with what it covers (the
+   owner, 2.12: „nu am văzut full face”: last, it was under the fold on a phone). „Adăugat în coș”: the procedure,
    its zones, each ticked one with its own sessions, the total, one clear button; on the phone it stays inside the screen, the
    zones scroll between the head and the button. The cart: one card per procedure, its ticked zones under it, each with its own
    sessions, the others one tap away (the card grows in place, a row unticked folds away). ================= */
@@ -880,10 +881,17 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .sh-ck .zl small{ display:block; margin-top:3px; font-size:14px; font-weight:500; letter-spacing:0; line-height:1.3; color:var(--l2); }
 .sh-ck .zl small:empty{ display:none; }
 .sh-ck .zp{ flex:none; font-size:16.5px; font-weight:750; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; }
-/* Full Face / Full Body: set apart, in the shop's rose gold; „Mai avantajos acum” once the zones ticked cost as much */
-.sh-ck .ckr.all{ margin-top:12px; background:linear-gradient(125deg,rgba(231,179,163,.2),rgba(248,220,207,.3) 50%,rgba(217,157,140,.2)); box-shadow:inset 0 0 0 1.5px rgba(201,138,120,.65); }
+/* Full Face / Full Body: first, set apart from the zones under it, in the shop's rose gold; „Mai avantajos acum” once the
+   zones ticked cost as much; ticked, it has the sessions and its zones say „inclus”, no stepper of their own */
+.sh-ck .ckr.all{ margin-bottom:4px; background:linear-gradient(125deg,rgba(231,179,163,.2),rgba(248,220,207,.3) 50%,rgba(217,157,140,.2)); box-shadow:inset 0 0 0 1.5px rgba(201,138,120,.65); }
 .sh-ck .ckr.all.on{ background:linear-gradient(125deg,rgba(231,179,163,.32),rgba(248,220,207,.42) 50%,rgba(217,157,140,.32)); box-shadow:inset 0 0 0 2.5px #b9775f; }
 .sh-ck .ckr.all.on .bx{ background:#9a5a45; }
+/* in the popover it stays at the top of the zones while they scroll under it (the owner, 2.12: „nu am văzut full face”; on a
+   phone of 664 px the second zone ticked scrolled it away): on the popover's white, nothing shows through */
+.sp-sc .sh-ck .ckw.wall{ position:sticky; top:0; z-index:2; background:#fff; }
+.sp-sc .sh-ck .ckw.wall::after{ content:''; position:absolute; left:0; right:0; bottom:-10px; height:10px; pointer-events:none; background:linear-gradient(#fff,rgba(255,255,255,0)); }
+.sp-sc .sh-ck .ckw.wall .ckr.all{ background:linear-gradient(125deg,rgba(231,179,163,.2),rgba(248,220,207,.3) 50%,rgba(217,157,140,.2)),#fff; }
+.sp-sc .sh-ck .ckw.wall .ckr.all.on{ background:linear-gradient(125deg,rgba(231,179,163,.32),rgba(248,220,207,.42) 50%,rgba(217,157,140,.32)),#fff; }
 .sh-ck .ckr.all .zs-l{ color:#7a3b2a; }
 .sh-ck .ckr.all.deal .zl::after{ content:'Mai avantajos acum'; display:inline-block; margin-top:7px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:700; letter-spacing:0; color:#3b1c14;
   background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); }
