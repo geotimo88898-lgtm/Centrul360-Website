@@ -663,18 +663,11 @@ async function contact(orderId, key, input) {
   // payment screen („Îți trimitem confirmarea pe WhatsApp.”); the notice she saw is kept on the order
   if (!(input.consent === true || input.consent === 'true' || input.notice)) return { error: 'missing_consent' };
   const notice = { kind: clip(input.notice || 'consent', 40), text: input.notice ? 'Îți trimitem confirmarea pe WhatsApp.' : 'acord bifat', at: nowISO() };
-  // already booked that day (the same rule as the form)
+  // already booked that day (the same rule as the form), or the same treatment already paid online (bookedBefore)
   let holdPatch = null;
-  if (o.kind === 'hold' || o.kind === 'shop') {
-    const H = require('./booking-holds');
-    const [h, appts] = await Promise.all([H.get(o.ref), readJSON('data/appointments.json', [])]);
-    if (h) {
-      const d9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
-      const same = appts.find((a) => a && d9(a.clientPhone) === d9(phone) && a.date === h.date && !['anulata', 'concediu'].includes(a.status));
-      if (same) return { error: 'has_booking', at: { date: same.date, time: same.time, location: same.location } };
-      holdPatch = H.patch(h.id, (x) => { x.contact = { name, phone, consent: true, notice, at: nowISO() }; });
-    }
-  }
+  const bb = await bookedBefore(o, phone);
+  if (bb && bb.error) return { error: bb.error, at: bb.at };
+  if (bb && bb.h) holdPatch = require('./booking-holds').patch(bb.h.id, (x) => { x.contact = { name, phone, consent: true, notice, at: nowISO() }; });
   // (the same name and phone already on the order, from its making: nothing to write). A card's order hands them to the
   // card once per phone (cardContact): two calls at once (the screen and the tap's tab) never make two leads
   const card = o.kind === 'card';
@@ -690,6 +683,28 @@ async function contact(orderId, key, input) {
   // the tap's way (its list, the lead, the desk's notice)
   if (fire) later((async () => { const C = cardModule(); if (C && typeof C.payContact === 'function') await C.payContact({ ref: o.ref, name, phone }); })());
   return { ok: true, _order: saved };
+}
+// a booking or payment she already has, for an order of the online store or a held hour (2.12, George: „dacă sunt buguri
+// rezolvă-le”): 29.11 one cart was paid twice from one phone, the second checkout a new hold that markPaid's „double” check
+// never sees, and a device that remembered her name skipped contact()'s same-day rule (pay-go goes straight to link()).
+// So contact() AND link() (the one place that makes a myPOS page: the payment screen, pay-go, the win-back) ask here:
+//   has_booking: another booking of hers that day (the form's rule)
+//   paid_before: the same treatment paid online in the last 24 hours on another hold
+// Her own hold's booking never counts (a sum paid in parts books at its first part). → null | { h } | { error, at, h }
+async function bookedBefore(o, phone) {
+  if (!o || !(o.kind === 'hold' || o.kind === 'shop') || !phone) return null;
+  const [h, appts] = await Promise.all([require('./booking-holds').get(o.ref), readJSON('data/appointments.json', [])]);
+  if (!h) return null;
+  const d9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
+  const k = d9(phone);
+  const hers = (a) => a && d9(a.clientPhone) === k && !['anulata', 'concediu'].includes(a.status) && a.holdId !== h.id && a.id !== h.bookingId;
+  const at = (a) => ({ date: a.date, time: a.time, location: a.location });
+  const same = (appts || []).find((a) => hers(a) && a.date === h.date);
+  if (same) return { error: 'has_booking', at: at(same), h };
+  const title = h.svc && h.svc.title;
+  const dup = title && (appts || []).find((a) => hers(a) && (a.paidOnline || a.pay === 'online-paid') && a.treatment === title && Date.now() - Date.parse(a.createdAt || 0) < 24 * 3600e3);
+  if (dup) return { error: 'paid_before', at: at(dup), h };
+  return { h };
 }
 // the name and phone, then at once the order's myPOS page (one call from the payment screen: the page is ready ~1 s after)
 async function contactLink(orderId, key, input) {
@@ -716,6 +731,7 @@ async function link(orderId, key, pre) {
   if (o.provider !== 'requests') return { error: 'bad_provider' };
   if (o.status === 'paid') return { error: 'already_paid' };
   if (o.status !== 'open') return { error: 'not_open' };
+  if (o.phone) { const bb = await bookedBefore(o, o.phone); if (bb && bb.error) return { error: bb.error, at: bb.at }; }
   if (o.request && o.request.code && o.request.url) return { ok: true, url: o.request.url, part: partWord(partsOf(o)) };
   if (['hold', 'shop', 'offer', 'treatment'].includes(o.kind) && !o.phone) return { error: 'missing_contact' };
   const r = await rqActive();
@@ -1201,4 +1217,4 @@ async function cardGo(cardId) {
   return { error: 'busy', page };
 }
 
-module.exports = { PART_MAX, splitOn, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, sweep, status, treatment, priceList, readOrder, validId, runHandler };
+module.exports = { bookedBefore, PART_MAX, splitOn, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, sweep, status, treatment, priceList, readOrder, validId, runHandler };

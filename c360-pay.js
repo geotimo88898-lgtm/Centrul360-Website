@@ -176,7 +176,7 @@
   const ERR = {
     off: 'Plata online nu e pornită acum.', already_paid: 'E deja plătită.', cancelled: 'Programarea nu mai e activă.', not_found: 'Nu am găsit ce vrei să plătești.', expired: 'Ora ținută a expirat. Alege din nou ora.',
     not_in_city: 'Asta nu se face în clinica aleasă.', missing_contact: 'Scrie numele și telefonul.', card_not_ready: 'Plata pentru card nu e gata încă.', net: 'Nu avem internet acum. Încearcă din nou.',
-    bad_phone: 'Numărul de telefon nu pare corect.', missing_name: 'Scrie numele tău.', has_booking: 'Ai deja o programare în ziua asta. Pentru încă una, scrie-ne pe WhatsApp.', no_url: 'Nu am putut deschide plata. Încearcă din nou.',
+    bad_phone: 'Numărul de telefon nu pare corect.', missing_name: 'Scrie numele tău.', has_booking: 'Ai deja o programare în ziua asta. Pentru încă una, scrie-ne pe WhatsApp.', paid_before: 'Ai plătit deja asta și ai programarea. Pentru încă una, scrie-ne pe WhatsApp.', no_url: 'Nu am putut deschide plata. Încearcă din nou.',
   };
 
   let seq = 0, active = null;

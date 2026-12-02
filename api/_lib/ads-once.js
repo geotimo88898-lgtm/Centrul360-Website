@@ -943,7 +943,11 @@ const LEADS_M2_REELS = { id: 'leads-m2-reels-2026-12-02', transit: true, why: 'R
       headlines: ['CĂUTĂM 8 DOAMNE DIN ARAD 👉', 'PRIMELE 8 LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], description: 'O singură ședință',
       why: 'Același reel pentru Arad (banner „ARAD! Căutăm 8 doamne”), în Reels și Stories' }),
   ] } };
+// 2.12 seara: George accepted Meta's custom audience terms (centru pls); the site visitors' audience that aud-warm-2026-11-30
+// could not make then (#2663, terms not accepted) is made now. Only the audience: no ad, no campaign (George, 2.12: no ads yet)
+const AUD_SITE = { id: 'aud-site-2026-12-02', why: 'Publicul cald: vizitatorii site-ului, 60 de zile (termenii acceptați pe 2.12)', audience: { kinds: [['site_visitors', 60]] } };
 const JOBS = [
+  AUD_SITE,
   GADS_MEASURE,
   GADS_ACA_OFF,
   GADS_PROMO,
