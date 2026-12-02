@@ -2938,6 +2938,68 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     const back = await fetch(fu, { headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET } });
     check('CT', 'a save sent again to a cancelled filming keeps the clip its shot lists (it may open again); one never listed goes', again._status === 404 && fresh._status === 404 &&
       back.status === 200 && fs.existsSync(f(p0)) && !fs.existsSync(f(pNew)), { again: again._status, fresh: fresh._status, back: back.status, left: fs.existsSync(f(pNew)) });
+
+    // a story frame the producer skipped and handed in again (the same seq): the frame after it follows the new one, also
+    // on a later minute (never the skipped one, whose slot is gone); a sequence with a place left empty waits whole, in
+    // Automat, on the phone and in the evergreen reserve (its first never goes alone)
+    {
+      const PL = require('../api/_lib/content-plan'), t0 = Date.now() - 5 * 60e3;
+      const fx = (sid, i, id, o, e) => Object.assign({ id, kind: 'story', state: 'ready', review: 'approved', seq: { id: sid, i, n: 3 },
+        plan: [Object.assign({ net: 'ig', kind: 'story', at: new Date(t0 + i * 1000).toISOString(), state: 'planned' }, i ? { follow: true } : {}, e)] }, o);
+      const rh = [fx('qa-rh', 0, 'rh0', {}, { state: 'posted' }), fx('qa-rh', 1, 'rh1', { dropped: true }, { state: 'skipped' }), fx('qa-rh', 2, 'rh2', {}, {}), fx('qa-rh', 1, 'rh1b', {}, { state: 'posted' })];
+      const gap = [fx('qa-gap', 0, 'g0', {}, {}), fx('qa-gap', 1, 'g1', { dropped: true }, { state: 'skipped' }), fx('qa-gap', 2, 'g2', {}, {}), fx('qa-gap', 2, 'g2b', {}, {})];
+      const dRh = PL.due(rh, { storyMode: 'auto', nets: { ig: true } }, Date.now()).map((x) => x.it.id);
+      const dGap = PL.due(gap, { storyMode: 'auto', nets: { ig: true } }, Date.now()).map((x) => x.it.id), aGap = PL.appDue(gap, { storyMode: 'app', nets: { ig: true } }, Date.now()).map((x) => x.it.id);
+      // the evergreen reserve: a whole sequence counts, one with a place empty doesn't (the guard would put it and it would never go)
+      const ev = (sid, i, id, o) => fx(sid, i, id, Object.assign({ evergreen: true, plan: [] }, o), {});
+      const evs = [ev('qa-ev', 0, 'e0'), ev('qa-ev', 1, 'e1'), ev('qa-ev', 2, 'e2'), ev('qa-evg', 0, 'h0'), ev('qa-evg', 1, 'h1', { dropped: true }), ev('qa-evg', 2, 'h2'), ev('qa-evg', 2, 'h2b')];
+      const evPool = require('../api/_lib/content-story').coverage(evs, PL.settingsOf({ storyMode: 'auto' }), Date.now()).ig.pool;
+      check('CT', 'a story frame handed in again: the next frame follows the new one (not the skipped one); a sequence with a place empty waits whole', dRh.join() === 'rh2' && !dGap.length && !aGap.length && evPool === 1,
+        { replaced: dRh, gapAuto: dGap, gapPhone: aGap, evergreen: evPool });
+    }
+
+    // „Am postat” on a story sequence marks the frames its card shows: the frame the producer skipped stays skipped (never a
+    // post that didn't happen), the one he handed in again is posted
+    const ap = [0, 1, 2].map((i) => mk('00000000-0000-4000-8000-000000000b' + i + '0', { kind: 'story', seq: { id: 'qa-seqap', i, n: 3 }, review: 'approved', topic: 'Story din aplicație (' + (i + 1) + '/3)',
+      plan: [Object.assign({ net: 'ig', kind: 'story', at: at(day(0), '10:00'), state: i === 1 ? 'skipped' : 'todo' }, i ? { follow: true } : {})], dropped: i === 1 }));
+    const apR = mk('00000000-0000-4000-8000-000000000b11', { kind: 'story', seq: { id: 'qa-seqap', i: 1, n: 3 }, review: 'approved', topic: 'Story din aplicație, refăcut (2/3)',
+      plan: [{ net: 'ig', kind: 'story', at: at(day(0), '10:00'), state: 'todo', follow: true }] });
+    wr(CK, rd(CK, []).concat(ap, [apR]));
+    const apD = await api('admin', 'portal-content', { action: 'app_posted', id: ap[0].id, net: 'ig' });
+    const LA = rd(CK, []), stOf = (x) => LA.find((y) => y.id === x.id).plan[0].state;
+    check('CT', '„Am postat” on a story sequence marks the frames its card shows, never the one the producer skipped', apD._status === 200 && stOf(ap[1]) === 'skipped' && [ap[0], apR, ap[2]].every((x) => stOf(x) === 'posted'),
+      { status: apD._status, states: ap.concat([apR]).map(stOf) });
+
+    // the story clock follows the story mode (as due(), the page and „Postează acum”): an Automat story is taken at its time on
+    // a network whose reels are on the phone; what stops that network's API holds it, with why (here: the Page has no
+    // Instagram account), as for any Automat network
+    const sAuto = mk('00000000-0000-4000-8000-000000000c10', { kind: 'story', review: 'approved', topic: 'Story automat', plan: [{ net: 'ig', kind: 'story', at: new Date(Date.now() - 60e3).toISOString(), state: 'planned' }] });
+    wr(CK, rd(CK, []).concat([sAuto]));
+    wr(SK, Object.assign({}, keepSet, { storyMode: 'auto', storyGuard: false, nets: Object.assign({}, keepSet.nets, { ig: true, fb: true }), modes: Object.assign({}, keepSet.modes, { ig: 'app', fb: 'app' }) }));
+    const tk = await require('../api/_lib/content-story').tick({ now: Date.now() });
+    wr(SK, keepSet);
+    const sAutoE = rd(CK, []).find((x) => x.id === sAuto.id).plan[0];
+    check('CT', 'the story clock follows the story mode: an Automat story goes at its time on a network whose reels are on the phone (what stops the API holds it, with why)',
+      !tk.off && (tk.done || []).some((x) => x.id === sAuto.id && x.net === 'ig' && !!x.hold) && !!sAutoE.hold && sAutoE.state === 'planned', { tick: tk, entry: sAutoE });
+
+    // „Postează acum” never posts one frame of a story out of order: a later frame, or the first while a frame waits for his
+    // look, gets 409 and nothing moves; the first of a whole approved story goes now and its other frames right after it
+    const T2 = Date.parse(at(day(2), '10:00'));
+    const pf = [0, 1, 2].map((i) => mk('00000000-0000-4000-8000-000000000d' + i + '0', { kind: 'story', seq: { id: 'qa-seqnow', i, n: 3 }, review: i === 1 ? 'pending' : 'approved', topic: 'Story acum (' + (i + 1) + '/3)',
+      plan: [Object.assign({ net: 'fb', kind: 'story', at: new Date(T2 + i * 1000).toISOString(), state: 'planned' }, i ? { follow: true } : {})] }));
+    wr(CK, rd(CK, []).concat(pf));
+    wr(SK, Object.assign({}, keepSet, { storyMode: 'auto', nets: Object.assign({}, keepSet.nets, { fb: true }), modes: Object.assign({}, keepSet.modes, { fb: 'app' }) }));
+    const pTail = await api('admin', 'portal-content', { action: 'post_now', id: pf[2].id, net: 'fb' });
+    const pHead = await api('admin', 'portal-content', { action: 'post_now', id: pf[0].id, net: 'fb' });
+    const L4 = rd(CK, []), e4 = (x) => L4.find((y) => y.id === x.id).plan[0];
+    const unmoved = pf.every((x) => e4(x).state === 'planned' && !(e4(x).tries > 0) && e4(x).at === x.plan[0].at);
+    wr(CK, rd(CK, []).map((x) => (x.id === pf[1].id ? Object.assign(x, { review: 'approved' }) : x)));
+    const pOk = await api('admin', 'portal-content', { action: 'post_now', id: pf[0].id, net: 'fb' });
+    wr(SK, keepSet);
+    const L5 = rd(CK, []), h5 = L5.find((y) => y.id === pf[0].id).plan[0], fl = [pf[1], pf[2]].map((x) => L5.find((y) => y.id === x.id).plan[0]);
+    check('CT', '„Postează acum” never posts one story frame out of order: a later frame or an unapproved sequence 409; its first, all approved, takes the rest right after it',
+      pTail._status === 409 && pTail.error === 'seq_whole' && pHead._status === 409 && pHead.error === 'seq_whole' && unmoved && pOk._status === 200 && !!pOk.result &&
+      fl.every((e, k) => e.state === 'planned' && Date.parse(e.at) === Date.parse(h5.at) + (k + 1) * 1000), { tail: [pTail._status, pTail.error], head: [pHead._status, pHead.error], unmoved, ok: pOk._status, first: [h5.state, h5.at], rest: fl.map((e) => [e.state, e.at]) });
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
 

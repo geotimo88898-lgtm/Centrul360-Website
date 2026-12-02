@@ -33,10 +33,11 @@ function shown(list, net) {
 }
 // the evergreen reserve: approved, ready, and not a sale that has ended (a Card de Sărbători story after 24.12)
 // an evergreen sequence (21.11: every story tells one story over a few taps) counts once, by its first; it goes only whole
+// (every place filled, every frame approved: the rule due() posts it by, content-plan.js)
 const members = (list, it) => (P.seqOf(it) ? list.filter((x) => isStory(x) && P.seqOf(x) && P.seqOf(x).id === P.seqOf(it).id).sort((a, b) => P.seqOf(a).i - P.seqOf(b).i) : [it]);
 const okItem = (it) => it.state === 'ready' && P.review(it) === 'approved';
 const pool = (list) => list.filter((it) => isStory(it) && it.evergreen && !P.follower(it) && okItem(it) && !(it.promo && !C.promoOn(it))
-  && members(list, it).every(okItem) && (!P.seqOf(it) || members(list, it).length >= (Number(P.seqOf(it).n) || 1)));
+  && (!P.seqOf(it) || P.seqReady(list, P.seqOf(it).id)));
 // the next approved story planned on a network from `now` (a sequence's first: its followers come with it)
 function nextOf(list, net, now) {
   let best = 0;
@@ -47,7 +48,10 @@ function nextOf(list, net, now) {
   }));
   return best;
 }
-const onNet = (st, net) => st.modes[net] === 'auto' && !!st.nets[net];
+// a network the clock posts stories on: stories in Automat (settings.storyMode, as due(), the page and „Postează acum”,
+// whatever the network's reels are on) and its switch on; what stops its API (the connection, a permission) holds each
+// story with its reason (POST.blocked below)
+const onNet = (st, net) => !P.isApp(st, net, 'story') && !!st.nets[net];
 
 function coverage(list, st, now) {
   const out = {};

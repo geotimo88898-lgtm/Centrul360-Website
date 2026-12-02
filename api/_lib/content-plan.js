@@ -155,6 +155,20 @@ const review = (it) => it.review || 'pending';
 // a story sequence: its id, the place in it, how many
 const seqOf = (it) => (it && it.kind === 'story' && it.seq && it.seq.id ? it.seq : null);
 const follower = (it) => !!(seqOf(it) && Number(seqOf(it).i) > 0);
+// the frames a sequence goes out with: the ones not taken out (a frame the producer skipped counts by the one he hands in
+// again with its seq), by sequence id
+function framesBySeq(items) {
+  const m = new Map();
+  (items || []).forEach((it) => { const q = seqOf(it); if (!q || it.removed || it.dropped) return; if (!m.has(q.id)) m.set(q.id, []); m.get(q.id).push(it); });
+  return m;
+}
+// a sequence goes out only whole: every place (0 … n-1) has its frame and every frame is ready and approved; else it waits
+function wholeSeq(frames) {
+  const l = frames || [], n = Math.max(0, ...l.map((x) => Number(x.seq.n) || 0)) || l.length;
+  for (let i = 0; i < n; i++) if (!l.some((x) => Number(x.seq.i) === i)) return false;
+  return l.length > 0 && l.every((x) => x.state === 'ready' && review(x) === 'approved');
+}
+const seqReady = (items, id) => wholeSeq(framesBySeq(items).get(id));
 // an item the owner hasn't looked at yet: the re-plan may move it
 const movable = (it) => review(it) === 'pending' && !it.reviewedAt;
 const byAge = (a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id).localeCompare(String(b.id));
@@ -391,10 +405,9 @@ function nextSlot(items, it, e, settings, now, from) {
 function due(items, settings, now) {
   const st = settingsOf(settings);
   const out = [];
-  // a sequence goes only whole: every one of it approved and ready
-  const seqs = new Map();
-  (items || []).forEach((it) => { const q = seqOf(it); if (!q) return; if (!seqs.has(q.id)) seqs.set(q.id, []); seqs.get(q.id).push(it); });
-  const seqOk = (it) => { const q = seqOf(it); if (!q) return true; const l = (seqs.get(q.id) || []).filter((x) => !x.removed && !x.dropped); return l.length >= (Number(q.n) || l.length) && l.every((x) => x.state === 'ready' && review(x) === 'approved'); };
+  // a sequence goes only whole: every place filled, every frame approved and ready
+  const seqs = framesBySeq(items);
+  const seqOk = (it) => { const q = seqOf(it); return !q || wholeSeq(seqs.get(q.id)); };
   (items || []).forEach((it) => {
     if (it.removed || it.state !== 'ready') return;
     const ok = review(it) === 'approved' && seqOk(it);
@@ -406,7 +419,8 @@ function due(items, settings, now) {
     });
   });
   out.sort((x, y) => Date.parse(x.e.at) - Date.parse(y.e.at));
-  // a follower only once the one before it is posted, or goes just before it now
+  // a follower only once the one before it is posted, or goes just before it now; the one before it is the frame that
+  // goes out in that place (never one the producer skipped: the one he handed in again)
   const kept = new Set();
   const entryAt = (id, i, net) => { const l = seqs.get(id) || []; const m = l.find((x) => Number(x.seq.i) === i); return m && (m.plan || []).find((e) => e.net === net); };
   return out.filter(({ it, e }) => {
@@ -426,10 +440,10 @@ function due(items, settings, now) {
 function appDue(items, settings, now) {
   const st = settingsOf(settings);
   const out = [];
-  // a story sequence comes due only whole (every frame approved), and at its time (the minute clock), not 30 minutes early
-  const seqs = new Map();
-  (items || []).forEach((it) => { const q = seqOf(it); if (q && !it.removed && !it.dropped) { if (!seqs.has(q.id)) seqs.set(q.id, []); seqs.get(q.id).push(it); } });
-  const whole = (it) => { const q = seqOf(it); if (!q) return true; const l = seqs.get(q.id) || []; return l.length >= (Number(q.n) || l.length) && l.every((x) => x.state === 'ready' && review(x) === 'approved'); };
+  // a story sequence comes due only whole (every place filled, every frame approved), and at its time (the minute clock),
+  // not 30 minutes early
+  const seqs = framesBySeq(items);
+  const whole = (it) => { const q = seqOf(it); return !q || wholeSeq(seqs.get(q.id)); };
   (items || []).forEach((it) => {
     if (it.removed || it.dropped || it.state !== 'ready' || review(it) !== 'approved' || !whole(it)) return;
     (it.plan || []).forEach((e) => {
@@ -475,6 +489,6 @@ function counts(items) {
   return c;
 }
 
-module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, APP_LEAD_MS, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, syncSeq,
+module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, APP_LEAD_MS, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, syncSeq,
   isApp, live, weekNo, quotasFor, needOf, weekOf, mondayOf, weekEnd, weekDays, replanWeek, replanFrom, retime, reflow, nextSlot, due, appDue, weekInfo, counts, roDay, atRo,
   addDays, dayDiff, isDay, dow, spread };

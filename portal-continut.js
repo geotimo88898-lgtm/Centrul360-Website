@@ -286,7 +286,7 @@
   }
   const ERR = { not_approved: 'Întâi aprobă materialul.', paused: 'Programul e oprit.', not_ready: 'Materialul se reface acum.', already_posted: 'E postat deja.', idea_too_short: 'Scrie ideea pe scurt.',
     invalid_link: 'Linkul nu e al unei postări de pe rețeaua asta.', not_todo: 'Cardul s-a schimbat între timp.', reason_required: 'Alege un motiv.', not_manual: 'Linkul se pune doar la postările făcute din aplicație.',
-    net_app: 'Rețeaua e pe „Din aplicație”: o postezi tu, din De postat.', nothing_to_undo: 'Nu mai e nimic de anulat.', already_redoing: 'Producătorul a început deja refacerea.', not_found: 'Materialul nu mai există.' };
+    net_app: 'Rețeaua e pe „Din aplicație”: o postezi tu, din De postat.', seq_whole: 'Story-ul pleacă doar întreg: de la primul cadru, cu toate cadrele aprobate.', nothing_to_undo: 'Nu mai e nimic de anulat.', already_redoing: 'Producătorul a început deja refacerea.', not_found: 'Materialul nu mai există.' };
   async function save(payload, btn, quiet) {
     if (btn) btn.disabled = true;
     try { S.busy = true; const r = await K.api('/api/portal-content', payload); S.d = r; paint(quiet); return r; }
@@ -374,6 +374,14 @@
   // a story sequence's frames after the first live inside its card (one card, one „Am postat”)
   const isTodo = (it, e) => e.state === 'todo' && it.state === 'ready' && review(it) === 'approved' && !it.removed && !it.dropped && !(it.seq && it.seq.i > 0);
   const framesOf = (it) => (it.seq ? (S.d.items || []).filter((x) => x.seq && x.seq.id === it.seq.id && !x.removed && !x.dropped).sort((a, b) => a.seq.i - b.seq.i) : [it]);
+  // „Postează acum” on a story of several frames: only on its first, once every place has its frame and every frame is
+  // approved (the server's rule, content-post.js now()); the others follow it, in order
+  const seqReady = (it) => {
+    if (!it.seq) return true;
+    const l = framesOf(it), n = Math.max(0, ...l.map((x) => Number(x.seq.n) || 0)) || l.length;
+    for (let i = 0; i < n; i++) if (!l.some((x) => Number(x.seq.i) === i)) return false;
+    return Number(it.seq.i) === 0 && l.every((x) => x.state === 'ready' && review(x) === 'approved');
+  };
   const later = (e) => !!(e.snoozeUntil && Date.parse(e.snoozeUntil) > Date.now());
   const todos = () => entries().filter(({ it, e }) => isTodo(it, e)).sort((a, b) => (later(a.e) - later(b.e)) || a.e.at.localeCompare(b.e.at));
   const mb = (n) => (n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString('ro-RO') + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB');
@@ -1682,7 +1690,7 @@
       // „Postează acum” on every network in „Automat” that can post now, TikTok and YouTube too (2.12); one that can't
       // says why, before its time comes (a story by the story mode)
       const ns = netState(e.net, e.kind), auto = ns.k !== 'app', ready = ns.k === 'ok' || ns.k === 'private';
-      const can = on[e.net] && auto && S.d.settings.on && r === 'approved' && (e.state === 'planned' || e.state === 'error' || e.state === 'missed') && ready;
+      const can = on[e.net] && auto && S.d.settings.on && r === 'approved' && (e.state === 'planned' || e.state === 'error' || e.state === 'missed') && ready && seqReady(it);
       const stop = auto && !ready && !e.hold && (e.state === 'planned' || e.state === 'waiting_access') ? '<p class="cn-err is-warn">' + icon('alert') + esc(ns.why) + '</p>' : '';
       const app = e.manual || e.state === 'todo' || (!auto && e.state !== 'posted');
       return '<li class="cn-pl is-' + e.state + (e.net === focusNet ? ' is-focus' : '') + '" data-ctpl="' + e.net + '"><div class="cn-pl-h">' + badge(e.net) + '<b>' + NET[e.net] + (e.kind && e.kind !== it.kind ? ' · ' + KIND[e.kind] : '') + '</b>' +

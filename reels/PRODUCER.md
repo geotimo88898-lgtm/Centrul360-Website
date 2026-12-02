@@ -502,8 +502,9 @@ Răspunsul de la 3: fiecare filmare cu `state` (`filmare`: mai sunt cadre de fil
 puțin un fișier sau un link; `montaj`; `transit`; `gata`) și cadrele ei, fiecare cu `files` (`name`, `size`, `mime`, `at`,
 `url`) și `links` (fișierele prea mari, puse ca link: Drive, WeTransfer, iCloud). Fișierele sunt în stocare la
 `content/shoots/<id>/<cadru>-<aleator>.<ext>` (`.mov` de pe iPhone, `.mp4`, poze), private: le descarci de la `url`
-cu aceeași cheie, `curl -sS --fail -H "$H" -o s1.mov "<url>" || rm -f s1.mov` (o descărcare tăiată iese cu eroare, dar
-lasă fișierul pe jumătate: îl ștergi și o reiei; unul întreg are exact `size` octeți). Merge și pe bucăți, cu `Range`.
+cu aceeași cheie, `curl -sS --fail -H "$H" -o s1.mov "<url>" || { rm -f s1.mov; exit 1; }` (o descărcare tăiată iese
+cu eroare, dar lasă fișierul pe jumătate: îl ștergi și scriptul se oprește, ca să o reiei; unul întreg are exact `size`
+octeți, verifică-l). Merge și pe bucăți, cu `Range`.
 4. Când începi montajul: `{"action":"shoot_state","id":"<id>","state":"montaj"}` (echipa vede „Se montează”).
 5. Montezi reel-ul (`reels/engine`, ca de obicei, cu fișierele lor), îl predai cu `"shootId": "<id>"` la `create`
    (și `requestId`, dacă filmarea răspunde unei cereri), apoi `ready`: intră în Transit, cardul arată „În Transit”, iar
