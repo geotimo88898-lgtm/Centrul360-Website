@@ -18,7 +18,7 @@ const { readJSON } = require('./store');
 
 const BF = {
   start: '2026-11-24T08:00:00.000Z', // Tuesday 24.11, 10:00 in Romania (the same start as the card's)
-  end: '2026-12-04T21:59:59.000Z', // Friday 4.12, 23:59:59 in Romania (the owner, 1.12 23:50: „prelungește campania cu 50% până vineri”)
+  end: '2026-12-06T21:59:59.000Z', // Sunday 6.12, 23:59:59 in Romania (the owner, 2.12 22:55: „până duminică 6.12”; before: Friday 4.12)
   pct: 50,
 };
 const bfOn = (t) => { const x = t || Date.now(); return x >= Date.parse(BF.start) && x <= Date.parse(BF.end); };

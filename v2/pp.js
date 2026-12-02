@@ -27,7 +27,7 @@
   var lei = function (n) { return Math.round(Number(n) || 0).toLocaleString('ro-RO') + ' lei'; };
   var EPI = CFG.epi || null;
   var ZONED = !EPI && !!(CFG.zones && CFG.zones.length); // a treatment with zones: each zone its own sessions, no count for all
-  var END = Date.parse('2026-12-04T21:59:59.000Z'), offset = 0;
+  var END = Date.parse('2026-12-06T21:59:59.000Z'), offset = 0;
   // zones: the zones she ticked (several at once, the owner 2.12), zq: each one's own sessions (the owner, 2.12: „poate vreau 2
   // ședințe de lipo abdomen și doar una de șolduri”), all: the all-zones option (Full Face / Full Body) ticked, qa: its sessions,
   // prev: the zones she had before it (unticked, it gives them back); zone: the one in focus (the last ticked: its photo, its
