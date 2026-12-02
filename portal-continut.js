@@ -557,7 +557,7 @@
   }
   const REASONS = [['moment', 'Nu e momentul potrivit'], ['sunet', 'N-am găsit un sunet potrivit'], ['retea', 'Nu se potrivește pe rețeaua asta'], ['altul', 'Alt motiv']];
   async function skipIt(btn, it, net) {
-    let v = await K.ui().prompt({ title: 'Sari peste ' + NET[net] + '?', message: 'Trece pe următorul loc liber din săptămână.', options: REASONS, value: 'moment', confirmText: 'Sari peste' });
+    let v = await K.ui().prompt({ title: 'Sari peste ' + NET[net] + '?', message: 'Trece pe următorul loc liber.', options: REASONS, value: 'moment', confirmText: 'Sari peste' });
     if (v == null) return;
     let reason = (REASONS.find((x) => x[0] === v) || [])[1] || '';
     if (v === 'altul') {
@@ -568,7 +568,7 @@
     }
     const r = await save({ action: 'app_skip', id: it.id, net, reason }, btn, true);
     if (!r || !r.result) return;
-    K.ui().toast(r.result.moved ? 'Mutat pe ' + short(r.result.moved) + '.' : 'Sărit: nu mai e loc liber pe ' + NET[net] + ' săptămâna asta.', 'success');
+    K.ui().toast(r.result.moved ? 'Mutat pe ' + short(r.result.moved) + '.' : 'Sărit pe ' + NET[net] + '.', 'success');
   }
   // a push opened Conținut on a card: there, and it flashes (final: after the page has its data)
   function focusCard(final) {
@@ -592,18 +592,35 @@
     const list = [...new Set(on)];
     return list.length ? list : (AS[it.kind] || []).slice();
   }
-  // where and when it goes, before he approves (the owner, 15.11): every network of its kind with its day and hour, in
-  // time order, and the ones without a slot (never the same reel everywhere at once: content-plan.js spreads them)
+  // where and when it goes, before he approves (the owner, 15.11; 2.12: no „fără loc” while it can still go): every
+  // network of its kind with its day and hour (the plan gives every reel its days, content-plan.js), „Postat” where it
+  // went, a short reason only where it can't go: the network takes none now (oprit), he took it off there (scos), it is
+  // being made again (la refăcut)
+  const feedOn = (n, it) => { const p = S.d && S.d.posting && S.d.posting[n]; return !p || !p.feed || p.feed[photo(it) ? 'photo' : 'reel'] !== false; };
+  function whyNot(it, n) {
+    if ((it.plan || []).some((e) => e.net === n && e.state === 'skipped')) return 'scos';
+    if (!feedOn(n, it)) return 'oprit';
+    return review(it) === 'redo' ? 'la refăcut' : 'în curând';
+  }
   function slotRow(it, big) {
     const all = (AS[it.kind] || []).slice();
-    const on = all.map((n) => ({ n, e: entryOf(it, n) })).filter((x) => x.e && x.e.at).sort((a, b) => a.e.at.localeCompare(b.e.at));
+    const on = all.map((n) => ({ n, e: entryOf(it, n) })).filter((x) => x.e && x.e.at && x.e.state !== 'missed').sort((a, b) => a.e.at.localeCompare(b.e.at));
     const off = all.filter((n) => !on.some((x) => x.n === n));
     const chip = ({ n, e }) => {
       const d = roDay(e.at), st = e.state === 'posted' ? ' is-posted' : e.state === 'error' ? ' is-bad' : '';
-      return '<span class="cn-sl is-' + n + st + '" title="' + esc(NET[n] + ', ' + when(e.at) + (e.state !== 'planned' && e.state !== 'waiting_access' ? ', ' + STATE[e.state] : '')) + '">' + badge(n) +
-        '<b>' + esc(dow(d)) + (big ? ' ' + dm(d) : '') + '</b><time>' + fTime.format(new Date(e.at)) + '</time></span>';
+      const say = NET[n] + ', ' + (e.repost ? 'repostare, ' : '') + (e.state === 'posted' ? 'postat ' + when(e.postedAt || e.at) : when(e.at) + (e.state !== 'planned' && e.state !== 'waiting_access' ? ', ' + STATE[e.state] : ''));
+      return '<span class="cn-sl is-' + n + st + '" title="' + esc(say) + '">' + badge(n) +
+        (e.state === 'posted' ? '<b>Postat</b><time>' + esc(dm(roDay(e.postedAt || e.at))) + '</time>' : '<b>' + esc(dow(d)) + (big ? ' ' + dm(d) : '') + '</b><time>' + fTime.format(new Date(e.at)) + '</time>') + '</span>';
     };
-    return '<div class="cn-sls' + (big ? ' is-big' : '') + '">' + on.map(chip).join('') + off.map((n) => '<span class="cn-sl is-none" title="' + NET[n] + ': fără loc săptămâna asta">' + badge(n) + '<b>fără loc</b></span>').join('') + '</div>';
+    return '<div class="cn-sls' + (big ? ' is-big' : '') + '">' + on.map(chip).join('') + off.map((n) => { const w = whyNot(it, n); return '<span class="cn-sl is-none" title="' + esc(NET[n] + ': ' + w) + '">' + badge(n) + '<b>' + esc(w) + '</b></span>'; }).join('') + '</div>';
+  }
+  // the first day it goes out (its earliest slot still to come), as he reads it: Azi, Mâine, Mie 3.12 ('' when none)
+  const nextAt = (it) => (it.plan || []).filter((e) => e.at && ['planned', 'todo', 'posting', 'waiting_access'].includes(e.state)).map((e) => e.at).sort()[0] || '';
+  function firstDay(it) {
+    const at = nextAt(it);
+    if (!at) return '';
+    const d = roDay(at), t = S.d.today;
+    return d === t ? 'Azi' : d === addDay(t, 1) ? 'Mâine' : dow(d) + ' ' + Number(d.slice(8, 10)) + '.' + d.slice(5, 7);
   }
   // the owner's controls on the video to approve (15.11: „să-l fac full screen și să dau în spate sau în față”): 3 s back,
   // play / pause, 3 s forward, the position (drag it), the time, full screen (the phone's own player, with its controls)
@@ -692,8 +709,9 @@
   const AREAS = [['video', 'Video', 'video'], ['muzica', 'Muzică', 'note'], ['text', 'Text pe ecran', 'text'], ['caption', 'Caption', 'caption'], ['descriere', 'Descriere', 'desc'], ['hashtag', 'Hashtag-uri', 'hash'], ['altceva', 'Altceva', 'more']];
   const AREA = Object.fromEntries(AREAS.map((a) => [a[0], a[1]]));
   const areaIc = (ic) => (MI[ic] ? mi(ic) : icon(ic));
+  // (in the order they would go out: the first planned day first, then the ones without a day, as they came)
   const queue = () => S.d.items.filter((it) => it.state === 'ready' && review(it) === 'pending' && !it.removed && !it.dropped)
-    .sort((a, b) => String(a.week).localeCompare(String(b.week)) || firstAt(a).localeCompare(firstAt(b)) || String(a.id).localeCompare(String(b.id)));
+    .sort((a, b) => (nextAt(a) || '~').localeCompare(nextAt(b) || '~') || String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id).localeCompare(String(b.id)));
   const redoing = () => S.d.items.filter((it) => review(it) === 'redo' && !it.removed && !it.dropped).sort((a, b) => String(b.redoAt || b.reviewedAt || '').localeCompare(String(a.redoAt || a.reviewedAt || '')));
   function current() {
     const q = queue();
@@ -781,7 +799,7 @@
     // buttons at the bottom and of the speaker
     return '<article class="cn-tx-c" data-cttrid="' + id + '">' + media(it, 'cn-tx-m').replace(/<\/div>$/, '<div class="cn-tx-fv">' + favBtn(it, 'is-on-video') + shareBtn(it, 'is-on-video') + '</div></div>') +
       '<span class="cn-tx-stamp is-ok" aria-hidden="true">' + icon('check') + 'Aprobat</span><span class="cn-tx-stamp is-no" aria-hidden="true">' + icon('undo') + 'De refăcut</span>' +
-      '<div class="cn-tx-i"><div class="cn-tx-h"><small>' + esc(meta) + (it.week ? ' · ' + esc(range(it.week)) : '') + '</small><h3>' + esc(title(it)) + '</h3>' + (it.hook ? '<p class="cn-tx-hook">„' + esc(it.hook) + '”</p>' : '') + storyLink(it) + '</div>' +
+      '<div class="cn-tx-i"><div class="cn-tx-h"><small>' + esc(meta) + (firstDay(it) ? ' · ' + esc(firstDay(it)) : '') + '</small><h3>' + esc(title(it)) + '</h3>' + (it.hook ? '<p class="cn-tx-hook">„' + esc(it.hook) + '”</p>' : '') + storyLink(it) + '</div>' +
       '<div class="cn-tx-w"><small>Când și unde se postează</small>' + slotRow(it, true) + '</div>' + prev + bad + caps +
       '<button type="button" class="k-btn is-ghost is-sm cn-tx-more" data-ctitem="' + id + '">' + icon('pen') + 'Editează textele, detalii</button></div></article>';
   }
@@ -893,7 +911,7 @@
     const dur = (mainVid(it) || {}).dur;
     const foot = n.any ? '<span class="cn-gt-st">' + icon('eye') + k(n.views) + (n.saves + n.shares ? '<em>' + icon('book') + k(n.saves + n.shares) + '</em>' : '') + '</span>'
       : dur && tr ? '<span class="cn-gt-st is-dur">' + Math.round(dur) + ' s</span>' : '';
-    const sub = tr ? (it.week ? 'Săpt. ' + range(it.week) : KIND[it.kind] || '') : when2 ? 'Postat ' + dm(roDay(when2)) : it.week ? 'Săpt. ' + range(it.week) : '';
+    const sub = tr ? firstDay(it) || KIND[it.kind] || '' : when2 ? 'Postat ' + dm(roDay(when2)) : firstDay(it);
     return '<div class="cn-gt' + (tr ? ' is-tr' : '') + (pick ? ' is-pick' + (on ? ' is-on' : '') : '') + '" role="listitem"><button type="button" class="cn-gt-b"' + open + ' aria-label="' + esc(title(it)) + '"><span class="cn-gt-c' + (photo(it) ? ' is-photo' : '') + '">' + img + (tags ? '<span class="cn-gt-tags">' + tags + '</span>' : '') + foot +
       (pick ? '<span class="cn-gt-ck" aria-hidden="true">' + icon('check') + '</span>' : '') + '</span>' +
       '<span class="cn-gt-i"><b>' + esc(title(it)) + '</b><small>' + esc(sub) + '</small>' + (tr || !when2 ? miniSlots(it) : '') + '</span></button>' + (pick ? '' : favBtn(it, 'is-on-cover')) + '</div>';
@@ -1212,11 +1230,13 @@
   // the owner's look decides how a post shows before it goes: approved (solid), waiting for him (dashed), sent back (red)
   const look = (it, e) => (e.state === 'posted' || e.state === 'error' || e.state === 'todo' || e.state === 'posting' ? '' : review(it) === 'approved' ? '' : review(it) === 'redo' ? ' is-redo' : ' is-wait');
   const views = (it, e) => { const s = e.state === 'posted' && it.stats && it.stats[e.net]; return s && s.views != null ? '<em class="cn-cc-v">' + icon('eye') + k(s.views) + '</em>' : ''; };
-  const stMark = (e) => (e.state === 'posted' ? '<i class="cn-cc-s is-good">' + icon('check') + '</i>' : e.state === 'error' ? '<i class="cn-cc-s is-bad">' + icon('alert') + '</i>' : e.state === 'todo' ? '<i class="cn-cc-s is-warn">' + icon('share') + '</i>' : e.state === 'missed' ? '<i class="cn-cc-s">' + icon('ban') + '</i>' : held(e) ? '<i class="cn-cc-s is-warn">' + icon('alert') + '</i>' : '');
+  const stMark = (e) => (e.state === 'posted' ? '<i class="cn-cc-s is-good">' + icon('check') + '</i>' : e.state === 'error' ? '<i class="cn-cc-s is-bad">' + icon('alert') + '</i>' : e.state === 'todo' ? '<i class="cn-cc-s is-warn">' + icon('share') + '</i>' : e.state === 'missed' ? '<i class="cn-cc-s">' + icon('ban') + '</i>' : held(e) ? '<i class="cn-cc-s is-warn">' + icon('alert') + '</i>' : e.repost ? '<i class="cn-cc-s">' + icon('refresh') + '</i>' : '');
+  // an old reel posted again (content-plan.js, the last resort when a network would have none): „Repostare” before its title
+  const nameOf = (it, e) => (e.repost ? 'Repostare · ' : '') + title(it);
   function cchip(it, e, extra) {
     const say = held(e) ? 'Așteaptă: ' + netState(e.net, e.kind).why : CST[e.state] || '';
-    return '<button type="button" class="cn-cc is-' + e.net + ' is-' + e.state + look(it, e) + (held(e) ? ' is-held' : '') + (extra || '') + '" data-ctitem="' + esc(it.id) + '" data-net="' + e.net + '" title="' + esc(NET[e.net] + ', ' + fTime.format(new Date(e.at)) + ': ' + title(it) + ' (' + say + ')') + '">' +
-      thumb(it, 'cn-cc-th') + '<span class="cn-cc-b"><span class="cn-cc-t">' + badge(e.net) + '<time>' + fTime.format(new Date(e.at)) + '</time>' + stMark(e) + '</span><span class="cn-cc-n">' + esc(title(it)) + '</span>' + views(it, e) + '</span></button>';
+    return '<button type="button" class="cn-cc is-' + e.net + ' is-' + e.state + look(it, e) + (held(e) ? ' is-held' : '') + (extra || '') + '" data-ctitem="' + esc(it.id) + '" data-net="' + e.net + '" title="' + esc(NET[e.net] + ', ' + fTime.format(new Date(e.at)) + ': ' + nameOf(it, e) + ' (' + say + ')') + '">' +
+      thumb(it, 'cn-cc-th') + '<span class="cn-cc-b"><span class="cn-cc-t">' + badge(e.net) + '<time>' + fTime.format(new Date(e.at)) + '</time>' + stMark(e) + '</span><span class="cn-cc-n">' + esc(nameOf(it, e)) + '</span>' + views(it, e) + '</span></button>';
   }
   const FIT = 4;
   function calendar() {
@@ -1260,7 +1280,7 @@
   function openDay(d) {
     const list = (dayMap(true)[d] || []);
     const row = ({ it, e }) => '<button type="button" class="cn-dy-r is-' + e.state + look(it, e) + '" data-ctdyitem="' + esc(it.id) + '" data-net="' + e.net + '"><time>' + fTime.format(new Date(e.at)) + '</time>' + thumb(it) +
-      '<span class="cn-main"><b>' + esc(title(it)) + '</b><small>' + badge(e.net) + NET[e.net] + (e.kind && e.kind !== 'reel' ? ' · ' + KIND[e.kind] : '') + '</small>' + (e.state === 'posted' ? statLine((it.stats || {})[e.net]) : '') + '</span>' +
+      '<span class="cn-main"><b>' + esc(nameOf(it, e)) + '</b><small>' + badge(e.net) + NET[e.net] + (e.kind && e.kind !== 'reel' ? ' · ' + KIND[e.kind] : '') + '</small>' + (e.state === 'posted' ? statLine((it.stats || {})[e.net]) : '') + '</span>' +
       '<span class="k-tag ' + (look(it, e) === ' is-wait' ? 'is-warn' : look(it, e) === ' is-redo' ? 'is-bad' : held(e) ? 'is-warn' : CTONE[e.state]) + '">' + (look(it, e) === ' is-wait' ? 'De aprobat' : look(it, e) === ' is-redo' ? 'De refăcut' : held(e) ? 'Așteaptă' : CST[e.state]) + '</span></button>';
     const dd = K.drawer({
       title: cap1(new Intl.DateTimeFormat('ro-RO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d + 'T12:00:00Z'))), subtitle: pl(list.filter((x) => x.e.state !== 'skipped').length, 'postare', 'postări'), icon: 'calendar', width: 480,
@@ -1693,7 +1713,7 @@
       const stop = auto && !ready && !e.hold && (e.state === 'planned' || e.state === 'waiting_access') ? '<p class="cn-err is-warn">' + icon('alert') + esc(ns.why) + '</p>' : '';
       const app = e.manual || e.state === 'todo' || (!auto && e.state !== 'posted');
       return '<li class="cn-pl is-' + e.state + (e.net === focusNet ? ' is-focus' : '') + '" data-ctpl="' + e.net + '"><div class="cn-pl-h">' + badge(e.net) + '<b>' + NET[e.net] + (e.kind && e.kind !== it.kind ? ' · ' + KIND[e.kind] : '') + '</b>' +
-        (app ? '<span class="k-tag">' + icon('share') + 'Din aplicație</span>' : '') + '<span class="k-tag ' + TONE[e.state] + '">' + STATE[e.state] + '</span></div>' +
+        (e.repost ? '<span class="k-tag">' + icon('refresh') + 'Repostare</span>' : '') + (app ? '<span class="k-tag">' + icon('share') + 'Din aplicație</span>' : '') + '<span class="k-tag ' + TONE[e.state] + '">' + STATE[e.state] + '</span></div>' +
         '<p>' + esc(when(e.postedAt || e.at)) + (e.url ? ' · <a href="' + esc(e.url) + '" target="_blank" rel="noopener">Deschide</a>' : '') + '</p>' + manualLine(e) +
         (e.skips && e.skips.length ? '<p class="cn-pl-sk">' + icon('ban') + '<span>Sărit ' + e.skips.map((k) => esc(dow(roDay(k.at)) + ' ' + fTime.format(new Date(k.at)) + ': ' + k.reason)).join(' · ') + '</span></p>' : '') +
         (e.error && e.state !== 'posted' ? '<p class="cn-err">' + esc(e.error) + (e.tries ? ' (' + e.tries + '/3)' : '') + '</p>' : '') + (e.hold && e.state === 'planned' ? '<p class="cn-err is-warn">' + esc(e.hold) + '</p>' : '') + stop +
@@ -1836,7 +1856,7 @@
     openId = id; focusNet = net || '';
     if (!S.r && (it.plan || []).some((e) => e.state === 'posted')) setTimeout(() => loadResults(), 0);
     dr = K.drawer({
-      title: title(it), subtitle: esc([KIND[it.kind], it.rubric, it.keyword ? '„' + it.keyword + '”' : '', it.week ? range(it.week) : ''].filter(Boolean).join(' · ')), icon: photo(it) ? 'layers' : 'video', width: 540,
+      title: title(it), subtitle: esc([KIND[it.kind], it.rubric, it.keyword ? '„' + it.keyword + '”' : '', firstDay(it)].filter(Boolean).join(' · ')), icon: photo(it) ? 'layers' : 'video', width: 540,
       body: itemBody(it), focus: false, footer: itemFoot(it) || ' ',
       onClose: () => { dr = null; openId = ''; focusNet = ''; },
       onMount(el) {
@@ -1888,7 +1908,7 @@
           if (e.target.closest('[data-ctredo]')) return openRedo(id);
           if (e.target.closest('[data-ctskip]')) {
             if (!(await K.ui().confirm({ title: 'Scoți „' + title(cur) + '”?', message: 'Nu se mai postează nicăieri.' + withFrames([id]), confirmText: 'Scoate', danger: true }))) return;
-            if (await save({ action: 'skip', id })) { K.ui().toast('Scos din săptămână.', 'success'); if (dr) dr.close(); }
+            if (await save({ action: 'skip', id })) { K.ui().toast('Scos.', 'success'); if (dr) dr.close(); }
           }
         });
       },
@@ -1910,7 +1930,9 @@
       (STORY[n] ? '<div class="cn-nf"><label class="k-field cn-nf-w"><span>Ore story</span><input type="text" inputmode="numeric" maxlength="40" placeholder="10:00, 15:00, 21:00" data-ctstory="' + n + '" value="' + esc(((st.storyTimes || {})[n] || []).join(', ')) + '"></label>' +
         q(n, 'full', 'story', 'Story-uri pe săpt.') + '</div>' : '') + '</div>';
     const body = '<section class="cn-set"><h5>Cum postează fiecare rețea acum</h5>' + netsRow() + '</section>' +
-      '<section class="cn-set"><h5>Rețele, ore și cote pe săptămână</h5><p class="cn-set-p">Din aplicație: la ora din program primești o notificare și postezi tu, cu sunetul din aplicație. Automat: se postează singur, prin API.</p>' + NETS.map(card).join('') + '</section>' +
+      '<section class="cn-set"><h5>Rețele, ore și cote pe săptămână</h5><p class="cn-set-p">Din aplicație: la ora din program primești o notificare și postezi tu, cu sunetul din aplicație. Automat: se postează singur, prin API.</p>' +
+      '<p class="cn-set-p">Reels: unul pe zi pe fiecare rețea, la prima oră, cât sunt reel-uri aprobate; când sunt puține, la 2-3 zile, pe rând. Peste 7 pe săptămână, și la a doua oră. 0 oprește reels pe rețea.</p>' + NETS.map(card).join('') + '</section>' +
+      '<section class="cn-set"><h5>Repostare</h5><div class="cn-setr cn-api"><span>Când o rețea n-ar avea niciun reel aprobat a doua zi, repostează cel mai bun reel postat acolo acum cel puțin 45 de zile</span>' + K.toggle('ct_repost', st.repost !== false) + '</div></section>' +
       '<section class="cn-set"><h5>Prima săptămână</h5><label class="k-field"><span>Luni</span><input type="date" data-ctstart value="' + esc(st.startWeek) + '"></label></section>' +
       '<section class="cn-set"><h5>Concurenți</h5><label class="k-field"><span>Nu apar în texte</span><input type="text" data-ctcomp maxlength="600" placeholder="Nume, despărțite prin virgulă" value="' + esc((st.competitors || []).join(', ')) + '"></label></section>';
     // Ținte lunare: the followers gained per network, the views, the organic leads (empty: no goal)
@@ -1960,7 +1982,8 @@
           const competitors = el.querySelector('[data-ctcomp]').value;
           const goals = { followers: {} };
           el.querySelectorAll('[data-ctgoal]').forEach((x) => { const v = Math.round(Number(x.value)); const key = x.dataset.ctgoal; if (!(v > 0)) return; if (key.startsWith('f_')) goals.followers[key.slice(2)] = v; else goals[key] = v; });
-          if (await save({ action: 'settings', nets, modes, times, photoTime, storyTimes, quotas, startWeek: start || st.startWeek, competitors, goals }, b)) { K.ui().toast('Salvat.', 'success'); d.close(); loadResults(true); }
+          const repost = !!(el.querySelector('input[name="ct_repost"]') || {}).checked;
+          if (await save({ action: 'settings', nets, modes, times, photoTime, storyTimes, quotas, startWeek: start || st.startWeek, competitors, goals, repost }, b)) { K.ui().toast('Salvat.', 'success'); d.close(); loadResults(true); }
         });
       },
     });
