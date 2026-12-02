@@ -32,7 +32,7 @@
 //    seq { id, i (0, 1 …), n }. Only the first (i 0) takes a slot; the others follow it on each of its networks, at its
 //    time plus i seconds (entries marked follow: they take no slot and no quota), and go out right after it, in order,
 //    never before the one before them is posted (due()), and only once the whole sequence is approved. A frame taken off
-//    a network is passed over there.
+//    a network is passed over there. One that goes out on a later try takes the frames after it along.
 //  - A story's own day (day: 'YYYY-MM-DD', set with move(id, week, day)): the re-plan puts it there when the day has a free
 //    story time (else on the nearest day of its week), so a week of sequences goes one a day, in the order chosen.
 //  - An evergreen story (evergreen: true) is never planned in a week: it is the reserve the coverage guard posts when a
@@ -316,8 +316,9 @@ function syncSeq(items, now) {
   });
   let n = 0;
   members.forEach((list, id) => {
-    const h = heads.get(id);
-    list.forEach((m) => {
+    const h = heads.get(id), frames = (h ? [h] : []).concat(list);
+    // in order: the frame before is settled first (a frame waits for it, below)
+    list.sort((a, b) => Number(a.seq.i) - Number(b.seq.i)).forEach((m) => {
       const i = Number(m.seq.i) || 0;
       const hp = h ? (h.plan || []) : [];
       m.plan = (m.plan || []).filter((fe) => { const keep = !loose(fe) || hp.some((e) => e.net === fe.net); if (!keep) n++; return keep; });
@@ -328,8 +329,14 @@ function syncSeq(items, now) {
         const state = e.state === 'posted' || e.state === 'posting' ? 'planned' : e.state === 'error' ? 'planned' : e.state === 'todo' ? 'planned' : e.state;
         if (!fe) { m.plan.push({ net: e.net, kind: e.kind, slot: e.slot, at, state, follow: true }); n++; return; }
         if (!loose(fe)) return;
-        // its first went out long ago and it never followed (it failed, the clock stopped): it doesn't go out alone, late
-        if ((e.state === 'posted' || e.state === 'error') && !(fe.tries > 0) && Date.parse(at) < t - STALE_MS) { fe.state = 'missed'; fe.missedAt = iso(t); n++; return; }
+        // its first went out long ago and it never followed (it failed, the clock stopped): it doesn't go out alone, late.
+        // Late from its time or from when the frame before it went out there (one that went on a later try: the frames
+        // after it follow it); while that frame is still on its way (tried again, posting), it waits for it
+        if ((e.state === 'posted' || e.state === 'error') && !(fe.tries > 0)) {
+          const pe = prevOn(frames, i, e.net).e;
+          const from = Math.max(Date.parse(at), pe && pe.state === 'posted' ? Date.parse(pe.postedAt) || 0 : 0);
+          if (!(pe && (pe.state === 'planned' || pe.state === 'posting')) && from < t - STALE_MS) { fe.state = 'missed'; fe.missedAt = iso(t); n++; return; }
+        }
         if (fe.at !== at || fe.state !== state || !fe.follow) { Object.assign(fe, { at, state, slot: e.slot, follow: true }); n++; }
       });
     });
@@ -424,12 +431,14 @@ function due(items, settings, now) {
       if (!st.nets[e.net]) return;
       const t = Date.parse(e.at);
       if (e.state === 'posting') out.push({ it, e });
-      else if (ok && !isApp(st, e.net, e.kind || kindOn(it, e.net)) && e.state === 'planned' && t <= now && (t >= now - STALE_MS || e.tries > 0) && !(e.retryAt && Date.parse(e.retryAt) > now)) out.push({ it, e });
+      // a sequence's later frame: late from when the frame before it goes (below)
+      else if (ok && !isApp(st, e.net, e.kind || kindOn(it, e.net)) && e.state === 'planned' && t <= now && (t >= now - STALE_MS || e.tries > 0 || follower(it)) && !(e.retryAt && Date.parse(e.retryAt) > now)) out.push({ it, e });
     });
   });
   out.sort((x, y) => Date.parse(x.e.at) - Date.parse(y.e.at));
   // a follower only once the one before it is posted, or goes just before it now; the one before it is the frame that
-  // goes out in that place (never one the producer skipped: the one he handed in again), past one taken off that network
+  // goes out in that place (never one the producer skipped: the one he handed in again), past one taken off that network.
+  // Late (75 minutes) from its time or from when that one went out: after one that went on a later try, the rest follow
   const kept = new Set();
   return out.filter(({ it, e }) => {
     const q = seqOf(it);
@@ -438,6 +447,7 @@ function due(items, settings, now) {
     if (i > 0 && e.state !== 'posting') {
       const p = prevOn(seqs.get(q.id), i, e.net), goes = kept.has(q.id + '|' + e.net + '|' + p.j);
       if (!(p.e && (p.e.state === 'posted' || goes))) return false;
+      if (!(e.tries > 0) && Date.parse(e.at) < now - STALE_MS && !goes && !(Date.parse(p.e.postedAt) >= now - STALE_MS)) return false;
     }
     kept.add(q.id + '|' + e.net + '|' + i);
     return true;

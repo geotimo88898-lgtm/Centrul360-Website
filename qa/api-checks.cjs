@@ -3188,6 +3188,27 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       wr(SK, keepSet);
       check('CT', 'a story frame after one he took off a network goes out there after the frame before it: the clock, the drawer and „Postează acum”',
         offMid._status === 200 && nextMid.join() === ms[2].id && btnMid && nowMid._status === 200 && !!nowMid.result, { skip: offMid._status, due: nextMid, drawer: btnMid, now: [nowMid._status, nowMid.error] });
+
+      // a story frame that goes out on a later try (90 minutes after its time) takes the frames after it along: none is
+      // missed, the clock takes them right after it; a frame tried again in the middle keeps the last one waiting for it.
+      // One that never followed a frame out long ago (the clock stopped) is still missed
+      const fr9 = (sid, T, i, e) => ({ id: sid + i, kind: 'story', state: 'ready', review: 'approved', seq: { id: sid, i, n: 3 },
+        plan: [Object.assign({ net: 'fb', kind: 'story', at: new Date(T + i * 1000).toISOString(), state: 'planned' }, i ? { follow: true } : {}, e)] });
+      const N9 = Date.now(), T9 = N9 - 92 * 60e3;
+      const r0 = [fr9('qa-r0-', T9, 0, { state: 'posted', postedAt: new Date(N9).toISOString(), tries: 2 }), fr9('qa-r0-', T9, 1, {}), fr9('qa-r0-', T9, 2, {})];
+      PL.reflow(r0, fbAuto, N9 + 4 * 60e3);
+      const d0 = PL.due(r0, fbAuto, N9 + 5 * 60e3).map((x) => x.it.id);
+      const r1 = [fr9('qa-r1-', T9, 0, { state: 'posted', postedAt: new Date(T9).toISOString() }), fr9('qa-r1-', T9, 1, { tries: 2, error: 'Meta: eroare', retryAt: new Date(T9 + 92 * 60e3).toISOString() }), fr9('qa-r1-', T9, 2, {})];
+      PL.reflow(r1, fbAuto, T9 + 77 * 60e3);
+      const mid1 = r1[2].plan[0].state;
+      Object.assign(r1[1].plan[0], { state: 'posted', postedAt: new Date(T9 + 93 * 60e3).toISOString() });
+      PL.reflow(r1, fbAuto, T9 + 94 * 60e3);
+      const d1 = PL.due(r1, fbAuto, T9 + 94 * 60e3).map((x) => x.it.id);
+      const r2 = [fr9('qa-r2-', N9 - 3 * 3600e3, 0, { state: 'posted', postedAt: new Date(N9 - 3 * 3600e3).toISOString() }), fr9('qa-r2-', N9 - 3 * 3600e3, 1, {}), fr9('qa-r2-', N9 - 3 * 3600e3, 2, {})];
+      PL.reflow(r2, fbAuto, N9);
+      check('CT', 'a story frame that goes out on a later try takes the frames after it along (none missed); one never followed long after a frame went out is missed',
+        r0.slice(1).every((x) => x.plan[0].state === 'planned') && d0.join() === 'qa-r0-1,qa-r0-2' && mid1 === 'planned' && d1.join() === 'qa-r1-2' && r2.slice(1).every((x) => x.plan[0].state === 'missed'),
+        { thirdTry: [r0.map((x) => x.plan[0].state), d0], middle: [mid1, r1.map((x) => x.plan[0].state), d1], stopped: r2.map((x) => x.plan[0].state) });
     }
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
