@@ -61,13 +61,11 @@ function cdEnd() {
 const CD = () => '{COUNTDOWN(' + cdEnd() + ',5)}';
 // the one countdown title of a responsive ad (Google counts it as up to 8 characters; Romanian may show „59 de minute”, 12)
 const H_CD = 'Oferta Expiră în {CD}';
-// the real Google rating of each clinic (3.12): Timișoara 4,9 from 210 reviews, Arad 5,0 from 153. {R} / {N} in a text; the
-// clinic's lines of 1.12 (gads-plan.js H_ALL, „5,0”, „300”) are said with these in every ad made here
-const RATING = { tm: { R: '4,9', N: '200' }, ar: { R: '5,0', N: '150' } };
+// the real Google rating of each clinic (gads-plan.js CITIES rating / reviews, filled by fill()): {R} / {N} in a text
 const rated = (s) => String(s).split('Nota 5,0 pe Google').join('Nota {R} pe Google').split('Peste 300 de Recenzii').join('Peste {N} de Recenzii');
 const tx = (s, k, at) => {
   const v = prices(k, at == null ? NOW() : at);
-  return fill(rated(s), k).split('{R}').join(RATING[k].R).split('{N}').join(RATING[k].N).replace(/\{\$([\w~+/]+)\}/g, (m, id) => (v[id] > 0 ? thousands(v[id]) : m)).split('{CD}').join(CD());
+  return fill(rated(s), k).replace(/\{\$([\w~+/]+)\}/g, (m, id) => (v[id] > 0 ? thousands(v[id]) : m)).split('{CD}').join(CD());
 };
 const shown = (s) => String(s).replace(/\{COUNTDOWN\([^)]*\)\}/g, '59 de minute');
 
