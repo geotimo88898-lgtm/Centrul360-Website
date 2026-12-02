@@ -308,11 +308,18 @@ async function quote(city, items, at) {
   const full = lines.reduce((s, l) => s + l.full, 0), amount = lines.reduce((s, l) => s + l.price, 0);
   const tl = await tiers();
   const reached = tl.filter((x) => amount >= x.at), next = tl.find((x) => amount < x.at) || null;
-  // the visit she books: the main treatment (the dearest session) is her first session
+  // the visit she books: the main treatment (the dearest session) is her first session, with the other zones of its procedure
+  // (one card in her cart, v2/shop.js: HIFU Gușă + Gât + Contur mandibular), one session on each zone, at most 90 minutes like a
+  // Full Body (the desk plans the rest)
   const main = lines.slice().sort((a, b) => b.unit - a.unit)[0];
+  const procOf = (id) => { const p = all.get(id) || {}; if (p.bundle) return 'k:' + p.id; const b = p.base || p.id; return 'p:' + (FULL_OF[b] || b); };
+  const zoneMin = lines.filter((l) => procOf(l.id) === procOf(main.id)).reduce((s, l) => s + (Number(l.minutes) || 0), 0);
+  const minutes = Math.max(Number(main.minutes) || 0, Math.min(90, zoneMin));
   // the discount this cart really has (some sessions have a price of their own, 2.12): -50% only when it is
-  return { city, lines, full, amount, saved: full - amount, bf: bfOn(now), pct: bfOn(now) ? pctOf(full, amount) : require('./pay').BONUS_PCT, end: BF.end, reached, next: next ? Object.assign({ missing: next.at - amount }, next) : null, main: { id: main.ref, name: main.name, minutes: main.minutes } };
+  return { city, lines, full, amount, saved: full - amount, bf: bfOn(now), pct: bfOn(now) ? pctOf(full, amount) : require('./pay').BONUS_PCT, end: BF.end, reached, next: next ? Object.assign({ missing: next.at - amount }, next) : null, main: { id: main.ref, name: main.name, minutes } };
 }
+// Full Face is the all-zones option of a procedure (HIFU Full Face: HIFU on every zone of the face), on the same card in her cart
+const FULL_OF = { 'hifu-full-face': 'hifu', 'biolifting-full-face': 'biolifting' };
 const summary = (q) => q.lines.map((l) => l.name + (l.qty > 1 ? ' × ' + l.qty : '')).join(' + ');
 const giftsOf = (q) => q.reached.map((x) => x.title + (x.sub ? ' ' + x.sub : '')).join('; ');
 

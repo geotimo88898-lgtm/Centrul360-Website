@@ -938,8 +938,9 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .sp-sc{ flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; margin:14px -16px 0; padding:0 16px 4px; }
 .sp-lz{ display:grid; gap:2px; margin:0 2px 10px; font-size:16px; font-weight:700; letter-spacing:-.015em; color:var(--l1); }
 .sp-lz small{ font-size:14px; font-weight:500; letter-spacing:0; color:var(--l2); }
-.sp-sc .sp-row{ margin-top:12px; }
-.sp-sc .sp-row > span{ font-size:15.5px; }
+/* (the sessions: in the fixed foot, by the total, always in sight) */
+.sp-ft .sp-row{ margin:0 0 10px; padding:3px 3px 3px 14px; }
+.sp-ft .sp-row > span{ font-size:15.5px; }
 .sp-ft{ flex:none; margin:8px -16px 0; padding:12px 16px 0; border-top:.5px solid rgba(11,11,13,.1); }
 .sp-tot{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:0 2px 12px; min-width:0; }
 .sp-tot > span:first-child{ display:grid; gap:2px; min-width:0; font-size:16px; font-weight:650; letter-spacing:-.01em; color:var(--l1); }
@@ -979,6 +980,24 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .sh-cap{ margin:0 2px 12px; padding:11px 14px; border-radius:14px; font-size:14px; line-height:1.4; font-weight:500; color:#7a3a28; background:#fbece6; }
 .sh-sheet > .sh-cap{ position:absolute; z-index:6; left:16px; right:16px; bottom:calc(92px + env(safe-area-inset-bottom)); margin:0; box-shadow:0 14px 30px -16px rgba(122,58,40,.5); }
 @media (prefers-reduced-motion:reduce){ .sh-ck .ckw,.sh-ck button,.sh-ck .bx,.sh-zmore,.sh-zmore svg{ transition:none !important; } }
+/* ================= the cart's cards after the review (2.12): the same bin on every card, bigger taps, nothing cut =================
+   Every card ends with its stepper; at its lowest count the minus is the bin and takes the whole card out (a package with zones:
+   the bin alone, in the same place). A card with zones says nothing more under its name: its ticked zones and its sessions say
+   it. The steppers and the round buttons are 44 px for her fingers (one stepper sets the sessions of a whole procedure). The
+   sheet's panes only move up and down. At 320 px the bottom bar's words take two lines rather than being cut. */
+.sh-g .sh-li-x:empty{ display:none; }
+.sh-step{ height:50px; }
+.sh-step button{ width:44px; height:44px; }
+.sh-step button svg{ width:16px; height:16px; }
+.sh-step output{ min-width:38px; font-size:17px; }
+.sh-ic{ width:44px; height:44px; }
+.sh-ic svg{ width:18px; height:18px; }
+.sh-body{ overflow:hidden; overflow:clip; }
+/* the bin alone (a package with zones): the stepper's width, the bin where the stepper's bin is, „Scoate” next to it */
+.sh-step.bo{ width:132px; }
+.sh-step.bo button{ display:flex; align-items:center; justify-content:flex-start; gap:9px; width:100%; padding:0 14px; border-radius:999px; font-size:15.5px; font-weight:600; letter-spacing:-.01em; }
+.sh-step.bo button svg{ flex:none; }
+@media (max-width:360px){ .sh-ft-t small{ white-space:normal; line-height:1.25; } }
 .sh-pk-m .inc{ font-size:13.5px; line-height:1.35; color:var(--l1); }
 /* the home's rhythm (the owner, 25.11: „golul dintre recenzii și garanție e prea mare”): the reviews and the guarantee card at
    the same distance as the other sections */

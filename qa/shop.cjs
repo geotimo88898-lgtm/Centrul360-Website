@@ -120,6 +120,11 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('at most 10 sessions of one', (await S.quote('Timișoara', [{ id: 'liposonix', qty: 99 }])).lines[0].qty === 10);
   check('no volume bonuses for now', q.reached.length === 0 && !q.next, q.reached);
   check('the main treatment is the dearest line (the Liposonix package, a session of 45 min)', q.main.minutes === 45 && q.main.id === 'liposonix-o-zona-corporala-2-sedinte', q.main);
+  // her first visit holds the zones of its procedure (2.12: one HIFU card with its zones in the cart, v2/shop.js firstVisit)
+  const qz = await S.quote('Timișoara', [{ id: 'hifu', zone: 'Gușă' }, { id: 'hifu', zone: 'Gât' }, { id: 'ems', zone: 'Coapse' }, { id: 'hifu', zone: 'Contur mandibular' }]);
+  check('the first visit: HIFU on 3 zones is one visit of 3 × 15 = 45 min (EMS apart), not one zone of 15', qz.main.minutes === 45 && qz.main.id === 'hifu-o-zona-mica-faciala-1-sedinta', qz.main);
+  const qx = await S.quote('Timișoara', ['Abdomen inferior', 'Abdomen superior', 'Flancuri'].map((z) => ({ id: 'liposonix', zone: z, qty: 2 })));
+  check('the first visit: at most 90 min, like a Full Body (Liposonix on 3 zones × 2: the desk plans the rest)', qx.main.minutes === 90, qx.main);
   check('EMS in Arad: not in the city', (await S.quote('Arad', [{ id: 'ems' }])).error === 'not_in_city');
   check('an empty cart', (await S.quote('Timișoara', [])).error === 'empty');
   check('the massage is in the list: 160 → 80 (the owner, 25.11)', (tm.find((p) => p.id === 'masaj-facial') || {}).price === 80);
