@@ -421,7 +421,9 @@ function viewOf(j, p, once, defaults) {
       newCampaign: true, audience: { women: false, ages: c.ages || [], km: 0 }, dest: { kind: 'form' }, creative: picture(c.image) ? { type: 'image', src: ver(picture(c.image), urlOf(c.image)) } : null,
       text: String(c.text || ''), headlines: (c.headlines || []).filter(Boolean).map(String), description: String(c.description || ''), cta: c.cta || '', why: String(j.why || ''), from: j.notBefore || '', until: '' };
   }
-  const changes = Array.isArray(j.actions) ? j.actions.map(actionLine) : Object.keys(OTHER).filter((k) => j[k]).map((k) => OTHER[k]);
+  // a Google Ads job may list what it does in its own words (gads.show), else its kind
+  const changes = Array.isArray(j.actions) ? j.actions.map(actionLine) : j.gads && Array.isArray(j.gads.show) && j.gads.show.length ? j.gads.show.map(String)
+    : Object.keys(OTHER).filter((k) => j[k]).map((k) => OTHER[k]);
   return { kind: 'changes', title: String(j.why || j.id), changes, why: String(j.why || ''), from: j.notBefore || '' };
 }
 function labelOf(j, r, ctx) {

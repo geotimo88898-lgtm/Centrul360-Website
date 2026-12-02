@@ -850,6 +850,38 @@ const GP = require('./gads-plan');
 const GADS_CONV = { id: 'gads-conv-2026-12-01', why: 'Google Ads: conversiile (cumpărare online, programare)', gads: { ops: GP.conversions() } };
 const GADS_TM = { id: 'gads-search-tm-2026-12-01', why: 'Google Ads: campania de căutare din Timișoara (oprită până la „da”)', gads: { ops: GP.gsearch('tm') } };
 const GADS_AR = { id: 'gads-search-ar-2026-12-01', why: 'Google Ads: campania de căutare din Arad (oprită până la „da”)', gads: { ops: GP.gsearch('ar') } };
+// 2.12, 14:15 (George: „în rest e perfect cum ai spus tu… doar să ai mare grijă la pixeli”, then „pune 75 lei cu 50 lei”,
+// „să fie perfect executată… vânzări controlate pe site”): the two search campaigns start, Timișoara at 75 lei a day and Arad
+// at 50, at most 3 lei a click as made, with the specialist's audit applied first (api/_lib/gads-plan.js, each job alone, so
+// one refused never holds another). Pushed with the new tag on the site (AW-18608794841) or after it is live, so the first
+// click already counts; they serve once his card is in the account. Before the start, by hand in Google Ads (only its own pages
+// change these): Recomandări → Aplicare automată, all off; Elemente → ⋮ → Elemente automate la nivel de cont, all off;
+// Administrator → Setările contului → Sugestii de anunțuri, off. So the launch waits in Transit (his yes, its card lists them).
+// what counts: only the paid purchase (the booking stays to watch); each click tagged with its campaign
+const GADS_MEASURE = { id: 'gads-measure-2026-12-02', why: 'Google Ads: doar cumpărarea plătită contează; programarea rămâne de urmărit', gads: { ops: GP.measureOps() } };
+// only our texts: no titles or descriptions written by Google (off by default for Search; pinned, alone in case it's refused)
+const GADS_ACA_OFF = { id: 'gads-aca-off-2026-12-02', why: 'Google Ads: doar textele noastre, fără texte scrise automat de Google', gads: { ops: GP.acaOffOps() } };
+// the value next to the ad: „până la 50%” while the site's discount is on (it stops by itself on its last day; built when the
+// script asks, so a job not made by then is closed with nothing made), and the Card de Sărbători, „Plătești 990 lei / Primești
+// 2.500 lei în tratamente” (the same until its last day of sale)
+const GADS_PROMO = { id: 'gads-promo-2026-12-02', why: 'Google Ads: reducerea de până la 50% lângă reclame, cât ține pe site', gads: { get ops() { return GP.promoOps(Date.now()); } } };
+const GADS_CARD = { id: 'gads-card-2026-12-02', why: 'Google Ads: Cardul de Sărbători lângă reclame (plătești 990 lei, primești 2.500 lei)', gads: { get ops() { return GP.cardOps(Date.now()); } } };
+// the prices next to the ads, per area (gads-plan.js priceOps: the entry treatments and the recommended package, at the site's
+// price when the script asks). Pushed only once the new package prices are on main (another session, 2.12): an asset keeps the
+// prices it was made with, a later change of LADDER or of the discount needs a new price job
+const GADS_PRICE = { id: 'gads-price-2026-12-02', why: 'Google Ads: prețurile reale lângă reclame, pe zone (gușă, față, corp)', gads: { get ops() { return GP.priceOps(Date.now()); } } };
+// an hour before the -50% ends (shop.js BF.end; an extension written there moves it): the prices after it, by themselves.
+// It waits for gads-price, made and ok (it removes that job's links by their place)
+const GADS_PRICE_AFTER = { id: 'gads-price-after-bf-2026-12-04', why: 'Google Ads: prețurile de după reducere, schimbate singure la final',
+  notBefore: new Date(Date.parse(require('./shop').BF.end) - 3599e3).toISOString(), gads: { get ops() { return GP.priceSwitchOps(GADS_PRICE.id); } } };
+// the start, all or nothing: the negatives that blocked buyers off and about 160 in per clinic, the keywords that mean something
+// else paused and precise ones added, the „Clinică estetică” group, a new ad in every group (the old one paused, 21 ads he hasn't
+// seen), the HIFU Gușă sitelink with the site's words, 2 sitelinks and 4 callouts; then the budgets (75 and 50 lei) and ENABLED,
+// last. What it changes of 1.12 it names by the 1.12 jobs' results ({made:…}). With transit (the 2.12 rule above): the Google Ads
+// script is served it only after his yes in Transit reclame; its card (gads.show) lists what it does and the three switches
+// above, to turn off before he approves
+const GADS_LAUNCH = { id: 'gads-launch-2026-12-02', transit: true, why: 'Google Ads: pornesc căutările spre site, Timișoara 75 lei pe zi și Arad 50, cu reclamele noi',
+  gads: { ops: GP.launchOps(), show: GP.launchShow() } };
 // 1.12, dimineața (the rule: under 13 lei a lead, with bookings = +20% a day): the iPad video (B3, TM), 30.11: 10 leads at 4,3 lei and
 // a booking, 43 of its 48 lei spent
 const B3_UP2 = { id: 'leads-b3-up-2026-12-01', act: 'act_4502494523405059', why: 'Video-ul iPad (TM): 10 leaduri la 4,3 lei și o programare, +20% după plan', actions: [
@@ -912,6 +944,13 @@ const LEADS_M2_REELS = { id: 'leads-m2-reels-2026-12-02', transit: true, why: 'R
       why: 'Același reel pentru Arad (banner „ARAD! Căutăm 8 doamne”), în Reels și Stories' }),
   ] } };
 const JOBS = [
+  GADS_MEASURE,
+  GADS_ACA_OFF,
+  GADS_PROMO,
+  GADS_CARD,
+  GADS_PRICE,
+  GADS_PRICE_AFTER,
+  GADS_LAUNCH,
   B3_UP3,
   LEADS_M2_FEED,
   LEADS_M2_REELS,
@@ -2035,14 +2074,19 @@ async function run(opts) {
         continue;
       }
       if (bj.claimed[j.id]) continue; // the script is on it
+      // what it names of an earlier job ({made:<job>:<n>}) from that job's results (gads-bridge.js opsOf): not made yet, it
+      // waits; nothing left to do (e.g. a promotion once the offer is over): closed, written down, never served
+      const ops = BR.opsOf(j, bj.done, '{cid}');
+      if (!ops) continue;
+      if (!ops.length) { doc.done[j.id] = new Date().toISOString(); doc.log.push({ job: j.id, at: doc.done[j.id], gads: 'nothing', why: j.why }); await save(); continue; }
       let r;
       try {
         const st = await GA.summary();
         if (!(st.connected && st.customerId && st.check && st.check.ok)) continue; // the script in Google Ads takes it
-        r = await GA.mutate(j.gads.ops, { validateOnly: true });
+        r = await GA.mutate(ops, { validateOnly: true });
         if (!r.error) {
           if (!(await BR.claim(j.id, 'api'))) continue;
-          r = await GA.mutate(j.gads.ops);
+          r = await GA.mutate(ops);
           await BR.finish(j.id, 'api', r.error ? { ok: false, errors: [r.error + ' ' + (r.message || '')] } : { ok: true, results: (r.results || []).map((x) => x.resourceName) });
         }
       } catch (e) { r = { error: e.message }; }
