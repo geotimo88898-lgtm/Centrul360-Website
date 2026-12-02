@@ -68,9 +68,10 @@ async function once(job) {
 // Transit reclame (George, 2.12): each card as it stands (waiting, approved, rejected, a change asked, with his note), when,
 // and what of it is on Meta. Read only: the 5-minute clock keeps the cards in step with the code (api/_lib/ads-transit.js).
 async function transit() {
-  const doc = await require('./_lib/ads-transit').load();
+  const TA = require('./_lib/ads-transit'), doc = await TA.load();
   const d = (await store.readJSON('data/ads-once.json', {})) || {};
-  const madeOf = (r) => (r.campaign || r.ad ? ((((d.site || {})[r.job] || {})[r.campaign] || {}).ads || {})[r.ad] || '' : (d.done || {})[r.job] || '');
+  // on Meta as his page says it (ads-transit.js made()): a job given up, or one Google Ads refused, is not
+  const madeOf = (r) => (!TA.made(d, { id: r.job }, r) ? '' : r.campaign || r.ad ? ((((d.site || {})[r.job] || {})[r.campaign] || {}).ads || {})[r.ad] || '' : (d.done || {})[r.job] || '');
   const items = Object.values(doc.items || {}).map((r) => ({ id: r.id, job: r.job, campaign: r.campaign || '', ad: r.ad || '', status: r.status, at: r.at || '', decidedAt: r.decidedAt || '', redone: r.redone || '', note: r.note || '', made: madeOf(r) }));
   const jobs = [...new Set(items.map((x) => x.job))].map((id) => ({ id, done: (d.done || {})[id] || '', log: (d.log || []).filter((e) => e.job === id).slice(-8) }));
   return { items, jobs, running: d.running || null };
@@ -424,3 +425,4 @@ module.exports = async (req, res) => {
     res.status(500).json({ error: 'failed' });
   }
 };
+module.exports.transit = transit; // (qa/api-checks.cjs reads it before it is sealed)

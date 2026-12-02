@@ -2553,6 +2553,10 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       const L10 = await api('admin', 'ads-transit'), d10 = (L10.decided || []).find((x) => x.job === job10.id) || {}, d11 = (L10.decided || []).find((x) => x.job === job11.id) || {};
       check('TR', 'a job of changes given up: an error with why, never „Făcută”; a decided card whose job left the code: „Scoasă”', d10.state === 'error' && d10.final === true && /bugetul refuzat/.test(d10.error || '') &&
         d11.state === 'gone' && d11.kind === 'gone', { d10: [d10.state, d10.error], d11: [d11.state, d11.kind] });
+      // Claude's report (what=transit) says what his page says: the job given up is not on Meta, an ad made is (by its id)
+      const RP = require('../api/claude-report'), rep = RP.transit ? await RP.transit() : { items: [] };
+      const r10 = rep.items.find((x) => x.job === job10.id) || {}, rA = rep.items.find((x) => x.id === a.id) || {};
+      check('TR', 'Claude\'s report on Transit as his page: a job of changes given up is not on Meta; an ad made is, by its id', r10.made === '' && /^\d+$/.test(rA.made || ''), { r10: r10.made, rA: rA.made });
 
       // a job that ended while a card of it still waited (its pixel refused, say): that card leaves the queue and the bell
       const job14 = push({ id: 'chk-transit-closed-2026-12-02', transit: true, why: 'Închisă', site: site([camp('TM', 'Timișoara', 'Inchisa', '1000000000000024')]) });
