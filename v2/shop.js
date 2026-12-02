@@ -669,11 +669,17 @@
     // two drop-downs and nothing else (the owner, 2.12: „toate, cele mai căutate, corp, gușă sau față, să le pui tot cu drop
     // down. Și să avem doar 2 drop-down-uri și e mult mai liberă toată pagina”): the category, the clinic; the order is ours
     F.sort = 'rec';
+    // the page in three sections, always in this order (the owner, 2.12): the treatments, the packages by problem, the Holiday
+    // Cards last; one line of plain links under the title carries her to the ones further down (navPaint)
     el.innerHTML = '<div class="bfo-f two"><div class="bfo-tools">' +
       ddHtml('cat', 'Categoria', FILTERS, F.k, 'l') + ddHtml('city', 'Clinica', CITIES_F, F.city, 'r') +
       '</div></div>' +
-      '<div class="bfo-head"><h2 data-fh></h2><p class="bfo-trust"><span class="st" aria-hidden="true">★★★★★</span><b>5,0</b> pe Google · 300+ recenzii</p></div><div class="bfo-pk" data-pk></div><div class="bfo-g tiles" data-grid></div>';
-    csLoad().then(function () { var pk = $('[data-pk]'); if (pk) pk.innerHTML = packsBlock(F.k); });
+      '<div class="bfo-head"><h2 data-fh></h2><p class="bfo-trust"><span class="st" aria-hidden="true">★★★★★</span><b>5,0</b> pe Google · 300+ recenzii</p></div>' +
+      '<nav class="bfo-nav" data-nav aria-label="Pe această pagină" hidden></nav>' +
+      '<section class="bfo-sec" data-sec="t" tabindex="-1" aria-label="Tratamente"><h3 class="bfo-sub" data-sec-h hidden>Tratamente</h3><div class="bfo-g tiles" data-grid></div></section>' +
+      '<section class="bfo-sec bfo-pk" data-sec="p" data-pk tabindex="-1" aria-label="Pachete"></section>' +
+      '<section class="bfo-sec bfo-cd" data-sec="c" data-cards tabindex="-1" aria-label="Carduri de Sărbători"></section>';
+    csLoad().then(function () { cardPaint(false); });
     el.style.minHeight = '';
     grid(false);
     // back from a treatment (not from the browser's page cache): where she was in the list
@@ -772,13 +778,15 @@
     var list = listFor(F.k), epi = F.k === 'epilare' && F.city !== 'Arad';
     var zones = epi ? D.products.filter(function (p) { return p.need === 'epilare' && p.id !== 'epilare-full-body'; }).length : 0;
     $('[data-fh]').textContent = FILTER_T[F.k];
-    var pkb = $('[data-pk]'); if (pkb) pkb.innerHTML = packsBlock(F.k);
+    // the treatments first; under „Pachete” none (the packages, then the cards)
+    var ts = g.closest('[data-sec]'); if (ts) ts.hidden = F.k === 'pachete';
     // no count of the treatments (the owner, 25.11: „nu scrie câte sunt”)
     g.innerHTML = (list.length ? list.map(tileHtml).join('') : F.k === 'pachete' ? '' : '<p class="bfo-none">Nu e niciun tratament aici' + (F.city ? ' în ' + esc(F.city) : '') + '.</p>') +
       (epi ? '<div class="epi"><div class="epi-h"><b>Pe zone</b><div class="seg" role="radiogroup" aria-label="Pentru"><i class="sg-i" aria-hidden="true"></i><button type="button" role="radio" data-g="f" aria-checked="' + (EPI.g === 'f') + '">Femei</button><button type="button" role="radio" data-g="m" aria-checked="' + (EPI.g === 'm') + '">Bărbați</button></div></div><ul data-epi aria-label="' + zones + ' zone"></ul>' +
       '<a class="epi-more" href="' + BASE + 'tratament-epilare">Tot despre epilarea laser' + I.chev + '</a></div>' : '');
     if (anim && !reduce) $$('.bfc, .epi', g).forEach(function (c, k) { c.style.setProperty('--k', Math.min(k, 8)); c.classList.add('enter'); c.addEventListener('animationend', function () { c.classList.remove('enter'); }, { once: true }); });
     watch(g); epiList(); thumbAll(); smooth(g);
+    packPaint(anim); cardPaint(anim);
   }
   // the scroll (the owner, 25.11: „uniform și scroll experience nice”): a picture fades in when it arrives (no pop), and the
   // cards under the first screen rise gently into view, once, a row at a time (the first screen shows at once)
@@ -1361,56 +1369,156 @@
       '<div class="pz"><b>' + lei(k.price) + '</b><s>' + lei(k.full) + '</s></div>' +
       '<button type="button" class="sh-pk-go" data-pack="' + esc(k.id) + '" data-pk-from="' + esc(o.x.key) + '">' + (k.bundle ? 'Aleg pachetul' : 'Trec la pachet') + I.arrow + '</button></div>';
   }
-  // ================= the three packages as posters (the owner, 2.12: „tip bannere… o siluetă diferită la fiecare pachet… cel
-  // recomandat mai evidențiat… sale argumenturi foarte puternice”): Complet (the anchor), Recomandat (990, lit), Start; each its
-  // own figure; „Plătești X. Primești Y.” (his order: what she pays, then what she gets), what is in it, a session's price
-  var TIER_W = { 1: 'Start', 2: 'Recomandat', 3: 'Complet' };
-  var PART_W = { hifu: 'HIFU', 'hifu-corp': 'HIFU corporal', 'hifu-full-face': 'HIFU Full Face', biolifting: 'BioLifting', 'biolifting-full-face': 'BioLifting Full Face', restart: 'Restart', hidratare: 'hidratare', antirid: 'antirid', liposonix: 'Liposonix', cavitatie: '40K Slim', radiofrecventa: 'Red Sculpt' };
-  function postersOf(area) { return ((D && D.packs) || []).filter(function (k) { return k.ladder === area; }).sort(function (a, b) { return b.price - a.price; }); }
-  function posterHtml(k, zone, from, big) {
-    var z = k.zones.length ? (k.zones.indexOf(zone) > -1 ? zone : k.zones[0]) : '', on = !!lineOf(k.id, z), rec = k.tier === 2;
-    var items = (k.parts || []).map(function (x) { var q = byId(x.id), n = x.n * ((q && q.pack) || 1); return q ? { n: n, w: PART_W[q.base || q.id] || q.name, v: q.full * x.n } : null; }).filter(Boolean);
-    // what is in it: the value stack (Hormozi: every item and what it is worth) on the offers page, one short line elsewhere
-    var inc = big ? '<ul class="pst-vs">' + items.map(function (it) { return '<li>' + TICK + '<span>' + it.n + ' ' + esc(it.w) + '</span><em>' + lei(it.v) + '</em></li>'; }).join('') + '</ul>'
-      : '<p class="pst-inc">' + esc(items.map(function (it) { return it.n + ' ' + it.w; }).join(' · ')) + '</p>';
-    return '<article class="pst t' + k.tier + '">' +
-      '<div class="pst-ph" aria-hidden="true"><img src="/v3/img/cut/' + esc(k.pic) + '-700.webp" alt="" loading="lazy" decoding="async"></div>' +
-      '<div class="pst-b"><p class="pst-tag">' + (rec ? I.star : '') + TIER_W[k.tier] + '</p>' +
-      '<h3>' + esc(k.name) + '</h3>' +
-      '<div class="pst-pr"><span>Plătești</span><b>' + lei(k.price) + '</b></div>' +
-      '<p class="pst-get">Primești <b>' + lei(k.full) + '</b> în tratamente</p>' +
-      '<p class="pst-save">Economisești ' + lei(k.full - k.price) + '</p>' + inc +
-      '<p class="pst-ses">' + k.ses + ' ședințe, ' + lei(Math.round(k.price / k.ses)) + ' ședința</p>' +
-      '<button type="button" class="pst-go' + (rec && !on ? ' btn book gold' : '') + (on ? ' in' : '') + '" data-poster="' + esc(k.id) + '" data-poster-z="' + esc(z) + '"' + (from ? ' data-poster-from="' + esc(from) + '"' : '') + '>' +
-      (on ? I.check + 'În coș' : 'Aleg pachetul' + I.arrow) + '</button></div></article>';
+  // ================= the packages as small banners (the owner, 2.12: „cardurile actuale de pachete sunt foarte îngrămădite, toate
+  // cu o poză sus… vreau să nu mai fie așa îngrămădit și sufocant, totul să fie clean, mai mic, ca să poți vedea mai multe pachete
+  // dintr-un singur scroll… începe cu cel mai mic, după mijlociu și după pachetul cel mai mare”; „să fie tot așa flyer/banner
+  // ca la cardurile de sărbători… foarte clean, doar cu ce trebuie”). The flyer of the Holiday Card's ads, low: the words on the
+  // left (its name, „Plătești X lei.” in white, „Primești Y lei.” in gold script, one line of what is in it, one button), its
+  // small figure in a column of its own on the right (the words never run over it), the discount as a gold sticker on the top
+  // edge, „Recomandat” only on the recommended one (lit in gold). Start, Recomandat, Complet, in this order everywhere: the
+  // offers page, a treatment's page, the cart.
+  // one name per treatment in the line of what is in it (HIFU on a zone and on the full face are both HIFU sessions there)
+  var PART_W = { hifu: 'HIFU', 'hifu-full-face': 'HIFU', 'hifu-corp': 'HIFU corporal', biolifting: 'BioLifting', 'biolifting-full-face': 'BioLifting', restart: 'Restart', hidratare: 'Hidratare', antirid: 'Antirid', liposonix: 'Liposonix', cavitatie: '40K Slim', radiofrecventa: 'Red Sculpt' };
+  // a name too long for one line of the banner, said shorter (the cart and the order keep the whole name)
+  var PST_N = { 'scara-fata-2': 'Ten luminos și ferm', 'scara-corp-1': 'Primul pas spre suplețe' };
+  function postersOf(area) { return ((D && D.packs) || []).filter(function (k) { return k.ladder === area; }).sort(function (a, b) { return (a.tier - b.tier) || (a.price - b.price); }); }
+  // what is in it, one line: how many sessions of each treatment, each treatment once („3× HIFU · 5× BioLifting · 1× Restart”;
+  // the × keeps a count apart from a name that starts with a number: „4× 40K Slim”, never „4 40K Slim”)
+  function incLine(k) {
+    var out = [], at = {};
+    (k.parts || []).forEach(function (x) {
+      var q = byId(x.id); if (!q) return;
+      var w = PART_W[q.base || q.id] || q.name, n = x.n * (q.pack || 1);
+      if (at[w] != null) out[at[w]].n += n; else { at[w] = out.length; out.push({ w: w, n: n }); }
+    });
+    // (a count stays with its name, and a dot with the name before it, when the line wraps)
+    return out.map(function (o) { return o.n + '×\u00a0' + o.w.replace(/ /g, '\u00a0'); }).join('\u00a0· ');
   }
-  function postersHtml(area, zone, from, big) { var ks = postersOf(area); return ks.length > 1 ? '<div class="pst-row' + (big ? ' big' : '') + '">' + ks.map(function (k) { return posterHtml(k, zone, from, big); }).join('') + '</div>' : ''; }
-  // the offers page's packages: all of them under „Pachete”, an area's under its own filter, the recommended one of each area
-  // under „Toate”; the card's banner with the packages
-  var AREA_T = { gusa: 'Gușă și contur', fata: 'Față', corp: 'Corp' };
+  // the discount as it really is (pctOf: never rounded up)
+  var stickerHtml = function (full, price) { var p = pctOf(full, price); return p ? '<span class="pst-pct">-' + p + '%</span>' : ''; };
+  // „Plătești X lei.” then „Primești Y lei.” (the owner, 21.11: always what she pays first, then what she gets)
+  var dealHtml = function (pay, get) { return '<p class="pst-pay">Plătești ' + lei(pay) + '.</p><p class="pst-get">Primești ' + lei(get) + '.</p>'; };
+  // the button's words: what it does, or that it is in the cart already
+  var goHtml = function (on, word) { return on ? I.check + '<span>În coș</span>' : '<span>' + word + '</span>' + I.arrow; };
+  function posterHtml(k, zone, from) {
+    var z = k.zones.length ? (k.zones.indexOf(zone) > -1 ? zone : k.zones[0]) : '', on = !!lineOf(k.id, z), rec = k.tier === 2;
+    return '<article class="pst t' + k.tier + (rec ? ' rec' : '') + '">' +
+      '<span class="pst-fx" aria-hidden="true">' + (k.pic ? '<img class="pst-fig" src="/brand_asset/pachete/' + esc(k.pic) + '.webp" alt="" loading="lazy" decoding="async">' : '') + '</span>' +
+      (rec ? '<p class="pst-tag">' + I.star + 'Recomandat</p>' : '') + stickerHtml(k.full, k.price) +
+      '<div class="pst-b"><p class="pst-n">' + esc(PST_N[k.id] || k.name) + '</p>' + dealHtml(k.price, k.full) +
+      '<p class="pst-inc">' + esc(incLine(k)) + '</p>' +
+      '<button type="button" class="pst-go' + (on ? ' in' : '') + '" data-poster="' + esc(k.id) + '" data-poster-z="' + esc(z) + '"' + (from ? ' data-poster-from="' + esc(from) + '"' : '') + '>' +
+      goHtml(on, 'Aleg pachetul') + '</button></div></article>';
+  }
+  function postersHtml(area, zone, from) { var ks = postersOf(area); return ks.length > 1 ? '<div class="pst-row">' + ks.map(function (k) { return posterHtml(k, zone, from); }).join('') + '</div>' : ''; }
+  // the offers page's packages (the owner, 2.12: „la pachete le organizăm pe probleme și vreau toate pachetele pentru problema
+  // respectivă… să nu fie complicat deloc”): one block per problem, named as she says it, with all three of its packages; under
+  // an area's filter only that area's
+  // (PK_PROB: PROB above is the treatment tiles' problem pictures)
+  var PK_PROB = [['gusa', 'Gușă și bărbie dublă'], ['fata', 'Față: fermitate, riduri, ten'], ['corp', 'Corp: grăsime localizată, piele lăsată']];
   function packsBlock(k) {
     if (!D || k === 'top' || k === 'epilare') return '';
-    var html = '';
-    if (k === 'all') {
-      var rec = ['gusa', 'fata', 'corp'].map(function (a) { return postersOf(a).filter(function (x) { return x.tier === 2; })[0]; }).filter(Boolean);
-      if (rec.length) html += '<h3 class="bfo-sub">Pachetele recomandate</h3><div class="pst-row big">' + rec.map(function (x) { return posterHtml(x, '', '', true); }).join('') + '</div>' +
-        '<button type="button" class="bfo-allpk" data-ddgo="pachete">Vezi toate pachetele' + I.chev + '</button>';
-    } else {
-      (k === 'pachete' ? ['gusa', 'fata', 'corp'] : [k]).forEach(function (a) { var ps = postersHtml(a, '', '', true); if (ps) html += '<h3 class="bfo-sub">' + (k === 'pachete' ? AREA_T[a] : 'Pachete') + '</h3>' + ps; });
-    }
-    if (k === 'all' || k === 'pachete') html += cardBanner();
-    return html ? html + (k === 'pachete' ? '' : '<h3 class="bfo-sub">Tratamente</h3>') : '';
+    var ps = PK_PROB.filter(function (a) { return k === 'all' || k === 'pachete' || k === a[0]; });
+    var html = ps.map(function (a) { var row = postersHtml(a[0], '', ''); return row ? '<div class="pst-pb">' + (ps.length > 1 ? '<h4 class="pst-pt">' + a[1] + '</h4>' : '') + row + '</div>' : ''; }).join('');
+    // („Pachete” is the page's own title under its filter)
+    return html ? (k === 'pachete' ? '' : '<h3 class="bfo-sub">Pachete</h3>') + html : '';
   }
-  // the Card de Sărbători, while it is sold: what she pays, what she gets (its own page sells it)
+  // ================= the Holiday Cards, the page's last section (the owner, 2.12: „o secțiune dedicată cardurilor… ultima
+  // secțiune, unde e foarte nice și pot vedea toate cardurile”; „cardul de sărbători nu arată ca și cardul nostru”): every card
+  // on sale while it is sold, each the very card she gets (brand_asset/card, drawn by api/_lib/card-image.js through
+  // v2/tools/card-pics.js), in the flyer of its ads, smallest first: the card, what she pays, what she gets, its discount, what
+  // paying online adds, one button that puts it in the cart and opens it (the same as „Plătesc online” on the card's page)
+  var CARD_TAG = { 990: 'Cel mai cumpărat', 9900: 'VIP · Transformarea 360' };
   function cardBanner() {
     if (!CS || !CS.open) return '';
-    var get = cardGet(990);
-    return '<a class="bfo-card" href="' + BASE + 'card-sarbatori">' +
-      '<span class="bfo-card-v" aria-hidden="true"><span class="bfo-card-c"><small>Card de Sărbători</small><b>' + esc(lei(get)) + '</b><i>Centrul360</i></span></span>' +
-      '<span class="bfo-card-b"><span class="bfo-card-k">Cardul de Sărbători</span>' +
-      '<b>Plătești 990 lei. Primești ' + lei(get) + ' în tratamente.</b><span class="bfo-card-s">Pentru tine sau cadou. ' + esc(cardUntil()) + '.</span>' +
-      '<span class="bfo-card-go">Vezi cardul' + I.arrow + '</span></span></a>';
+    // (the VIP one has its own stock in each clinic: not offered where none is left, her clinic's, else both)
+    var vipGone = function () { var v = CS.vip || {}, gone = function (c) { return v[c] && Number(v[c].stock) <= 0; }; return F.city ? gone(F.city) : gone('Timișoara') && gone('Arad'); };
+    var sale = (Array.isArray(CS.sale) ? CS.sale : [490, 990, 9900]).map(Number).filter(function (t) { return CARD_GET[t] && CS.tiers && CS.tiers[t] && !(t === 9900 && vipGone()); }).sort(function (a, b) { return a - b; });
+    if (!sale.length) return '';
+    return '<h3 class="bfo-sub">Carduri de Sărbători</h3><p class="bfo-lead">Pentru orice tratament, pentru tine sau cadou.</p>' +
+      '<div class="cb-row">' + sale.map(cardOne).join('') + '</div>';
   }
+  function cardOne(t) {
+    var vip = t === 9900, on = S.cart.some(function (l) { return l.id === 'card-' + t; });
+    // paying online (api/_lib/card-terms.js): a BioLifting session with the 490 and 990 cards; the VIP 10% less, only where
+    // its page says so too (its price online known, or the checkout in the page: v2/cs-card.js)
+    var vipOn = vip ? Number(CS.online && CS.online[t]) || (CS.embedded ? Math.round(t * 0.9) : 0) : 0;
+    // (the sum stays whole on one line: „8.910 lei”)
+    var bonus = vip ? (vipOn ? 'La plata online: ' + lei(vipOn).replace(' ', '\u00a0') + ', cu 10% mai puțin' : '') : '+ BioLifting cadou la plata online';
+    return '<article class="cb c' + t + (vip ? ' vip' : t === 990 ? ' best' : '') + '">' +
+      '<span class="pst-fx" aria-hidden="true"></span>' + (CARD_TAG[t] ? '<p class="pst-tag">' + CARD_TAG[t] + '</p>' : '') +
+      stickerHtml(cardGet(t), t) +
+      '<span class="cb-pic"><img src="/brand_asset/card/card-' + t + '.webp" width="560" height="382" alt="' + esc((vip ? 'Cardul VIP Transformarea 360' : 'Cardul de Sărbători') + ', credit ' + lei(CS.tiers[t])) + '" loading="lazy" decoding="async"></span>' +
+      '<div class="cb-b">' + dealHtml(t, cardGet(t)) + (bonus ? '<p class="pst-inc">' + esc(bonus) + '</p>' : '') +
+      '<button type="button" class="pst-go' + (on ? ' in' : '') + '" data-cardbuy="' + t + '">' + goHtml(on, 'Vreau cardul') + '</button></div></article>';
+  }
+  // the three sections: the treatments (grid), the packages (packPaint, with the treatments), the cards (cardPaint, again once
+  // their terms are here, nothing else drawn again). The treatments' own title and the links to the sections below only where
+  // the packages follow the treatments (Toate, Corp, Gușă, Față); under „Pachete” and „Cele mai cerute” the next section
+  // follows right away. Both are drawn with the treatments, so nothing moves when the card's terms arrive: its link joins the
+  // same line.
+  var SEC_W = { p: 'Pachete', c: 'Carduri de Sărbători' };
+  var DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+  function packPaint(anim) {
+    var pk = $('[data-pk]'), ts = $('[data-sec="t"]'), th = $('[data-sec-h]');
+    if (!pk) return;
+    pk.innerHTML = packsBlock(F.k); pk.hidden = !pk.innerHTML;
+    if (th) th.hidden = pk.hidden || !ts || ts.hidden;
+    navPaint();
+    bannersIn(pk, anim);
+  }
+  function cardPaint(anim) {
+    var cd = $('[data-cards]');
+    if (!cd) return;
+    cd.innerHTML = cardBanner(); cd.hidden = !cd.innerHTML;
+    navPaint();
+    bannersIn(cd, anim);
+  }
+  // the links: one quiet line under the title („Pachete ↓ · Carduri de Sărbători ↓”), plain words, never a control
+  function navPaint() {
+    var nav = $('[data-nav]'), pk = $('[data-pk]'), cd = $('[data-cards]'), ts = $('[data-sec="t"]');
+    if (!nav || !pk) return;
+    var ks = pk.hidden || !ts || ts.hidden ? [] : ['p'].concat(cd && !cd.hidden ? ['c'] : []);
+    nav.hidden = !ks.length;
+    nav.innerHTML = ks.map(function (k) { return '<button type="button" data-jump="' + k + '">' + SEC_W[k] + DOWN + '</button>'; }).join('<i aria-hidden="true">·</i>');
+  }
+  // a section's banners: in with the filter's change, the ones under the first screen up softly as she reaches them
+  function bannersIn(box, anim) {
+    var bs = $$('.pst, .cb', box);
+    if (anim && !reduce) bs.forEach(function (c, k) { c.style.setProperty('--k', Math.min(k, 8)); c.classList.add('enter'); c.addEventListener('animationend', function () { c.classList.remove('enter'); }, { once: true }); });
+    rise(bs);
+  }
+  // the banners under the first screen come up softly as she reaches them, once (as the treatments' cards, smooth above)
+  function rise(list) {
+    if (reduce || !('IntersectionObserver' in window)) return;
+    var vh = innerHeight, io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (!e.isIntersecting) return; var c = e.target; io.unobserve(c); c.classList.add('up'); setTimeout(function () { c.classList.remove('rise', 'up'); }, 1100); });
+    }, { rootMargin: '0px 0px -6% 0px' });
+    list.forEach(function (c) { if (c.getBoundingClientRect().top < vh) return; c.classList.add('rise'); io.observe(c); });
+  }
+  // the banners' buttons say what is in the cart, in place, when the cart changes (nothing drawn again)
+  document.addEventListener('c360:cart', function () {
+    $$('.pst-go[data-poster]').forEach(function (b) { var on = !!lineOf(b.getAttribute('data-poster'), b.getAttribute('data-poster-z') || ''); if (b.classList.contains('in') !== on) { b.classList.toggle('in', on); b.innerHTML = goHtml(on, 'Aleg pachetul'); } });
+    $$('.pst-go[data-cardbuy]').forEach(function (b) { var t = b.getAttribute('data-cardbuy'), on = S.cart.some(function (l) { return l.id === 'card-' + t; }); if (b.classList.contains('in') !== on) { b.classList.toggle('in', on); b.innerHTML = goHtml(on, 'Vreau cardul'); } });
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest) return;
+    // a link: the page carries her to that section (smooth; at once when she asked for less motion), its title near the top
+    var j = t.closest('[data-jump]');
+    if (j) {
+      var sec = $('[data-sec="' + j.getAttribute('data-jump') + '"]');
+      if (!sec) return;
+      // (at once with less motion: the page's own smooth scrolling is set aside for this jump)
+      if (reduce) { var hs = document.documentElement.style, was = hs.scrollBehavior; hs.scrollBehavior = 'auto'; sec.scrollIntoView({ block: 'start' }); hs.scrollBehavior = was; }
+      else sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      sec.focus({ preventScroll: true });
+      return;
+    }
+    // a card: into the cart and the cart opens from the button (the card's own page does the same, C360Shop.addCard); her
+    // clinic when she chose one, else the cart asks
+    var cb = t.closest('[data-cardbuy]');
+    if (cb) { var tier = +cb.getAttribute('data-cardbuy'); if (S.cart.some(function (l) { return l.id === 'card-' + tier; })) { openSheet('cart', cb); return; } if (addCard(tier, F.city || S.city)) openSheet('cart', cb); }
+  });
   // a poster's button: the package in place of her session when it holds it (one line less), else next to it; then the cart
   function posterPick(b) {
     var id = b.getAttribute('data-poster'), z = b.getAttribute('data-poster-z') || '', from = b.getAttribute('data-poster-from'), k = byId(id);

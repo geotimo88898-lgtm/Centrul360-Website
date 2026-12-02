@@ -1057,77 +1057,127 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .sh-pm b{ font-size:16px; line-height:1.3; font-weight:700; }
 .sh-pm small{ font-size:14px; line-height:1.4; color:#55555c; }
 
-/* ---- the packages as posters (the owner, 2.12; redone after his look: nothing over anything, the site's colors). A poster: its
-   picture in its own frame on top, then the words. Start and Complet are white cards; Recomandat is the one dark card, in
-   rose-gold, lifted on a computer. Complet (the anchor) first, then Recomandat, then Start */
-.pst-row{ display:grid; gap:16px; margin:4px 0 6px; }
-@media (min-width:760px){ .tp .pst-row,.bfo-pk .pst-row{ grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start; gap:20px; } }
-.pst{ display:flex; flex-direction:column; overflow:hidden; border-radius:26px; text-align:left; color:#0b0b0d; background:#fff;
-  border:1px solid rgba(11,11,13,.1); box-shadow:0 18px 40px -30px rgba(11,11,13,.45); }
-.pst-ph{ position:relative; height:190px; overflow:hidden; background:linear-gradient(160deg,#f8f3f0 0%,#efe6e1 100%); }
-.pst-ph img{ position:absolute; inset:10px 0 0; width:100%; height:calc(100% - 10px); object-fit:contain; object-position:center bottom; }
-.pst-b{ display:flex; flex-direction:column; padding:18px 20px 20px; }
-.pst-tag{ align-self:flex-start; display:inline-flex; align-items:center; gap:6px; margin:0 0 10px; padding:6px 12px; border-radius:999px;
-  font-size:13px; font-weight:700; letter-spacing:.01em; color:#3a3f46; background:#f1f2f4; }
-.pst-tag svg{ width:14px; height:14px; }
-.pst h3{ margin:0; font-size:clamp(21px,5.4vw,24px); line-height:1.15; font-weight:800; letter-spacing:-.02em; color:inherit; }
-.pst-pr{ display:flex; align-items:baseline; gap:8px; margin:16px 0 0; }
-.pst-pr span{ font-size:15px; color:#646b75; }
-.pst-pr b{ font-size:clamp(32px,8.4vw,38px); line-height:1; font-weight:800; letter-spacing:-.03em; }
-.pst-get{ margin:6px 0 0; font-size:15.5px; line-height:1.35; color:#262a30; }
-.pst-get b{ font-weight:750; }
-.pst-save{ align-self:flex-start; margin:8px 0 0; padding:4px 10px; border-radius:8px; font-size:14px; font-weight:700; color:#0b7f74; background:#e8f7f4; }
-.pst-inc{ margin:10px 0 0; font-size:14px; line-height:1.45; color:#646b75; }
-.pst-vs{ list-style:none; margin:12px 0 0; padding:12px 0 0; display:grid; gap:7px; border-top:1px solid rgba(11,11,13,.08); }
-.pst-vs li{ display:flex; align-items:baseline; gap:9px; font-size:15px; line-height:1.3; color:#262a30; }
-.pst-vs li svg{ flex:none; width:14px; height:14px; color:#14a596; transform:translateY(2px); }
-.pst-vs li span{ flex:1; min-width:0; }
-.pst-vs li em{ flex:none; font-style:normal; font-size:14px; color:#9aa1aa; text-decoration:line-through; }
-.pst-ses{ margin:10px 0 0; font-size:14px; font-weight:600; color:#3a3f46; }
-.pst .pst-go{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:54px; margin-top:16px; padding:0 20px; border:0; border-radius:999px; cursor:pointer;
-  font-family:inherit; font-size:16px; font-weight:700; line-height:1; color:#fff; background:#0b0b0d; transition:transform .3s var(--e,ease); }
-.pst .pst-go svg{ width:18px; height:18px; }
-.pst .pst-go:active{ transform:scale(.97); }
-.pst .pst-go.in{ color:#0b7f74; background:#e8f7f4; }
-/* the recommended one: dark, rose-gold, the site's own button */
-.pst.t2{ color:#fff; background:linear-gradient(170deg,#1a1b1f 0%,#0b0b0d 70%); border:2px solid #e6b3a3; box-shadow:0 30px 60px -30px rgba(214,150,135,.75); }
-.pst.t2 .pst-ph{ background:radial-gradient(120% 100% at 50% 100%,#4a3530 0%,#1c1513 55%,#0f0d0d 100%); }
-.pst.t2 .pst-tag{ color:#3b1c14; background:linear-gradient(135deg,#f6dccf,#e3ad9b); }
-.pst.t2 .pst-pr span,.pst.t2 .pst-inc,.pst.t2 .pst-vs li em{ color:rgba(255,255,255,.6); }
-.pst.t2 .pst-get,.pst.t2 .pst-vs li,.pst.t2 .pst-ses{ color:rgba(255,255,255,.88); }
-.pst.t2 .pst-save{ color:#3b1c14; background:#f3d5ca; }
-.pst.t2 .pst-vs{ border-top-color:rgba(255,255,255,.12); }
-.pst.t2 .pst-vs li svg{ color:#e6b3a3; }
-.pst.t2 .pst-go.btn{ height:56px; }
-.pst.t3 .pst-tag{ color:#0b0b0d; background:#fff; box-shadow:inset 0 0 0 1.5px #0b0b0d; }
-@media (min-width:760px){ .tp .pst-row .pst.t2,.bfo-pk .pst-row .pst.t2{ transform:translateY(-10px); } }
-/* in the cart: the same posters, smaller pictures */
-.sh-sheet .pst-ph{ height:140px; }
-.sh-sheet .pst h3{ font-size:21px; }
-.sh-sheet .pst-pr b{ font-size:32px; }
-
-/* ---- the offers page: the packages first, then the card, then the treatments (the owner, 2.12) */
-.bfo-pk{ display:grid; gap:16px; margin:0 0 8px; }
-.bfo-sub{ margin:16px 2px 2px; font-size:clamp(22px,5.6vw,28px); line-height:1.15; font-weight:800; letter-spacing:-.025em; color:#0b0b0d; }
-.bfo-pk .pst-row{ margin:0; }
-.pst-row.big .pst-ph{ height:210px; }
-.bfo .bfo-allpk{ justify-self:center; display:inline-flex; align-items:center; gap:6px; height:50px; padding:0 24px; border:0; border-radius:999px; cursor:pointer;
-  font-family:inherit; font-size:15.5px; font-weight:700; line-height:1; color:#0b0b0d; background:#fff; box-shadow:inset 0 0 0 1.5px rgba(11,11,13,.16); }
-.bfo .bfo-allpk svg{ width:16px; height:16px; }
-/* the Card de Sărbători: its own page's black and gold, a gold card drawn beside the words (on a phone, above them) */
-.bfo .bfo-card{ display:grid; gap:18px; padding:22px; border-radius:26px; text-decoration:none; color:#fff; overflow:hidden;
-  background:linear-gradient(150deg,#1e1608 0%,#0b0906 58%,#17110a 100%); box-shadow:inset 0 0 0 1px rgba(227,194,122,.45), 0 24px 50px -30px rgba(60,40,10,.8); }
-@media (min-width:760px){ .bfo .bfo-card{ grid-template-columns:300px 1fr; align-items:center; padding:28px 32px; gap:32px; } }
-.bfo-card-v{ display:grid; place-items:center; padding:8px 0; }
-.bfo-card-c{ position:relative; display:grid; align-content:space-between; width:min(100%,280px); aspect-ratio:1.586; padding:16px 18px; border-radius:16px; color:#2a1a06;
-  background:linear-gradient(135deg,#f6e3a8 0%,#e3c27a 38%,#c9973c 72%,#f3d589 100%); box-shadow:0 18px 40px -16px rgba(201,151,60,.55), inset 0 1px 0 rgba(255,255,255,.6); transform:rotate(-4deg); }
-.bfo-card-c small{ font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; opacity:.8; }
-.bfo-card-c b{ font-size:34px; line-height:1; font-weight:800; letter-spacing:-.03em; color:#2a1a06; }
-.bfo-card-c i{ font-style:normal; font-size:12px; font-weight:700; letter-spacing:.08em; opacity:.75; }
-.bfo-card-b{ display:grid; gap:10px; }
-.bfo-card-k{ justify-self:start; padding:6px 12px; border-radius:999px; font-size:13px; font-weight:700; color:#f3d589; background:rgba(243,213,137,.12); box-shadow:inset 0 0 0 1px rgba(243,213,137,.35); }
-.bfo .bfo-card-b b{ font-size:clamp(22px,5.8vw,28px); line-height:1.15; font-weight:800; letter-spacing:-.02em; color:#fff; }
-.bfo-card-s{ font-size:15px; line-height:1.4; color:rgba(255,243,196,.75); }
-.bfo-card-go{ justify-self:start; display:inline-flex; align-items:center; gap:8px; height:52px; margin-top:4px; padding:0 24px; border-radius:999px;
-  font-size:16px; font-weight:700; color:#2a1a06; background:linear-gradient(135deg,#f6e3a8,#d9b465); }
-.bfo-card-go svg{ width:18px; height:18px; }
+/* ================= the offers page in three sections, the packages as banners, the Holiday Cards (the owner, 2.12) =================
+   One block, v2/shop.js packPaint, cardPaint, navPaint, posterHtml, cardBanner. The page: the treatments, then the packages by
+   problem, then the cards, always in this order; one quiet line of links under the title to the ones further down. A package or
+   a card is a low banner in the flyer of the Holiday Card's ads (api/_lib/card-creative.js): dark, a soft light behind its
+   picture, „Plătești X lei.” in white, „Primești Y lei.” in gold Fraunces italic, the discount as a gold sticker, one button;
+   nothing boxed inside it. „Plătești 990 lei. Primești 2.500 lei.” (what she pays first, always). A package's figure has a
+   column of its own on the right and the words keep 8 px away from it: their size follows the banner's width (cqw), so the
+   longest line („Primești 10.000 lei.”, measured in Fraunces at these sizes) fits its column at every width. On a phone one
+   problem's three packages fit on one screen with its title; from 1000 px three side by side. The same banners on a
+   treatment's page (.tp) and, smaller, in the cart (.sh-sheet). */
+.bfo-sec[hidden],.bfo-nav[hidden],.bfo .bfo-sub[hidden]{ display:none !important; }
+/* (a jump lands its title near the top: the header goes away while the page moves down) */
+.bfo-sec{ scroll-margin-top:16px; }
+.bfo-sec:focus{ outline:none; }
+.bfo-sec:not([hidden]){ margin-bottom:56px; }
+.bfo .bfo-sub{ margin:0 2px 16px; font-size:clamp(22px,6vw,28px); line-height:1.1; font-weight:800; letter-spacing:-.03em; color:#0b0b0d; }
+.bfo-lead{ margin:-8px 2px 22px; font-size:16px; line-height:1.45; color:#55555c; }
+/* the links to the sections below: plain words with an arrow down, not buttons */
+.bfo-nav{ display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; margin:-8px 2px 12px; }
+.bfo .bfo-nav button{ display:inline-flex; align-items:center; gap:4px; min-height:44px; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; cursor:pointer;
+  font-family:inherit; font-size:15.5px; font-weight:650; line-height:1.2; letter-spacing:-.01em; white-space:nowrap; color:#0b7f74;
+  text-decoration:underline; text-decoration-color:rgba(11,127,116,.35); text-decoration-thickness:1.5px; text-underline-offset:5px; }
+.bfo-nav button svg{ flex:none; width:16px; height:16px; }
+.bfo-nav i{ font-style:normal; font-weight:700; color:#9aa1aa; }
+@media (max-width:359px){ .bfo-nav{ gap:0 8px; } .bfo .bfo-nav button{ font-size:14.5px; } }
+/* a problem and its three packages */
+.pst-pb + .pst-pb{ margin-top:40px; }
+.pst-pt{ margin:0 2px 22px; font-size:clamp(19px,5vw,22px); line-height:1.2; font-weight:750; letter-spacing:-.02em; color:#0b0b0d; }
+.pst-row{ display:grid; gap:26px; }
+.cb-row{ display:grid; gap:34px; }
+/* (one under the other, at the treatments' left edge; three side by side from 1000 px) */
+@media (min-width:600px) and (max-width:999px){ .bfo .bfo-pk,.bfo .bfo-cd,.tp .pst-row{ max-width:600px; } }
+@media (min-width:1000px){ .bfo .pst-row,.bfo .cb-row,.tp .pst-row{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:30px 18px; } }
+/* the banner: dark, its light behind the picture, the label and the sticker over its top edge */
+.pst,.cb{ position:relative; isolation:isolate; container-type:inline-size; min-width:0; border-radius:24px; color:#fcf5e9; text-align:left; -webkit-tap-highlight-color:transparent;
+  background:linear-gradient(158deg,#1e1719 0%,#141012 52%,#0b0909 100%); box-shadow:0 18px 40px -26px rgba(11,11,13,.6), inset 0 0 0 1px rgba(255,255,255,.07); }
+.pst{ --fw:31%; display:flex; }
+.pst-fx{ position:absolute; z-index:-1; inset:0; overflow:hidden; border-radius:inherit; pointer-events:none;
+  background:radial-gradient(48% 80% at 86% 78%,rgba(231,179,163,.22),rgba(231,179,163,0) 70%); }
+/* the figure: a small accent in its own column (--fw), at the bottom right, under the sticker */
+.pst-fig{ position:absolute; right:0; bottom:0; width:var(--fw); height:78%; object-fit:contain; object-position:right bottom; }
+.pst-b{ position:relative; display:flex; flex-direction:column; align-items:flex-start; width:100%; min-width:0; padding:21px calc(var(--fw) + 8px) 16px 20px; }
+/* (a narrow banner gives its words a little more room: a smaller figure) */
+@container (max-width:329px){ .pst-fig{ width:27%; } .pst-b{ padding-right:calc(27% + 8px); } }
+.pst-n{ margin:0; font-size:14.5px; font-weight:600; line-height:1.3; letter-spacing:-.01em; color:rgba(252,245,233,.74); }
+.pst-pay{ margin:6px 0 0; font-size:22px; font-size:clamp(17px,calc(7.6cqw - 3.4px),26px); font-weight:800; line-height:1.08; letter-spacing:-.035em; color:#fcf5e9; }
+.pst-get{ margin:2px 0 0; padding-right:.1em; font-family:'Fraunces',Georgia,serif; font-style:italic; font-weight:400; font-size:23px; font-size:clamp(18px,calc(8cqw - 3.6px),28px); line-height:1.16; letter-spacing:-.02em;
+  color:#e6c98c; }
+/* (one line each, also where a page lets its paragraphs wrap: a treatment's page, .tp p) */
+.pst-b > .pst-pay,.pst-b > .pst-get,.cb-b > .pst-pay,.cb-b > .pst-get{ white-space:nowrap; }
+/* (a browser without the banner's width units, iOS 15: sizes that fit the narrowest column, 320 px phones included) */
+@supports not (width:1cqw){
+  .pst-pay{ font-size:20px; } .pst-get{ font-size:21px; }
+  @media (max-width:359px){ .pst-pay{ font-size:17px; } .pst-get{ font-size:18px; } }
+}
+/* (the gold of the card's ads, where the browser can paint words with it; else plain gold) */
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .pst-get{ background:linear-gradient(100deg,#c9a45e 0%,#dcbd80 22%,#f2dfb4 48%,#efd9a8 58%,#d7b26c 78%,#bf9f6e 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+}
+.pst-inc{ margin:5px 0 12px; font-size:14px; font-weight:500; line-height:1.38; color:rgba(252,245,233,.68); text-wrap:balance; }
+/* the discount: a gold sticker on the top edge, over no face */
+.pst-pct{ position:absolute; z-index:2; top:-14px; right:14px; display:grid; place-items:center; width:52px; height:52px; border-radius:50%; transform:rotate(-8deg);
+  font-size:15px; font-weight:800; letter-spacing:-.03em; line-height:1; color:#2a1a06; background:radial-gradient(120% 120% at 30% 22%,#fff3cf 0%,#efd08a 40%,#c9973c 100%);
+  box-shadow:0 8px 20px -8px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.65), inset 0 -2px 5px rgba(122,85,24,.35); }
+/* „Recomandat”, „Cel mai cumpărat”, „VIP”: a label over the top edge, as in the card's ads */
+.pst-tag{ position:absolute; z-index:3; top:0; left:20px; display:inline-flex; align-items:center; gap:6px; height:28px; margin:0; padding:0 12px; border-radius:999px; transform:translateY(-50%);
+  font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; color:#2a1a06;
+  background:linear-gradient(90deg,#d6b26a,#f6e3b4 50%,#d3ad66); box-shadow:0 6px 16px -6px rgba(0,0,0,.55); }
+.pst-tag svg{ flex:none; width:14px; height:14px; }
+/* the button: light on the banner, gold on the recommended one; at the banner's foot, so a row's buttons line up */
+.pst .pst-go,.cb .pst-go{ display:inline-flex; align-items:center; justify-content:center; gap:8px; height:44px; margin-top:auto; padding:0 18px 0 20px; border:0; border-radius:999px; cursor:pointer;
+  font-family:inherit; font-size:15px; font-weight:700; letter-spacing:-.01em; line-height:1; white-space:nowrap; color:#fcf5e9; background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 1px rgba(255,255,255,.26);
+  transition:transform .3s var(--e,ease); }
+.pst .pst-go svg,.cb .pst-go svg{ flex:none; width:17px; height:17px; }
+.pst .pst-go:active,.cb .pst-go:active{ transform:scale(.96); }
+.pst.rec .pst-go,.cb.best .pst-go{ color:#2a1a06; background:linear-gradient(100deg,#d6b26a,#f6e3b4 50%,#d3ad66); box-shadow:0 12px 26px -12px rgba(217,180,101,.85); }
+.pst .pst-go.in,.cb .pst-go.in{ color:#f2dfb4; background:rgba(242,223,180,.1); box-shadow:inset 0 0 0 1px rgba(242,223,180,.5); }
+/* (the narrowest banners: the button a little tighter, still inside the words' column) */
+@container (max-width:300px){ .pst .pst-go{ gap:6px; padding:0 13px 0 15px; font-size:14.5px; } .pst .pst-go svg{ width:16px; height:16px; } }
+/* the recommended package: lit in gold */
+.pst.rec{ background:linear-gradient(158deg,#251c14 0%,#161010 55%,#0c0a09 100%); box-shadow:0 0 0 1.5px #d9b465, 0 26px 54px -24px rgba(217,180,101,.7); }
+.pst.rec .pst-fx{ background:radial-gradient(48% 80% at 86% 78%,rgba(226,189,114,.3),rgba(226,189,114,0) 70%); }
+/* ---- a Holiday Card: the very card above its words, as in its ads (beside them on a tablet's wide banner) */
+.cb{ display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; gap:14px; padding:28px 18px 20px; }
+.cb .pst-fx{ background:radial-gradient(72% 55% at 38% 30%,rgba(140,20,64,.62),rgba(140,20,64,0) 72%); }
+.cb-pic{ position:relative; display:block; width:min(calc(100% - 60px),300px); min-width:0; }
+.cb-pic img{ display:block; width:100%; height:auto; }
+/* (its discount beside the card's top corner, under the label: nothing of the card or of the label under it) */
+.cb > .pst-pct{ top:28px; right:14px; }
+.cb-b{ display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+.cb .pst-pay{ margin:0; font-size:22px; font-size:clamp(20px,7.4cqw,28px); }
+.cb .pst-get{ font-size:24px; font-size:clamp(22px,8.2cqw,31px); }
+.cb .pst-inc{ margin:6px 0 0; font-size:14px; }
+/* (the button at the foot, 14 px under the words at least: a row's buttons line up) */
+.cb .cb-b > :nth-last-child(2){ margin-bottom:14px; }
+.cb.best{ box-shadow:0 0 0 1.5px #e0457f, 0 26px 54px -24px rgba(224,69,127,.55); }
+.cb.best .pst-tag{ color:#fff; background:linear-gradient(90deg,#c2185b,#e2195f 50%,#c2185b); }
+.cb.vip{ background:linear-gradient(158deg,#1d1810 0%,#110e0a 55%,#070605 100%); box-shadow:0 0 0 1.5px #d9b465, 0 26px 54px -24px rgba(217,180,101,.55); }
+.cb.vip .pst-fx{ background:radial-gradient(72% 55% at 38% 30%,rgba(150,112,46,.5),rgba(150,112,46,0) 72%); }
+@media (min-width:560px) and (max-width:999px){
+  .cb{ grid-template-columns:44% minmax(0,1fr); grid-template-rows:auto; align-items:center; gap:14px; min-height:200px; padding:30px 20px 20px 14px; }
+  .cb-pic{ width:auto; }
+  .cb .pst-fx{ background:radial-gradient(62% 85% at 24% 55%,rgba(140,20,64,.6),rgba(140,20,64,0) 72%); }
+  .cb.vip .pst-fx{ background:radial-gradient(62% 85% at 24% 55%,rgba(150,112,46,.5),rgba(150,112,46,0) 72%); }
+  .cb > .pst-pct{ top:-20px; right:16px; }
+  .cb .pst-pay{ font-size:clamp(20px,4.6cqw,27px); }
+  .cb .pst-get{ font-size:clamp(22px,5cqw,30px); }
+}
+/* ---- in the cart: the same banners, a little smaller, one under the other */
+.sh-sheet .pst-row{ gap:26px; margin-top:16px; }
+.sh-sheet .pst{ border-radius:20px; }
+.sh-sheet .pst-b{ padding:20px calc(var(--fw) + 8px) 14px 18px; }
+.sh-sheet .pst-n{ font-size:14px; }
+.sh-sheet .pst-inc{ font-size:13.5px; }
+.sh-sheet .pst .pst-go{ height:42px; font-size:14.5px; }
+.sh-sheet .pst-pct{ top:-12px; right:12px; width:48px; height:48px; font-size:14px; }
+/* ---- motion: the banners come up once as she reaches them; nothing moves when she asked for less motion */
+.pst.rise,.cb.rise{ opacity:0; transform:translateY(16px); }
+.pst.rise.up,.cb.rise.up{ opacity:1; transform:none; transition:opacity .7s var(--e,ease), transform .9s var(--e,ease); }
+.pst.enter,.cb.enter{ animation:bfoIn .7s var(--e,ease) both; animation-delay:calc(var(--k,0) * 45ms); }
+@media (prefers-reduced-motion:reduce){
+  .pst,.cb,.pst .pst-go,.cb .pst-go{ animation:none !important; transition:none !important; }
+  .pst.rise,.cb.rise{ opacity:1; transform:none; }
+}
