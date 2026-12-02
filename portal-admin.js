@@ -777,7 +777,8 @@
     if (!KPI.d) box.innerHTML = '<section class="k-card of-kpi"><div class="k-skel" style="height:180px"></div></section>';
     const r = KPI_R.get(), my = ++KPI.seq;
     let d;
-    try { d = await K.api('/api/offers-kpi?' + (r.p === 'custom' ? 'period=custom&since=' + r.since + '&until=' + r.until : 'period=' + r.p)); } catch (e) { if (my === KPI.seq) box.innerHTML = ''; return; }
+    // a failed read clears only a skeleton: a refresh that fails keeps the numbers drawn (KPI.d is always this period's)
+    try { d = await K.api('/api/offers-kpi?' + (r.p === 'custom' ? 'period=custom&since=' + r.since + '&until=' + r.until : 'period=' + r.p)); } catch (e) { if (my === KPI.seq && !KPI.d) box.innerHTML = ''; return; }
     if (my !== KPI.seq) return; // another period was picked meanwhile: its answer is the one drawn
     KPI.d = d;
     paintKpi();

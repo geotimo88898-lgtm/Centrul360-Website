@@ -350,12 +350,13 @@
       .filter((q) => nOr(q[0])).map((q) => K.plural(nOr(q[0]), q[1], q[2]));
     return p.length ? '<p class="ad-sx-px" title="Cum le numără Meta, din pixel">Pixel Meta: ' + esc(p.join(' · ')) + '</p>' : '';
   };
-  // kind: 'sum' (the summary), 'camp' (under a campaign), 'ad'
+  // kind: 'sum' (the summary), 'camp' (under a campaign), 'ad'. The compact row only past six tiles: an empty one would
+  // still draw its dashed box.
   function outBox(x, site, kind, multi) {
     const { big, small } = outTiles(x, site, multi);
     return '<div class="ad-sx is-' + kind + '"><div class="ad-sx-grid">' + big.map(([label, val, sub]) =>
       '<div class="ad-sx-t' + (val === '-' ? ' is-none' : '') + '"><small>' + esc(label) + '</small><b>' + esc(val) + '</b>' + (sub ? '<i>' + esc(sub) + '</i>' : '') + '</div>').join('') + '</div>' +
-      '<div class="ad-sx-row">' + small.map(([label, val]) => '<span' + (val === '-' ? ' class="is-none"' : '') + '><small>' + esc(label).replace('/', '/<wbr>') + '</small><b>' + esc(val) + '</b></span>').join('') + '</div>' +
+      (small.length ? '<div class="ad-sx-row">' + small.map(([label, val]) => '<span' + (val === '-' ? ' class="is-none"' : '') + '><small>' + esc(label).replace('/', '/<wbr>') + '</small><b>' + esc(val) + '</b></span>').join('') + '</div>' : '') +
       (site ? pixelLine(x) : '') + '</div>';
   }
   // under a campaign: its tiles, then each ad's (folded: „Pe reclame”)
