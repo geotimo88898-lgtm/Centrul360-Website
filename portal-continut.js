@@ -373,7 +373,8 @@
   // ------------------------------------------------------------------ De postat (the networks in „Din aplicație” mode)
   // a story sequence's frames after the first live inside its card (one card, one „Am postat”)
   const isTodo = (it, e) => e.state === 'todo' && it.state === 'ready' && review(it) === 'approved' && !it.removed && !it.dropped && !(it.seq && it.seq.i > 0);
-  const framesOf = (it) => (it.seq ? (S.d.items || []).filter((x) => x.seq && x.seq.id === it.seq.id && !x.removed && !x.dropped).sort((a, b) => a.seq.i - b.seq.i) : [it]);
+  // its frames in order; on a network (its card there), without the ones taken off that network („Scoate de pe <rețea>”)
+  const framesOf = (it, net) => (it.seq ? (S.d.items || []).filter((x) => x.seq && x.seq.id === it.seq.id && !x.removed && !x.dropped && !(net && ((x.plan || []).find((y) => y.net === net) || {}).state === 'skipped')).sort((a, b) => a.seq.i - b.seq.i) : [it]);
   // „Postează acum” on a story of several frames: once every place has its frame and every frame is approved (the
   // server's rule, content-post.js now()); on its first (the others follow it, in order), or on a later one once the frame
   // before it is out on that network, past the ones taken off it (one that failed after it goes again)
@@ -403,9 +404,9 @@
       (wait ? '<span class="k-tag">' + icon('clock') + wait + ' mai târziu</span>' : '') + '</div><div class="cn-tps">' + list.map(one).join('') + '</div></section>';
   }
   // what „Distribuie” sends: a reel's clean MP4 (the one with the music while the clean one is missing), or the photos
-  function shareFiles(it) {
-    // a story: every frame of its sequence, in order (one picture or video each)
-    if (it.kind === 'story') return framesOf(it).map((x) => { const f = (x.files || []).find((y) => /^video\//.test(y.mime)) || (x.files || []).find((y) => /^image\//.test(y.mime)); return f ? Object.assign({ it: x }, f) : null; }).filter(Boolean);
+  function shareFiles(it, net) {
+    // a story: every frame of its sequence that goes on that network, in order (one picture or video each)
+    if (it.kind === 'story') return framesOf(it, net).map((x) => { const f = (x.files || []).find((y) => /^video\//.test(y.mime)) || (x.files || []).find((y) => /^image\//.test(y.mime)); return f ? Object.assign({ it: x }, f) : null; }).filter(Boolean);
     const files = (it.files || []).slice().sort(byName);
     if (photo(it)) return files.filter((f) => /^image\//.test(f.mime));
     const v = cleanVid(it) || mainVid(it);
@@ -415,10 +416,10 @@
   // a story sequence (the owner, 21.11: posted from the phone, with the link sticker): the frames in order, each one to
   // save or share on its own or all at once, the link to copy, then „Am postat” for the whole sequence
   function storyCard(it, e) {
-    const key = it.id + '~' + e.net, wait = later(e), frames = framesOf(it), link = (it.links || {})[e.net] || '';
+    const key = it.id + '~' + e.net, wait = later(e), frames = framesOf(it, e.net), link = (it.links || {})[e.net] || '';
     const when2 = wait ? '<span class="cn-when is-off">' + icon('clock') + 'Revine ' + esc(when(e.snoozeUntil)) + '</span>' : '<span class="cn-when">' + icon('clock') + esc(when(e.at)) + '</span>';
     const name = title(it).replace(/\s*\(\d+\/\d+\)$/, '');
-    const strip = '<div class="cn-sq">' + frames.map((x, i) => { const f = shareFiles(it)[i]; return '<figure class="cn-sq-f"><span class="cn-sq-n">' + (i + 1) + '</span>' +
+    const strip = '<div class="cn-sq">' + frames.map((x, i) => { const f = shareFiles(it, e.net)[i]; return '<figure class="cn-sq-f"><span class="cn-sq-n">' + (i + 1) + '</span>' +
       (f ? '<img src="' + esc(fileUrl(x, f.name)) + '" alt="Cadrul ' + (i + 1) + '" loading="lazy"><button type="button" class="k-btn is-outline is-sm" data-cttp-frame="' + i + '">' + icon('share') + '<span>Cadrul ' + (i + 1) + '</span></button>' : '') + '</figure>'; }).join('') + '</div>';
     const acts = '<div class="cn-tp-x">' +
       '<button type="button" class="k-btn is-primary is-lg cn-tp-share" data-cttp-share>' + icon('share') + '<span>Distribuie toate</span><small>' + pl(frames.length, 'cadru', 'cadre') + ', în ordine</small></button>' +
@@ -456,7 +457,7 @@
   function prep(it, net) {
     const key = it.id + '~' + net;
     if (!shareReady.has(key)) {
-      const list = shareFiles(it);
+      const list = shareFiles(it, net);
       const p = Promise.all(list.map((f, i) => fetch(fileUrl(f.it || it, f.name), { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.blob(); })
         .then((b) => new File([b], shareName(it, net, f, i, list.length), { type: f.mime }))));
       p.then(() => shareDone.add(key), () => shareReady.delete(key));
@@ -487,7 +488,7 @@
   }
   // „Distribuie”: the phone's share sheet with the files (TikTok, Instagram, Save); without it, a normal download
   async function shareIt(btn, it, net) {
-    const list = shareFiles(it);
+    const list = shareFiles(it, net);
     if (!list.length) return;
     const copied = copySilently(it, net);
     if (!canShareFiles()) { download(it, net, list, copied); return; }
@@ -508,7 +509,7 @@
   }
   // one frame of a story sequence: shared on its own (or saved)
   async function shareFrame(btn, it, net, i) {
-    const all = shareFiles(it), f = all[i]; if (!f) return;
+    const all = shareFiles(it, net), f = all[i]; if (!f) return;
     if (!canShareFiles()) { download(it, net, [f], false); return; }
     let files;
     try { files = await prep(it, net); } catch (err) { download(it, net, [f], false); return; }

@@ -3223,6 +3223,21 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       const dSoon = PL.due(soon, igAuto, N10).map((x) => x.it.id).sort();
       check('CT', 'a story never goes out more than 6 hours after its time (a retry left from before): missed with its frames; a story retried within the hour and a late reel retry still go',
         !dLate.length && late.every((x) => x.plan[0].state === 'missed') && dSoon.join() === 'qa-reel-late,qa-soon', { due: dLate, states: late.map((x) => x.plan[0].state), soon: dSoon });
+
+      // „Am postat” on a story from the phone leaves the frame he took off that network („Scoate de pe Instagram”) off it,
+      // and its card shows only the frames that go there
+      const T11 = Date.now() - 60e3;
+      const ph = [0, 1, 2].map((i) => mk('00000000-0000-4000-8000-000000001b' + i + '0', { kind: 'story', seq: { id: 'qa-seqphone', i, n: 3 }, review: 'approved', topic: 'Story de pe telefon (' + (i + 1) + '/3)',
+        plan: [Object.assign({ net: 'ig', kind: 'story', at: new Date(T11 + i * 1000).toISOString(), state: i === 1 ? 'planned' : 'todo' }, i ? { follow: true } : {})] }));
+      wr(CK, rd(CK, []).concat(ph));
+      const offIg = await api('admin', 'portal-content', { action: 'skip', id: ph[1].id, net: 'ig' });
+      const gPh = await api('admin', 'portal-content', { action: 'get' }), headPh = (gPh.items || []).find((x) => x.id === ph[0].id);
+      const card = headPh ? pageOf(gPh).framesOf(headPh, 'ig').map((x) => x.id) : [];
+      const amP = await api('admin', 'portal-content', { action: 'app_posted', id: ph[0].id, net: 'ig' });
+      const LP = rd(CK, []), stP = (x) => LP.find((y) => y.id === x.id).plan[0].state;
+      check('CT', '„Am postat” on a story from the phone leaves the frame he took off that network off it; its card shows only the frames that go there',
+        offIg._status === 200 && amP._status === 200 && stP(ph[1]) === 'skipped' && stP(ph[0]) === 'posted' && stP(ph[2]) === 'posted' && card.join() === ph[0].id + ',' + ph[2].id,
+        { skip: offIg._status, posted: amP._status, states: ph.map(stP), card });
     }
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }

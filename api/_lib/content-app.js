@@ -216,11 +216,12 @@ async function posted(id, net, link, by, nowMs) {
     delete e.snoozeUntil; delete e.hold; delete e.retryAt; delete e.lock;
     applyLink(e, ref, now);
     // a story sequence: every frame of it is posted with its first (one card, one „Am postat”); only the frames the card
-    // shows, never one taken out (the producer's skipped frame: the one he handed in again is posted)
+    // shows, never one taken out (the producer's skipped frame: the one he handed in again is posted) or taken off this
+    // network („Scoate de pe <rețea>”)
     const it = C.findItem(list, id), q = it && P.seqOf(it);
     if (q && Number(q.i) === 0) list.forEach((m) => {
       const mq = P.seqOf(m); if (!mq || mq.id !== q.id || m === it || m.removed || m.dropped) return;
-      const me = (m.plan || []).find((x) => x.net === net && x.state !== 'posted');
+      const me = (m.plan || []).find((x) => x.net === net && x.state !== 'posted' && x.state !== 'skipped');
       if (me) { Object.assign(me, { state: 'posted', postedAt: at, markedAt: at, manual: true, error: '' }); if (by) me.by = String(by).slice(0, 60); delete me.snoozeUntil; delete me.lock; }
     });
     return { posted: true, match: e.match.state };
