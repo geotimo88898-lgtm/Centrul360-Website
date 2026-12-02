@@ -91,6 +91,8 @@ postare obișnuită, 2 e de două ori mai bună. Doar postările de cel puțin 3
    `learn.hooks`: același subiect sau aceeași rubrică, alt material, alt cârlig; tipul de cârlig care câștigă) și
    **cam 60% subiecte noi** (`topics.json`, nefolosite în 30 de zile; încerci și rubrici sau cârlige mai slabe, dar
    nu ce e în `learn.worst` de două ori la rând).
+6b. **Potențialul viral** (de mai jos, din 2.12): testul celor 5 întrebări pe fiecare reel înainte de predare, 2 pariuri pe
+   săptămână, cel puțin un reel filmat de echipă (Filmări).
 7. Cât timp `learn.n` e sub 10, nu e destul ca să tragi concluzii: rotația normală a rubricilor, Cazuri de cel puțin
    2 ori pe săptămână. Rubricile prin rotație (README.md), Cazuri de cel puțin 2 ori pe săptămână, oricum.
 
@@ -417,6 +419,43 @@ Fișierele (nume: litere, cifre, `-`, `_`, extensia `.mp4` sau `.jpg`; tipul tri
   unul de rezultate.
 
 Mărimea și durata se citesc din fișier; nu trebuie trimise.
+
+## Potențialul viral (George, 2.12: „un fel de sistem în care să ne dezvoltăm crearea de reel-uri… nu prea au potențial de a ajunge virale”)
+Ce avem bun (montajul, gustul, dovada reală) rămâne. Ce lipsea: reels-uri pe care o femeie le **trimite unei prietene**.
+Distribuirile și vizionarea până la capăt duc un reel la oameni noi; like-urile, nu. De acum, la fiecare lot:
+
+**1. Testul celor 5 întrebări, înainte de predare** (fiecare reel; sub 4 „da” nu se predă, se reface):
+1. **Prima secundă, fără sonor:** se înțelege despre ce e și apare o întrebare în capul ei? (cel mult 7 cuvinte mari
+   pe ecran, o mișcare sau o față, nu un logo sau un titlu calm).
+2. **Ar trimite-o unei prietene?** Are un motiv clar: „asta ești tu” (se recunoaște), „uite ce am aflat” (util,
+   surprinzător), „hai împreună” (ceva de făcut cu ea) sau râde.
+3. **E despre ea, nu despre noi:** problema, frica sau dorința ei („de ce am gușă dacă sunt slabă?”), nu aparatul.
+4. **Un singur moment wow,** pus la final: transformarea, dezvăluirea, întorsătura. Până acolo, tensiune.
+5. **7-20 de secunde, iar finalul se leagă de început** (buclă: îl mai vede o dată fără să-și dea seama).
+Fără ofertă și fără preț, ca până acum (organicele duc curiozitatea pe site, regula din 23.11).
+
+**2. Pariurile săptămânii** (2 pe săptămână, din cele 7 locuri ale lotului): formate noi, fiecare cu `rubric` = numele
+formatului, ca `learn.rubrics` să le măsoare singur (scorul: vizualizări + 5 × salvări + 5 × distribuiri + 3 × comentarii,
+față de mediana rețelei). Un pariu cu scor peste 1,5 de două ori intră în rotație; unul sub 0,8 de două ori iese.
+Formatele de încercat, pe rând:
+- **„Răspund la comentariu”**: o întrebare reală din comentarii (`ideas` cu `source: "comentarii"`), pusă pe ecran ca
+  bulă, apoi răspunsul în 10 secunde.
+- **„Când prietena ta te întreabă ce ți-ai făcut”** (POV): filmare reală, o clientă (cu acordul ei) sau o colegă,
+  răspunsul firesc, apoi cazul real.
+- **„Ce vede cosmeticiana”**: o colegă reacționează la o întrebare sau la un caz real, cu fața (filmare reală).
+- **„3 semne că nu e grăsime, e piele lăsată”**: listă scurtă, fiecare semn cu imaginea lui; ea se verifică singură.
+- **„Întrebarea pe care ți-e rușine s-o pui”**: frica spusă cu voce tare, apoi răspunsul calm.
+- **Tendința săptămânii pe TikTok**: un sunet sau un format care urcă, adaptat la noi (postat din aplicație, regula
+  muzicii rămâne).
+Ce câștigă se scrie în `GUST.md` (verdictele) și devine format dovedit; ce pierde, la fel, cu motivul.
+
+**3. Fețele noastre** (cel puțin 1 reel filmat pe săptămână, prin „Filmări”, de mai sus): oamenii reali din clinică
+câștigă încrederea și distribuirile pe care o animație nu le are. Cererea de filmare e foarte simplă: ideea într-un
+rând, 2-4 cadre (ce se vede, cât durează, vertical, ce se spune), o poză de exemplu. Montajul îl faci tu, după `GUST.md`.
+
+**4. Citirea de luni** (`analysis`): pe lângă `changes`, se uită la **distribuiri pe 1.000 de vizualizări** și la cât
+se vede din reel; primele 3 reels-uri ale săptămânii (Insights, „Merge tare”) dau 2 dintre reels-urile lotului
+următor (același format, alt subiect, alt cârlig).
 
 ## Cererile („Cere content”, din 2.12)
 Proprietarul cere din Admin → Content ce vrea în plus: `reel` (reel-uri), `video` (filmat de echipă, când iese mai bine
