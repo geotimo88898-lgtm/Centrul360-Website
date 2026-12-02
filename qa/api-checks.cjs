@@ -3000,6 +3000,42 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     check('CT', '„Postează acum” never posts one story frame out of order: a later frame or an unapproved sequence 409; its first, all approved, takes the rest right after it',
       pTail._status === 409 && pTail.error === 'seq_whole' && pHead._status === 409 && pHead.error === 'seq_whole' && unmoved && pOk._status === 200 && !!pOk.result &&
       fl.every((e, k) => e.state === 'planned' && Date.parse(e.at) === Date.parse(h5.at) + (k + 1) * 1000), { tail: [pTail._status, pTail.error], head: [pHead._status, pHead.error], unmoved, ok: pOk._status, first: [h5.state, h5.at], rest: fl.map((e) => [e.state, e.at]) });
+    {
+      const PL = require('../api/_lib/content-plan'), fbAuto = Object.assign({}, keepSet, { storyMode: 'auto', nets: Object.assign({}, keepSet.nets, { fb: true }), modes: Object.assign({}, keepSet.modes, { fb: 'app' }) });
+      // „Postează acum” on a story's first frame brings back the frames that waited, never one he took off that network
+      // („Scoate de pe Facebook”): it stays off, and once the first is out the clock takes the frame that waited, not that one
+      const T3 = Date.parse(at(day(3), '10:00'));
+      const so = [0, 1, 2].map((i) => mk('00000000-0000-4000-8000-000000000e' + i + '0', { kind: 'story', seq: { id: 'qa-seqoff', i, n: 3 }, review: 'approved', topic: 'Story cu un cadru scos (' + (i + 1) + '/3)',
+        plan: [Object.assign({ net: 'fb', kind: 'story', at: new Date(T3 + i * 1000).toISOString(), state: i < 2 ? 'missed' : 'planned' }, i ? { follow: true } : {})] }));
+      wr(CK, rd(CK, []).concat(so));
+      wr(SK, fbAuto);
+      const off = await api('admin', 'portal-content', { action: 'skip', id: so[2].id, net: 'fb' });
+      const go = await api('admin', 'portal-content', { action: 'post_now', id: so[0].id, net: 'fb' });
+      wr(SK, keepSet);
+      const L6 = rd(CK, []), e6 = (x) => L6.find((y) => y.id === x.id).plan[0], h6 = e6(so[0]);
+      Object.assign(h6, { state: 'posted', postedAt: new Date().toISOString() });
+      const next = PL.due(L6, fbAuto, Date.now() + 5e3).filter((x) => x.it.seq && x.it.seq.id === 'qa-seqoff').map((x) => x.it.id);
+      check('CT', '„Postează acum” on a story\'s first frame brings back the frames that waited, never one he took off that network', off._status === 200 && go._status === 200 &&
+        e6(so[1]).state === 'planned' && Date.parse(e6(so[1]).at) === Date.parse(h6.at) + 1000 && e6(so[2]).state === 'skipped' && next.join() === so[1].id,
+        { skip: off._status, now: [go._status, go.error], rest: [so[1], so[2]].map((x) => [e6(x).state, e6(x).at]), next });
+
+      // a story frame that failed after the frames before it went out goes again with „Postează acum”; one whose frame before
+      // it is not out on that network still gets 409 and nothing moves
+      const T7 = Date.now() - 3 * 3600e3;
+      const sr = [0, 1, 2].map((i) => mk('00000000-0000-4000-8000-000000000f' + i + '0', { kind: 'story', seq: { id: 'qa-seqagain', i, n: 3 }, review: 'approved', topic: 'Story trimis din nou (' + (i + 1) + '/3)',
+        plan: [Object.assign({ net: 'fb', kind: 'story', at: new Date(T7 + i * 1000).toISOString() }, i ? { follow: true, state: 'error', tries: 3, notified: true, error: 'Meta: eroare' } : { state: 'posted', postedAt: new Date(T7).toISOString() })] }));
+      wr(CK, rd(CK, []).concat(sr));
+      wr(SK, fbAuto);
+      const early = await api('admin', 'portal-content', { action: 'post_now', id: sr[2].id, net: 'fb' });
+      const kept = rd(CK, []).find((y) => y.id === sr[2].id).plan[0];
+      wr(CK, rd(CK, []).map((x) => (x.id === sr[1].id ? Object.assign(x, { plan: [Object.assign(x.plan[0], { state: 'posted', postedAt: new Date(T7 + 1000).toISOString(), tries: 0, error: '' })] }) : x)));
+      const again = await api('admin', 'portal-content', { action: 'post_now', id: sr[2].id, net: 'fb' });
+      wr(SK, keepSet);
+      const e7 = rd(CK, []).find((y) => y.id === sr[2].id).plan[0];
+      check('CT', '„Postează acum” sends again a story frame that failed after the frames before it went out; one whose frame before it is not out 409',
+        early._status === 409 && early.error === 'seq_whole' && kept.state === 'error' && kept.tries === 3 && again._status === 200 && !!again.result && e7.tries === 1 && e7.state !== 'error',
+        { early: [early._status, early.error], kept: [kept.state, kept.tries], again: [again._status, again.error], entry: [e7.state, e7.tries] });
+    }
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
 

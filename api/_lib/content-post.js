@@ -357,14 +357,16 @@ async function now(id, net) {
     const { it, e } = entryOf(list, id, net);
     if (!it || it.state !== 'ready' || it.removed) throw C.fail('not_found', 404);
     if (it.review !== 'approved') throw C.fail('not_approved', 409);
-    // a story of several frames goes out whole and in order (content-plan.js due()): only from its first, once every frame
-    // is there and approved; the others follow it right after (the minute clock), whatever waited or failed starting over
-    const q = P.seqOf(it);
-    if (q && (P.follower(it) || !P.seqReady(list, q.id))) throw C.fail('seq_whole', 409);
+    // a story of several frames goes out whole and in order (content-plan.js due()): every frame there and approved; a
+    // later frame only once the one before it is out on this network (one that failed after it goes again); from its
+    // first, the others follow it right after (the minute clock), whatever waited or failed starting over, never one he
+    // took off this network
+    const q = P.seqOf(it), l = q ? list.filter((m) => !m.removed && !m.dropped && P.seqOf(m) && P.seqOf(m).id === q.id) : [];
+    const prev = P.follower(it) && l.find((m) => Number(m.seq.i) === Number(q.i) - 1), pe = prev && (prev.plan || []).find((x) => x.net === net);
+    if (q && (!P.seqReady(list, q.id) || (P.follower(it) && !(pe && pe.state === 'posted')))) throw C.fail('seq_whole', 409);
     const along = () => {
-      if (!q) return;
-      const l = list.filter((m) => !m.removed && !m.dropped && P.seqOf(m) && P.seqOf(m).id === q.id);
-      l.forEach((m) => { const x = m === it ? null : (m.plan || []).find((y) => y.net === net); if (!x || x.state === 'posted' || x.state === 'posting') return; Object.assign(x, { state: 'planned', tries: 0, error: '' }); delete x.retryAt; delete x.notified; delete x.hold; });
+      if (!q || P.follower(it)) return;
+      l.forEach((m) => { const x = m === it ? null : (m.plan || []).find((y) => y.net === net); if (!x || ['posted', 'posting', 'skipped'].includes(x.state)) return; Object.assign(x, { state: 'planned', tries: 0, error: '' }); delete x.retryAt; delete x.notified; delete x.hold; });
       P.syncSeq(l, Date.now());
     };
     if (!e) {
