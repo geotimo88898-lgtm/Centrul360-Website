@@ -855,6 +855,10 @@ const GADS_AR = { id: 'gads-search-ar-2026-12-01', why: 'Google Ads: campania de
 const B3_UP2 = { id: 'leads-b3-up-2026-12-01', act: 'act_4502494523405059', why: 'Video-ul iPad (TM): 10 leaduri la 4,3 lei și o programare, +20% după plan', actions: [
   { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 58, why: '4,3 lei pe lead, o programare' },
 ] };
+// 2.12, dimineața (the same rule): B3, 1.12: 71 lei, 7 leads (10,15 lei a lead) and a booking
+const B3_UP3 = { id: 'leads-b3-up-2026-12-02', act: 'act_4502494523405059', why: 'Video-ul iPad (TM): 7 leaduri la 10,15 lei și o programare, +20% după plan', actions: [
+  { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 70, why: '10,15 lei pe lead, o programare' },
+] };
 // 2.12, dimineața (George, 1.12 noaptea: „pregătește câteva reclame pentru mâine dimineață în sistemul nou de ads … cost per lead
 // cât mai mic, costul pe programare cât mai mic și costul pe achiziție cât mai mic; le aprob sau le șterg”): new lead ads, into
 // Transit reclame first (nothing reaches Meta before his yes). All HIFU gușă 190 (206 of the 285 bookings since 16.10; facials
@@ -908,6 +912,7 @@ const LEADS_M2_REELS = { id: 'leads-m2-reels-2026-12-02', transit: true, why: 'R
       why: 'Același reel pentru Arad (banner „ARAD! Căutăm 8 doamne”), în Reels și Stories' }),
   ] } };
 const JOBS = [
+  B3_UP3,
   LEADS_M2_FEED,
   LEADS_M2_REELS,
   B3_UP2,
