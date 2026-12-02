@@ -1851,14 +1851,21 @@
     var cb = t.closest('[data-cardbuy]');
     if (cb) { var tier = +cb.getAttribute('data-cardbuy'); if (S.cart.some(function (l) { return l.id === 'card-' + tier; })) { openSheet('cart', cb); return; } if (addCard(tier, F.city || S.city)) openSheet('cart', cb); }
   });
-  // a poster's button: the package in place of her session when it holds it (one line less), else next to it; then the cart
+  // a package's own page (v2/pachete.py writes them, the owner, 3.12: „fiecare pachet să aibă pagina lui… mai multe detalii”):
+  // /pachet-<id without scara->, its zone in ?zona=; '' for a package with no page
+  var pkUrl = function (k, z) { return /^scara-/.test(k.id) ? BASE + 'pachet-' + k.id.replace(/^scara-/, '') + (z && k.zones.indexOf(z) > -1 ? '?zona=' + encodeURIComponent(z) : '') : ''; };
+  // a poster's button: the package in place of her session when it holds it (one line less), else next to it; then its own page
+  // opens (3.12: the cart quietly, the page shows it „În coș”; in the cart already, only the page), its picture carried over;
+  // a package with no page: the cart, as before
   function posterPick(b) {
     var id = b.getAttribute('data-poster'), z = b.getAttribute('data-poster-z') || '', from = b.getAttribute('data-poster-from'), k = byId(id);
     if (!k) return;
-    if (lineOf(id, z)) { openSheet('cart', b); return; }
+    var url = pkUrl(k, z), go = function () { var f = b.closest('.pst'); f = f && $('.pst-fig', f); if (f) f.style.viewTransitionName = 'pk-' + k.id; location.href = url; };
+    if (lineOf(id, z)) { if (url) go(); else openSheet('cart', b); return; }
     var l = from && lineByKey(from), lp = l && byId(l.id), base = lp && (lp.base || lp.id).replace(/-toate$/, '');
-    if (l && (k.parts || []).some(function (x) { var q = byId(x.id); return q && (q.base || q.id) === base; })) { toPack(from, id); return; }
-    add(id, z, 1); changed(true); repaintAll();
+    if (l && (k.parts || []).some(function (x) { var q = byId(x.id); return q && (q.base || q.id) === base; })) toPack(from, id);
+    else { add(id, z, 1); changed(true); repaintAll(); }
+    if (url) { go(); return; }
     if (sheetOn && S.step === 'cart') paneCart(); else openSheet('cart', b);
   }
   // the line becomes the package, on the same zone (one package; one already in the cart gets one more)
@@ -2576,6 +2583,17 @@
       });
     },
     open: function (from) { return CAT.then(function () { if (D) openSheet('cart', from); }); },
+    // a package's page (v2/pk.js, 3.12): the package in the cart moves to another of its zones, quietly (one in the cart on that
+    // zone already: nothing to move) → Promise<boolean>
+    packZone: function (id, from, to) {
+      return CAT.then(function () {
+        var k = byId(id), b = k && procOf(k), l = b && b.bundle && lineOf(id, from);
+        if (!l || from === to || b.zones.indexOf(to) < 0 || lineOf(id, to)) return false;
+        if (gSet(b, to, true, l.qty || 1) !== true) return false;
+        gSet(b, from, false); changed(); repaintAll();
+        return true;
+      });
+    },
     posters: function (area, zone) { return D ? postersHtml(area, zone, '') : ''; },
     price: function (id, zone, qty) {
       var p = byId(id); if (!p) return null;

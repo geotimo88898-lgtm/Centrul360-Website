@@ -1,0 +1,80 @@
+/* Centrul360, a package's own page (v2/pachete.py writes it, v2/pk.js drives it; the owner, 3.12). The treatment pages' look
+   (v2/pp.css: the dark buy card, the light sections), plus these few pieces. Every class starts with pk-. */
+.pk .tp-ph.pk-ph{ aspect-ratio:1 / 1; max-height:58vh; }
+.pk .tp-ph.pk-ph img{ object-position:50% 28%; }
+.pk.tp .tp-h2 h1{ font-size:clamp(2rem,8.4vw,3.2rem); overflow-wrap:break-word; }
+.pk-rec{ display:inline-flex; align-items:center; gap:6px; justify-self:start; margin:0; padding:5px 11px; border-radius:999px; font-size:12.5px; font-weight:700; letter-spacing:.01em; color:#3b1c14;
+  background:linear-gradient(125deg,var(--rg1),var(--rg2) 50%,var(--rg3)); }
+.pk-rec svg{ width:13px; height:13px; }
+.pk-save{ display:grid; gap:3px; margin:-4px 0 0; font-size:13.5px; line-height:1.4; color:rgba(245,245,247,.58); }
+.pk-save b{ font-size:16px; font-weight:700; color:var(--acc); }
+.pk-left{ margin:0; font-size:15px; font-weight:700; letter-spacing:-.01em; color:var(--acc); }
+.pk-left.out{ color:rgba(245,245,247,.75); }
+.pk-zones{ display:grid; gap:0; min-width:0; }
+.pk-zones .tp-l small{ display:block; margin-top:2px; font-weight:500; color:rgba(245,245,247,.45); }
+.pk-zones .tp-chips button{ height:40px; }
+.pk-buy{ display:grid; gap:10px; margin-top:4px; }
+.pk-in{ display:flex; align-items:center; gap:9px; margin:0; font-size:15px; font-weight:600; color:#f5f5f7; }
+.pk-in .ic{ flex:none; width:24px; height:24px; padding:5px; border-radius:50%; stroke-width:2.6; color:#0a0908; background:var(--acc); }
+.pk-in[hidden]{ display:none; }
+.pk .tp-cta.pk-go{ color:#0a0908 !important; }
+.pk .tp-cta:disabled{ opacity:.5; cursor:default; }
+
+/* what she gets: one card per treatment */
+.pk-parts{ display:grid; gap:12px; }
+.pk-part{ display:grid; grid-template-columns:76px minmax(0,1fr); gap:16px; align-items:start; padding:18px; border-radius:26px; background:var(--tint); }
+.pk-th{ display:block; width:76px; height:76px; overflow:hidden; border-radius:18px; background:#0a0908; }
+.pk-th img{ display:block; width:100%; height:100%; object-fit:cover; }
+.pk-pt{ display:grid; gap:8px; min-width:0; }
+.pk-pt p{ margin:0; }
+.pk-pn{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; }
+.pk-pn b{ font-size:clamp(1.14rem,2.2vw,1.3rem); font-weight:700; letter-spacing:-.025em; color:var(--ink); }
+.pk-pc{ padding:3px 10px; border-radius:999px; font-size:13px; font-weight:600; color:var(--teal2); background:var(--tealS); white-space:nowrap; }
+.pk-pp{ font-size:16px; font-weight:600; letter-spacing:-.012em; line-height:1.4; color:var(--ink2); }
+.pk-ph{ font-size:15px; line-height:1.55; color:var(--mu); }
+.pk-pr{ display:grid; gap:1px; font-size:14.5px; line-height:1.45; color:var(--ink2); }
+.pk-pr span{ font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--mu2); }
+.pk-pl{ display:inline-flex; align-items:center; gap:6px; justify-self:start; font-size:14.5px; font-weight:600; color:var(--teal2) !important; text-decoration:none !important; }
+.pk-pl svg{ width:16px; height:16px; transition:transform .45s var(--e); }
+.pk-pl:hover svg{ transform:translateX(3px); }
+@media (min-width:760px){ .pk-parts{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; } .pk-part{ grid-template-columns:96px minmax(0,1fr); padding:22px; } .pk-th{ width:96px; height:96px; } }
+
+/* the results: a row that slides sideways, each picture whole */
+.pk-cases{ display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; margin:0 -18px; padding:0 18px 4px; overscroll-behavior-x:contain; }
+.pk-cases::-webkit-scrollbar{ display:none; }
+.pk-case{ flex:none; display:grid; gap:8px; margin:0; scroll-snap-align:start; }
+.pk-case img{ display:block; height:clamp(240px,62vw,380px); width:auto; max-width:84vw; object-fit:contain; border-radius:22px; background:var(--tint); }
+.pk-case figcaption{ display:grid; gap:1px; font-size:13.5px; color:var(--mu); }
+.pk-case figcaption b{ font-size:14.5px; font-weight:600; color:var(--ink); }
+@media (min-width:960px){ .pk-cases{ margin:0; padding:0 0 4px; } }
+
+/* the laser's device and its sessions */
+.pk-steps{ list-style:none; margin:0 0 28px; padding:0; display:grid; gap:10px; }
+.pk-steps li{ padding:16px 18px; border-radius:20px; font-size:15.5px; line-height:1.45; color:var(--ink2); background:var(--tint); }
+.pk-steps b{ color:var(--ink); }
+@media (min-width:760px){ .pk-steps{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+/* trust: the clinics, the payment, a visit moved */
+.pk-cls{ display:grid; gap:12px; }
+.pk-cl{ display:grid; gap:4px; padding:20px; border-radius:24px; background:var(--tint); font-size:15px; line-height:1.5; color:var(--ink2); }
+.pk-cl p{ margin:0; }
+.pk-cl a{ font-weight:600; color:var(--teal2) !important; text-decoration:none; }
+.pk-cn{ display:flex; align-items:center; gap:9px; font-size:16.5px; }
+.pk-cn .ic{ width:20px; height:20px; color:var(--teal2); }
+.pk-tr{ display:grid; gap:0; margin-top:18px; border-top:1px solid var(--ln); }
+.pk-tr > div{ display:flex; gap:14px; align-items:flex-start; padding:18px 0; border-bottom:1px solid var(--ln); }
+.pk-tr .ic{ flex:none; width:22px; height:22px; margin-top:2px; color:var(--teal2); }
+.pk-tr p{ display:grid; gap:3px; margin:0; font-size:15.5px; line-height:1.5; color:var(--mu); min-width:0; }
+.pk-tr b{ font-size:16px; color:var(--ink); }
+@media (min-width:760px){ .pk-cls{ grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; } }
+.pk .tp-end .pk-left{ color:var(--acc); }
+/* the laser's certified device, right under its name (the owner, 3.12) */
+.pk-cert{ display:flex; align-items:center; gap:8px; margin:-4px 0 0; font-size:15px; font-weight:600; color:var(--acc); }
+.pk-cert .ic{ flex:none; width:20px; height:20px; }
+/* a part's card: its picture beside its name, the words under both, the whole width */
+.pk-part{ grid-template-columns:56px minmax(0,1fr) !important; gap:12px 14px; }
+.pk-th{ width:56px !important; height:56px !important; border-radius:15px; grid-row:1; }
+.pk-pt{ display:contents; }
+.pk-pt > *{ grid-column:1 / -1; }
+.pk-pt > .pk-pn{ grid-column:2; grid-row:1; align-self:center; }
+@media (min-width:960px){ .pk .tp-ph.pk-ph{ background:transparent; } }
