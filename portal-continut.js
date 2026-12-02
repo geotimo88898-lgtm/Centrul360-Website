@@ -376,12 +376,15 @@
   const framesOf = (it) => (it.seq ? (S.d.items || []).filter((x) => x.seq && x.seq.id === it.seq.id && !x.removed && !x.dropped).sort((a, b) => a.seq.i - b.seq.i) : [it]);
   // „Postează acum” on a story of several frames: once every place has its frame and every frame is approved (the
   // server's rule, content-post.js now()); on its first (the others follow it, in order), or on a later one once the frame
-  // before it is out on that network (one that failed after it goes again)
+  // before it is out on that network, past the ones taken off it (one that failed after it goes again)
   const seqReady = (it, net) => {
     if (!it.seq) return true;
     const l = framesOf(it), n = Math.max(0, ...l.map((x) => Number(x.seq.n) || 0)) || l.length, k = Number(it.seq.i) || 0;
     for (let i = 0; i < n; i++) if (!l.some((x) => Number(x.seq.i) === i)) return false;
-    const p = k > 0 && l.find((x) => Number(x.seq.i) === k - 1), pe = p && (p.plan || []).find((x) => x.net === net);
+    const on = (j) => { const x = l.find((y) => Number(y.seq.i) === j); return x && (x.plan || []).find((y) => y.net === net); };
+    let j = k - 1;
+    while (j > 0 && (on(j) || {}).state === 'skipped') j--;
+    const pe = k > 0 && on(j);
     return (k === 0 || !!(pe && pe.state === 'posted')) && l.every((x) => x.state === 'ready' && review(x) === 'approved');
   };
   const later = (e) => !!(e.snoozeUntil && Date.parse(e.snoozeUntil) > Date.now());

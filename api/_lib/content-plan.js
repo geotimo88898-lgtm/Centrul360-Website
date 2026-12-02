@@ -31,7 +31,8 @@
 //  - A story sequence (the owner, 21.11: the frame that fills in, story after story): items of kind 'story' with
 //    seq { id, i (0, 1 …), n }. Only the first (i 0) takes a slot; the others follow it on each of its networks, at its
 //    time plus i seconds (entries marked follow: they take no slot and no quota), and go out right after it, in order,
-//    never before the one before them is posted (due()), and only once the whole sequence is approved.
+//    never before the one before them is posted (due()), and only once the whole sequence is approved. A frame taken off
+//    a network is passed over there.
 //  - A story's own day (day: 'YYYY-MM-DD', set with move(id, week, day)): the re-plan puts it there when the day has a free
 //    story time (else on the nearest day of its week), so a week of sequences goes one a day, in the order chosen.
 //  - An evergreen story (evergreen: true) is never planned in a week: it is the reserve the coverage guard posts when a
@@ -169,6 +170,14 @@ function wholeSeq(frames) {
   return l.length > 0 && l.every((x) => x.state === 'ready' && review(x) === 'approved');
 }
 const seqReady = (items, id) => wholeSeq(framesBySeq(items).get(id));
+// the frame a sequence's frame `i` goes out after on a network: the one before it, past the frames taken off that network
+// („Scoate de pe <rețea>”: the story goes there without them), never past its first → { j: its place, e: its entry there }
+function prevOn(frames, i, net) {
+  const on = (j) => { const m = (frames || []).find((x) => Number(x.seq.i) === j); return m && (m.plan || []).find((e) => e.net === net); };
+  let j = Number(i) - 1;
+  while (j > 0 && (on(j) || {}).state === 'skipped') j--;
+  return { j, e: on(j) };
+}
 // an item the owner hasn't looked at yet: the re-plan may move it
 const movable = (it) => review(it) === 'pending' && !it.reviewedAt;
 const byAge = (a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id).localeCompare(String(b.id));
@@ -420,16 +429,15 @@ function due(items, settings, now) {
   });
   out.sort((x, y) => Date.parse(x.e.at) - Date.parse(y.e.at));
   // a follower only once the one before it is posted, or goes just before it now; the one before it is the frame that
-  // goes out in that place (never one the producer skipped: the one he handed in again)
+  // goes out in that place (never one the producer skipped: the one he handed in again), past one taken off that network
   const kept = new Set();
-  const entryAt = (id, i, net) => { const l = seqs.get(id) || []; const m = l.find((x) => Number(x.seq.i) === i); return m && (m.plan || []).find((e) => e.net === net); };
   return out.filter(({ it, e }) => {
     const q = seqOf(it);
     if (!q) return true;
     const i = Number(q.i) || 0;
     if (i > 0 && e.state !== 'posting') {
-      const prev = entryAt(q.id, i - 1, e.net);
-      if (!(prev && (prev.state === 'posted' || kept.has(q.id + '|' + e.net + '|' + (i - 1))))) return false;
+      const p = prevOn(seqs.get(q.id), i, e.net), goes = kept.has(q.id + '|' + e.net + '|' + p.j);
+      if (!(p.e && (p.e.state === 'posted' || goes))) return false;
     }
     kept.add(q.id + '|' + e.net + '|' + i);
     return true;
@@ -489,6 +497,6 @@ function counts(items) {
   return c;
 }
 
-module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, APP_LEAD_MS, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, syncSeq,
+module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, APP_LEAD_MS, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, prevOn, syncSeq,
   isApp, live, weekNo, quotasFor, needOf, weekOf, mondayOf, weekEnd, weekDays, replanWeek, replanFrom, retime, reflow, nextSlot, due, appDue, weekInfo, counts, roDay, atRo,
   addDays, dayDiff, isDay, dow, spread };

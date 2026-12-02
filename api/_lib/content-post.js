@@ -358,11 +358,11 @@ async function now(id, net) {
     if (!it || it.state !== 'ready' || it.removed) throw C.fail('not_found', 404);
     if (it.review !== 'approved') throw C.fail('not_approved', 409);
     // a story of several frames goes out whole and in order (content-plan.js due()): every frame there and approved; a
-    // later frame only once the one before it is out on this network (one that failed after it goes again); from its
-    // first, the others follow it right after (the minute clock), whatever waited or failed starting over, never one he
-    // took off this network
+    // later frame only once the one before it is out on this network, past one he took off this network (one that failed
+    // after it goes again); from its first, the others follow it right after (the minute clock), whatever waited or failed
+    // starting over, never one he took off this network
     const q = P.seqOf(it), l = q ? list.filter((m) => !m.removed && !m.dropped && P.seqOf(m) && P.seqOf(m).id === q.id) : [];
-    const prev = P.follower(it) && l.find((m) => Number(m.seq.i) === Number(q.i) - 1), pe = prev && (prev.plan || []).find((x) => x.net === net);
+    const pe = P.follower(it) && P.prevOn(l, q.i, net).e;
     if (q && (!P.seqReady(list, q.id) || (P.follower(it) && !(pe && pe.state === 'posted')))) throw C.fail('seq_whole', 409);
     const along = () => {
       if (!q || P.follower(it)) return;

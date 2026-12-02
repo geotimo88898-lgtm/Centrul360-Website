@@ -3166,6 +3166,28 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       check('CT', '„Postează acum” sends again a story frame that failed after the frames before it went out; one whose frame before it is not out 409',
         early._status === 409 && early.error === 'seq_whole' && kept.state === 'error' && kept.tries === 3 && again._status === 200 && !!again.result && e7.tries === 1 && e7.state !== 'error',
         { early: [early._status, early.error], kept: [kept.state, kept.tries], again: [again._status, again.error], entry: [e7.state, e7.tries] });
+
+      // the drawer's rules as the page has them (portal-continut.js), on what the page gets
+      const pageSrc = fs.readFileSync(path.join(__dirname, '..', 'portal-continut.js'), 'utf8'), grabP = (re) => (re.exec(pageSrc) || [''])[0];
+      const pageOf = (d) => { try { return new Function('S', 'const review = (it) => it.review || "pending";\n' + grabP(/ {2}const framesOf = [^\n]*\n/) + grabP(/ {2}const seqReady = \(it(, net)?\) => \{[\s\S]*?\n {2}\};\n/) + 'return { framesOf, seqReady };')({ d }); }
+        catch (e) { return { framesOf: () => [], seqReady: () => false, err: e.message }; } };
+
+      // a story frame after one he took off a network („Scoate de pe Facebook” on the middle one) goes out there right after
+      // the frame before that one: the clock takes it, the drawer offers „Postează acum” and the server takes it (never 409)
+      const T8 = Date.now() - 2 * 60e3;
+      const ms = [0, 1, 2].map((i) => mk('00000000-0000-4000-8000-000000001a' + i + '0', { kind: 'story', seq: { id: 'qa-seqmid', i, n: 3 }, review: 'approved', topic: 'Story fără cadrul din mijloc (' + (i + 1) + '/3)',
+        plan: [Object.assign({ net: 'fb', kind: 'story', at: new Date(T8 + i * 1000).toISOString(), state: 'planned' }, i ? { follow: true } : {})] }));
+      wr(CK, rd(CK, []).concat(ms));
+      wr(SK, fbAuto);
+      const offMid = await api('admin', 'portal-content', { action: 'skip', id: ms[1].id, net: 'fb' });
+      wr(CK, rd(CK, []).map((x) => (x.id === ms[0].id ? Object.assign(x, { plan: [Object.assign(x.plan[0], { state: 'posted', postedAt: new Date().toISOString() })] }) : x)));
+      const nextMid = PL.due(rd(CK, []), fbAuto, Date.now()).filter((x) => x.it.seq && x.it.seq.id === 'qa-seqmid').map((x) => x.it.id);
+      const gMid = await api('admin', 'portal-content', { action: 'get' }), it3 = (gMid.items || []).find((x) => x.id === ms[2].id);
+      const btnMid = !!it3 && pageOf(gMid).seqReady(it3, 'fb') === true;
+      const nowMid = await api('admin', 'portal-content', { action: 'post_now', id: ms[2].id, net: 'fb' });
+      wr(SK, keepSet);
+      check('CT', 'a story frame after one he took off a network goes out there after the frame before it: the clock, the drawer and „Postează acum”',
+        offMid._status === 200 && nextMid.join() === ms[2].id && btnMid && nowMid._status === 200 && !!nowMid.result, { skip: offMid._status, due: nextMid, drawer: btnMid, now: [nowMid._status, nowMid.error] });
     }
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
