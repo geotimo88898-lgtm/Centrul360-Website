@@ -1217,10 +1217,11 @@
   // the offers page's packages (the owner, 2.12: „la pachete le organizăm pe probleme și vreau toate pachetele pentru problema
   // respectivă… să nu fie complicat deloc”): one block per problem, named as she says it, with all three of its packages; under
   // an area's filter only that area's
-  var PROB = [['gusa', 'Gușă și bărbie dublă'], ['fata', 'Față: riduri și piele lăsată'], ['corp', 'Corp: grăsime localizată']];
+  // (PK_PROB: PROB above is the treatment tiles' problem pictures)
+  var PK_PROB = [['gusa', 'Gușă și bărbie dublă'], ['fata', 'Față: riduri și piele lăsată'], ['corp', 'Corp: grăsime localizată']];
   function packsBlock(k) {
     if (!D || k === 'top' || k === 'epilare') return '';
-    var ps = PROB.filter(function (a) { return k === 'all' || k === 'pachete' || k === a[0]; });
+    var ps = PK_PROB.filter(function (a) { return k === 'all' || k === 'pachete' || k === a[0]; });
     var html = ps.map(function (a) { var row = postersHtml(a[0], '', ''); return row ? '<div class="pst-pb">' + (ps.length > 1 ? '<h4 class="pst-pt">' + a[1] + '</h4>' : '') + row + '</div>' : ''; }).join('');
     // („Pachete” is the page's own title under its filter)
     return html ? (k === 'pachete' ? '' : '<h3 class="bfo-sub">Pachete</h3>') + html : '';
