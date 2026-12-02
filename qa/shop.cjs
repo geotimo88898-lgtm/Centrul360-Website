@@ -224,8 +224,8 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('Complet Gușă: 3 HIFU Full Face, 12 BioLifting Full Face, 3 antirid, 3 HIFU Gât, 3 HIFU Decolteu; value 9.780 (the zones at their own crossed prices), 4.760 = -51%, no zone to choose, its contents name the neck and the décolleté',
     g3.parts.map((x) => x.id + ':' + x.n + (x.z ? ':' + x.z : '')).join() === 'hifu-full-face:3,biolifting-full-face:12,antirid:3,hifu:3:Gât,hifu:3:Decolteu' && g3.full === 9780 && g3.price === 4760 && S.pctOf(g3.full, g3.price) === 51 && !g3.zones.length && /HIFU Gât, 3 ședințe \+ HIFU Decolteu, 3 ședințe$/.test(g3.inc) && g3.ses === 24, { parts: g3.parts, full: g3.full, inc: g3.inc });
   const g1 = ALL.find((p) => p.id === 'scara-gusa-1'), f3 = ALL.find((p) => p.id === 'scara-fata-3');
-  check('Start Corp: a Liposonix and a Red Sculpt, 530 (value 920); Start Față: 2 Restart and 2 BioLifting Full Face, 490 (value 1.160, -57%); Primul contur: a HIFU on her zone and 5 BioLifting, 560 (value 1.140, -50%); Față mai fermă: its 2 HIFU on Gușă',
-    c1.parts.map((x) => x.id + ':' + x.n).join() === 'liposonix:1,radiofrecventa:1' && c1.price === 530 && c1.full === 920 && c1.b[0] === 'Liposonix și Red Sculpt, pe zona ta' &&
+  check('Start Corp: a Liposonix and 2 Red Sculpt, 530 (value 1.200); Start Față: 2 Restart and 2 BioLifting Full Face, 490 (value 1.160, -57%); Primul contur: a HIFU on her zone and 5 BioLifting, 560 (value 1.140, -50%); Față mai fermă: its 2 HIFU on Gușă',
+    c1.parts.map((x) => x.id + ':' + x.n).join() === 'liposonix:1,radiofrecventa:2' && c1.price === 530 && c1.full === 1200 && c1.b[0] === 'Liposonix și 2 Red Sculpt, pe zona ta' &&
     f1.parts.map((x) => x.id + ':' + x.n).join() === 'restart:2,biolifting-full-face:2' && f1.price === 490 && f1.full === 1160 && S.pctOf(f1.full, f1.price) === 57 &&
     g1.parts.map((x) => x.id + ':' + x.n).join() === 'hifu:1,biolifting:5' && g1.price === 560 && g1.full === 1140 && S.pctOf(g1.full, g1.price) === 50 && g1.zones.length === 5 &&
     f3.parts.slice(-1).map((x) => x.id + ':' + x.n + ':' + x.z).join() === 'hifu:2:Gușă' && f3.full === 10000, [f1.parts, f1.full, g1.parts, g1.full, f3.parts]);
@@ -441,8 +441,8 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   setNow('2026-12-03T10:00:00Z');
   // the guard counts the extra: Start Corp's contents (a Liposonix and a Red Sculpt, one zone) cost 577 - 57 = 520 in the cart now
   const c1d = S.catalog('Timișoara', AFTER).find((p) => p.id === 'scara-corp-1');
-  check('the packages\' guard counts the extra: Start Corp\'s contents (Liposonix + Red Sculpt on one zone) cost 482 in the cart now on Brațe (329 + 180 = 509, 2 zones -10%), 746 after the end',
-    S.cartFloor(c1d, S.catalog('Timișoara')).cost === 482 && S.cartFloor(c1d, S.catalog('Timișoara', AFTER)).cost === 746, [S.cartFloor(c1d, S.catalog('Timișoara')), S.cartFloor(c1d, S.catalog('Timișoara', AFTER))]);
+  check('the packages\' guard counts the extra: Start Corp\'s contents (Liposonix + 2 Red Sculpt on one zone) cost 644 in the cart now on Brațe, 972 after the end, both above its 530',
+    S.cartFloor(c1d, S.catalog('Timișoara')).cost === 644 && S.cartFloor(c1d, S.catalog('Timișoara', AFTER)).cost === 972, [S.cartFloor(c1d, S.catalog('Timișoara')), S.cartFloor(c1d, S.catalog('Timișoara', AFTER))]);
   // the rule to the pages (the steps, the cap); the cart and the product page show it from there, the server decides
   const tx = await S.terms();
   check('/api/shop terms: the extra\'s steps and its cap for the pages; the cart says „Reducere pentru …” and „Mai adaugă una și primești …”, the product page takes the same sum, the order\'s line for the desk',

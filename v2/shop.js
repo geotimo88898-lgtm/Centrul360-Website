@@ -848,7 +848,7 @@
     el.innerHTML = '<div class="bfo-f two"><div class="bfo-tools">' +
       ddHtml('cat', 'Categoria', FILTERS, F.k, 'l') + ddHtml('city', 'Clinica', CITIES_F, F.city, 'r') +
       '</div></div>' +
-      '<div class="bfo-head"><h2 data-fh></h2><p class="bfo-trust"><span class="st" aria-hidden="true">★★★★★</span><b>5,0</b> pe Google · 400+ recenzii</p></div>' +
+      '<div class="bfo-head"><h2 data-fh></h2><p class="bfo-trust"><span class="st" aria-hidden="true">★★★★★</span><b>4,9</b> pe Google · 360+ recenzii</p></div>' +
       '<nav class="bfo-nav" data-nav aria-label="Pe această pagină" hidden></nav>' +
       '<section class="bfo-sec" data-sec="t" tabindex="-1" aria-label="Tratamente"><h3 class="bfo-sub" data-sec-h hidden>Tratamente</h3><div class="bfo-g tiles" data-grid></div></section>' +
       '<section class="bfo-sec bfo-pk" data-sec="p" data-pk tabindex="-1" aria-label="Pachete"></section>' +
@@ -2163,7 +2163,7 @@
   // off since 26.11 (the owner: „vreau înapoi cu plata integral”): the whole sum is paid online, no choice shown
   var DEPOSIT = 49, DEPOSIT_ON = false;
   var TRUST = '<div class="sh-trust" aria-label="De ce e sigur">' +
-    '<p><span class="st" aria-hidden="true">★★★★★</span> 5,0 pe Google · 400+ recenzii</p>' +
+    '<p><span class="st" aria-hidden="true">★★★★★</span> 4,9 pe Google · 360+ recenzii</p>' +
     '<p>Nu mai poți ajunge? Ne anunți din timp și mutăm programarea.</p>' +
     '<p class="cards" aria-label="Plătești cu Visa sau Mastercard"><svg viewBox="0 0 48 16" aria-hidden="true"><text x="0" y="13" font-family="Arial,sans-serif" font-size="15" font-weight="800" font-style="italic" letter-spacing="-.5" fill="currentColor">VISA</text></svg>' +
     '<svg viewBox="0 0 30 18" aria-hidden="true"><circle cx="10" cy="9" r="8" fill="currentColor" opacity=".55"/><circle cx="20" cy="9" r="8" fill="currentColor" opacity=".35"/></svg><span>Plată securizată</span></p></div>';

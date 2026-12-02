@@ -706,7 +706,7 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
     # (search, 3.12: the first heading says the treatment and the city, as she searches it: „Epilare laser Full Body în Timișoara”)
     name_h = e(H1NAME.get(i, x['name'])) + (' <em class="tp-zn" data-tp-zn>%s</em>' % e(z0) if hasz else '') + \
         ' <small class="tp-h1c">în %s</small>' % e(in_cities(x))
-    rate = '<a class="tp-rate" href="#recenzii"><span class="st" aria-hidden="true">%s</span><b>5,0</b><span>· 400+ recenzii Google</span></a>' % (STAR * 5)
+    rate = '<a class="tp-rate" href="#recenzii"><span class="st" aria-hidden="true">%s</span><b>4,9</b><span>· 360+ recenzii Google</span></a>' % (STAR * 5)
     opts = buybox_opts(x, zones, sess, epi, full)
     f0, p0 = (EPI_PK[0]['full'], EPI_PK[0]['price']) if epi else first_px(ppid, zones, full)
     city = 'Doar în Timișoara' if x['cities'] == ['Timișoara'] else 'Timișoara și Arad'
@@ -774,7 +774,7 @@ def buybox_opts(x, zones, sess, epi, full=0):
 
 def trust(x):
     city = 'Doar în Timișoara' if x['cities'] == ['Timișoara'] else 'Timișoara și Arad'
-    return ('<ul class="tp-trust"><li><a href="#recenzii">%s<span><b>5,0</b> Google · 400+ recenzii</span></a></li><li>%s<span>Plată securizată</span></li><li>%s<span>%s</span></li></ul>'
+    return ('<ul class="tp-trust"><li><a href="#recenzii">%s<span><b>4,9</b> Google · 360+ recenzii</span></a></li><li>%s<span>Plată securizată</span></li><li>%s<span>%s</span></li></ul>'
             % (GLOGO, icon('lock'), icon('pin'), city))
 
 # ---------------------------------------------------------------- how it works: the site's own explainers (the owner, 25.11)
@@ -1125,7 +1125,7 @@ def home_ld():
     org = {'@type': 'Organization', '@id': SITE + '#org', 'name': 'Centrul360', 'url': SITE, 'logo': SITE + 'brand_asset/brand/icon-512.png',
            'description': 'Clinici de estetică non-invazivă în Timișoara și Arad: HIFU, Liposonix, Red Sculpt, 40K Slim, BioLifting, EMS, '
                           'epilare laser cu Elysion Pro (aparat certificat medical) și tratamente faciale.',
-           'sameAs': SOCIAL, 'aggregateRating': {'@type': 'AggregateRating', 'ratingValue': '5.0', 'bestRating': '5', 'reviewCount': '400'},
+           'sameAs': SOCIAL, 'aggregateRating': {'@type': 'AggregateRating', 'ratingValue': '4.9', 'bestRating': '5', 'reviewCount': '400'},
            'subOrganization': [{'@id': SITE + CLINICS[c]['slug'] + '#clinica'} for c in CLINICS]}
     graph = [org] + [clinic_ld(c) for c in CLINICS]
     return '<script type="application/ld+json">%s</script>' % json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
@@ -1145,7 +1145,7 @@ def llms():
     """/llms.txt: the clinics, the treatments and their prices, in plain words with links (some AI crawlers read it)"""
     L = ['# Centrul360', '',
          '> Clinici de estetică non-invazivă în Timișoara și Arad: HIFU, Liposonix, Red Sculpt, 40K Slim, BioLifting, EMS, epilare laser '
-         'și tratamente faciale. Fără operație, fără ace. 5,0 pe Google, 400+ recenzii.', '',
+         'și tratamente faciale. Fără operație, fără ace. 4,9 pe Google, 360+ recenzii.', '',
          'Prețurile sunt în lei: prețul de listă al unei ședințe și pachetele din lista de prețuri. La plata online, pe site, prețul e mai mic.', '',
          '## Clinici', '']
     for c, k in CLINICS.items():
@@ -1361,7 +1361,7 @@ def page(x):
             ''.join('<details><summary><span>%s</span><i aria-hidden="true"></i></summary><div class="a"><p>%s</p></div></details>' % (e(f['q']), e(f['a'])) for f in faq)))
 
     # ---- 10. the reviews (only the real ones) and the last call
-    out.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><b>5,0</b><span class="st">%s</span><p>400+ recenzii Google · Timișoara și Arad</p></div><div class="tp-revs">%s</div></div></section>' % (
+    out.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><b>4,9</b><span class="st">%s</span><p>360+ recenzii Google · Timișoara și Arad</p></div><div class="tp-revs">%s</div></div></section>' % (
         GLOGO, STAR * 5, ''.join('<figure class="rv"><span class="st">%s</span><blockquote>„%s”</blockquote><figcaption><b>%s</b> · %s</figcaption></figure>' % (STAR * 5, e(t), e(n), e(c)) for n, c, t in REVIEWS)))
     out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Doar la plata online, cu cardul, până duminică 6.12, la 23:59. Alegi ziua și ora, apoi plătești.</p>'
                '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button></div></div></section>' % (

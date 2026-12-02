@@ -172,7 +172,7 @@ const LADDER = [
   { id: 'scara-fata-2', area: 'fata', zones: [], tier: 2, price: 990, name: 'Ten luminos și ferm în 4 săptămâni', b: 'Lifting, strălucire și hidratare', parts: [['hifu-full-face', 1], ['restart', 2], ['biolifting-full-face', 2], ['hidratare', 1]], pic: 'fata-2' },
   { id: 'scara-fata-3', area: 'fata', zones: [], tier: 3, price: 4870, name: 'Față mai fermă în 90 de zile', b: 'Lifting, riduri, strălucire și gușă', parts: [['hifu-full-face', 3], ['biolifting-full-face', 6], ['restart', 6], ['hidratare', 4], ['antirid', 4], ['hifu', 2, 'Gușă']], pic: 'fata-3' },
   // (2.12: „dai o ședință de Liposonix o zonă și o ședință de Red Sculpt. Asta e pachetul Start”)
-  { id: 'scara-corp-1', area: 'corp', tier: 1, price: 530, name: 'Primul pas spre o zonă mai suplă', b: 'Liposonix și Red Sculpt, pe zona ta', parts: [['liposonix', 1], ['radiofrecventa', 1]], zones: BODYZ, pic: 'corp-1' },
+  { id: 'scara-corp-1', area: 'corp', tier: 1, price: 530, name: 'Primul pas spre o zonă mai suplă', b: 'Liposonix și 2 Red Sculpt, pe zona ta', parts: [['liposonix', 1], ['radiofrecventa', 2]], zones: BODYZ, pic: 'corp-1' },
   { id: 'scara-corp-2', area: 'corp', tier: 2, price: 960, name: 'Zonă mai suplă în 4 săptămâni', b: 'Liposonix și 40K Slim, o lună, pe aceeași zonă', parts: [['liposonix', 2], ['cavitatie', 4]], zones: BODYZ, pic: 'corp-2' },
   { id: 'scara-corp-3', area: 'corp', tier: 3, price: 4990, name: 'Corpul tău nou în 90 de zile', b: 'Grăsime, celulită și piele lăsată', parts: [['liposonix', 6], ['cavitatie', 12], ['radiofrecventa', 12], ['hifu-corp', 2]], zones: BODYZ, pic: 'corp-3' },
   // laser epilation, one package and nothing else (the owner, 2.12: „la prețul de 390 de lei ședința, 8 ședințe, care vine 3120 de
