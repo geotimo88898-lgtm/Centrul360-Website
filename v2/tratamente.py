@@ -152,6 +152,9 @@ IC = {
  'play': '<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" stroke="none"/>',
  'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
 }
+# a stepper's minus and plus, as the cart's (v2/shop.js I.minus, I.plus)
+MINUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg>'
+PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'
 def icon(k, cls='ic'):
     return '<svg class="%s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>' % (cls, IC.get(k, IC['spark']))
 STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>'
@@ -683,17 +686,25 @@ def buybox_opts(x, zones, sess, epi, full=0):
     elif zones:
         # the zones as a checklist (the owner, 2.12: „vreau check box, în care să poți alege mai multe, iar dacă apasă cineva pe
         # Full Face să se bifeze toate”; a client could not find the Full Face price): a big row for each zone, its box, its name,
-        # its price; Full Face / Full Body last, with what it covers. v2/pp.js adds up the zones picked.
+        # its price; Full Face / Full Body first, right under „Alege zonele”, with what it covers (2.12: „nu am văzut full face”,
+        # last it was under the fold on a phone). Each ticked zone has its own sessions under its name, a stepper with 44 px
+        # buttons, from 1 (the owner, 2.12: „poate vreau 2 ședințe de lipo abdomen și doar una de șolduri”); ticked, Full Face /
+        # Full Body has them and its zones say „inclus”. v2/pp.js adds up the zones picked, each at its sessions.
         box = '<i class="tp-box" aria-hidden="true"></i>'
-        row = lambda z, on, cls, sub, price: '<button type="button" data-tp-zone="%s" aria-pressed="%s"%s>%s<span class="tp-zl">%s%s</span><span class="tp-zp" data-tp-zp>%s</span></button>' % (
-            e(z), 'true' if on else 'false', cls, box, e(z), '<small>%s</small>' % e(sub) if sub else '', price)
-        out.append('<div class="tp-opt"><p class="tp-l">Alege zonele <small>bifează una sau mai multe</small></p><div class="tp-chips tp-ck" role="group" aria-label="Zonele">%s</div></div>' % (''.join(
-            row(z, i == 0, '', '', bf(full, x['id'])) for i, z in enumerate(zones))
-            + (row('Full Body', False, ' class="all"', 'toate zonele de mai sus', '') if x['id'] in ('liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'ems') and len(zones) > 1 else '')
-            + (row('Full Face', False, ' class="all"', 'toată fața, toate zonele de mai sus', '') if x['id'] in ('hifu', 'biolifting') else '')))
+        step = lambda z, on: ('<div class="tp-zs%s"><div><div class="tp-zs-in"><span class="tp-zs-l">Ședințe</span><div class="tp-step" role="group" aria-label="Ședințe, %s">'
+            '<button type="button" data-tp-q="-1" data-tp-qz="%s" aria-label="O ședință mai puțin, %s" disabled>%s</button><output aria-live="polite">1</output>'
+            '<button type="button" data-tp-q="1" data-tp-qz="%s" aria-label="Încă o ședință, %s">%s</button></div></div></div></div>') % (
+            '' if on else ' off', e(z), e(z), e(z), MINUS, e(z), e(z), PLUS)
+        row = lambda z, on, all_, sub, price: '<div class="tp-zr%s%s"><button type="button" data-tp-zone="%s" aria-pressed="%s"%s>%s<span class="tp-zl">%s<small>%s</small></span><span class="tp-zp" data-tp-zp>%s</span></button>%s</div>' % (
+            ' all' if all_ else '', ' on' if on else '', e(z), 'true' if on else 'false', ' class="all"' if all_ else '', box, e(z), e(sub), price, step(z, on))
+        allz = ('Full Body', 'toate cele %d zone' % len(zones)) if x['id'] in ('liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'ems') and len(zones) > 1 else ('Full Face', 'toată fața, toate cele %d zone' % len(zones)) if x['id'] in ('hifu', 'biolifting') else None
+        out.append('<div class="tp-opt"><p class="tp-l">Alege zonele <small>bifează una sau mai multe, fiecare cu ședințele ei</small></p><div class="tp-chips tp-ck" role="group" aria-label="Zonele">%s</div></div>' % (
+            (row(allz[0], False, True, allz[1], '') if allz else '') + ''.join(row(z, i == 0, False, '', bf(full, x['id'])) for i, z in enumerate(zones))))
     if zones and not epi and x['id'] in ZONE_NOTE: out.append('<p class="tp-zdef">%s</p>' % e(ZONE_NOTE[x['id']]))
-    out.append('<div class="tp-opt"><p class="tp-l">Câte ședințe</p><div class="tp-seg" role="group" aria-label="Câte ședințe">%s</div></div>' % ''.join(
-        '<button type="button" data-tp-n="%d" aria-pressed="%s">%d %s</button>' % (n, 'true' if n == 1 else 'false', n, 'ședință' if n == 1 else 'ședințe') for n in sess))
+    # (the sessions for the whole choice: a treatment without zones, the laser; with zones each zone has its own, above)
+    if epi or not zones:
+        out.append('<div class="tp-opt"><p class="tp-l">Câte ședințe</p><div class="tp-seg" role="group" aria-label="Câte ședințe">%s</div></div>' % ''.join(
+            '<button type="button" data-tp-n="%d" aria-pressed="%s">%d %s</button>' % (n, 'true' if n == 1 else 'false', n, 'ședință' if n == 1 else 'ședințe') for n in sess))
     return '<div class="tp-opts">%s</div>' % ''.join(out)
 
 
