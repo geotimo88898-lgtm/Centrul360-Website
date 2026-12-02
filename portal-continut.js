@@ -748,7 +748,7 @@
   // in the order they would go out (the first planned day first, then the ones without a day, as they came); the ones
   // being redone keep this order too: with no day while the producer makes them again (content-plan.js gives their days
   // to the others), their covers sit after the ones to approve and come back there, „Refăcut”
-  const byQueue = (a, b) => (nextAt(a) || '~').localeCompare(nextAt(b) || '~') || String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id).localeCompare(String(b.id));
+  const byQueue = (a, b) => { const x = nextAt(a), y = nextAt(b); return (!x - !y) || (x < y ? -1 : x > y ? 1 : 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id).localeCompare(String(b.id)); };
   const queue = () => S.d.items.filter((it) => it.state === 'ready' && review(it) === 'pending' && !it.removed && !it.dropped).sort(byQueue);
   const redoing = () => S.d.items.filter((it) => review(it) === 'redo' && !it.removed && !it.dropped).sort(byQueue);
   // what Transit draws: the ones to approve and the ones being redone (a refresh that changes either draws it again)
