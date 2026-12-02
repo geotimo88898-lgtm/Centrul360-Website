@@ -319,7 +319,7 @@
   }
   const ERR = { not_approved: 'Întâi aprobă materialul.', paused: 'Programul e oprit.', not_ready: 'Materialul se reface acum.', already_posted: 'E postat deja.', idea_too_short: 'Scrie ideea pe scurt.',
     invalid_link: 'Linkul nu e al unei postări de pe rețeaua asta.', not_todo: 'Cardul s-a schimbat între timp.', reason_required: 'Alege un motiv.', not_manual: 'Linkul se pune doar la postările făcute din aplicație.',
-    net_app: 'Rețeaua e pe „Din aplicație”: o postezi tu, din De postat.', seq_whole: 'Story-ul pleacă întreg și în ordine: cu toate cadrele aprobate, cadru după cadru.', nothing_to_undo: 'Nu mai e nimic de anulat.', already_redoing: 'Producătorul a început deja refacerea.', not_found: 'Materialul nu mai există.' };
+    net_app: 'Rețeaua e pe „Din aplicație”: o postezi tu, din De postat.', times_close: 'Orele reels ale unei rețele sunt la cel puțin 3 ore una de alta.', seq_whole: 'Story-ul pleacă întreg și în ordine: cu toate cadrele aprobate, cadru după cadru.', nothing_to_undo: 'Nu mai e nimic de anulat.', already_redoing: 'Producătorul a început deja refacerea.', not_found: 'Materialul nu mai există.' };
   async function save(payload, btn, quiet) {
     if (btn) btn.disabled = true;
     try { S.busy = true; const r = await K.api('/api/portal-content', payload); S.d = r; paint(quiet); return r; }
@@ -779,7 +779,8 @@
     if (q.length < 2) S.tr.pick = null;
     if (!it) {
       const next = S.d.status && S.d.status.next, ok = (next && next.approved) || 0;
-      const sub = back.length === 1 ? 'Se reface un material: apare aici imediat ce e gata.' : back.length ? 'Se refac ' + pl(back.length, 'material', 'materiale') + ': apar aici imediat ce sunt gata.' : 'Lotul săptămânii care vine apare aici sâmbătă seara.';
+      const sub = back.length === 1 ? 'Se reface un material: apare aici imediat ce e gata.' : back.length ? 'Se refac ' + pl(back.length, 'material', 'materiale') + ': apar aici imediat ce sunt gata.' :
+        S.d.settings && S.d.settings.produce === false ? 'Producția de reel-uri e în pauză: vin doar ce ceri cu „Cere content”.' : 'Lotul săptămânii care vine apare aici sâmbătă seara.';
       // nothing to approve: more is one tap away (2.12)
       return '<section class="cn-tx is-empty">' + (undo ? '<div class="cn-tx-bar"><span class="k-grow"></span>' + undo + '</div>' : '') +
         '<div class="cn-tx-done"><span class="cn-tx-done-ic">' + icon('checkCircle') + '</span><b>Nimic de aprobat</b><p>' + esc(sub) + '</p>' +
@@ -2043,6 +2044,8 @@
   }
 
   // ------------------------------------------------------------------ settings
+  // two reel times of a network closer than 3 hours (content-plan.js timesClose, across midnight too)
+  const closeTimes = (list) => { const m = list.filter((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)).map((x) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3))); return m.some((a, i) => m.some((c, j) => j > i && Math.min(Math.abs(a - c), 1440 - Math.abs(a - c)) < 180)); };
   function openSettings(goalsFirst) {
     const st = S.d.settings, G = S.d.goals || { followers: {} };
     const t = (n, i) => '<label class="k-field"><span>' + (i === 'p' ? (n === 'tt' ? 'Ora slideshow' : 'Ora carusel') : 'Ora ' + (i + 1)) + '</span><input type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" data-cttime="' + n + '|' + i + '" value="' + esc(i === 'p' ? st.photoTime[n] || '' : st.times[n][i] || '') + '"></label>';
@@ -2051,14 +2054,19 @@
     const STORY = { ig: true, fb: true };
     const card = (n) => '<div class="cn-netc"><div class="cn-setr">' + badge(n) + '<b>' + NET[n] + '</b>' + K.seg('ctmode_' + n, [['app', 'Din aplicație'], ['auto', 'Automat']], modeOf(n), 'cn-seg-sm cn-mode') + '</div>' +
       '<div class="cn-setr cn-api' + (modeOf(n) === 'app' ? ' is-hidden' : '') + '" data-ctapi="' + n + '"><span>Postare prin API</span>' + K.toggle('net_' + n, st.nets[n]) + '</div>' +
-      '<div class="cn-nf">' + t(n, 0) + t(n, 1) + (pk[n] ? t(n, 'p') : '<span></span>') + '</div>' +
-      '<div class="cn-nf">' + q(n, 'warm', 'reel', 'Reels săpt. 1-' + st.warmWeeks) + q(n, 'full', 'reel', 'Reels apoi') + (pk[n] ? q(n, 'full', pk[n], n === 'tt' ? 'Slideshow' : 'Carusele') : '<span></span>') + '</div>' +
+      // up to three reel times (the first: the daily one), then the quotas; a carousel's own time and quota under them
+      '<div class="cn-nf">' + t(n, 0) + t(n, 1) + t(n, 2) + '</div>' +
+      '<div class="cn-nf">' + q(n, 'warm', 'reel', 'Reels săpt. 1-' + st.warmWeeks) + q(n, 'full', 'reel', 'Reels apoi') + '<span></span></div>' +
+      (pk[n] ? '<div class="cn-nf">' + t(n, 'p') + q(n, 'full', pk[n], n === 'tt' ? 'Slideshow' : 'Carusele') + '<span></span></div>' : '') +
       // stories (Instagram, Facebook): their own times and quota
       (STORY[n] ? '<div class="cn-nf"><label class="k-field cn-nf-w"><span>Ore story</span><input type="text" inputmode="numeric" maxlength="40" placeholder="10:00, 15:00, 21:00" data-ctstory="' + n + '" value="' + esc(((st.storyTimes || {})[n] || []).join(', ')) + '"></label>' +
         q(n, 'full', 'story', 'Story-uri pe săpt.') + '</div>' : '') + '</div>';
-    const body = '<section class="cn-set"><h5>Cum postează fiecare rețea acum</h5>' + netsRow() + '</section>' +
+    // „Producția de reel-uri” (the owner, 2.12: „încă nu face reel-urile, doar infrastructura”): paused until he starts it
+    const prod = '<section class="cn-set"><h5>Producția de reel-uri</h5><div class="cn-setr">' + K.seg('ct_produce', [['off', 'În pauză'], ['on', 'Pornită']], st.produce ? 'on' : 'off', 'cn-seg-sm cn-prod') + '</div>' +
+      '<p class="cn-set-p">În pauză: nu se fac reel-uri și carusele noi, doar ce trimiți la refăcut și ce ceri cu „Cere content”. Ce e aprobat se postează mai departe.</p></section>';
+    const body = '<section class="cn-set"><h5>Cum postează fiecare rețea acum</h5>' + netsRow() + '</section>' + prod +
       '<section class="cn-set"><h5>Rețele, ore și cote pe săptămână</h5><p class="cn-set-p">Din aplicație: la ora din program primești o notificare și postezi tu, cu sunetul din aplicație. Automat: se postează singur, prin API.</p>' +
-      '<p class="cn-set-p">Reels: unul pe zi pe fiecare rețea, la prima oră, cât sunt reel-uri aprobate; când sunt puține, la 2-3 zile, pe rând. Peste 7 pe săptămână, și la a doua oră. 0 oprește reels pe rețea.</p>' + NETS.map(card).join('') + '</section>' +
+      '<p class="cn-set-p">Reels: unul pe zi pe fiecare rețea, la prima oră, cât sunt reel-uri aprobate; când sunt puține, la 2-3 zile, pe rând. Când sunt multe, și la a doua și a treia oră, cât cere cota (14 pe săptămână: 2 pe zi, 21: 3 pe zi). Orele unei rețele, la cel puțin 3 ore una de alta. 0 oprește reels pe rețea.</p>' + NETS.map(card).join('') + '</section>' +
       '<section class="cn-set"><h5>Repostare</h5><div class="cn-setr cn-api"><span>Când o rețea nu mai are niciun reel aprobat de postat, repostează cel mai bun reel postat acolo acum cel puțin 45 de zile.</span>' + K.toggle('ct_repost', st.repost !== false) + '</div></section>' +
       '<section class="cn-set"><h5>Prima săptămână</h5><label class="k-field"><span>Luni</span><input type="date" data-ctstart value="' + esc(st.startWeek) + '"></label></section>' +
       '<section class="cn-set"><h5>Concurenți</h5><label class="k-field"><span>Nu apar în texte</span><input type="text" data-ctcomp maxlength="600" placeholder="Nume, despărțite prin virgulă" value="' + esc((st.competitors || []).join(', ')) + '"></label></section>';
@@ -2086,8 +2094,9 @@
           NETS.forEach((n) => {
             nets[n] = el.querySelector('input[name="net_' + n + '"]').checked;
             modes[n] = el.querySelector('input[name="ctmode_' + n + '"]').value === 'auto' ? 'auto' : 'app';
-            const ts = [0, 1].map((i) => el.querySelector('[data-cttime="' + n + '|' + i + '"]').value.trim().replace(/^(\d):/, '0$1:')).filter(Boolean);
+            const ts = [0, 1, 2].map((i) => el.querySelector('[data-cttime="' + n + '|' + i + '"]').value.trim().replace(/^(\d):/, '0$1:')).filter(Boolean);
             if (!ts.length) bad = 'Fiecare rețea are cel puțin o oră.';
+            if (closeTimes(ts)) bad = 'Orele reels ale unei rețele sunt la cel puțin 3 ore una de alta.';
             times[n] = ts;
             const p = el.querySelector('[data-cttime="' + n + '|p"]');
             if (p) { photoTime[n] = p.value.trim().replace(/^(\d):/, '0$1:'); if (ts.includes(photoTime[n])) bad = 'Ora caruselului e alta decât orele reels.'; }
@@ -2110,7 +2119,8 @@
           const goals = { followers: {} };
           el.querySelectorAll('[data-ctgoal]').forEach((x) => { const v = Math.round(Number(x.value)); const key = x.dataset.ctgoal; if (!(v > 0)) return; if (key.startsWith('f_')) goals.followers[key.slice(2)] = v; else goals[key] = v; });
           const repost = !!(el.querySelector('input[name="ct_repost"]') || {}).checked;
-          if (await save({ action: 'settings', nets, modes, times, photoTime, storyTimes, quotas, startWeek: start || st.startWeek, competitors, goals, repost }, b)) { K.ui().toast('Salvat.', 'success'); d.close(); loadResults(true); }
+          const produce = (el.querySelector('input[name="ct_produce"]') || {}).value === 'on';
+          if (await save({ action: 'settings', nets, modes, times, photoTime, storyTimes, quotas, startWeek: start || st.startWeek, competitors, goals, repost, produce }, b)) { K.ui().toast('Salvat.', 'success'); d.close(); loadResults(true); }
         });
       },
     });

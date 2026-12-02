@@ -6,7 +6,8 @@
 //                               url, fetched with the same key: api/content-file.js &att=), his notes on approved items
 //                               (notes: lessons for the next ones), the topics already made, what works (learn), the owner's
 //                               ideas not made yet (ideas), next week's moments (season), the winners to make again
-//                               as a new variant (recycle)
+//                               as a new variant (recycle); produce: false while his production is paused (only the
+//                               redos and his „Cere content”: next.missing 0 and 0, no daily request)
 //   POST {action:'create', item:{kind: reel|carousel|slideshow, rubric, topic, keyword, caption,
 //         captions:{tt,yt,ig,fb}, week:'YYYY-MM-DD' (its Monday; none: next week), hook, hookType, topicTag,
 //         ideaId (marks the owner's idea made), variantOf (the winner it makes again)}}  → { id, week }
@@ -66,7 +67,8 @@ module.exports = async (req, res) => {
       const R = require('./_lib/content-requests'), SH = require('./_lib/content-shoots');
       const [s, list, st, reqs, shoots] = await Promise.all([C.status(), C.items(), C.settings(), R.list(), SH.list()]);
       res.status(200).json(Object.assign(s, { stories: require('./_lib/content-story').coverage(list, st, Date.now()),
-        requests: R.forProducer(reqs, list, shoots), shoots: SH.forProducer(shoots, list) }));
+        // (his production paused: the admin's daily requests wait, only his own „Cere content” is made)
+        requests: R.forProducer(reqs, list, shoots).filter((r) => st.produce || !r.daily), shoots: SH.forProducer(shoots, list) }));
       return;
     }
     // Filmări: the filming requests with their uploads (?all=1: also the cancelled and the done ones)

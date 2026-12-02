@@ -10,6 +10,9 @@ schimbare (o aprobare, o ștergere, o refacere, o postare ratată) și la fiecar
 cât sunt reel-uri aprobate pentru o săptămână; când sunt mai puține, se împart egal pe săptămână, pe rând pe rețele.
 Nu mai muți materiale între săptămâni ca să umpli calendarul.
 
+**Producția de reel-uri în pauză** (Setări, 2.12; în stare `"produce": false`): nu faci reel-uri sau carusele noi
+(`next.missing` e 0 și 0, nu vin cereri `daily`), faci doar `redo` și ce cere el cu „Cere content”.
+
 Adresa: `https://admin.centrul360.com/api/content-intake`
 Cheia: antetul `Authorization: Bearer $CREATIVE_SSO_SECRET` (aceeași cheie ca la `/api/lead-health`). Nu o scrie
 niciodată în fișiere, commituri sau loguri.
@@ -76,7 +79,8 @@ Răspunsul (prescurtat):
   `requests`, cu `"daily": true`).
 - `next.missing`: **exact câte faci** pentru săptămâna care vine (`reel` reels și `carousel` carusele). Zero și zero:
   lotul e complet, nu mai faci nimic pentru ea.
-- `need`: cât cere săptămâna (rețeaua cu cea mai mare cotă: TikTok are 7 reels în săptămânile 1-2, 14 de la a 3-a).
+- `need`: cât cere săptămâna (rețeaua cu cea mai mare cotă: TikTok și YouTube au 21 de reels, 3 pe zi; 0 și 0 cât
+  timp producția e în pauză, `paused: true`).
   `have`: câte sunt deja gata. `n`: a câta săptămână e (1 și 2 sunt de încălzire, cu cote mai mici).
 - `redo`: ce a trimis proprietarul înapoi, cu cererea lui întreagă (nota, zonele, linkurile și fișierele de referință;
   detaliile la „Refacerea”). Le refaci (pașii de mai jos), nu faci altele noi în locul lor: `have` le numără deja.
@@ -553,8 +557,9 @@ octeți, verifică-l). Merge și pe bucăți, cu `Range`.
 ## Ce face adminul după
 - Reel-ul zilnic (din 2.12): fiecare rețea cu reels (cota pe săptămână peste 0) primește un reel pe zi la prima ei oră,
   cât sunt reel-uri aprobate pentru o săptămână; cu mai puține, se împart egal pe săptămână (3 reel-uri: o zi da, una-două
-  nu), rețelele pe rând, ca în fiecare zi să fie ceva. Peste 7 pe săptămână în cotă (TikTok 14, YouTube 10), și la a
-  doua oră, doar după ce cele 14 zile sunt pline. Caruselele și slideshow-ul la ora lor, cel mult cât cere cota (1 pe
+  nu), rețelele pe rând, ca în fiecare zi să fie ceva. Peste 7 pe săptămână în cotă (TikTok și YouTube 21: 3 pe zi,
+  Instagram și Facebook 14: 2 pe zi), și la a doua oră, apoi la a treia, doar după ce cele 14 zile sunt pline; orele
+  unei rețele sunt la cel puțin 3 ore una de alta. Caruselele și slideshow-ul la ora lor, cel mult cât cere cota (1 pe
   săptămână: la 7 zile), de preferat într-o zi în care rețeaua n-are reel (cel mult două zile mai târziu).
 - Fiecare reel merge o dată pe fiecare rețea, niciodată pe două rețele în aceeași zi; în fiecare zi rețelele arată
   materiale diferite. Cele care așteaptă aprobarea apar în calendar după cele aprobate și nu pleacă până nu le aprobă.

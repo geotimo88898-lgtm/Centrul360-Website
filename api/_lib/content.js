@@ -123,9 +123,45 @@ function migrate(list, st, now) {
   return weeks.size;
 }
 
+// The one-time changes of the saved settings, each made once (its id in settings.applied, with when), at the first read
+// after it ships, so what he sets later in Setări wins:
+//  - max-2026-12-02 (the owner, 2.12: „eu zic să postăm maximum, să facem reel-uri și așa avem cele mai mari șanse să
+//    prindă un video”, then „încă nu face reel-urile, doar infrastructura, să o avem ready”): the most each network takes,
+//    TikTok and YouTube 3 reels a day, Instagram and Facebook 2, at their times (the first stays the daily one), and the
+//    producer's new reels paused (Setări, „Producția de reel-uri”).
+const ONCE = [{
+  id: 'max-2026-12-02',
+  apply(s) {
+    const Q = { tt: 21, yt: 21, ig: 14, fb: 14 };
+    const T = { tt: ['20:30', '13:00', '08:30'], yt: ['18:30', '12:30', '08:00'], ig: ['20:00', '13:00'], fb: ['20:00', '13:30'] };
+    P.NETS.forEach((n) => { s.quotas.full[n] = Object.assign({}, s.quotas.full[n], { reel: Q[n] }); s.times[n] = T[n].slice(); });
+    // a carousel never at a reel's time: one that would be keeps its default
+    P.PHOTO_NETS.forEach((n) => { if (T[n].includes(s.photoTime[n]) && !T[n].includes(P.DEFAULTS.photoTime[n])) s.photoTime[n] = P.DEFAULTS.photoTime[n]; });
+    s.produce = false;
+  },
+}];
+const pendingOnce = (raw) => ONCE.filter((m) => !((raw && raw.applied) || {})[m.id]);
+// the changes not made yet, made and written (only by the read whose write lands: two at once make them once)
+async function applyOnce() {
+  for (let i = 0; i < 6; i++) {
+    const { data, etag } = await readJSONTagged(SET_KEY, null);
+    const todo = pendingOnce(data);
+    if (!todo.length) return data;
+    const s = P.settingsOf(data), at = new Date().toISOString();
+    todo.forEach((m) => { m.apply(s); s.applied[m.id] = at; });
+    const next = P.settingsOf(s);
+    if (await writeJSONIf(SET_KEY, next, etag)) { console.log('content settings once:', todo.map((m) => m.id).join(', ')); return next; }
+    await new Promise((r) => setTimeout(r, 40 + Math.random() * 120));
+  }
+  return readJSON(SET_KEY, null);
+}
 // the competitors' names (Setări), kept for qa() called without them (the poster)
 let COMPETITORS = [];
-const settings = async () => { const st = P.settingsOf(await readJSON(SET_KEY, null)); COMPETITORS = st.competitors; return st; };
+const settings = async () => {
+  let raw = await readJSON(SET_KEY, null);
+  if (pendingOnce(raw).length) raw = await applyOnce();
+  const st = P.settingsOf(raw); COMPETITORS = st.competitors; return st;
+};
 async function items() {
   const l = await readJSON(KEY, []);
   const list = Array.isArray(l) ? l : [];
@@ -136,7 +172,10 @@ async function items() {
 }
 // a partial change of the settings: the networks, times, photo times and quotas merge with what is there
 async function saveSettings(patch) {
-  const cur = P.settingsOf(await readJSON(SET_KEY, null));
+  // (the one-time changes first: a save never undoes one, nor is undone by it)
+  let raw = await readJSON(SET_KEY, null);
+  if (pendingOnce(raw).length) raw = await applyOnce();
+  const cur = P.settingsOf(raw);
   const p = patch || {};
   const next = Object.assign({}, cur, p);
   next.nets = Object.assign({}, cur.nets, p.nets || {});
@@ -147,6 +186,9 @@ async function saveSettings(patch) {
   next.storyTimes = Object.assign({}, cur.storyTimes, p.storyTimes || {});
   if (typeof p.storyGuard === 'boolean') next.storyGuard = p.storyGuard;
   if (typeof p.repost === 'boolean') next.repost = p.repost;
+  if (typeof p.produce === 'boolean') next.produce = p.produce;
+  // the one-time changes made stay made (never from a patch)
+  next.applied = cur.applied;
   if (p.storyMode === 'app' || p.storyMode === 'auto') next.storyMode = p.storyMode;
   next.quotas = { warm: {}, full: {} };
   ['warm', 'full'].forEach((w) => P.NETS.forEach((n) => { next.quotas[w][n] = Object.assign({}, cur.quotas[w][n], (p.quotas && p.quotas[w] && p.quotas[w][n]) || {}); }));
@@ -675,10 +717,13 @@ async function status() {
   const fresh = (await ideas()).filter((d) => d.state !== 'used' && !L.epil(d.text)).map((d) => Object.assign({ id: d.id, text: d.text, rubric: d.rubric || '', at: d.at }, d.source ? { source: d.source } : {}));
   // the week's analysis: its changes are what the producer follows first (after the items to redo)
   const analysis = await require('./content-insights').forProducer().catch(() => null);
-  // the daily reel: how many days each network is covered by approved reels, at one a day (under 4: a request marked daily)
+  // the daily reel: how many days each network is covered by approved reels, at one a day (under 4: a request marked
+  // daily, none while his production is paused)
   const cov = P.coverage(list, st, now), mark = (await readJSON(STOCK_KEY, null)) || {};
-  const daily = { min: cov.min, gap: cov.gap, pending: cov.pending, nets: Object.fromEntries(Object.entries(cov.nets).map(([n, x]) => [n, { days: x.days, gap: x.gap }])), request: mark.open ? mark.req || '' : '' };
-  return { on: st.on, nets: st.nets, modes: st.modes, times: st.times, photoTime: st.photoTime, storyTimes: st.storyTimes, startWeek: st.startWeek, today: P.roDay(now), daily,
+  const daily = { min: cov.min, gap: cov.gap, pending: cov.pending, nets: Object.fromEntries(Object.entries(cov.nets).map(([n, x]) => [n, { days: x.days, gap: x.gap }])), request: st.produce && mark.open ? mark.req || '' : '' };
+  // produce: the producer makes new reels and carousels (Setări, „Producția de reel-uri”); false: only the redos and
+  // what the owner asks with „Cere content” (next.missing 0 and 0)
+  return { on: st.on, produce: st.produce, nets: st.nets, modes: st.modes, times: st.times, photoTime: st.photoTime, storyTimes: st.storyTimes, startWeek: st.startWeek, today: P.roDay(now), daily,
     next: P.weekInfo(list, st, next), current: P.weekInfo(list, st, cur), redo, counts: P.counts(list),
     drafts: list.filter((x) => x.state === 'draft' && !x.removed).map((x) => ({ id: x.id, kind: x.kind, topic: x.topic || '', week: x.week, files: (x.files || []).map((f) => f.name) })), made,
     analysis, notes: notes.slice(0, 30), ideas: fresh, season: L.season(next), recycle: L.recycle(list, now, next, lr), learn: L.compact(lr) };
@@ -894,6 +939,7 @@ async function mondayHold(list, st, now) {
 // stock is still low, he is asked again, at most once a day. Only when what waits for his yes would cover the gap, the
 // owner gets one push a day at most, never 22:00-07:30 (_lib/wait-push.js isNight): „N reel-uri așteaptă aprobarea ta.
 // Fără ele, de <zi> nu mai avem reel zilnic.”, <zi> the first day the calendar has a network without an approved reel.
+// Nothing while his production is paused (settings.produce off, the default: „încă nu face reel-urile”).
 const DAILY_MIN = 4;
 const WEEKDAY = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
 // a day as he reads it: azi, mâine, joi 4.12
@@ -914,6 +960,8 @@ async function stockWatch(nowMs) {
   const now = nowMs || Date.now();
   const [list, st] = await Promise.all([items(), settings()]);
   if (!st.on) return { off: true };
+  // his production paused (Setări, „Producția de reel-uri”): no request, no push; the plan still posts what is approved
+  if (!st.produce) return { paused: true };
   const cov = P.coverage(list, st, now), nets = Object.keys(cov.nets);
   if (!nets.length) return { nets: 0 };
   const low = nets.filter((n) => cov.nets[n].days < DAILY_MIN);

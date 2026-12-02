@@ -51,6 +51,9 @@
 //    frame (epilHeld(): a sequence goes only whole, as the story guard's reserve). What was posted stays as it was.
 //    It never gets a slot: plan() and replanWeek() leave it out (its old entries stay where they were, with the reason,
 //    and take no slot from the others), coverage() and weekInfo() never count it.
+//  - The producer's pause (settings.produce, the owner, 2.12: „încă nu face reel-urile, doar infrastructura”): off (the
+//    default) the week asks him for no new reels or carousels (weekInfo need and missing 0, paused) and the stock
+//    warning asks nothing (content.js stockWatch); the plan still plans and posts whatever is approved.
 
 const TZ = 'Europe/Bucharest';
 const NETS = ['tt', 'yt', 'ig', 'fb'];
@@ -88,15 +91,20 @@ const epilHold = (it) => (require('./content-learn').epilItem(it) ? EPIL_HOLD : 
 const MODES = ['app', 'auto'];
 const DEFAULTS = {
   on: true,
+  // the producer makes new reels and carousels only when switched on (Setări, „Producția de reel-uri”)
+  produce: false,
   nets: { tt: false, yt: false, ig: true, fb: true },
   modes: { tt: 'app', yt: 'app', ig: 'app', fb: 'app' },
   startWeek: '2026-11-16',
   warmWeeks: 2,
   quotas: {
     warm: { tt: { reel: 7, slideshow: 1 }, yt: { reel: 7 }, ig: { reel: 5, carousel: 1, story: 21 }, fb: { reel: 5, carousel: 1, story: 21 } },
-    full: { tt: { reel: 14, slideshow: 1 }, yt: { reel: 10 }, ig: { reel: 7, carousel: 1, story: 21 }, fb: { reel: 7, carousel: 1, story: 21 } },
+    // the most a network takes (the owner, 2.12: „să postăm maximum”): TikTok and YouTube 3 reels a day, Instagram and
+    // Facebook 2
+    full: { tt: { reel: 21, slideshow: 1 }, yt: { reel: 21 }, ig: { reel: 14, carousel: 1, story: 21 }, fb: { reel: 14, carousel: 1, story: 21 } },
   },
-  times: { tt: ['19:30', '12:30'], yt: ['17:00', '12:00'], ig: ['12:30'], fb: ['13:00'] },
+  // a network's reel times: the first is its daily one, the others only on days with more (at least 3 hours apart)
+  times: { tt: ['20:30', '13:00', '08:30'], yt: ['18:30', '12:30', '08:00'], ig: ['20:00', '13:00'], fb: ['20:00', '13:30'] },
   photoTime: { tt: '16:00', ig: '19:00', fb: '19:30' },
   storyTimes: { ig: ['10:00', '15:00', '21:00'], fb: ['10:00', '15:00', '21:00'] },
 };
@@ -129,6 +137,11 @@ const weekEnd = (week) => atRo(addDays(week, 7), '00:00');
 const weekDays = (week) => [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(week, i));
 
 const okSlot = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s));
+// a network's reel times are at least this many minutes apart (up to 3 a day, never two close together; Setări refuses
+// closer ones, the recommended hours keep to it), across midnight too
+const GAP_MIN = 180;
+const minOf = (hm) => { const [h, m] = String(hm).split(':').map(Number); return h * 60 + m; };
+const timesClose = (list) => { const t = (list || []).filter(okSlot).map(minOf); return t.some((a, i) => t.some((b, j) => j > i && Math.min(Math.abs(a - b), 1440 - Math.abs(a - b)) < GAP_MIN)); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function settingsOf(s) {
   s = s || {};
@@ -155,10 +168,14 @@ function settingsOf(s) {
   // the competitors' names the texts never mention (content.js qa)
   const comp = Array.isArray(s.competitors) ? s.competitors : typeof s.competitors === 'string' ? s.competitors.split(/[,;\n]/) : [];
   const competitors = [...new Set(comp.map((x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60)).filter((x) => x.length >= 3))].slice(0, 40);
+  // the one-time changes already made to the saved settings (content.js ONCE), by id: when
+  const applied = {};
+  if (s.applied && typeof s.applied === 'object' && !Array.isArray(s.applied)) Object.keys(s.applied).slice(0, 40).forEach((k) => { if (/^[\w.-]{1,60}$/.test(k) && s.applied[k]) applied[k] = String(s.applied[k]).slice(0, 40); });
   // the story coverage guard (content-story.js) posts nothing unless it is switched on (the owner, 21.11: off by default);
   // the repost of an old reel when a network would have none (plan()) is on unless switched off (Setări)
-  return { on: s.on !== false, storyGuard: s.storyGuard === true, storyMode: s.storyMode === 'auto' ? 'auto' : 'app', repost: s.repost !== false, nets, modes, startWeek: isDay(s.startWeek) ? mondayOf(s.startWeek) : DEFAULTS.startWeek,
-    warmWeeks: Number.isFinite(ww) ? clamp(Math.round(ww), 0, 8) : DEFAULTS.warmWeeks, quotas, times, photoTime, storyTimes, competitors };
+  // the producer's new reels and carousels: paused unless switched on (Setări)
+  return { on: s.on !== false, storyGuard: s.storyGuard === true, storyMode: s.storyMode === 'auto' ? 'auto' : 'app', repost: s.repost !== false, produce: s.produce === true, nets, modes, startWeek: isDay(s.startWeek) ? mondayOf(s.startWeek) : DEFAULTS.startWeek,
+    warmWeeks: Number.isFinite(ww) ? clamp(Math.round(ww), 0, 8) : DEFAULTS.warmWeeks, quotas, times, photoTime, storyTimes, competitors, applied };
 }
 // the owner posts this network himself (Din aplicație); its entries go out without the API
 const isApp = (st, net, kind) => (kind === 'story' ? !(st && st.storyMode === 'auto') : !!(st && st.modes && st.modes[net] === 'app'));
@@ -474,10 +491,11 @@ function nextSlot(items, it, e, settings, now, from) {
 //  - Never moved: what is out (posted), on its way (posting), De postat (todo), failed (error), taken off a network
 //    (skipped), anything tried, and an approved entry due within the next 2 hours or up to 75 minutes late (the poster
 //    still takes it). Everything else is free to move; a past slot that never went out is freed and filled again.
-//  - Each reel once per network, never one reel on two networks the same day, one reel a day per network; two (or
-//    three) only at the times the network's weekly quota asks for (TikTok 14: every day; YouTube 10: 3 days a week),
-//    and only when the approved reels are more than the 14 days hold. A network's times are taken one by one (a day
-//    with its 13:00 post already fixed still gets its 20:30 one).
+//  - Each reel once per network, never one reel on two networks the same day, one reel a day per network; two or
+//    three only at the times the network's weekly quota asks for (the owner, 2.12, „să postăm maximum”: TikTok and
+//    YouTube 21, three every day; Instagram and Facebook 14, two every day), and only when the approved reels are more
+//    than the 14 days hold: its second time on every day first, then its third (the days stay even). A network's times
+//    are taken one by one (a day with its 13:00 post already fixed still gets its 20:30 one), never one time twice.
 //  - Laser epilation (epilHeld()) never gets a slot: its items are left out, their old entries stay where they were
 //    (with the reason, on the page) and hold no network's day.
 //  - A network with a week of approved reels or more gets one every day at its first time. With fewer (N), they are
@@ -502,6 +520,7 @@ function nextSlot(items, it, e, settings, now, from) {
 //    old post goes to `it.reposts` with its numbers. A repost still planned is undone at every run and made again if
 //    still needed (so it gives way to an approved reel at once); one he takes off a network („Sari peste”: its skip
 //    stays on the old post, with its reason) is never offered there again.
+//  - The producer's pause (settings.produce off) changes nothing here: what is approved is planned and posted.
 // Changes `items` in place; returns how many items changed (0: nothing moved, nothing to write).
 const FEED = ['reel', 'carousel', 'slideshow'];
 const isFeed = (it) => !!it && FEED.includes(it.kind) && !it.evergreen;
@@ -662,10 +681,14 @@ function plan(items, settings, now) {
     const put = (d, s) => { out.push({ day: d, slot: s }); at.add(d + '#' + s); per.set(d, (per.get(d) || 0) + 1); };
     for (let i = 0; i < HORIZON && out.length < N; i++) { const d = addDays(B, i); if (free(d) && can(n, d, 0)) put(d, 0); }
     const two = out.length < N && nTimes(n) > 1;
+    // time by time over the days (its first time on the days a fixed post kept it from, then its second time on every
+    // day, then its third): the posts a day stay even
     if (two) {
-      for (let i = 0; i < HORIZON && out.length < N; i++) {
-        const d = addDays(B, i);
-        for (let s = 0; s < nTimes(n) && out.length < N && loadOf(n, d) + (per.get(d) || 0) < capOf(n, d); s++) if (!at.has(d + '#' + s) && can(n, d, s)) put(d, s);
+      for (let s = 0; s < nTimes(n) && out.length < N; s++) {
+        for (let i = 0; i < HORIZON && out.length < N; i++) {
+          const d = addDays(B, i);
+          if (loadOf(n, d) + (per.get(d) || 0) < capOf(n, d) && !at.has(d + '#' + s) && can(n, d, s)) put(d, s);
+        }
       }
     }
     for (let d = addDays(B, HORIZON), g = 0; out.length < N && g < 4 * FAR; d = addDays(d, 1), g++) if (free(d) && can(n, d, 0)) put(d, 0);
@@ -1005,7 +1028,8 @@ function appDue(items, settings, now) {
 // review, and per network its quota and what is planned.
 function weekInfo(items, settings, week) {
   const st = settingsOf(settings), q = quotasFor(week, st), n = weekNo(week, st);
-  const need = needOf(q);
+  // the producer's pause (settings.produce off): no new reels or carousels asked for (only the redos and „Cere content”)
+  const need = Object.assign(needOf(q), st.produce ? {} : { reel: 0, carousel: 0 });
   const its = (items || []).filter((it) => !it.removed && !it.dropped && it.week === week);
   const ready = its.filter((it) => it.state === 'ready');
   // what is had: never laser epilation (it never goes out, epilHeld())
@@ -1023,7 +1047,7 @@ function weekInfo(items, settings, week) {
   }));
   const short = {};
   NETS.forEach((net) => QKINDS[net].forEach((k) => { const left = slots[net][k].quota - slots[net][k].planned; if (left > 0) (short[net] = short[net] || {})[k] = left; }));
-  return { week, n, warm: n <= st.warmWeeks, need, have, missing, complete: need.reel + need.carousel > 0 && !missing.reel && !missing.carousel,
+  return { week, n, warm: n <= st.warmWeeks, paused: !st.produce, need, have, missing, complete: need.reel + need.carousel > 0 && !missing.reel && !missing.carousel,
     drafts: its.filter((it) => it.state === 'draft' && review(it) !== 'redo').length,
     approved: good.filter((it) => review(it) === 'approved').length, pending: ready.filter((it) => review(it) === 'pending').length,
     redo: its.filter((it) => review(it) === 'redo').length, slots, short };
@@ -1037,6 +1061,6 @@ function counts(items) {
 }
 
 module.exports = { NETS, PHOTO_NETS, STORY_NETS, KINDS, AS, QKINDS, DEFAULTS, MODES, LEAD_MS, STALE_MS, STORY_LATE_MS, APP_LEAD_MS, FREEZE_MS, HORIZON, WEEK, REPOST_MS, PROMOS,
-  EPIL_HOLD, EPIL_SEQ_HOLD, epilHold, epilHeld, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, prevOn, syncSeq,
+  EPIL_HOLD, EPIL_SEQ_HOLD, GAP_MIN, epilHold, epilHeld, timesClose, settingsOf, netsFor, kindOn, classOf, holds, movable, review, seqOf, follower, seqReady, prevOn, syncSeq,
   isApp, live, weekNo, quotasFor, needOf, weekOf, mondayOf, weekEnd, weekDays, replanWeek, replanFrom, retime, reflow, nextSlot, plan, coverage, due, appDue, weekInfo, counts, roDay, atRo,
   addDays, dayDiff, isDay, dow, spread };
