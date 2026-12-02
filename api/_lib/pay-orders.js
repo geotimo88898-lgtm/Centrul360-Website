@@ -201,7 +201,8 @@ async function check(id) {
 async function forPhone(phone) {
   const k = p9(phone);
   if (k.length !== 9) return [];
-  const mine = withoutOwner(await readAll(120)).filter((o) => p9(o.phone) === k);
+  // her last 120 days, as before the periods came (2.12: readAll takes a range now, not a number of days)
+  const mine = withoutOwner(await readAll(require('./range').dayRange({ days: 120 }))).filter((o) => p9(o.phone) === k);
   if (!mine.length) return [];
   const ctx = await ctxOf(mine);
   return mine.slice(0, 30).map((o) => {
