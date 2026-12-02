@@ -296,6 +296,8 @@
     if (!list) { try { var kept = JSON.parse(localStorage.getItem('c360-shop3') || 'null'); list = kept && Array.isArray(kept.cart) ? kept.cart : []; } catch (e) { list = []; } }
     S.inCart = {};
     list.forEach(function (l) { if (l && l.id) S.inCart[keyOf(l.id, l.zone)] = 1; });
+    // the bag counts cards, as the cart shows them (a procedure with all its zones is one card, v2/shop.js)
+    if (s && typeof s.cards === 'function') { try { return s.cards(); } catch (e) { /* the lines */ } }
     return list.length;
   }
   syncCart();
