@@ -187,6 +187,19 @@ async function stillActive(req, res, session) {
   return true;
 }
 
+// An admin's session as the roster has it now, for a route that also answers the producer's key (the files of Content,
+// its intake): the same checks as stillActive (the account active, signed in after its last password change, the role
+// of Echipa), without writing anything → the session, or null
+async function adminSession(req) {
+  const session = getSession(req);
+  if (!session) return null;
+  const e = await activeEmployee(session.viewer || session.employeeId);
+  if (!e) return null;
+  if (!session.viewer && e !== true && e.passwordChangedAt && session.iat && session.iat < Date.parse(e.passwordChangedAt)) return null;
+  const role = !session.viewer && e !== true && e.role ? e.role : session.role;
+  return role === 'admin' ? Object.assign({}, session, { role }) : null;
+}
+
 // Returns the session, or writes a 401 JSON response and returns null.
 async function requireAuth(req, res) {
   const session = getSession(req);
@@ -252,4 +265,5 @@ module.exports = {
   getSession,
   requireAuth,
   requireAdmin,
+  adminSession,
 };

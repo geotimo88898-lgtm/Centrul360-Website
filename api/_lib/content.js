@@ -16,7 +16,8 @@
 //   again with a new hook), firstComment (the account's first comment under the post, content-post.js), boosts
 //   (content-boost.js), promo ('card-sarbatori': see PROMOS), seq { id, i, n } and evergreen (stories, content-plan.js),
 //   requestId (made for the owner's „Cere content”, content-requests.js), shootId (edited from the team's footage,
-//   content-shoots.js), dropped / droppedAt (deleted from Transit: never posts) }]
+//   content-shoots.js), dropped / droppedAt (deleted from Transit or taken out with Scoate: never posts; a story's frame
+//   takes its whole sequence with it) }]
 // A story (the owner, 21.11): one 9:16 picture (JPG), or one 9:16 MP4 up to 60 s (a JPG cover may come with it, only
 //   for the board); no text under it (Instagram and Facebook stories have none), so no captions are needed.
 // A promo item (the owner, 21.11: „putem face și hard marketing organic cu cardul cadou”): the organic posts for one sale
@@ -682,42 +683,62 @@ async function unuseIdea(itemId) {
   await updateKey(IDEAS_KEY, (l) => { const d = l.find((x) => x.itemId === itemId && x.state === 'used'); if (!d) return false; d.state = 'new'; delete d.usedAt; delete d.itemId; });
 }
 
+// An item out of its week (Scoate, Șterge): its entries not out yet skipped, the item dropped (a draft goes altogether);
+// what it posted stays, with its numbers → what its idea needs ({ id, idea, posted })
+function takeOut(it, now) {
+  const posted = (it.plan || []).some((e) => e.state === 'posted');
+  (it.plan || []).forEach((e) => { if (!['posted', 'posting', 'skipped'].includes(e.state)) { e.state = 'skipped'; e.skippedAt = now; } });
+  if (!it.dropped) it.droppedAt = now;
+  it.dropped = true;
+  if (it.state === 'draft') { it.state = 'ready'; it.plan = []; it.removed = true; }
+  return { id: it.id, idea: it.ideaId || '', posted };
+}
+// a story sequence goes out only whole (content-plan.js due, appDue): the other frames of one taken out would wait for
+// a post that never comes, so they go with it, whatever their look (the week then misses the story: the producer makes
+// another)
+const framesOf = (list, out) => {
+  const seqs = new Set(out.map((it) => P.seqOf(it)).filter(Boolean).map((q) => q.id));
+  return seqs.size ? list.filter((it) => !it.removed && !it.dropped && P.seqOf(it) && seqs.has(P.seqOf(it).id)) : [];
+};
+// the owner's ideas the items were making wait for other items, unless an item already went out with it
+const freeIdeas = (done) => Promise.all(done.filter((x) => x.idea && !x.posted).map((x) => unuseIdea(x.id).catch(() => {})));
+
 // Scoate: the entries not posted yet are skipped (a net: just that one)
 // „Șterge (N)” in Transit (the owner, 2.12: „să le șterg dacă nu-mi plac”): the items he picked that still wait for his
-// look never post (dropped, like Scoate; what the producer made stays in its history, so the topic isn't made again);
-// the owner's ideas they were making wait for other items → the number dropped
+// look never post (dropped, like Scoate; what the producer made stays in its history, so the topic isn't made again),
+// with the rest of their story sequence → the number dropped
 async function dropAll(ids) {
   const only = new Set((Array.isArray(ids) ? ids : []).map(String).filter(isId).slice(0, 500));
   if (!only.size) return 0;
   const now = new Date().toISOString();
   const { out } = await update((list) => {
-    const done = [];
-    list.forEach((it) => {
-      if (!only.has(it.id) || it.removed || it.dropped || it.state !== 'ready' || P.review(it) !== 'pending') return;
-      (it.plan || []).forEach((e) => { if (!['posted', 'posting', 'skipped'].includes(e.state)) { e.state = 'skipped'; e.skippedAt = now; } });
-      it.dropped = true; it.droppedAt = now;
-      done.push({ id: it.id, idea: it.ideaId || '' });
-    });
+    const picked = list.filter((it) => only.has(it.id) && !it.removed && !it.dropped && it.state === 'ready' && P.review(it) === 'pending');
+    const done = picked.map((it) => takeOut(it, now)).concat(framesOf(list, picked).map((it) => takeOut(it, now)));
     return done.length ? done : false;
   });
   const done = Array.isArray(out) ? out : [];
-  await Promise.all(done.filter((x) => x.idea).map((x) => unuseIdea(x.id).catch(() => {})));
+  await freeIdeas(done);
   return done.length;
 }
 
 async function skip(id, net) {
+  const now = new Date().toISOString();
+  let done = [];
   const { out } = await update((list) => {
     const it = findItem(list, id);
     if (!it) throw fail('not_found', 404);
     let n = 0;
-    (it.plan || []).forEach((e) => { if ((!net || e.net === net) && !['posted', 'posting', 'skipped'].includes(e.state)) { e.state = 'skipped'; e.skippedAt = new Date().toISOString(); n++; } });
-    // the whole item: out of its week (a draft goes altogether); what it posted stays, with its numbers
-    if (!net) { it.dropped = true; if (it.state === 'draft') { it.state = 'ready'; it.plan = []; it.removed = true; } n++; }
+    done = [];
+    if (net) (it.plan || []).forEach((e) => { if (e.net === net && !['posted', 'posting', 'skipped'].includes(e.state)) { e.state = 'skipped'; e.skippedAt = now; n++; } });
+    // the whole item: out of its week, with the rest of its story sequence
+    else {
+      const mates = framesOf(list, [it]).filter((x) => x !== it);
+      n = [it].concat(mates).reduce((t, x) => t + (x.plan || []).filter((e) => !['posted', 'posting', 'skipped'].includes(e.state)).length + 1, 0);
+      done = [takeOut(it, now)].concat(mates.map((x) => takeOut(x, now)));
+    }
     return n;
   });
-  // the owner's idea it was making waits for another item
-  const it = !net && findItem(await items(), id);
-  if (it && it.ideaId && !(it.plan || []).some((e) => e.state === 'posted')) await unuseIdea(id).catch(() => {});
+  await freeIdeas(done);
   return out;
 }
 

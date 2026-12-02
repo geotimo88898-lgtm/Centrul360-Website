@@ -44,7 +44,7 @@ function toRes() {
   const headStarted = new Promise((r) => { started = r; });
   const finished = new Promise((r) => { done = r; });
   const h = new Map();
-  let stream = null, writer = null, chunks = [];
+  let stream = null, writer = null, chunks = [], piped = null;
   const enc = (c) => (typeof c === "string" ? Buffer.from(c) : Buffer.from(c));
   const res = {
     statusCode: 200, headersSent: false, writableEnded: false,
@@ -61,6 +61,9 @@ function toRes() {
     redirect(a, b) { const [code, loc] = typeof a === "number" ? [a, b] : [307, a]; res.statusCode = code; res.setHeader("Location", loc); res.end(); return res; },
     startStream() { if (!stream) { stream = new TransformStream(); writer = stream.writable.getWriter(); chunks.forEach((c) => writer.write(c)); chunks = []; res.headersSent = true; started(); } },
     write(c) { if (c == null) return true; if (!stream) res.startStream(); writer.write(enc(c)); return true; },
+    // a ReadableStream handed over whole, before anything is written (a big file from R2, api/content-file.js): the
+    // response reads it itself, at the client's pace (nothing piles up in memory), and stops it when the client goes
+    sendStream(rs) { if (res.writableEnded || stream) return res; piped = rs; res.writableEnded = res.headersSent = true; started(); done(); return res; },
     end(c) {
       if (res.writableEnded) return res;
       if (c != null && typeof c !== "function") { if (stream) writer.write(enc(c)); else chunks.push(enc(c)); }
@@ -75,7 +78,7 @@ function toRes() {
     const out = new Headers();
     for (const [k, v] of h) (Array.isArray(v) ? v : [v]).forEach((x) => out.append(k, String(x)));
     const noBody = res.statusCode === 204 || res.statusCode === 304;
-    const body = noBody ? null : stream ? stream.readable : Buffer.concat(chunks);
+    const body = noBody ? null : piped || (stream ? stream.readable : Buffer.concat(chunks));
     return new Response(body, { status: res.statusCode, headers: out });
   };
   res.headStarted = headStarted;

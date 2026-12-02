@@ -19,6 +19,8 @@ export async function handleUpload({ body, request, onBeforeGenerateToken }) {
     const max = rules.maximumSizeInBytes || 0;
     if (max && (n - 1) * PART_SIZE >= max) throw new Error("too_large");
     const data = body && body.length != null ? body : new Uint8Array(0);
+    // a part is never bigger than its size (the cap counts the bytes really sent, not only the part's number)
+    if (data.length > PART_SIZE) throw new Error("too_large");
     const part = await bucket.resumeMultipartUpload(key, uploadId).uploadPart(n, data);
     return { type: "blob.r2-part", partNumber: part.partNumber, etag: part.etag };
   }
@@ -36,7 +38,9 @@ export async function handleUpload({ body, request, onBeforeGenerateToken }) {
   }
   if (b.type === "blob.r2-complete") {
     const parts = (Array.isArray(b.parts) ? b.parts : []).map((p) => ({ partNumber: Number(p.partNumber), etag: String(p.etag) }));
-    await bucket.resumeMultipartUpload(key, String(b.uploadId || "")).complete(parts);
+    const obj = await bucket.resumeMultipartUpload(key, String(b.uploadId || "")).complete(parts);
+    // the file as stored, over its cap (the size said at the start is the browser's word): deleted, refused
+    if (rules.maximumSizeInBytes && obj && obj.size > rules.maximumSizeInBytes) { await bucket.delete(key); throw new Error("too_large"); }
     return { type: "blob.r2-completed", pathname: key };
   }
   if (b.type === "blob.r2-abort") {

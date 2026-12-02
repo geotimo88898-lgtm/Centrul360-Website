@@ -109,11 +109,12 @@ async function payload() {
   const R = require('./_lib/content-requests'), SH = require('./_lib/content-shoots');
   const [reqs, shoots] = await Promise.all([R.list().catch(() => []), SH.list().catch(() => [])]);
   // each network as it posts now: 'app' (from the phone, De postat) or 'auto' (the API: its switch, and what stops it,
-  // the poster's own check), so the page never shows as going out a post that can't
+  // the poster's own check), so the page never shows as going out a post that can't; what stops the API is said for a
+  // network on the phone too (its stories follow the story mode, settings.storyMode, and may go by the API)
   const posting = {};
   P.NETS.forEach((n) => {
     const app = P.isApp(st, n);
-    posting[n] = { mode: app ? 'app' : 'auto', api: !!st.nets[n], why: app || !st.nets[n] ? '' : POST.blocked(access, n), note: (n === 'tt' || n === 'yt') && access[n] ? access[n].note || '' : '' };
+    posting[n] = { mode: app ? 'app' : 'auto', api: !!st.nets[n], why: !st.nets[n] ? '' : POST.blocked(access, n), note: (n === 'tt' || n === 'yt') && access[n] ? access[n].note || '' : '' };
   });
   return { settings: st, status, posting, access: { connected: !!access.connected, igUser: access.igUser || '', missing: access.missing || [], yt: net(access.yt, 'channel'), tt: net(access.tt, 'name') },
     items: keep.slice(-400).map((it) => view(it, url, ins)), season: require('./_lib/content-learn').season(P.addDays(P.weekOf(now), 7)), goals: await I.goals().catch(() => ({ followers: {} })), top: require('./_lib/content-stats').top(list, now - 7 * 864e5, 3), today: P.roDay(now),
@@ -146,7 +147,8 @@ async function upload(req, res) {
         const SH = require('./_lib/content-shoots');
         const s = /^content\/shoots\/([0-9a-f-]{36})\/([^/]+)$/.exec(String(pathname || ''));
         if (s) {
-          if (!SH.isFile(s[2]) || !(await SH.exists(s[1]))) throw new Error('invalid_path');
+          // its filming request open, its shot there with room left: checked at the start and at every part
+          if (!(await SH.canUpload(s[1], s[2]))) throw new Error('invalid_path');
           return { allowedContentTypes: [...new Set(Object.values(SH.TYPES))], maximumSizeInBytes: SH.FILE_MAX, addRandomSuffix: false, allowOverwrite: false };
         }
         const m = /^content\/([0-9a-f-]{36})\/notes\/([^/]+)$/.exec(String(pathname || ''));
@@ -157,7 +159,8 @@ async function upload(req, res) {
     res.status(200).json(out);
   } catch (err) {
     console.error('content upload:', err.message);
-    res.status(400).json({ error: err.message === 'too_large' ? 'too_large' : 'upload_failed' });
+    // a refusal says what it is (the uploader doesn't send a part again for it); anything else may pass on a new try
+    res.status(400).json({ error: err.message === 'too_large' || err.message === 'invalid_path' ? err.message : 'upload_failed' });
   }
 }
 // the sizes of the reference files a request names (only the ones really in the store count)

@@ -37,7 +37,7 @@
 //   POST {action:'shoot_state', id, state: 'montaj'|'gata'|'anulat'|'deschis'}   the producer's mark
 //                               the reel edited from it carries item.shootId (create)
 
-const { getSession } = require('./_lib/auth');
+const { adminSession } = require('./_lib/auth');
 const C = require('./_lib/content');
 
 // the producer's key (content.js fromProducer)
@@ -54,8 +54,8 @@ async function bytes(req) {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const session = getSession(req);
-  if (!fromCreative(req) && !(session && session.role === 'admin')) { res.status(401).json({ error: 'unauthorized' }); return; }
+  // an admin's session counts only while the roster still backs it (active, the password not changed since, an admin)
+  if (!fromCreative(req) && !(await adminSession(req))) { res.status(401).json({ error: 'unauthorized' }); return; }
   const q = req.query || {};
   const body = req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body) ? req.body : {};
   const action = String(q.action || body.action || (req.method === 'GET' ? 'status' : ''));

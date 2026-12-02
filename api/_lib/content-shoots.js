@@ -12,7 +12,10 @@
 //  - Every shot with at least one upload: „Gata de montat”. The producer lists the files (GET /api/content-intake
 //    ?action=shoots, each file's url fetched with the same key from api/content-file.js ?s=<id>&f=<file>), edits them
 //    and hands the reel in with shootId; the card then follows its item: „Se montează” (the producer's mark 'montaj',
-//    or the item is a draft), „În Transit” (waiting for the owner's look), „Gata” (approved, or the mark 'gata').
+//    or the item is a draft), „În Transit” (waiting for the owner's look), „Gata” (approved, deleted by him in Transit
+//    like a request's item, or the mark 'gata'), shown a week from when it got done.
+//  - An upload starts only for a shot of an open filming request with room left (20 files); a file refused when saved
+//    (the filming gone, the shot full) is deleted, and so are the files of a filming request no longer kept (past 60).
 // data/content/shoots.json: [{ id, idea, tip, at, by, state: deschis|montaj|gata|anulat, toldAt, requestId?, shots: [{ id
 //   (s1, s2 …), what, secs, orient: v|h, say, ref: { n, mime, v } | null, files: [{ n, name, size, mime, at, by }],
 //   links: [{ url, at, by }] }] }], the newest first, at most 60.
@@ -84,9 +87,23 @@ async function create(input, by) {
   if (x.requestId && !(await R.exists(x.requestId))) throw fail('invalid_request');
   const sh = { id: crypto.randomUUID(), idea, tip: clean(x.tip, 200), at: new Date().toISOString(), by: clean(by, 60) || 'Claude', state: 'deschis', shots };
   if (x.requestId) sh.requestId = x.requestId;
-  await update((l) => { l.unshift(sh); l.splice(KEEP); });
+  let gone = [];
+  await update((l) => { l.unshift(sh); gone = l.splice(KEEP).map((y) => y.id); });
+  await forget(gone);
   await tell(sh);
   return sh;
+}
+// the files of filming requests no longer kept (the oldest, past 60): nothing lists them any more, so they go
+async function forget(ids) {
+  if (!ids.length) return;
+  try {
+    const blob = require('@vercel/blob');
+    for (const id of ids.filter(isId)) {
+      const r = await blob.list({ prefix: 'content/shoots/' + id + '/' });
+      const paths = ((r && r.blobs) || []).map((b) => b.pathname).filter((p) => p.startsWith('content/shoots/' + id + '/'));
+      if (paths.length) await blob.del(paths);
+    }
+  } catch (e) { console.error('content shoots forget:', e.message); }
 }
 // the team hears it once: every admin, the bell and the phone; the notification opens the card
 async function tell(sh) {
@@ -128,6 +145,14 @@ async function mark(id, state) {
   return true;
 }
 async function exists(id) { return isId(id) && (await list()).some((x) => x.id === id && x.state !== 'anulat'); }
+// an upload may start (and go on, part after part: api/portal-content.js ?upload=1): its filming request open, its shot
+// there and not full, so a clip is never uploaded whole only to be refused at the save
+async function canUpload(id, n) {
+  if (!isId(id) || !isFile(n)) return false;
+  const s = (await list()).find((x) => x.id === id && x.state !== 'anulat');
+  const x = s && (s.shots || []).find((y) => y.id === n.split('-')[0]);
+  return !!(x && (x.files || []).length < FILES_MAX);
+}
 
 // ---------------------------------------------------------------- the team: the uploads
 // a file uploaded to the store (its size read there by the caller: api/portal-content.js)
@@ -136,12 +161,20 @@ async function addFile(id, shot, path, name, size, by) {
   if (!n) throw fail('invalid_path');
   if (!(size > 0)) throw fail('not_uploaded', 409);
   const ext = n.split('.').pop();
-  await onShot(id, shot, (x) => {
-    x.files = x.files || [];
-    if (x.files.some((f) => f.n === n)) return false;
-    if (x.files.length >= FILES_MAX) throw fail('too_many_files', 409);
-    x.files.push({ n, name: clean(name, 80).replace(/[\\/]/g, '-') || n, size: Math.round(size), mime: TYPES[ext] || '', at: new Date().toISOString(), by: clean(by, 60) });
-  });
+  try {
+    // the 500 MB counted on the file as stored (the upload's own checks trust the browser's word for its size)
+    if (size > FILE_MAX) throw fail('too_large', 413);
+    await onShot(id, shot, (x) => {
+      x.files = x.files || [];
+      if (x.files.some((f) => f.n === n)) return false;
+      if (x.files.length >= FILES_MAX) throw fail('too_many_files', 409);
+      x.files.push({ n, name: clean(name, 80).replace(/[\\/]/g, '-') || n, size: Math.round(size), mime: TYPES[ext] || '', at: new Date().toISOString(), by: clean(by, 60) });
+    });
+  } catch (e) {
+    // refused (too big, the filming gone or closed, the shot full): its file would stay in the store, listed nowhere
+    if (e && (e.status === 404 || e.status === 409 || e.status === 413)) { const store = require('./store'); if (store.removeBinary) await store.removeBinary(pathOf(id, n)).catch(() => null); }
+    throw e;
+  }
   return true;
 }
 // a link instead of a file too big for the phone's upload (Drive, WeTransfer, iCloud)
@@ -173,15 +206,20 @@ async function removeFile(id, shot, n) {
 
 // ---------------------------------------------------------------- the state, as the page and the producer read it
 // filmare (shots still to film), de_montat (every shot has an upload), montaj (the producer edits: his mark, or the item is
-// a draft or being redone), transit (the item waits for the owner's look), gata (approved, or the producer's mark)
+// a draft or being redone), transit (the item waits for the owner's look), gata (approved, every item made from it
+// deleted by him, or the producer's mark; doneAt: when)
 function stateOf(s, items) {
   const shots = s.shots || [];
   const base = { total: shots.length, done: shots.filter(has).length };
   if (s.state === 'anulat') return Object.assign(base, { state: 'anulat' });
-  const mine = (items || []).filter((it) => it && it.shootId === s.id && !it.removed && !it.dropped);
+  const all = (items || []).filter((it) => it && it.shootId === s.id && !it.removed), mine = all.filter((it) => !it.dropped);
   const rev = (it) => it.review || 'pending';
   if (mine.some((it) => it.state === 'ready' && rev(it) === 'pending')) return Object.assign(base, { state: 'transit' });
-  if (s.state === 'gata' || mine.some((it) => it.state === 'ready' && rev(it) === 'approved')) return Object.assign(base, { state: 'gata' });
+  const ok = mine.filter((it) => it.state === 'ready' && rev(it) === 'approved');
+  if (s.state === 'gata' || ok.length || (all.length && !mine.length)) {
+    const doneAt = [s.state === 'gata' ? s.doneAt : ''].concat(ok.map((it) => it.approvedAt || it.reviewedAt), mine.length ? [] : all.map((it) => it.droppedAt)).filter(Boolean).sort().pop() || '';
+    return Object.assign(base, { state: 'gata', doneAt });
+  }
   if (s.state === 'montaj' || mine.length) return Object.assign(base, { state: 'montaj' });
   return Object.assign(base, { state: base.done === base.total ? 'de_montat' : 'filmare' });
 }
@@ -190,10 +228,10 @@ function shotsView(s) {
   return (s.shots || []).map((x) => ({ id: x.id, what: x.what, secs: x.secs || 0, orient: x.orient === 'h' ? 'h' : 'v', say: x.say || '',
     ref: x.ref ? url(s.id, x.ref.n, x.ref.v) : '', files: (x.files || []).map((f) => fileView(s.id, f)), links: (x.links || []).map((l) => ({ url: l.url, at: l.at, by: l.by || '' })) }));
 }
-// the page: the open ones and the ones done in the last week, the newest first
+// the page: the open ones and the ones done in the last week (from when they got done), the newest first
 function view(shoots, items, nowMs) {
   const now = nowMs || Date.now();
-  return (shoots || []).map((s) => Object.assign({ id: s.id, idea: s.idea, tip: s.tip || '', at: s.at, by: s.by || '', requestId: s.requestId || '' }, stateOf(s, items), { shots: shotsView(s), doneAt: s.doneAt || '' }))
+  return (shoots || []).map((s) => Object.assign({ id: s.id, idea: s.idea, tip: s.tip || '', at: s.at, by: s.by || '', requestId: s.requestId || '', doneAt: '' }, stateOf(s, items), { shots: shotsView(s) }))
     .filter((s) => s.state !== 'anulat' && !(s.state === 'gata' && now - (Date.parse(s.doneAt || s.at) || 0) > SHOW_DONE_MS))
     .slice(0, 20);
 }
@@ -203,4 +241,4 @@ function forProducer(shoots, items, all) {
     .filter((s) => all || (s.state !== 'anulat' && s.state !== 'gata'));
 }
 
-module.exports = { KEY, TYPES, FILE_MAX, REF_MAX, MARKS, list, create, setRef, mark, exists, addFile, addLink, removeFile, stateOf, view, forProducer, fileOf, isFile, isRef, isShot, pathOf, url };
+module.exports = { KEY, TYPES, FILE_MAX, FILES_MAX, REF_MAX, MARKS, list, create, setRef, mark, exists, canUpload, addFile, addLink, removeFile, stateOf, view, forProducer, fileOf, isFile, isRef, isShot, pathOf, url };

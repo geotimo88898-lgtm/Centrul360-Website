@@ -6,8 +6,11 @@
 //   lucru    the producer started it ({ action: 'request', id, state: 'lucru' }), an item made for it is a draft or
 //            being redone, or a filming request answers it (content-shoots.js, requestId)
 //   transit  an item made for it (create with requestId) is in Transit, waiting for his look
-//   gata     as many items as he asked for were made and approved (or deleted), or the producer closed it
-//            ({ action: 'request', id, state: 'gata', note })
+//   gata     as many items as he asked for were made and approved (or deleted: a deleted one counts as done, it is
+//            not made again, so `left` counts it too), or the producer closed it ({ action: 'request', id, state:
+//            'gata', note }: with fewer than he asked for it reads „Închisă”, with the note); a done one stays in his
+//            list a few days from when it got done
+//   anulat   he took it back: it stays so, whatever the producer sends after (409 cancelled)
 // „video” is footage of ours when it lands better filmed: the producer may answer it with a filming request.
 // data/content/requests.json: [{ id, kind: reel|video|poze, count, about, at, by, state: cerut|lucru|gata|anulat,
 //   startedAt, doneAt, note }], the newest first, at most 100.
@@ -42,26 +45,32 @@ async function add(input, by) {
   return r;
 }
 
-// the items made for a request (create with requestId) and the filming requests that answer it
+// the items made for a request (create with requestId) and the filming requests that answer it; left: how many the
+// producer still makes (every item made for it counts: ready, deleted or in the works)
 function stateOf(r, items, shoots) {
-  if (r.state === 'anulat') return { state: 'anulat', made: 0, waiting: 0 };
+  if (r.state === 'anulat') return { state: 'anulat', made: 0, waiting: 0, left: 0 };
   const mine = (items || []).filter((it) => it && it.requestId === r.id && !it.removed);
   const rev = (it) => it.review || 'pending';
   const waiting = mine.filter((it) => !it.dropped && it.state === 'ready' && rev(it) === 'pending').length;
-  const final = mine.filter((it) => it.dropped || (it.state === 'ready' && rev(it) === 'approved')).length;
+  const final = mine.filter((it) => it.dropped || (it.state === 'ready' && rev(it) === 'approved'));
   const busy = mine.some((it) => !it.dropped && (it.state === 'draft' || rev(it) === 'redo'));
   const filming = (shoots || []).some((s) => s && s.requestId === r.id && s.state !== 'anulat');
   const made = mine.filter((it) => !it.dropped && it.state === 'ready').length;
-  if (waiting) return { state: 'transit', made, waiting };
-  if (r.state === 'gata' || (final >= r.count && !busy)) return { state: 'gata', made, waiting: 0 };
-  if (r.state === 'lucru' || busy || mine.length || filming) return { state: 'lucru', made, waiting: 0 };
-  return { state: 'cerut', made: 0, waiting: 0 };
+  const left = Math.max(0, r.count - mine.length);
+  if (waiting) return { state: 'transit', made, waiting, left };
+  if (r.state === 'gata' || (final.length >= r.count && !busy)) {
+    // done when its last item was approved or deleted (or when the producer closed it); short: closed with fewer
+    const doneAt = [r.state === 'gata' ? r.doneAt : ''].concat(final.map((it) => it.droppedAt || it.approvedAt || it.reviewedAt)).filter(Boolean).sort().pop() || '';
+    return { state: 'gata', made, waiting: 0, left: 0, doneAt, short: final.length < r.count };
+  }
+  if (r.state === 'lucru' || busy || mine.length || filming) return { state: 'lucru', made, waiting: 0, left };
+  return { state: 'cerut', made: 0, waiting: 0, left };
 }
 
 // the owner's list: the open ones and the ones done in the last days, the newest first
 function view(reqs, items, shoots, nowMs) {
   const now = nowMs || Date.now();
-  return (reqs || []).map((r) => Object.assign({ id: r.id, kind: r.kind, count: r.count, about: r.about || '', at: r.at, note: r.note || '' }, stateOf(r, items, shoots), { doneAt: r.doneAt || '' }))
+  return (reqs || []).map((r) => Object.assign({ id: r.id, kind: r.kind, count: r.count, about: r.about || '', at: r.at, note: r.note || '', doneAt: '' }, stateOf(r, items, shoots)))
     .filter((r) => r.state !== 'anulat' && !(r.state === 'gata' && now - (Date.parse(r.doneAt || r.at) || 0) > SHOW_DONE_MS))
     .slice(0, 12);
 }
@@ -69,7 +78,6 @@ function view(reqs, items, shoots, nowMs) {
 function forProducer(reqs, items, shoots) {
   return (reqs || []).map((r) => Object.assign({ id: r.id, kind: r.kind, count: r.count, about: r.about || '', at: r.at, by: r.by || '' }, stateOf(r, items, shoots)))
     .filter((r) => r.state === 'cerut' || r.state === 'lucru' || r.state === 'transit')
-    .map((r) => Object.assign(r, { left: Math.max(0, r.count - r.made) }))
     .reverse();
 }
 
@@ -79,17 +87,22 @@ async function cancel(id, items, shoots) {
   const r = all.find((x) => x.id === id);
   if (!r) throw C().fail('not_found', 404);
   if (stateOf(r, items || [], shoots || []).state !== 'cerut') throw C().fail('already_started', 409);
-  await C().updateKey(KEY, (l) => { const x = l.find((y) => y.id === id); if (!x || x.state !== 'cerut') return false; x.state = 'anulat'; x.doneAt = new Date().toISOString(); });
+  // the producer started it meanwhile: not taken back, and he is told so
+  const { out } = await C().updateKey(KEY, (l) => { const x = l.find((y) => y.id === id); if (!x || x.state !== 'cerut') return false; x.state = 'anulat'; x.doneAt = new Date().toISOString(); });
+  if (out === false) throw C().fail('already_started', 409);
   return true;
 }
 
-// the producer's mark: 'lucru' (started), 'gata' (closed, with a note when fewer were made), 'anulat'
+// the producer's mark: 'lucru' (started), 'gata' (closed, with a note when fewer were made), 'anulat'; one he took
+// back stays so (409 cancelled: the producer leaves it)
 async function mark(id, state, note) {
   if (!isId(id)) throw C().fail('invalid_id');
   if (!MARKS.includes(state)) throw C().fail('invalid_state');
+  let was = null;
   const { out } = await C().updateKey(KEY, (l) => {
     const x = l.find((y) => y.id === id);
     if (!x) return false;
+    if (x.state === 'anulat') { if (state !== 'anulat') throw C().fail('cancelled', 409); was = x; return false; }
     const now = new Date().toISOString();
     x.state = state;
     if (state === 'lucru' && !x.startedAt) x.startedAt = now;
@@ -97,6 +110,7 @@ async function mark(id, state, note) {
     if (note != null) x.note = clean(note, 300);
     return x;
   });
+  if (was) return was;
   if (!out) throw C().fail('not_found', 404);
   return out;
 }

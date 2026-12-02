@@ -79,10 +79,12 @@ postare obișnuită, 2 e de două ori mai bună. Doar postările de cel puțin 3
 2. **`analysis`**: primul lucru pe care îl citești după `redo`. Aplici fiecare punct din `analysis.changes` pe tot
    lotul (cârlige, lungimi, rubrici, ore, subiecte); când contrazice `learn`, câștigă analiza (e mai nouă și a citit
    tot: cifrele pe postare, pâlnia, publicul, comentariile). Lipsește (`null`): treci mai departe.
-3. **`ideas`**: ideile proprietarului (Admin → Content → Insights → „Idei pentru săptămânile următoare”), toate, înaintea
-   oricărui subiect ales de tine. Trimiți `ideaId` la `create`: ideea iese din listă (dacă scoți ciorna, revine).
+3. **`ideas`**: ideile rămase din lista veche a proprietarului (căsuța lor din Insights nu mai există; ce vrea el nou
+   vine prin „Cere content”, adică `requests`, pasul 1b) și întrebările din comentarii. Le faci înaintea oricărui
+   subiect ales de tine. Trimiți `ideaId` la `create`: ideea iese din listă (dacă scoți ciorna, revine; un material
+   șters după ce a apucat să iasă pe o rețea o lasă făcută).
    Cele cu `source: "comentarii"` sunt întrebări care se repetă în comentarii (adminul le adaugă singur): le faci
-   după ideile proprietarului, cel mult 2 pe săptămână, de obicei ca „Întrebarea zilei”, tot cu `ideaId`.
+   după celelalte idei, cel mult 2 pe săptămână, de obicei ca „Întrebarea zilei”, tot cu `ideaId`.
 4. **`season`**: momentele care prind săptămâna care vine (`reels/calendar.json`). Cel puțin un material pe moment,
    cu unghiul lui (`angle`), tot fără preț, ofertă sau programare. `note` are restricțiile (epilarea doar Timișoara).
 5. **`recycle`** (cel mult 2 pe săptămână): câștigătoare postate acum 60+ zile. Faci o variantă **nouă** (alt cârlig,
@@ -466,10 +468,14 @@ real) sau `poze` (carusel, story), câte (1-10) și, uneori, despre ce. În star
 - Le faci primele după `redo`, în ordinea din listă. Când începi una: `{"action":"request","id":"…","state":"lucru"}`
   (proprietarul vede „În lucru” și nu o mai poate anula).
 - Fiecare material făcut pentru ea poartă `"requestId": "<id>"` la `create`; când e gata intră în Transit și el vede
-  „În Transit”. `left` spune câte mai sunt. Săptămâna: cea curentă dacă are locuri libere, altfel următoarea.
+  „În Transit”. `left` spune câte mai sunt: fiecare material făcut pentru ea contează (gata, în lucru sau șters de el
+  în Transit; unul șters nu se mai face o dată). Săptămâna: cea curentă dacă are locuri libere, altfel următoarea.
 - `about` e tema lui: o urmezi, cu regulile obișnuite (fără preț, ofertă sau programare în organic).
 - `video`: dacă materialul iese mai bine filmat de echipă, răspunzi cu o filmare (`"requestId"` pe ea, mai jos).
-- Când nu se poate face cât a cerut: `{"action":"request","id":"…","state":"gata","note":"De ce, pe scurt"}`.
+- Când nu se poate face cât a cerut: `{"action":"request","id":"…","state":"gata","note":"De ce, pe scurt"}`. El vede
+  cererea „Închisă”, cu câte s-au făcut și nota ta.
+- Una pe care a anulat-o între timp răspunde `409` cu `"error":"cancelled"` la orice marcaj: o lași, nu mai faci nimic
+  pentru ea.
 
 ## Filmările (din 2.12)
 Când ceva ar prinde mai bine filmat de echipă (clinica reală, oameni, culise, un moment adevărat), le ceri o filmare.
@@ -496,11 +502,13 @@ Răspunsul de la 3: fiecare filmare cu `state` (`filmare`: mai sunt cadre de fil
 puțin un fișier sau un link; `montaj`; `transit`; `gata`) și cadrele ei, fiecare cu `files` (`name`, `size`, `mime`, `at`,
 `url`) și `links` (fișierele prea mari, puse ca link: Drive, WeTransfer, iCloud). Fișierele sunt în stocare la
 `content/shoots/<id>/<cadru>-<aleator>.<ext>` (`.mov` de pe iPhone, `.mp4`, poze), private: le descarci de la `url`
-cu aceeași cheie (`curl -s -H "$H" -o s1.mov "<url>"`; merge și pe bucăți, cu `Range`).
+cu aceeași cheie (`curl -sS --fail -H "$H" -o s1.mov "<url>"`: o descărcare tăiată iese cu eroare, nu cu un fișier pe
+jumătate; merge și pe bucăți, cu `Range`).
 4. Când începi montajul: `{"action":"shoot_state","id":"<id>","state":"montaj"}` (echipa vede „Se montează”).
 5. Montezi reel-ul (`reels/engine`, ca de obicei, cu fișierele lor), îl predai cu `"shootId": "<id>"` la `create`
    (și `requestId`, dacă filmarea răspunde unei cereri), apoi `ready`: intră în Transit, cardul arată „În Transit”, iar
-   după aprobare „Gata”. O filmare care nu mai trebuie: `{"action":"shoot_state","id":"<id>","state":"anulat"}`.
+   după aprobare „Gata” (tot „Gata” și dacă el îl șterge în Transit, ca la cereri). O filmare care nu mai trebuie:
+   `{"action":"shoot_state","id":"<id>","state":"anulat"}`.
 
 ## Textele pe rețele
 - **Alt text pe fiecare rețea**, scris pentru ea. Niciodată același text copiat pe toate patru.

@@ -8,8 +8,20 @@
     var r = await fetch(u, { method: "POST", credentials: "same-origin", headers: { "content-type": raw ? "application/octet-stream" : "application/json" }, body: raw ? body : JSON.stringify(body) });
     var j = null;
     try { j = await r.json(); } catch (e) { j = null; }
-    if (!r.ok) { var err = new Error((j && (j.message || j.error)) || "upload_failed"); err.code = j && j.error; throw err; }
+    if (!r.ok) { var err = new Error((j && (j.message || j.error)) || "upload_failed"); err.code = j && j.error; err.status = r.status; throw err; }
     return j;
+  }
+  // a part that didn't go (the phone changed networks, a busy moment) is sent again, a little later each time (1, 2, 4 s),
+  // before the whole upload is given up: the store keeps the last copy of a part number. Not when it can't help: a file
+  // too big, a path refused, a session gone.
+  async function part(u, chunk) {
+    for (var i = 0; ; i++) {
+      try { return await call(u, chunk, true); }
+      catch (e) {
+        if (i >= 3 || e.code === "too_large" || e.code === "invalid_path" || e.status === 401 || e.status === 403) throw e;
+        await new Promise(function (ok) { setTimeout(ok, 1000 * Math.pow(2, i)); });
+      }
+    }
   }
   async function upload(pathname, file, opts) {
     opts = opts || {};
@@ -20,7 +32,7 @@
     try {
       for (var n = 1, off = 0; off < file.size || n === 1; n++, off += size) {
         var chunk = file.slice(off, Math.min(file.size, off + size));
-        var p = await call(url(base, "r2part=" + n + "&key=" + encodeURIComponent(start.key) + "&uploadId=" + encodeURIComponent(start.uploadId)), chunk, true);
+        var p = await part(url(base, "r2part=" + n + "&key=" + encodeURIComponent(start.key) + "&uploadId=" + encodeURIComponent(start.uploadId)), chunk);
         parts.push({ partNumber: p.partNumber, etag: p.etag });
         done += chunk.size;
         if (opts.onUploadProgress) try { opts.onUploadProgress({ loaded: done, total: file.size, percentage: file.size ? (done / file.size) * 100 : 100 }); } catch (e) { /* doar afișare */ }

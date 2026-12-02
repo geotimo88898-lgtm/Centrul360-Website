@@ -57,7 +57,7 @@ const writeState = (s) => writeJSON(STATE_KEY, s, { quiet: true });
 async function tell(n) {
   try {
     const N = require('./notify'), store = { readJSON, writeJSON };
-    await N.notifyMany(store, await N.ownerIds(store), Object.assign({ kind: 'report', tone: 'good', go: 'continut' }, n));
+    await N.notifyMany(store, await N.ownerIds(store), Object.assign({ kind: 'report', tone: 'good', go: 'continut/insights' }, n));
     return true;
   } catch (e) { console.error('content insights notify:', e.message); return false; }
 }

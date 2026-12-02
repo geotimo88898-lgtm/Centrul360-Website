@@ -1,8 +1,9 @@
 // Centrul360 portal, Marketing → „Content” (renamed from „Conținut”, the owner, 15.11; the section's id stays
 // `continut`, so the old links and notifications still open it). Simpler (the owner, 2.12: „la Content e foarte
-// dezorganizat totul”): five tabs in the order of the work, „Cere content” as the header's big button, one line on top
-// when a network in „Automat” can't post.
-//  - „Transit” (the first; #continut/transit, also #continut/program): the queue to approve, one item at a time, full
+// dezorganizat totul”): five tabs, Insights first (it opens there, the owner's choice of 15.11; a push about what waits
+// opens Transit, an Insights push opens Insights), then the work in its order, „Cere content” as the header's big
+// button, one line on top when a network in „Automat” can't post.
+//  - „Transit” (#continut/transit, also #continut/program): the queue to approve, one item at a time, full
 //    height, like Tinder: the video plays (the preview with the music; the clean one is what posts), where and when it
 //    goes on each network is on the card, the texts per network a tap away; ✓ / a swipe right / → approves it (its
 //    planned slots are its places in the Calendar), ✕ / a swipe left / ← opens „Ce schimbăm?”: the areas (Video, Muzică,
@@ -12,15 +13,18 @@
 //    counter („3 din 7”), „Aprobă tot (N)”: everything in Transit, all weeks, N its count (the owner, 15.11). The bar's
 //    switch shows the whole queue as a grid of covers instead (remembered per device); a tap opens that one as the
 //    card. In the grid, „Selectează” (the owner, 2.12): a tap picks a cover (a big check), „Selectează tot”, then
-//    „Aprobă (N)” or „Șterge (N)” (they never post; asked once). Under the queue: „La refăcut” and „Cerute” (what he
-//    asked for with „Cere content”, with its state); an empty queue offers „Cere content”.
+//    „Aprobă (N)” or „Șterge (N)” (they never post; asked once; a story's frame takes its whole story with it, said in
+//    the question). Every action takes what is drawn on screen (the card, the covers, the queue it counted), never
+//    data come in meanwhile; a refresh in the background that changes the queue draws it again. Under the queue: „La
+//    refăcut” and „Cerute” (what he asked for with „Cere content”, with its state); an empty queue offers „Cere content”.
 //  - „Filmări” (#continut/filmari, a new one's push opens #continut/filmari~<id>): the filming requests Claude makes, a
 //    card each, the shots as a checklist with „Încarcă” under each (portal-continut-cereri.js, api/_lib/content-shoots.js).
 //  - „Calendar” (#continut/calendar): what posts when, a week (the default) or a month, per network; a day with many
 //    posts shows compact chips (time, network, cover) and „+N”, which opens the whole day; a post opens its drawer
 //    (preview, time, networks, state, skip a network, post now, its numbers). Today marked; what went out shows its
 //    views. Above it: each network's state in one row (Automat, Din aplicație, or what stops it, a tap from Integrări
-//    or Setări) and what needs a look (errors, holds); under it, the last posted.
+//    or Setări) and what needs a look (errors, holds); under it, „Momente care vin” (next week's moments of
+//    reels/calendar.json, a line each) and the last posted.
 //  - „Galerie” (#continut/galerie, the owner, 15.11): every reel approved or posted, as a grid of covers: „Toate”,
 //    „Favorite” (the star, on any item: the Transit card, the grid, the drawer, here) and „Cele mai bune” (by the real
 //    numbers: views, then saves and shares; empty until the first posts have numbers). A tap opens the item's drawer.
@@ -49,11 +53,11 @@
   const VIEW_KEY = 'c360_ct_trview';
   const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'card'; } catch (e) { return 'card'; } };
   const saveView = (v) => { try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* private mode: this visit only */ } };
-  // the first tab is Transit (2.12: the tabs in the order of the work); insMore: Insights' „Mai multe” open
+  // it opens on Insights (the owner's choice, 15.11); insMore: Insights' „Mai multe” open
   const S = { d: null, busy: false, tab: 'ins', r: null, rErr: '', rAt: 0, warn: {}, an: '', fm: 'month', drafts: {}, wide: null, tpOpen: {}, insMore: false, shoot: '',
     // sound: on once he turned it on (the owner, 15.11: "nu pot să aud sound-ul la transit"), for the next videos too
-    // pick: the covers picked in the grid's „Selectează” (a Set), null when not picking
-    tr: { seen: 0, last: null, focus: '', cap: null, moved: false, skip: [], view: readView(), pick: null }, sound: false, cal: { view: 'week', day: '', nets: [] },
+    // pick: the covers picked in the grid's „Selectează” (a Set), null when not picking; shown: the queue's ids as drawn
+    tr: { seen: 0, last: null, focus: '', cap: null, moved: false, skip: [], view: readView(), pick: null, shown: [] }, sound: false, cal: { view: 'week', day: '', nets: [] },
     // Galerie: every item approved or posted (read when the tab opens), the segment, the favourites being saved
     gal: { list: null, at: 0, err: '', busy: false, seg: 'all' }, favBusy: {} };
   let panel = null, dr = null, openId = '';
@@ -159,7 +163,7 @@
       // Transit: approve, redo, a note, undo, a network's text
       const card = e.target.closest('[data-cttr]');
       if (card) {
-        const it = current();
+        const id = shown(), it = id ? S.d.items.find((x) => x.id === id) : null;
         if (e.target.closest('[data-cttr-undo]')) return undoLast();
         if (it && e.target.closest('[data-cttr-ok]')) return decide(it.id, 'ok');
         if (it && e.target.closest('[data-cttr-no]')) return openRedo(it.id);
@@ -212,13 +216,18 @@
     A = window.C360ContentAsks || null;
     if (A) A.attach({ panel, data: () => S.d, api: (b) => K.api('/api/portal-content', b), apply: soft, still });
   }
-  // a change from Filmări or „Cere content”: the data, the tabs' counts and those blocks only (a video playing in Transit
-  // keeps playing, the uploads' progress stays)
-  function soft(r) {
+  // a change from Filmări, „Cere content” or a star: the data, the tabs' counts and those blocks only (a video playing in
+  // Transit keeps playing, the uploads' progress stays). Transit acts only on what it drew: when its queue changed, it is
+  // drawn again (the card on screen stays, while it still waits). keepFilm: Filmări draws its own card (an upload done)
+  function soft(r, keepFilm) {
     if (r && r.items) S.d = r;
     if (!panel || !S.d) return;
     const t = panel.querySelector('.cn-tabs'); if (t) t.outerHTML = tabsBar();
-    if (A) { A.paintAsks(); if (S.tab === 'fil') A.paintTab(); }
+    if (S.tab === 'tr' && panel.querySelector('[data-cttrhost]') && queue().map((x) => x.id).join() !== S.tr.shown.join()) {
+      const id = shown(); if (id && queue().some((x) => x.id === id)) S.tr.focus = id;
+      paintTransit();
+    }
+    if (A) { A.paintAsks(); if (S.tab === 'fil' && !keepFilm) A.paintTab(); }
     badgeIt();
   }
   // the tabs: Insights first (the owner's choice, 15.11), then the work: what to approve, what to film, when it posts, what went out
@@ -306,7 +315,7 @@
     stopMedia();
     const page = S.tab === 'tr' ? '<div data-cttrhost>' + transit() + '</div>' + (A ? A.asks() : '')
       : S.tab === 'fil' ? '<div data-ctfilhost>' + (A ? A.shootsTab() : '') + '</div>'
-        : S.tab === 'cal' ? netsRow() + errors() + calendar() + last()
+        : S.tab === 'cal' ? netsRow() + errors() + calendar() + moments() + last()
           : S.tab === 'gal' ? '<div data-ctgalhost>' + gallery() + '</div>'
             : resTab();
     body.innerHTML = tabsBar() + netAlert() + toPost() + '<div class="cn-page is-' + S.tab + '">' + page + '</div>';
@@ -318,17 +327,19 @@
     if (dr && openId && !quiet) { const it = itemById(openId); if (it) { const y = dr.body.scrollTop; dr.body.innerHTML = itemBody(it); dr.body.scrollTop = y; dr.el.querySelector('.k-dfoot') && (dr.el.querySelector('.k-dfoot').innerHTML = itemFoot(it)); } }
   }
   // „Aprobă tot (N)” (the owner, 15.11: „să fie corelat cu nr de transit-uri”): everything in Transit, every week; the
-  // ids he saw go along, so one that arrives meanwhile still waits for his look
+  // ids drawn go along (N of them), so one that arrives meanwhile still waits for his look
   async function approveAll(btn) {
-    const q = queue(), n = q.length;
+    const ids = S.tr.shown.slice(), n = ids.length;
     if (!n || S.busy) return;
     if (!(await K.ui().confirm({ title: n === 1 ? 'Aprobi materialul?' : 'Aprobi toate cele ' + n + '?', message: 'Intră în calendar, pe orele lor.', confirmText: 'Aprobă tot' }))) return;
-    const r = await save({ action: 'approve_all', ids: q.map((x) => x.id) }, btn);
+    const r = await save({ action: 'approve_all', ids }, btn);
     if (r) { S.tr.seen += r.approved || 0; S.tr.last = null; S.tr.focus = ''; S.tr.skip = []; K.ui().toast(r.approved === 1 ? 'Aprobat.' : pl(r.approved || 0, 'material aprobat', 'materiale aprobate') + '.', 'success'); }
   }
-  // a network as it posts now (the server's own check, payload.posting): how its chip reads, why, where it is fixed
-  function netState(n) {
-    const x = (S.d.posting || {})[n] || { mode: modeOf(n), api: !!(S.d.settings.nets || {})[n], why: '', note: '' };
+  // a network as it posts now (the server's own check, payload.posting): how its chip reads, why, where it is fixed; a
+  // story follows the story mode (settings.storyMode: from the phone unless set to the API), whatever its network's own
+  function netState(n, kind) {
+    const x0 = (S.d.posting || {})[n] || { mode: modeOf(n), api: !!(S.d.settings.nets || {})[n], why: '', note: '' };
+    const x = kind === 'story' ? Object.assign({}, x0, { mode: S.d.settings.storyMode === 'auto' ? 'auto' : 'app' }) : x0;
     if (x.mode === 'app') return { k: 'app', label: 'Din aplicație', tone: '' };
     if (!x.api) return { k: 'off', label: 'Automat oprit', tone: 'is-warn', why: 'Postarea automată pe ' + NET[n] + ' e oprită', go: 'set' };
     if (x.why) return { k: 'bad', label: 'Nu postează', tone: 'is-bad', why: String(x.why).replace(/\s*\([^)]*\)\s*$/, ''), go: 'int' };
@@ -679,8 +690,11 @@
     if (q.length) S.tr.skip = [];
     return q[0] || null;
   }
+  // the card on screen (Transit, one at a time): its buttons, the keys and the swipe act on it, by its id
+  const shown = () => { const c = panel && panel.querySelector('.cn-tx-c[data-cttrid]'); return c ? c.dataset.cttrid : ''; };
   function transit() {
     const q = queue(), it = current();
+    S.tr.shown = q.map((x) => x.id);
     const back = redoing();
     const later = back.length ? '<section class="cn-sec cn-txl"><h3>La refăcut</h3><div class="cn-list">' + back.map((x) => {
       const r = x.redo || { note: x.redoNote, areas: [] };
@@ -819,9 +833,8 @@
     setFavLocal(id, on, on ? new Date().toISOString() : '', true);
     try {
       const r = await K.api('/api/portal-content', { action: 'fav', id, fav: on });
-      if (r && r.items) S.d = r;
+      if (r && r.items) soft(r, true);
       if (r && r.fav) setFavLocal(id, r.fav.fav, r.fav.favAt);
-      badgeIt();
     } catch (err) {
       setFavLocal(id, !on, it.favAt || '');
       K.ui().toast(ERR[err && err.code] || K.errText(err, 'Nu am putut salva.'), 'error');
@@ -881,10 +894,10 @@
   function syncPick() {
     const host = panel.querySelector('.cn-tx.is-picking');
     if (!host || !S.tr.pick) return paintTransit();
-    const q = queue(), n = S.tr.pick.size;
-    host.querySelectorAll('[data-ctpick-id]').forEach((b) => { const on = S.tr.pick.has(b.dataset.ctpickId); b.setAttribute('aria-checked', String(on)); b.closest('.cn-gt').classList.toggle('is-on', on); });
-    const c = host.querySelector('[data-ctpick-n]'); if (c) c.innerHTML = pickCount(n, q.length);
-    const all = host.querySelector('[data-ctpick-all]'); if (all) all.textContent = n === q.length ? 'Niciunul' : 'Selectează tot';
+    const tiles = host.querySelectorAll('[data-ctpick-id]'), n = S.tr.pick.size;
+    tiles.forEach((b) => { const on = S.tr.pick.has(b.dataset.ctpickId); b.setAttribute('aria-checked', String(on)); b.closest('.cn-gt').classList.toggle('is-on', on); });
+    const c = host.querySelector('[data-ctpick-n]'); if (c) c.innerHTML = pickCount(n, tiles.length);
+    const all = host.querySelector('[data-ctpick-all]'); if (all) all.textContent = n === tiles.length ? 'Niciunul' : 'Selectează tot';
     [['[data-ctpick-ok]', 'Aprobă'], ['[data-ctpick-del]', 'Șterge']].forEach(([sel, word]) => { const b = host.querySelector(sel); if (b) { b.disabled = !n; b.querySelector('span').textContent = word + ' (' + n + ')'; } });
   }
   function pickOne(b) {
@@ -893,10 +906,11 @@
     if (S.tr.pick.has(id)) S.tr.pick.delete(id); else S.tr.pick.add(id);
     syncPick();
   }
+  // every cover drawn (not one come in meanwhile)
   function pickAll() {
     if (!S.tr.pick) return;
-    const q = queue();
-    S.tr.pick = q.every((x) => S.tr.pick.has(x.id)) ? new Set() : new Set(q.map((x) => x.id));
+    const ids = [...panel.querySelectorAll('.cn-tx.is-picking [data-ctpick-id]')].map((b) => b.dataset.ctpickId);
+    S.tr.pick = ids.every((id) => S.tr.pick.has(id)) ? new Set() : new Set(ids);
     syncPick();
   }
   async function pickApprove(btn) {
@@ -908,11 +922,17 @@
     S.tr.seen += r.approved || 0; S.tr.last = null; S.tr.focus = ''; S.tr.skip = [];
     K.ui().toast(r.approved === 1 ? 'Aprobat. E în calendar.' : pl(r.approved || 0, 'material aprobat', 'materiale aprobate') + '. Sunt în calendar.', 'success');
   }
+  // a story goes out only whole: deleting a frame deletes its other frames too (the server does it, the question says it)
+  function withFrames(ids) {
+    const seqs = new Set(S.d.items.filter((x) => ids.includes(x.id) && x.kind === 'story' && x.seq).map((x) => x.seq.id));
+    const n = seqs.size ? S.d.items.filter((x) => !ids.includes(x.id) && x.kind === 'story' && x.seq && seqs.has(x.seq.id) && !x.removed && !x.dropped).length : 0;
+    return !n ? '' : n === 1 ? ' Un story pleacă doar întreg: se șterge și celălalt cadru al lui.' : ' Un story pleacă doar întreg: se șterg și celelalte ' + pl(n, 'cadru', 'cadre') + ' ale lui.';
+  }
   // „Șterge (N)”: asked once; they never post
   async function pickDrop(btn) {
     const ids = [...(S.tr.pick || [])];
     if (!ids.length || S.busy) return;
-    if (!(await K.ui().confirm({ title: 'Ștergi ' + (ids.length === 1 ? 'materialul' : pl(ids.length, 'material', 'materiale')) + '?', message: 'Nu se mai postează nicăieri.', confirmText: 'Șterge', danger: true }))) return;
+    if (!(await K.ui().confirm({ title: 'Ștergi ' + (ids.length === 1 ? 'materialul' : pl(ids.length, 'material', 'materiale')) + '?', message: 'Nu se mai postează nicăieri.' + withFrames(ids), confirmText: 'Șterge', danger: true }))) return;
     S.tr.pick = null;
     const r = await save({ action: 'drop', ids }, btn, true);
     if (!r) { S.tr.pick = new Set(ids); return paintTransit(); }
@@ -1033,7 +1053,7 @@
     if (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
     // „Selectează”: Esc leaves it
     if (S.tr.pick && e.key === 'Escape') { e.preventDefault(); pickMode(false); return; }
-    const it = S.tr.view === 'grid' && queue().length > 1 ? null : current();
+    const id = shown(), it = id ? S.d.items.find((x) => x.id === id) : null;
     if (e.key === 'ArrowRight' && it) { e.preventDefault(); decide(it.id, 'ok'); }
     else if (e.key === 'ArrowLeft' && it) { e.preventDefault(); openRedo(it.id); }
     else if (e.key === 'ArrowDown' && it) { e.preventDefault(); skipItem(it.id); }
@@ -1159,8 +1179,8 @@
   const CST = { planned: 'Programat', waiting_access: 'Așteaptă', todo: 'De postat', posting: 'Se publică', posted: 'Postat', error: 'Eroare', skipped: 'Sărit', missed: 'Ratat' };
   const CTONE = { planned: 'is-info', waiting_access: 'is-warn', todo: 'is-warn', posting: 'is-warn', posted: 'is-good', error: 'is-bad', skipped: '', missed: '' };
   // an entry of a network in „Automat” that can't post now (not connected, a permission, its switch off): it waits, and
-  // shows it (never „Programat” for a post that won't go out)
-  const held = (e) => (e.state === 'planned' || e.state === 'waiting_access') && modeOf(e.net) === 'auto' && !['ok', 'private'].includes(netState(e.net).k);
+  // shows it (never „Programat” for a post that won't go out); a story by its own mode (from the phone: never held)
+  const held = (e) => (e.state === 'planned' || e.state === 'waiting_access') && ['bad', 'off'].includes(netState(e.net, e.kind).k);
   // the entries of a day, by time (skipped and dropped ones only in the day's sheet)
   function dayMap(all) {
     const map = {};
@@ -1178,7 +1198,7 @@
   const views = (it, e) => { const s = e.state === 'posted' && it.stats && it.stats[e.net]; return s && s.views != null ? '<em class="cn-cc-v">' + icon('eye') + k(s.views) + '</em>' : ''; };
   const stMark = (e) => (e.state === 'posted' ? '<i class="cn-cc-s is-good">' + icon('check') + '</i>' : e.state === 'error' ? '<i class="cn-cc-s is-bad">' + icon('alert') + '</i>' : e.state === 'todo' ? '<i class="cn-cc-s is-warn">' + icon('share') + '</i>' : e.state === 'missed' ? '<i class="cn-cc-s">' + icon('ban') + '</i>' : held(e) ? '<i class="cn-cc-s is-warn">' + icon('alert') + '</i>' : '');
   function cchip(it, e, extra) {
-    const say = held(e) ? 'Așteaptă: ' + netState(e.net).why : CST[e.state] || '';
+    const say = held(e) ? 'Așteaptă: ' + netState(e.net, e.kind).why : CST[e.state] || '';
     return '<button type="button" class="cn-cc is-' + e.net + ' is-' + e.state + look(it, e) + (held(e) ? ' is-held' : '') + (extra || '') + '" data-ctitem="' + esc(it.id) + '" data-net="' + e.net + '" title="' + esc(NET[e.net] + ', ' + fTime.format(new Date(e.at)) + ': ' + title(it) + ' (' + say + ')') + '">' +
       thumb(it, 'cn-cc-th') + '<span class="cn-cc-b"><span class="cn-cc-t">' + badge(e.net) + '<time>' + fTime.format(new Date(e.at)) + '</time>' + stMark(e) + '</span><span class="cn-cc-n">' + esc(title(it)) + '</span>' + views(it, e) + '</span></button>';
   }
@@ -1297,6 +1317,13 @@
     const bad = entries().filter(({ it, e }) => e.state === 'error' || (e.hold && e.state === 'planned' && review(it) === 'approved') || blind(e)).sort((a, b) => (b.e.postedAt || b.e.at).localeCompare(a.e.postedAt || a.e.at)).slice(0, 6);
     if (!bad.length) return '';
     return '<section class="cn-sec"><h3>De văzut</h3><div class="cn-list">' + bad.map(({ it, e }) => row(it, e, '<em class="cn-err' + (e.state === 'error' ? '' : ' is-warn') + '">' + esc(blind(e) ? blindText(e) : e.error || e.hold) + '</em>')).join('') + '</div></section>';
+  }
+  // „Momente care vin” (reels/calendar.json): the moments of next week, a line each (the producer makes their posts)
+  function moments() {
+    const list = (S.d && S.d.season) || [];
+    if (!list.length) return '';
+    return '<section class="cn-sec"><h3>Momente care vin</h3><div class="cn-sea">' + list.map((x) => '<div class="cn-sea-c"><span class="cn-sea-d">' + esc(dm(x.from)) + '-' + esc(dm(x.to)) + '</span><b>' + esc(x.name) + '</b>' +
+      (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</div>').join('') + '</div></section>';
   }
   function last() {
     const done = entries().filter(({ e }) => e.state === 'posted').sort((a, b) => (b.e.postedAt || b.e.at).localeCompare(a.e.postedAt || a.e.at)).slice(0, 10);
@@ -1653,11 +1680,11 @@
     }).join('');
     const plan = (it.plan || []).slice().sort((a, b) => String(a.at).localeCompare(String(b.at))).map((e) => {
       // „Postează acum” on every network in „Automat” that can post now, TikTok and YouTube too (2.12); one that can't
-      // says why, before its time comes
-      const ns = netState(e.net), ready = ns.k === 'ok' || ns.k === 'private';
-      const can = on[e.net] && modeOf(e.net) === 'auto' && S.d.settings.on && r === 'approved' && (e.state === 'planned' || e.state === 'error' || e.state === 'missed') && ready;
-      const stop = modeOf(e.net) === 'auto' && !ready && !e.hold && (e.state === 'planned' || e.state === 'waiting_access') ? '<p class="cn-err is-warn">' + icon('alert') + esc(ns.why) + '</p>' : '';
-      const app = e.manual || e.state === 'todo' || (modeOf(e.net) === 'app' && e.state !== 'posted');
+      // says why, before its time comes (a story by the story mode)
+      const ns = netState(e.net, e.kind), auto = ns.k !== 'app', ready = ns.k === 'ok' || ns.k === 'private';
+      const can = on[e.net] && auto && S.d.settings.on && r === 'approved' && (e.state === 'planned' || e.state === 'error' || e.state === 'missed') && ready;
+      const stop = auto && !ready && !e.hold && (e.state === 'planned' || e.state === 'waiting_access') ? '<p class="cn-err is-warn">' + icon('alert') + esc(ns.why) + '</p>' : '';
+      const app = e.manual || e.state === 'todo' || (!auto && e.state !== 'posted');
       return '<li class="cn-pl is-' + e.state + (e.net === focusNet ? ' is-focus' : '') + '" data-ctpl="' + e.net + '"><div class="cn-pl-h">' + badge(e.net) + '<b>' + NET[e.net] + (e.kind && e.kind !== it.kind ? ' · ' + KIND[e.kind] : '') + '</b>' +
         (app ? '<span class="k-tag">' + icon('share') + 'Din aplicație</span>' : '') + '<span class="k-tag ' + TONE[e.state] + '">' + STATE[e.state] + '</span></div>' +
         '<p>' + esc(when(e.postedAt || e.at)) + (e.url ? ' · <a href="' + esc(e.url) + '" target="_blank" rel="noopener">Deschide</a>' : '') + '</p>' + manualLine(e) +
@@ -1844,14 +1871,16 @@
             now.disabled = true; now.innerHTML = icon('refresh') + 'Se publică…';
             const r = await save({ action: 'post_now', id, net });
             const res = r && r.result;
-            if (res) K.ui().toast(res.posted ? 'Postat pe ' + NET[net] + '.' : res.waiting ? 'Instagram procesează video-ul, apare în câteva minute.' : res.hold ? res.hold : res.error ? res.error : 'Se publică.', res.posted || res.waiting ? 'success' : 'error');
+            // the network named, and a post that went out private (TikTok, YouTube until they approve the app) said so
+            if (res) K.ui().toast(res.posted ? 'Postat pe ' + NET[net] + (res.note ? ', privat. ' + res.note : '') + '.' : res.waiting ? NET[net] + ' procesează video-ul, apare în câteva minute.' : res.hold ? res.hold : res.error ? res.error : 'Se publică.',
+              res.posted && res.note ? 'info' : res.posted || res.waiting ? 'success' : 'error');
             return;
           }
           const ok = e.target.closest('[data-ctok]');
           if (ok) { if (await save({ action: 'approve', id }, ok)) K.ui().toast('Aprobat.', 'success'); return; }
           if (e.target.closest('[data-ctredo]')) return openRedo(id);
           if (e.target.closest('[data-ctskip]')) {
-            if (!(await K.ui().confirm({ title: 'Scoți „' + title(cur) + '”?', message: 'Nu se mai postează nicăieri.', confirmText: 'Scoate', danger: true }))) return;
+            if (!(await K.ui().confirm({ title: 'Scoți „' + title(cur) + '”?', message: 'Nu se mai postează nicăieri.' + withFrames([id]), confirmText: 'Scoate', danger: true }))) return;
             if (await save({ action: 'skip', id })) { K.ui().toast('Scos din săptămână.', 'success'); if (dr) dr.close(); }
           }
         });

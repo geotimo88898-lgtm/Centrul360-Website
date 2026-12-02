@@ -2561,6 +2561,125 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     const st2 = (g2.shoots || []).find((x) => x.id === sh.id), rq = (g2.requests || []).find((r) => r.id === req.id);
     check('CT', 'every shot uploaded (a file or a link) → „de_montat”; the producer lists every file; its mark „montaj” shows; the request stays „lucru”', st1 && st1.state === 'de_montat' && mine &&
       mine.shots[0].files[0].url.includes('/api/content-file?s=' + sh.id) && mine.shots[1].links.length === 1 && st2 && st2.state === 'montaj' && rq && rq.state === 'lucru', { st1: st1 && st1.state, st2: st2 && st2.state, rq: rq && rq.state });
+
+    // the private files follow the roster, as the admin's pages do: an admin cookie of an account set inactive, or of one
+    // whose role changed in Echipa, gets neither a clip nor the filming list
+    auth.forgetRoster();
+    const offC = cookieFor('e-c5', 'admin'), mgrC = cookieFor('e-mgr', 'admin'), shl = 'http://127.0.0.1:' + PORT + '/api/content-intake?action=shoots&all=1';
+    const gone = await Promise.all([fetch(fu, { headers: { cookie: offC } }), fetch(fu, { headers: { cookie: mgrC } }), fetch(shl, { headers: { cookie: offC } }), fetch(shl, { headers: { cookie: mgrC } })]);
+    const still = await fetch(shl, { headers: { cookie: cookieFor('e-adm', 'admin') } });
+    check('CT', 'an admin cookie the roster no longer backs (inactive, demoted) gets no clip and no filming list; the admin still does', gone.every((r) => r.status === 401) && still.status === 200, gone.map((r) => r.status).concat(still.status));
+
+    // a clip on Cloudflare goes at the reader's pace: the Worker's adapter hands the store's own stream to the response
+    // (64 MB in the store, 1 MB read: only a few MB taken from it, never the whole clip in memory)
+    {
+      const NA = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'cf', 'node-adapter.js')).href);
+      const B = require('@vercel/blob'), get0 = B.get, head0 = B.head;
+      let pulled = 0;
+      B.head = async () => ({ size: 64 << 20, etag: '"qa"' });
+      B.get = async () => ({ statusCode: 200, stream: new ReadableStream({ pull(c) { if (pulled >= 64) return c.close(); pulled++; c.enqueue(new Uint8Array(1 << 20)); } }, { highWaterMark: 1 }) });
+      try {
+        const rq0 = new Request('http://127.0.0.1/api/content-file?s=' + sh.id + '&f=s1-qa1234abcd.mov', { headers: { authorization: 'Bearer ' + process.env.CREATIVE_SSO_SECRET } });
+        const out = await NA.runNode(require('../api/content-file.js'), rq0, { waitUntil() {} });
+        const rdr = out.body.getReader(), first = await rdr.read();
+        await new Promise((r) => setTimeout(r, 120));
+        const ahead = pulled;
+        await rdr.cancel().catch(() => {});
+        check('CT', 'a clip streams at the reader\'s pace on Cloudflare: 1 MB read, a few MB taken from the store (not 64)', out.status === 200 && first.value && first.value.byteLength === 1 << 20 && ahead <= 4, { status: out.status, pulled: ahead });
+      } finally { B.get = get0; B.head = head0; }
+    }
+
+    // „Cere content”: one he took back stays so (the producer's mark gets 409 cancelled); one the producer closed with
+    // fewer reads short, with its note; a deleted item counts as done for both `left` and „Gata”; one done by its items
+    // stays listed a few days from when it got done (not from when he asked)
+    const RQ = 'data/content/requests.json', SHK = 'data/content/shoots.json', IDK = 'data/content/ideas.json';
+    const keepReq = rd(RQ, []), keepItems = rd(CK, []), keepShoots = rd(SHK, []), keepIdeas = rd(IDK, []);
+    const askOne = async (about, count) => ((await api('admin', 'portal-content', { action: 'ask', kind: 'reel', count, about })).requests || []).find((r) => r.about === about);
+    const rqA = await askOne('Proba anulată', 1);
+    const cx = await api('admin', 'portal-content', { action: 'ask_cancel', id: rqA.id });
+    const lateA = await prod({ action: 'request', id: rqA.id, state: 'lucru' }), againA = await prod({ action: 'request', id: rqA.id, state: 'anulat' });
+    const gA = await api('admin', 'portal-content', { action: 'get' });
+    check('CT', 'a request he took back stays so: the producer\'s mark gets 409 cancelled, it never shows again', cx._status === 200 && lateA._status === 409 && lateA.error === 'cancelled' && againA._status === 200 &&
+      rd(RQ, []).find((r) => r.id === rqA.id).state === 'anulat' && !(gA.requests || []).some((r) => r.id === rqA.id), { cancel: cx._status, late: lateA._status, again: againA._status });
+    const rqS = await askOne('Proba închisă', 3);
+    await prod({ action: 'request', id: rqS.id, state: 'gata', note: 'Fără preț în organic, am făcut unul' });
+    const vS = ((await api('admin', 'portal-content', { action: 'get' })).requests || []).find((r) => r.id === rqS.id);
+    check('CT', 'a request the producer closed with fewer: short, with its note on the page (never a plain „Gata”)', vS && vS.state === 'gata' && vS.short === true && vS.note === 'Fără preț în organic, am făcut unul', vS);
+    const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
+    const rqO = { id: '00000000-0000-4000-8000-0000000000c1', kind: 'reel', count: 2, about: 'Proba veche', at: ago(5), by: '', state: 'lucru', startedAt: ago(5) };
+    wr(RQ, [rqO].concat(rd(RQ, [])));
+    const mk = (id, o) => Object.assign({ id, kind: 'reel', state: 'ready', review: 'pending', topic: 'Proba ' + id.slice(-3), week: day(7), createdAt: ago(4), files: [], plan: [], stats: {} }, o);
+    const iA = mk('00000000-0000-4000-8000-0000000000a1', { requestId: rqO.id, dropped: true, droppedAt: ago(4) }), iB = mk('00000000-0000-4000-8000-0000000000b1', { requestId: rqO.id });
+    wr(CK, rd(CK, []).concat([iA, iB]));
+    const pO = ((await prod(null, 'action=status')).requests || []).find((r) => r.id === rqO.id);
+    const okB = await api('admin', 'portal-content', { action: 'approve', id: iB.id });
+    const vO = ((okB.requests || [])).find((r) => r.id === rqO.id);
+    check('CT', 'a deleted item counts as done: left 0 while the other waits, „Gata” once that one is approved, listed from then (asked 5 days ago)', pO && pO.state === 'transit' && pO.left === 0 &&
+      vO && vO.state === 'gata' && !vO.short && Date.now() - Date.parse(vO.doneAt) < 60e3, { producer: pO && [pO.state, pO.left], page: vO && [vO.state, vO.doneAt] });
+
+    // Filmări: a card whose reel he deleted is „Gata” (never „Se montează” for ever), listed a week from then
+    const shD = await prod({ action: 'shoot', shoot: { idea: 'Proba ștearsă', shots: [{ what: 'Un cadru de probă' }] } });
+    await prod({ action: 'shoot_state', id: shD.id, state: 'montaj' });
+    wr(SHK, rd(SHK, []).map((x) => (x.id === shD.id ? Object.assign(x, { at: ago(10) }) : x)));
+    wr(CK, rd(CK, []).concat([mk('00000000-0000-4000-8000-0000000000d1', { shootId: shD.id, dropped: true, droppedAt: ago(1) })]));
+    const vD = ((await api('admin', 'portal-content', { action: 'get' })).shoots || []).find((x) => x.id === shD.id);
+    const pD = ((await prod(null, 'action=shoots')).shoots || []).find((x) => x.id === shD.id);
+    check('CT', 'a filming card whose reel he deleted leaves „Se montează”: „Gata”, listed a week from then, off the producer\'s list', vD && vD.state === 'gata' && !pD, { page: vD && vD.state, producer: pD && pD.state });
+
+    // an upload starts only for a shot that is there and has room (20 files); a file refused at the save is deleted
+    const startUp = (n) => api('admin', 'portal-content', { type: 'blob.r2-start', pathname: 'content/shoots/' + sh.id + '/' + n, contentType: 'video/quicktime', size: 3000 }, 'upload=1');
+    wr(SHK, rd(SHK, []).map((x) => (x.id === sh.id ? Object.assign(x, { shots: x.shots.map((y) => (y.id === 's2' ? Object.assign(y, { files: Array.from({ length: 20 }, (_, i) => ({ n: 's2-qafull' + String(i).padStart(4, '0') + '.mov', name: 'IMG.MOV', size: 10, mime: 'video/quicktime', at: ago(0), by: '' })) }) : y)) }) : x)));
+    const [upNo, upFull, upOk] = await Promise.all([startUp('s9-qanoshot1.mov'), startUp('s2-qafullup1.mov'), startUp('s1-qaroomok1.mov')]);
+    if (upOk.uploadId) await api('admin', 'portal-content', { type: 'blob.r2-abort', pathname: 'content/shoots/' + sh.id + '/s1-qaroomok1.mov', uploadId: upOk.uploadId }, 'upload=1');
+    const pR = 'content/shoots/' + sh.id + '/s2-qarefused1.mov';
+    fs.writeFileSync(f(pR), Buffer.alloc(3000, 1));
+    const svR = await api('admin', 'portal-content', { action: 'shoot_file', id: sh.id, shot: 's2', path: pR, name: 'IMG_9.MOV' });
+    check('CT', 'an upload starts only for a shot that is there with room (20 files); one refused at the save leaves no file in the store', upNo._status === 400 && upNo.error === 'invalid_path' && upFull._status === 400 &&
+      upOk._status === 200 && !!upOk.uploadId && svR._status === 409 && !fs.existsSync(f(pR)), { noShot: upNo._status, full: upFull._status, ok: upOk._status, refused: svR._status, left: fs.existsSync(f(pR)) });
+
+    // the 500 MB counted on the file as stored: one over it is refused at the save and deleted
+    const pBig = 'content/shoots/' + sh.id + '/s1-qabigclip1.mov', BH = require('@vercel/blob'), head1 = BH.head;
+    fs.writeFileSync(f(pBig), Buffer.alloc(1000, 1));
+    BH.head = async (p) => (p === pBig ? { size: 600 * 1024 * 1024, etag: '"qa"', pathname: p } : head1(p));
+    let svBig;
+    try { svBig = await api('admin', 'portal-content', { action: 'shoot_file', id: sh.id, shot: 's1', path: pBig, name: 'MARE.MOV' }); } finally { BH.head = head1; }
+    check('CT', 'a clip stored over 500 MB is refused at the save and deleted (the cap on the bytes, not the browser\'s word)', svBig._status === 413 && svBig.error === 'too_large' && !fs.existsSync(f(pBig)), { status: svBig._status, left: fs.existsSync(f(pBig)) });
+
+    // past 60 filming requests the oldest goes from the list, and its files from the store
+    const fill = Array.from({ length: Math.max(0, 60 - rd(SHK, []).length) }, (_, i) => ({ id: '00000000-0000-4000-8000-' + String(900000000000 + i), idea: 'Veche ' + i, tip: '', at: ago(30), by: 'Claude', state: 'deschis', shots: [{ id: 's1', what: 'Un cadru vechi', secs: 3, orient: 'v', say: '', ref: null, files: [], links: [] }] }));
+    wr(SHK, rd(SHK, []).concat(fill));
+    const oldest = rd(SHK, []).slice(-1)[0], pOld = 'content/shoots/' + oldest.id + '/s1-qaoldclip1.mov';
+    fs.writeFileSync(f(pOld), Buffer.alloc(500, 1));
+    const sh61 = await prod({ action: 'shoot', shoot: { idea: 'Proba 61', shots: [{ what: 'Un cadru nou' }] } });
+    const l61 = rd(SHK, []);
+    check('CT', 'past 60 filming requests the oldest goes, its files with it', sh61.ok && l61.length === 60 && !l61.some((x) => x.id === oldest.id) && !fs.existsSync(f(pOld)), { n: l61.length, file: fs.existsSync(f(pOld)) });
+
+    // a story goes out only whole: „Șterge” on one frame takes its other frames (approved ones too), so none waits for a
+    // post that can't come; Scoate on a frame the same; an idea already out on a network stays made, the other is free again
+    const fr = [0, 1, 2].map((i) => mk('00000000-0000-4000-8000-0000000005' + i + '0', { kind: 'story', seq: { id: 'qa-seq', i, n: 3 }, review: i === 1 ? 'pending' : 'approved', topic: 'Story de probă (' + (i + 1) + '/3)',
+      plan: [{ net: 'ig', kind: 'story', at: at(day(8), '10:00'), state: 'planned' }] }));
+    const f2 = [0, 1].map((i) => mk('00000000-0000-4000-8000-0000000006' + i + '0', { kind: 'story', seq: { id: 'qa-seq2', i, n: 2 }, review: 'approved', topic: 'Alt story (' + (i + 1) + '/2)', plan: [{ net: 'fb', kind: 'story', at: at(day(9), '10:00'), state: 'planned' }] }));
+    const idA = { id: '00000000-0000-4000-8000-0000000007a0', text: 'Idee de probă, ieșită pe TikTok', rubric: '', state: 'used', at: ago(6), itemId: '00000000-0000-4000-8000-0000000007a1' };
+    const idB = { id: '00000000-0000-4000-8000-0000000007b0', text: 'Idee de probă, încă nepostată', rubric: '', state: 'used', at: ago(6), itemId: '00000000-0000-4000-8000-0000000007b1' };
+    const rA = mk(idA.itemId, { ideaId: idA.id, replacedAt: ago(1), plan: [{ net: 'tt', kind: 'reel', at: ago(2), state: 'posted', postedAt: ago(2) }, { net: 'ig', kind: 'reel', at: at(day(3), '12:30'), state: 'planned' }] });
+    const rB = mk(idB.itemId, { ideaId: idB.id, plan: [{ net: 'ig', kind: 'reel', at: at(day(4), '12:30'), state: 'planned' }] });
+    wr(CK, rd(CK, []).concat(fr, f2, [rA, rB]));
+    wr(IDK, rd(IDK, []).concat([idA, idB]));
+    const dq = await api('admin', 'portal-content', { action: 'drop', ids: [fr[1].id, rA.id, rB.id] });
+    const sk = await api('admin', 'portal-content', { action: 'skip', id: f2[1].id });
+    const L2 = rd(CK, []), I2 = rd(IDK, []), byId = (id) => L2.find((x) => x.id === id);
+    check('CT', 'a story goes out only whole: „Șterge” or Scoate on one frame takes its other frames (approved too), their slots skipped', dq.dropped === 5 && sk._status === 200 &&
+      fr.concat(f2).every((x) => byId(x.id).dropped && !!byId(x.id).droppedAt && byId(x.id).plan.every((e) => e.state === 'skipped')), { dropped: dq.dropped, skip: sk._status, frames: fr.concat(f2).map((x) => byId(x.id).dropped) });
+    check('CT', '„Șterge” on a redone item that already went out on a network keeps its idea made; one never out frees its idea', byId(rA.id).plan.some((e) => e.state === 'posted') &&
+      I2.find((d) => d.id === idA.id).state === 'used' && I2.find((d) => d.id === idB.id).state === 'new', { a: I2.find((d) => d.id === idA.id).state, b: I2.find((d) => d.id === idB.id).state });
+
+    // the pushes: what waits for his look opens Transit, the Insights ones open Insights; a network on the phone still
+    // says what stops its API (its stories may go by it, settings.storyMode)
+    const src = (m) => fs.readFileSync(path.join(__dirname, '..', 'api', '_lib', m + '.js'), 'utf8');
+    const ins = ['content-stats', 'content-learn', 'content-insights'].map(src), gP = await api('admin', 'portal-content', { action: 'get' });
+    check('CT', 'the Insights pushes open Insights, the ones about what waits open Transit; a phone network still names what stops its API', ins.every((x) => !/go: 'continut'[\s,}]/.test(x) && /go: 'continut\/insights'/.test(x)) &&
+      /go: 'continut\/transit'/.test(src('content')) && /go: 'continut\/transit'/.test(src('wait-push')) && gP.posting && gP.posting.ig.mode === 'app' && !!gP.posting.ig.why, gP.posting && gP.posting.ig);
+    wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
 
   // the independent second reading agrees with production on the harness's data
