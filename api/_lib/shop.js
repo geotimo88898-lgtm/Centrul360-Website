@@ -147,7 +147,8 @@ const BUNDLES = [
 // area: gușă 560 / 920 / 4.760, față 490 / 990 / 4.870, corp 530 / 960 / 4.990.
 // One ladder per area (gușă, față, corp), each package its own price; the crossed price is its sessions one by one at the
 // price list (real). Only treatments of both clinics; the zone she picked goes with it, the desk plans the rest. pic: the
-// poster's figure (v3/img/cut). The older problem packages stay priced for a cart that has one, never offered again.
+// poster's figure (v3/img/cut, small copies in brand_asset/pachete by v2/tools/pack-pics.py), one of what is in the package.
+// The older problem packages stay priced for a cart that has one, never offered again.
 const BODYZ = [...new Set(ZB.concat(ZHB))];
 const LADDER = [
   { id: 'scara-gusa-1', area: 'gusa', tier: 1, price: 560, name: 'Primul contur în 30 de zile', b: 'HIFU și fermitate, pe zona ta', parts: [['hifu', 1], ['biolifting', 4]], zones: ZF, pic: 'hifu--gusa' },
@@ -156,9 +157,9 @@ const LADDER = [
   { id: 'scara-fata-1', area: 'fata', zones: [], tier: 1, price: 490, name: 'Ten luminos din prima lună', b: 'Strălucire și fermitate', parts: [['restart', 1], ['biolifting-full-face', 2]], pic: 'home-restart' },
   { id: 'scara-fata-2', area: 'fata', zones: [], tier: 2, price: 990, name: 'Ten luminos și ferm în 4 săptămâni', b: 'Lifting, strălucire și hidratare', parts: [['hifu-full-face', 1], ['restart', 2], ['biolifting-full-face', 2], ['hidratare', 1]], pic: 'home-biolifting-full-face' },
   { id: 'scara-fata-3', area: 'fata', zones: [], tier: 3, price: 4870, name: 'Față mai fermă în 90 de zile', b: 'Lifting, riduri, strălucire și gușă', parts: [['hifu-full-face', 3], ['biolifting-full-face', 6], ['restart', 6], ['hidratare', 4], ['antirid', 4], ['hifu', 2]], pic: 'home-antirid' },
-  { id: 'scara-corp-1', area: 'corp', tier: 1, price: 530, name: 'Primul pas spre o zonă mai suplă', b: 'Liposonix și 40K Slim, pe zona ta', parts: [['liposonix', 1], ['cavitatie', 1]], zones: BODYZ, pic: 'radiofrecventa--abdomen' },
+  { id: 'scara-corp-1', area: 'corp', tier: 1, price: 530, name: 'Primul pas spre o zonă mai suplă', b: 'Liposonix și 40K Slim, pe zona ta', parts: [['liposonix', 1], ['cavitatie', 1]], zones: BODYZ, pic: 'cavitatie--abdomen' },
   { id: 'scara-corp-2', area: 'corp', tier: 2, price: 960, name: 'Zonă mai suplă în 4 săptămâni', b: 'Liposonix și 40K Slim, o lună, pe aceeași zonă', parts: [['liposonix', 2], ['cavitatie', 4]], zones: BODYZ, pic: 'hifu-corp--abdomen' },
-  { id: 'scara-corp-3', area: 'corp', tier: 3, price: 4990, name: 'Corpul tău nou în 90 de zile', b: 'Grăsime, celulită și piele lăsată', parts: [['liposonix', 6], ['cavitatie', 12], ['radiofrecventa', 12], ['hifu-corp', 2]], zones: BODYZ, pic: 'impachetare' },
+  { id: 'scara-corp-3', area: 'corp', tier: 3, price: 4990, name: 'Corpul tău nou în 90 de zile', b: 'Grăsime, celulită și piele lăsată', parts: [['liposonix', 6], ['cavitatie', 12], ['radiofrecventa', 12], ['hifu-corp', 2]], zones: BODYZ, pic: 'radiofrecventa--coapse' },
 ];
 for (const L of LADDER) BUNDLES.push(Object.assign({ need: L.area, ladder: L.area }, L));
 // laser epilation is not sold for now (the owner, 25.11: „probabil o să vând aparatul, nu vreau să mai programez, mai ales cu
