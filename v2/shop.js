@@ -1288,7 +1288,15 @@
     var t = e.target; if (!t.closest) return;
     // an anchor: the page carries her to that section (smooth; at once when she asked for less motion), under the stuck filters
     var j = t.closest('[data-jump]');
-    if (j) { var sec = $('[data-sec="' + j.getAttribute('data-jump') + '"]'); if (sec) { sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); sec.focus({ preventScroll: true }); } return; }
+    if (j) {
+      var sec = $('[data-sec="' + j.getAttribute('data-jump') + '"]');
+      if (!sec) return;
+      // (at once with less motion: the page's own smooth scrolling is set aside for this jump)
+      if (reduce) { var hs = document.documentElement.style, was = hs.scrollBehavior; hs.scrollBehavior = 'auto'; sec.scrollIntoView({ block: 'start' }); hs.scrollBehavior = was; }
+      else sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      sec.focus({ preventScroll: true });
+      return;
+    }
     // a card: into the cart and the cart opens from the button (the card's own page does the same, C360Shop.addCard); her
     // clinic when she chose one, else the cart asks
     var cb = t.closest('[data-cardbuy]');
