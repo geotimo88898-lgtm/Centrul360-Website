@@ -2471,7 +2471,9 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
         if (!sid) { cid = mid(); sid = mid(); meta.c.push({ id: cid, name: s.campaignName, status: 'PAUSED', at: new Date().toISOString() }); meta.s.push({ id: sid, c: cid, name: s.adsetName, status: 'PAUSED' }); }
         const aid = mid();
         meta.a.push({ id: aid, s: sid, name: s.adName, text: s.primaryText, status: 'ACTIVE' });
-        if (cutAt && cutAt(s)) return new Promise(() => {}); // the run stops here, for good
+        const stop = cutAt && cutAt(s);
+        if (stop === true) return new Promise(() => {}); // the run stops here, for good
+        if (stop) await stop; // the run hangs here (Meta slow), then goes on
         if (cid) { meta.s.find((y) => y.id === sid).status = 'ACTIVE'; meta.c.find((y) => y.id === cid).status = 'ACTIVE'; }
         return { campaignId: cid, adsetId: sid, adId: aid, started: true };
       };
@@ -2573,6 +2575,48 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       check('TR', 'without transit, cut while it made a new campaign, its other ad made first at the next clock: the cut one taken as it is, never off, never twice',
         runs(/Simplu/) === 'Simplu H0: Text de probă, Simplu H0 | Simplu H1: Text de probă, Simplu H1' && allH.length === 2 && h1H.status === 'ACTIVE' &&
         adIdOf(jobH, 'C360 · TM · Simplu', 'C360 · TM · Simplu H1') === h1H.id && !!onceNow().done[jobH.id], { runs: runs(/Simplu/), all: allH });
+      // a run that hangs in publish() past its lock (Meta slow: what it made is there, its claims still hold) while his card
+      // changes and he approves the new version; the next clock runs, then the hung run comes back. A new campaign (F), an
+      // ad joining a set that runs (J)
+      const hangIn = async (j, name, meanwhile) => {
+        let got, go;
+        const inside = new Promise((r) => { got = r; }), held = new Promise((r) => { go = r; });
+        cutAt = (s) => s.adName === name && (got(), held);
+        const r1 = AO.run({ clock: true, only: [j.id] }).catch((e) => ({ error: e.message }));
+        await Promise.race([inside, r1]);
+        cutAt = null;
+        const back = (t) => new Date(Date.parse(t) - 6 * 60e3).toISOString(); // 6 minutes: its lock is old, its claims are not
+        meta.c.forEach((x) => { x.at = back(x.at); });
+        const o = onceNow(); o.running = back(o.running); Object.values((o.site || {})[j.id] || {}).forEach((sc) => { if (sc && sc.making) sc.making = back(sc.making); }); wr('data/ads-once.json', o);
+        const cl = rd('data/ads-once-claims.json', {}); Object.values(cl).forEach((x) => { x.at = back(x.at); }); wr('data/ads-once-claims.json', cl);
+        await meanwhile();
+        go();
+        return r1;
+      };
+      const jobHF = push({ id: 'chk-transit-hang-fresh-2026-12-02', transit: true, why: 'Agățată, campanie nouă', site: site([camp('TM', 'Timișoara', 'Agatat', '1000000000000045', [ad('TM', 'Agatat F1')])]) });
+      await yes((await cardsOf(jobHF)).w);
+      const r1F = await hangIn(jobHF, 'C360 · TM · Agatat F1', async () => {
+        jobHF.site.campaigns[0].ads[0].text = 'Text nou F1';
+        await yes((await cardsOf(jobHF)).w);
+        await AO.run({ clock: true, only: [jobHF.id] });
+      });
+      await AO.run({ clock: true, only: [jobHF.id] });
+      const f1HF = meta.a.find((x) => x.id === adIdOf(jobHF, 'C360 · TM · Agatat', 'C360 · TM · Agatat F1')) || {};
+      const jobHJ = push({ id: 'chk-transit-hang-join-2026-12-02', transit: true, why: 'Agățată, în set', site: site([camp('TM', 'Timișoara', 'Atarnat', '1000000000000046', [ad('TM', 'Atarnat J0'), ad('TM', 'Atarnat J1')])]) });
+      await yes((await cardsOf(jobHJ)).w.filter((x) => /J0/.test(x.name)));
+      await AO.run({ clock: true, only: [jobHJ.id] });
+      await yes((await cardsOf(jobHJ)).w.filter((x) => /J1/.test(x.name)));
+      const r1J = await hangIn(jobHJ, 'C360 · TM · Atarnat J1', async () => {
+        jobHJ.site.campaigns[0].ads[1].text = 'Text nou J1';
+        await yes((await cardsOf(jobHJ)).w.filter((x) => /J1/.test(x.name)));
+        await AO.run({ clock: true, only: [jobHJ.id] });
+      });
+      await AO.run({ clock: true, only: [jobHJ.id] });
+      const j1HJ = meta.a.find((x) => x.id === adIdOf(jobHJ, 'C360 · TM · Atarnat', 'C360 · TM · Atarnat J1')) || {};
+      check('TR', 'a run that hung in publish() while he approved another version: what it made goes off as it comes back, never written down; the version he approved is made (a new campaign, an ad joining one)',
+        /lock/.test(String(r1F.error || '')) && runs(/Agatat/) === 'Agatat F1: Text nou F1' && f1HF.text === 'Text nou F1' && !!onceNow().done[jobHF.id] &&
+        /lock/.test(String(r1J.error || '')) && runs(/Atarnat/) === 'Atarnat J0: Text de probă, Atarnat J0 | Atarnat J1: Text nou J1' && j1HJ.text === 'Text nou J1' && !!onceNow().done[jobHJ.id],
+        { r1F, runsF: runs(/Agatat/), f1: f1HF.text, r1J, runsJ: runs(/Atarnat/), j1: j1HJ.text, done: [onceNow().done[jobHF.id], onceNow().done[jobHJ.id]] });
       M.call = call0; M.act = act0; M.publish = pub0;
 
       // the Google Ads script: a change with transit is neither served nor claimable before his yes

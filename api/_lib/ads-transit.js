@@ -357,6 +357,13 @@ async function waiting(j) {
   return Object.values(d.items).some((r) => r.job === j.id && ids.has(r.id) && (r.status === 'pending' || r.status === 'change'));
 }
 
+// his card of this ad is approved as this version, read now (ads-once.js, as Meta answers a publish: a run that hung while
+// he approved another version keeps nothing of what it made)
+async function approvedAs(job, camp, ad, fp) {
+  const r = (await load()).items[idOf(job, camp, ad)];
+  return !!fp && !!r && r.status === 'approved' && r.fp === fp;
+}
+
 // the transit jobs approved and not made yet, with their moment come (the minute clock runs them)
 async function due() {
   const AO = require('./ads-once');
@@ -506,4 +513,4 @@ async function decide(items, what, note, who) {
   return out;
 }
 
-module.exports = { KEY, MEDIA_KEY, proposalsOf, idOf, fpOf, made, load, sync, seen, gate, due, waiting, list, count, decide, viewOf, shortName, setOf, hashOf, urlOf, mediaOf, verify };
+module.exports = { KEY, MEDIA_KEY, proposalsOf, idOf, fpOf, made, load, sync, seen, gate, due, waiting, approvedAs, list, count, decide, viewOf, shortName, setOf, hashOf, urlOf, mediaOf, verify };

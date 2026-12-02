@@ -2538,10 +2538,24 @@ async function run(opts) {
           if (!(await claim(keys, me))) continue;
           // which ad and which version of his card it makes, written first: what a run cut short here made is then taken
           // only as that (above)
-          sc.making = now(); sc.makingAd = { name: a.name, fp: G.fp(j, c, a) }; await save();
+          const mk = { name: a.name, fp: G.fp(j, c, a) };
+          sc.making = now(); sc.makingAd = mk; await save();
           const r = await ads.publish(conn, media, v.s);
           delete sc.making; delete sc.makingAd;
           if (r.error) { sc.error = r.error; await unclaim(keys, me); await adFail(c, sc, a, r.error); await renew(); continue; }
+          // (Transit) his card read again as Meta answers: a run that hung in publish() while he approved another version
+          // keeps nothing of it. What it made goes off (its new campaign, or the ad that joined a set) and is not written
+          // down, the version he approves is made next; that not possible now (Meta refusing, his cards not readable): left
+          // as a run cut short leaves it, settled at the next clock (above)
+          const still = j.transit ? await TA.approvedAs(j.id, c.name, a.name, mk.fp).catch(() => null) : true;
+          if (still !== true) {
+            const off = still === false ? await ads.act(conn, { action: 'status', id: String(fresh ? r.campaignId : r.adId), status: 'PAUSED' }) : { error: 'Transit nu se poate citi acum' };
+            if (off.error) {
+              if (fresh) { sc.campaignId = r.campaignId; sc.adsetId = r.adsetId; sc.set = TA.setOf(c, j.site); }
+              sc.makingAd = Object.assign({}, mk, { adId: String(r.adId) });
+            } else doc.log.push({ job: j.id, at: now(), campaignId: r.campaignId || sc.campaignId, campaignName: c.name, adId: String(r.adId), status: 'PAUSED', why: 'reclama ' + a.name + ' făcută de o rulare întârziată, nu e varianta aprobată acum: oprită' + (fresh ? ' (cu campania ei)' : '') });
+            await unclaim(keys, me); await save(); await renew(); continue;
+          }
           if (r.campaignId) sc.campaignId = r.campaignId;
           sc.adsetId = r.adsetId;
           // the ad set as it was made: the next ads of the campaign join it as it is (Transit shows these for them)
