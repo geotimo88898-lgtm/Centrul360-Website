@@ -1134,7 +1134,7 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .pst-get{ margin:2px 0 0; padding-right:.1em; font-family:'Fraunces',Georgia,serif; font-style:italic; font-weight:400; font-size:23px; font-size:clamp(18px,calc(8cqw - 3.6px),28px); line-height:1.16; letter-spacing:-.02em;
   color:#e6c98c; }
 /* (one line each, also where a page lets its paragraphs wrap: a treatment's page, .tp p) */
-.pst-b > .pst-pay,.pst-b > .pst-get,.cb-b > .pst-pay,.cb-b > .pst-get{ white-space:nowrap; }
+.pst-b > .pst-pay,.pst-b > .pst-get{ white-space:nowrap; }
 /* (a browser without the banner's width units, iOS 15: sizes that fit the narrowest column, 320 px phones included) */
 @supports not (width:1cqw){
   .pst-pay{ font-size:20px; } .pst-get{ font-size:21px; } .pst-pz b{ font-size:26px; }
@@ -1160,38 +1160,87 @@ body:has(.top.away) .bfo-f{ top:auto; }
   transition:transform .3s var(--e,ease); }
 .pst .pst-go svg,.cb .pst-go svg{ flex:none; width:17px; height:17px; }
 .pst .pst-go:active,.cb .pst-go:active{ transform:scale(.96); }
-.pst.rec .pst-go,.cb.best .pst-go{ color:#2a1a06; background:linear-gradient(100deg,#d6b26a,#f6e3b4 50%,#d3ad66); box-shadow:0 12px 26px -12px rgba(217,180,101,.85); }
+.pst.rec .pst-go,.cb.best .pst-go,.cb.vip .pst-go{ color:#2a1a06; background:linear-gradient(100deg,#d6b26a,#f6e3b4 50%,#d3ad66); box-shadow:0 12px 26px -12px rgba(217,180,101,.85); }
 .pst .pst-go.in,.cb .pst-go.in{ color:#f2dfb4; background:rgba(242,223,180,.1); box-shadow:inset 0 0 0 1px rgba(242,223,180,.5); }
 /* (the narrowest banners: the button a little tighter, still inside the words' column) */
 @container (max-width:300px){ .pst .pst-go{ gap:6px; padding:0 13px 0 15px; font-size:14.5px; } .pst .pst-go svg{ width:16px; height:16px; } }
 /* the recommended package: lit in gold */
 .pst.rec{ background:linear-gradient(158deg,#251c14 0%,#161010 55%,#0c0a09 100%); box-shadow:0 0 0 1.5px #d9b465, 0 26px 54px -24px rgba(217,180,101,.7); }
 .pst.rec .pst-fx{ background:radial-gradient(48% 80% at 86% 78%,rgba(226,189,114,.3),rgba(226,189,114,0) 70%); }
-/* ---- a Holiday Card: the very card above its words, as in its ads (beside them on a tablet's wide banner) */
-.cb{ display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; gap:14px; padding:28px 18px 20px; }
-.cb .pst-fx{ background:radial-gradient(72% 55% at 38% 30%,rgba(140,20,64,.62),rgba(140,20,64,0) 72%); }
-.cb-pic{ position:relative; display:block; width:min(calc(100% - 60px),300px); min-width:0; }
+/* ---- a Holiday Card as its printed flyer (the owner, 2.12: „fundalul de la card 1 să fie alb, de la card 2 roz și de la card 3
+   negru, așa cum am făcut flyerele alea de printat, în același stil”): centred, one under the other, its eyebrow, what she pays,
+   what she gets, a pill, the very card with its light behind it, three checks, then the button (at the foot: a row's buttons
+   line up) and what paying online adds. The 490 on white, the 990 on the card's own pink, the VIP on black; every text at
+   4.5:1 at least on its banner. */
+.cb{ display:flex; flex-direction:column; align-items:center; overflow:clip; padding:26px 20px 22px; text-align:center; }
+.cb-eye{ display:flex; flex-wrap:wrap; justify-content:center; margin:0 0 9px; font-size:11px; font-weight:800; line-height:1.5; letter-spacing:.13em; text-transform:uppercase; }
+.cb-eye span{ white-space:nowrap; }
+.cb-eye i{ font-style:normal; white-space:pre; }
+/* (where its two parts do not fit on one line, the 990's under 310 px, the VIP's under 240: one under the other, without the
+   dot; side by side, the others keep the same height, so the three cards' pictures stay level) */
+@container (max-width:309px){ .cb.c990 .cb-eye{ flex-direction:column; align-items:center; } .cb.c990 .cb-eye i{ display:none; } }
+@container (max-width:239px){ .cb.vip .cb-eye{ flex-direction:column; align-items:center; } .cb.vip .cb-eye i{ display:none; } }
+@media (min-width:1000px){ @container (max-width:309px){ .cb-eye{ min-height:3em; align-content:flex-end; } } }
+.cb > .pst-pay{ margin:0; font-size:22px; font-size:clamp(21px,7.6cqw,30px); }
+.cb > .pst-get{ margin:2px 0 0; padding:0 .1em; font-size:24px; font-size:clamp(23px,8.4cqw,33px); }
+.cb > .pst-pay,.cb > .pst-get{ white-space:nowrap; }
+.cb-pill{ margin:12px 0 0; padding:5px 13px; border-radius:999px; font-size:13px; font-weight:700; line-height:1.3; white-space:nowrap; }
+.cb-pic{ position:relative; display:block; width:min(88%,300px); margin:16px 0 0; }
+/* (its light, behind it wherever it stands) */
+.cb-pic::before{ content:''; position:absolute; z-index:-1; inset:-16% -12%; background:radial-gradient(closest-side,var(--glow,rgba(0,0,0,0)),rgba(0,0,0,0)); pointer-events:none; }
 .cb-pic img{ display:block; width:100%; height:auto; }
-/* (its discount beside the card's top corner, under the label: nothing of the card or of the label under it) */
-.cb > .pst-pct{ top:28px; right:14px; }
-.cb-b{ display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
-.cb .pst-pay{ margin:0; font-size:22px; font-size:clamp(20px,7.4cqw,28px); }
-.cb .pst-get{ font-size:24px; font-size:clamp(22px,8.2cqw,31px); }
-.cb .pst-inc{ margin:6px 0 0; font-size:14px; }
-/* (the button at the foot, 14 px under the words at least: a row's buttons line up) */
-.cb .cb-b > :nth-last-child(2){ margin-bottom:14px; }
-.cb.best{ box-shadow:0 0 0 1.5px #e0457f, 0 26px 54px -24px rgba(224,69,127,.55); }
-.cb.best .pst-tag{ color:#fff; background:linear-gradient(90deg,#c2185b,#e2195f 50%,#c2185b); }
-.cb.vip{ background:linear-gradient(158deg,#1d1810 0%,#110e0a 55%,#070605 100%); box-shadow:0 0 0 1.5px #d9b465, 0 26px 54px -24px rgba(217,180,101,.55); }
-.cb.vip .pst-fx{ background:radial-gradient(72% 55% at 38% 30%,rgba(150,112,46,.5),rgba(150,112,46,0) 72%); }
-@media (min-width:560px) and (max-width:999px){
-  .cb{ grid-template-columns:44% minmax(0,1fr); grid-template-rows:auto; align-items:center; gap:14px; min-height:200px; padding:30px 20px 20px 14px; }
-  .cb-pic{ width:auto; }
-  .cb .pst-fx{ background:radial-gradient(62% 85% at 24% 55%,rgba(140,20,64,.6),rgba(140,20,64,0) 72%); }
-  .cb.vip .pst-fx{ background:radial-gradient(62% 85% at 24% 55%,rgba(150,112,46,.5),rgba(150,112,46,0) 72%); }
-  .cb > .pst-pct{ top:-20px; right:16px; }
-  .cb .pst-pay{ font-size:clamp(20px,4.6cqw,27px); }
-  .cb .pst-get{ font-size:clamp(22px,5cqw,30px); }
+.cb-ul{ display:grid; gap:9px; width:fit-content; max-width:100%; margin:14px 0 0; padding:0; list-style:none; text-align:left; }
+.cb-ul li{ display:grid; grid-template-columns:22px minmax(0,1fr); gap:10px; align-items:start; margin:0; font-size:14.5px; font-weight:500; line-height:1.4; }
+.cb-ul li > span:last-child{ text-wrap:balance; }
+.cb-ul b{ font-weight:700; }
+.cb-ck{ display:grid; place-items:center; width:22px; height:22px; border-radius:50%; }
+.cb-ck svg{ width:12px; height:12px; }
+.cb-go{ display:flex; flex-direction:column; align-items:center; gap:9px; margin-top:auto; padding-top:20px; }
+.cb .pst-go{ height:46px; margin:0; padding:0 22px 0 24px; font-size:15.5px; }
+.cb .pst-inc{ margin:0; font-size:13.5px; }
+/* (side by side: the button as high on each, with or without the line under it) */
+@media (min-width:1000px){ .cb-go{ min-height:calc(20px + 46px + 9px + 1.38 * 13.5px); } }
+/* the 490: white, the card's magenta */
+.cb.c490{ --glow:rgba(246,190,206,.8); color:#141210; background:linear-gradient(180deg,#ffffff 0%,#fdfbf9 62%,#fbf7f3 100%);
+  box-shadow:0 18px 40px -26px rgba(126,11,60,.42), inset 0 0 0 1px rgba(156,15,74,.14); }
+.cb.c490 .cb-eye{ color:#b8195c; }
+.cb.c490 .pst-pay{ color:#141210; }
+.cb.c490 .pst-get{ color:#9c0f4a; }
+.cb.c490 .cb-pill{ color:#7a0e3d; background:#fbe3eb; }
+.cb.c490 .cb-ck{ color:#fff; background:linear-gradient(160deg,#d02a6b,#9c0f4a); box-shadow:0 3px 8px -3px rgba(156,15,74,.6); }
+.cb.c490 .cb-ul li{ color:#4c4745; }
+.cb.c490 .cb-ul b{ color:#9c0f4a; }
+.cb.c490 .pst-inc{ color:#5b4a4e; }
+.cb.c490 .pst-go{ color:#fff; background:linear-gradient(100deg,#b8165a,#c81f63 50%,#a8124f); box-shadow:0 12px 24px -12px rgba(156,15,74,.7); }
+.cb.c490 .pst-go.in{ color:#9c0f4a; background:rgba(194,24,91,.07); box-shadow:inset 0 0 0 1px rgba(194,24,91,.5); }
+/* the 990: the card's own pink, words white and gold */
+.cb.c990{ --glow:rgba(222,82,132,.62); color:#fff; background:linear-gradient(180deg,#a91356 0%,#930f49 42%,#6e0c37 80%,#5a0a2c 100%);
+  box-shadow:0 26px 54px -24px rgba(146,15,72,.7), inset 0 0 0 1px rgba(255,255,255,.12); }
+.cb.c990 .cb-eye{ color:#f6dc8e; }
+.cb.c990 .pst-pay{ color:#fff; }
+.cb.c990 .pst-get{ color:#ffdbe6; }
+.cb.c990 .cb-pill{ color:#8c1246; background:#fff6ec; }
+.cb.c990 .cb-ck{ color:#5a0a2c; background:linear-gradient(160deg,#f9e3a3,#d9b465); }
+.cb.c990 .cb-ul li{ color:#fff6ea; }
+.cb.c990 .cb-ul b{ color:#f6dc8e; }
+.cb.c990 .pst-inc{ color:#fff6ea; }
+.cb.c990 .pst-go.in{ color:#fff6ea; background:rgba(255,255,255,.12); box-shadow:inset 0 0 0 1px rgba(255,246,234,.65); }
+/* the VIP: black and gold */
+.cb.vip{ --glow:rgba(170,128,52,.5); background:linear-gradient(180deg,#1d1810 0%,#130f0b 55%,#0a0807 100%); box-shadow:0 26px 54px -24px rgba(90,66,22,.6), inset 0 0 0 1px rgba(217,180,101,.42); }
+.cb.vip .cb-eye{ color:#d9b05a; }
+.cb.vip .pst-pay{ color:#fbecc6; }
+.cb.vip .cb-pill{ color:#2a1a06; background:linear-gradient(90deg,#d6b26a,#f6e3b4 50%,#d3ad66); }
+.cb.vip .cb-ck{ color:#23190a; background:linear-gradient(160deg,#f3dc9f,#c99a45); }
+.cb.vip .cb-ul li{ color:#f3ead8; }
+.cb.vip .cb-ul b{ color:#e0b556; }
+/* (the picture's own shadow ends at its lower edge, a line on a light banner: faded out there) */
+.cb.c490 .cb-pic img,.cb.c990 .cb-pic img{ -webkit-mask-image:linear-gradient(180deg,#000 94.5%,rgba(0,0,0,0) 100%); mask-image:linear-gradient(180deg,#000 94.5%,rgba(0,0,0,0) 100%); }
+/* (the focus ring, in the button's own words' colour elsewhere: seen on white and on pink too) */
+.cb.c490 .pst-go:focus-visible{ outline-color:#9c0f4a; }
+.cb.c990 .pst-go:focus-visible{ outline-color:#fff6ea; }
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .cb.c490 .pst-get{ background:linear-gradient(100deg,#9c0f4a 0%,#b8165a 45%,#c2185b 62%,#a8124f 100%); -webkit-background-clip:text; background-clip:text; }
+  .cb.c990 .pst-get{ background:linear-gradient(100deg,#ffd9e4 0%,#ffeef3 50%,#ffd9e4 100%); -webkit-background-clip:text; background-clip:text; }
 }
 /* ---- in the cart: the same banners, a little smaller, one under the other */
 .sh-sheet .pst-row{ gap:26px; margin-top:16px; }
