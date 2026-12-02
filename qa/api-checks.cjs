@@ -2337,6 +2337,19 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       const o12 = onceNow();
       check('TR', 'pauseAfter is on every card; one of its new ads rejected: nothing switched off at the end, written down', shows && pubs(n12).length === 1 && !calls().slice(n12).some((x) => x.fn === 'act' && x.status === 'PAUSED') &&
         !!o12.done[job12.id] && !!(((o12.site || {})[job12.id]) || {}).pauseSkipped, { shows, calls: calls().slice(n12).map((x) => x.fn + ' ' + (x.status || x.ad || '')) });
+      // a change he asked on an ad that Claude then took out of the job holds nothing: the job closes once its cards are on
+      // Meta, and the campaign it replaces goes off
+      const job22 = push({ id: 'chk-transit-orphan-2026-12-02', transit: true, why: 'Orfană', site: site([camp('TM', 'Timișoara', 'Ramasa', '1000000000000036'), camp('AR', 'Arad', 'Scoasa', '1000000000000037')],
+        { pauseAfter: [{ campaignId: '1200000000000041', name: 'C360 · TM · Veche orfană' }] }) });
+      const w22 = (await cardsOf(job22)).w, keep22 = w22.find((x) => /Ramasa/.test(x.name)) || {}, out22 = w22.find((x) => /Scoasa/.test(x.name)) || {};
+      const ch22 = await api('admin', 'ads-transit', { action: 'change', note: 'Altă poză', items: [{ id: out22.id, fp: out22.fp }] });
+      job22.site.campaigns.pop();
+      await yes([keep22]);
+      const n22 = calls().length;
+      await AO.run({ clock: true, only: [job22.id] });
+      check('TR', 'a change asked on an ad since taken out of the job holds nothing: the job closes once its cards are made, its old campaign goes off',
+        (ch22.done || []).includes(out22.id) && pubs(n22).length === 1 && !!onceNow().done[job22.id] && calls().slice(n22).some((x) => x.fn === 'act' && x.status === 'PAUSED' && x.id === '1200000000000041'),
+        { asked: ch22.done, pubs: pubs(n22).length, done: onceNow().done[job22.id], calls: calls().slice(n22).map((x) => x.fn + ' ' + (x.status || x.ad || '')) });
 
       // „Înapoi” on a rejected card while the clock makes its sibling: the job stays open and the card waits for him; once
       // he decides it again the job closes. One that crossed the closing keeps his last decision, it never vanishes

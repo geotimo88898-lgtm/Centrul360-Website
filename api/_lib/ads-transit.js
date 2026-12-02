@@ -341,10 +341,11 @@ async function gate(jobsIn, once, opts) {
 }
 
 // something of this job waits for him now, read now (ads-once.js run, right before it closes the job: an „Înapoi” or a
-// card redone while the run made the others keeps the job open)
-async function waiting(jobId) {
-  const d = await load();
-  return Object.values(d.items).some((r) => r.job === jobId && (r.status === 'pending' || r.status === 'change'));
+// card redone while the run made the others keeps the job open). Only the job's cards as the code has them now: a change
+// he asked on an ad since renamed or taken out of the job holds nothing
+async function waiting(j) {
+  const d = await load(), ids = new Set(proposalsOf(j, {}).map((p) => p.id));
+  return Object.values(d.items).some((r) => r.job === j.id && ids.has(r.id) && (r.status === 'pending' || r.status === 'change'));
 }
 
 // the transit jobs approved and not made yet, with their moment come (the minute clock runs them)

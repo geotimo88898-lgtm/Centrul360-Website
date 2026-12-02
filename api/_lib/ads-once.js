@@ -2516,7 +2516,7 @@ async function run(opts) {
         doc.log.push({ job: j.id, at: new Date().toISOString(), expired: true, why: why.slice(0, 600) });
         await save();
         await tell({ tone: 'bad', tag: 'once-expired-' + j.id, title: 'NEFĂCUT ⚠️ - ' + j.why, text: why });
-      } else if (left || G.open(j) || (j.transit && (await TA.waiting(j.id).catch(() => true)))) {
+      } else if (left || G.open(j) || (j.transit && (await TA.waiting(j).catch(() => true)))) {
         // something still to make, or still waiting for the owner (or for the change he asked; read again now, as an
         // „Înapoi” may have come while this run made the others): the job stays open for it
         if (fails.length) {
