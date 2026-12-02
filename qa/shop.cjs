@@ -88,7 +88,11 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   const deep = ALL.filter((p) => !p.ladder && p.price * 2 < listOf(p) - 1);
   check('no session or price list package is more than 50% off its sessions one by one', !deep.length, deep.map((p) => p.id + ' ' + p.price + '/' + listOf(p)));
   const lad = ALL.filter((p) => p.ladder);
-  check('the posters: three per area (gușă, față, corp) in each clinic, 550 / 990 / 4.990, each under its sessions one by one', ['gusa', 'fata', 'corp'].every((a) => ['Timișoara', 'Arad'].every((c) => S.catalog(c).filter((p) => p.ladder === a).map((p) => p.price).sort((x, y) => x - y).join() === '550,990,4990')) && lad.every((p) => p.price < listOf(p)), lad.map((p) => p.id + ' ' + p.price + '/' + listOf(p)));
+  // each its own price, by its value (the owner, 2.12: „să nu fie toate 990, să fie și 960 și 920”): Start, Recomandat, Complet
+  const LAD = { gusa: '560,920,4760', fata: '490,990,4870', corp: '530,960,4990' };
+  check('the posters: three per area in each clinic, gușă 560 / 920 / 4.760, față 490 / 990 / 4.870, corp 530 / 960 / 4.990, each under its sessions one by one', Object.keys(LAD).every((a) => ['Timișoara', 'Arad'].every((c) => S.catalog(c).filter((p) => p.ladder === a).sort((x, y) => x.tier - y.tier).map((p) => p.price).join() === LAD[a])) && lad.every((p) => p.price < listOf(p)), lad.map((p) => p.id + ' ' + p.price + '/' + listOf(p)));
+  // the recommended one (tier 2) is the best deal of its area, its discount said as it really is (never rounded up)
+  check('the recommended poster has the best discount of its area', Object.keys(LAD).every((a) => { const ks = lad.filter((p) => p.ladder === a), r = ks.find((p) => p.tier === 2); return r && ks.every((p) => p.tier === 2 || S.pctOf(p.full, p.price) < S.pctOf(r.full, r.price)); }), lad.map((p) => p.id + ' -' + S.pctOf(p.full, p.price) + '%'));
   check('only the posters are offered (the older problem packages stay priced for a cart that has one)', ALL.filter((p) => p.bundle && S.offered(p)).every((p) => p.ladder) && ALL.some((p) => p.bundle && !p.ladder && !S.offered(p)));
   check('the full price shown is the sessions one by one, so the crossed price is real', ALL.every((p) => p.full === listOf(p)), ALL.filter((p) => p.full !== listOf(p)).map((p) => p.id + ' ' + p.full + '/' + listOf(p)));
   const after = S.catalog('Timișoara', Date.parse('2026-12-05T10:00:00Z')).concat(S.catalog('Arad', Date.parse('2026-12-05T10:00:00Z')));
