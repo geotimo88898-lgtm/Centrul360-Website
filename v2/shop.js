@@ -1406,7 +1406,8 @@
       '<div class="pz"><b data-g-a>' + lei(g.amount) + '</b><s data-g-f>' + (g.full > g.amount ? lei(g.full) : '') + '</s></div>' +
       (zoned ? '<div class="sh-gz">' + ckHtml(bp, g, 'cart') + '<button type="button" class="sh-zmore" data-zmore="' + esc(g.key) + '" aria-expanded="' + open + '"' + (zmHid(g, open) ? ' hidden' : '') + '>' + zmIn(g, open) + '</button></div>' : '') +
       // (a card with zones: the stepper counts sessions, never below 1; its zones are taken out by unticking them)
-      '<div class="sh-li-b"><small data-g-sl>' + esc(sesLab(g)) + '</small>' + stepHtml(g.key, g.ses, zoned ? 1 : 0) + '</div>' + recG(g) + '</li>';
+      // (a package with zones: one per zone ticked, no second count to keep in mind; a cart of before with 2 of it keeps the stepper)
+      (g.pack && zoned && g.ses < 2 ? '' : '<div class="sh-li-b"><small data-g-sl>' + esc(sesLab(g)) + '</small>' + stepHtml(g.key, g.ses, zoned ? 1 : 0) + '</div>') + recG(g) + '</li>';
   }
   // a card changed in place (a tick, a session): its numbers roll, its boxes fill, a row folds away; a card left empty folds away
   function gSoft(k) {
@@ -1424,7 +1425,7 @@
     $('[data-g-sub]', li).textContent = gSub(g);
     var ck = $('.sh-ck', li); if (ck) ckPaint(ck, g.bp, g, 'cart');
     var zm = $('[data-zmore]', li); if (zm) { zm.hidden = zmHid(g, open); zm.innerHTML = zmIn(g, open); }
-    $('[data-g-sl]', li).textContent = sesLab(g);
+    var sl = $('[data-g-sl]', li); if (sl) sl.textContent = sesLab(g);
     stepPaint($('.sh-li-b .sh-step', li), g.ses, g.bp.zones.length ? 1 : 0);
     var rc = $('.sh-rec', li), rh = recG(g);
     if (rc) rc.remove();
