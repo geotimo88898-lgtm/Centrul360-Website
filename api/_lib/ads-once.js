@@ -949,7 +949,11 @@ const AUD_SITE = { id: 'aud-site-2026-12-02', why: 'Publicul cald: vizitatorii s
 // 2.12 seara, George: the site's discount until Sunday 6.12 („până duminică 6.12”). The promotion gads-promo-2026-12-02 made
 // ends on Friday 4.12 (its end date is fixed when made): a new one, the same, made on Friday night until Sunday 6.12
 const GADS_PROMO2 = { id: 'gads-promo-2026-12-04', notBefore: '2026-12-04T21:00:00.000Z', why: 'Google Ads: „până la 50%” lângă reclame și după vineri, până duminică 6.12 (reducerea prelungită)', gads: { get ops() { return GP.promoOps(Date.now()); } } };
+// 2.12 ~23:20: George accepted Meta's terms for audiences made from the pixel too (aud-site-2026-12-02 was refused, #2663):
+// the site visitors' audience, again. Only the audience: no ad, no campaign
+const AUD_SITE2 = { id: 'aud-site-2026-12-03', why: 'Publicul cald: vizitatorii site-ului, 60 de zile (termenii pentru pixel acceptați pe 2.12)', audience: { kinds: [['site_visitors', 60]] } };
 const JOBS = [
+  AUD_SITE2,
   GADS_PROMO2,
   AUD_SITE,
   GADS_MEASURE,
