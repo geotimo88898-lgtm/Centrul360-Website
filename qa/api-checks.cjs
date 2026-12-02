@@ -2871,7 +2871,7 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
   // CT. Content (the owner, 2.12): Transit's „Șterge (N)” drops only what waits for his look; „Cere content” is checked
   // and taken back only before it starts; a filming request is the producer's (its key), every admin hears it once; an
   // upload counts only when its file is in the store under that shoot and shot; the clips are private; every shot
-  // uploaded → „de_montat”; the producer's marks show
+  // uploaded → „de_montat”; the producer's marks show; the daily reel (one continuous plan, its stock warning, the repost)
   {
     const CK = 'data/content/items.json', items = rd(CK, []);
     const pend = items.filter((it) => it.state === 'ready' && (it.review || 'pending') === 'pending' && !it.dropped);
@@ -3240,6 +3240,241 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       check('CT', '„Am postat” on a story from the phone leaves the frame he took off that network off it; its card shows only the frames that go there',
         offIg._status === 200 && amP._status === 200 && stP(ph[1]) === 'skipped' && stP(ph[0]) === 'posted' && stP(ph[2]) === 'posted' && card.join() === ph[0].id + ',' + ph[2].id,
         { skip: offIg._status, posted: amP._status, states: ph.map(stP), card });
+    }
+
+    // The daily reel (the owner, 2.12: „să avem tot timpul reeluri zilnice, FĂRĂ SCUZE … chiar dacă șterg jumătate”, „tot
+    // timpul să fie o ordine extremă … ca să nu lăsăm platforme fără postări”): one continuous plan for the reels and
+    // carousels (content-plan.js plan()), checked on a fixed Wednesday noon, as in his screenshot of 2.12
+    {
+      const PL = require('../api/_lib/content-plan'), NS = ['tt', 'yt', 'ig', 'fb'];
+      const DST = { on: true, repost: true, nets: { tt: true, yt: true, ig: true, fb: true }, modes: { tt: 'app', yt: 'app', ig: 'app', fb: 'app' },
+        times: { tt: ['20:30', '13:00'], yt: ['18:30', '12:30'], ig: ['20:00'], fb: ['20:00'] }, photoTime: { tt: '16:30', ig: '18:30', fb: '19:45' } };
+      const W0 = Date.parse('2026-12-02T10:00:07Z'), D0 = '2026-12-02', H = 3600e3, DY = 864e5;
+      let n0 = 0;
+      const rl = (o) => { n0++; return Object.assign({ id: 'qa-day-' + String(n0).padStart(3, '0'), kind: 'reel', state: 'ready', review: 'approved', approvedAt: new Date(W0 - DY + n0 * 60e3).toISOString(),
+        createdAt: new Date(W0 - 2 * DY + n0 * 60e3).toISOString(), week: '2026-11-30', topic: 'Reel de probă ' + n0, plan: [], stats: {} }, o); };
+      const dOf = (e) => PL.roDay(Date.parse(e.at));
+      const LIVE = ['planned', 'todo', 'posting', 'posted'];
+      // network|day → the reels on it; a reel twice on a network or on two networks the same day
+      const grid = (items) => { const m = {}; items.forEach((it) => (it.plan || []).forEach((e) => { if (!LIVE.includes(e.state) || it.review === 'pending') return; const k = e.net + '|' + dOf(e); (m[k] = m[k] || []).push(it.id); })); return m; };
+      const neat = (items) => { const on = new Set(), day = new Set(); let bad = 0; items.forEach((it) => (it.plan || []).forEach((e) => { if (!LIVE.includes(e.state)) return; const a = it.id + '|' + e.net, b = it.id + '|' + dOf(e); if (on.has(a) || day.has(b)) bad++; on.add(a); day.add(b); })); return !bad; };
+      const postDue = (items, t) => items.forEach((it) => (it.plan || []).forEach((e) => { if (e.state === 'planned' && it.review === 'approved' && Date.parse(e.at) <= t) Object.assign(e, { state: 'posted', postedAt: e.at }); }));
+      const days = (from, k) => Array.from({ length: k }, (_, i) => PL.addDays(from, i));
+      // a network's days with a post, in order, and the gaps between them
+      const netDays = (g, n) => Object.keys(g).filter((k) => k.startsWith(n + '|')).map((k) => k.slice(3)).sort();
+      const gaps = (l) => l.slice(1).map((d, i) => PL.dayDiff(l[i], d));
+
+      // (a) 30 days, 10 approved reels, 4 networks. Kept at 10 (a reel out on every network gives its place to a new
+      // approval): every network-day covered, never twice. Left to run out: every network every day while it has reels
+      // (10 days), each reel once per network, never one reel on two networks the same day; posts going out as planned
+      // move nothing
+      let A = Array.from({ length: 10 }, () => rl());
+      for (let h = 0; h < 30 * 24; h++) {
+        const t = W0 + h * H;
+        PL.plan(A, DST, t); postDue(A, t);
+        A.filter((it) => !it.dropped && NS.every((n) => it.plan.some((e) => e.net === n && e.state === 'posted'))).forEach((it) => { it.dropped = true; A.push(rl({ approvedAt: new Date(t).toISOString() })); });
+      }
+      const gA = grid(A), holes = [], twice = [];
+      days(D0, 30).forEach((d) => NS.forEach((n) => { const l = gA[n + '|' + d] || []; if (!l.length) holes.push(n + ' ' + d); if (l.length > 1) twice.push(n + ' ' + d); }));
+      let B = Array.from({ length: 10 }, () => rl()), moves = 0;
+      for (let h = 0; h < 30 * 24; h++) { const t = W0 + h * H; if (PL.plan(B, DST, t) && h) moves++; postDue(B, t); }
+      const gB = grid(B), dB = days(D0, 30);
+      const runOut = NS.every((n) => dB.every((d, i) => ((gB[n + '|' + d] || []).length === (i < 10 ? 1 : 0)))) && NS.every((n) => new Set(B.map((it) => it.plan.filter((e) => e.net === n && e.state === 'posted').length)).size === 1);
+      check('CT', 'the daily reel, 30 days, 10 approved reels on 4 networks: every network-day covered while the stock allows, a reel once per network, never on two networks the same day; posts as planned move nothing',
+        !holes.length && !twice.length && neat(A) && runOut && neat(B) && moves === 0, { holes: holes.slice(0, 6), twice: twice.slice(0, 6), runOut, moves });
+
+      // (a2) his screenshot (3 approved reels after a cleanup): the 7 days evenly filled, every network every second or third
+      // day, never two on a network the same day; one more approval puts the whole future in the even structure at once
+      const S3 = [rl(), rl(), rl()];
+      PL.plan(S3, DST, W0);
+      const g3 = grid(S3), week = days(D0, 7);
+      const even = (g, maxGap) => NS.every((n) => { const l = netDays(g, n); return l.length && Object.keys(g).filter((k) => k.startsWith(n + '|')).every((k) => g[k].length === 1) && gaps(l).every((x) => x >= 2 && x <= maxGap); });
+      const daily3 = week.map((d) => NS.filter((n) => (g3[n + '|' + d] || []).length).length);
+      const S4 = S3.concat(rl({ review: 'pending', approvedAt: '' }));
+      PL.plan(S4, DST, W0 + 60e3);
+      Object.assign(S4[3], { review: 'approved', approvedAt: new Date(W0 + 120e3).toISOString() });
+      const moved4 = PL.plan(S4, DST, W0 + 180e3), g4 = grid(S4), daily4 = week.map((d) => NS.filter((n) => (g4[n + '|' + d] || []).length).length);
+      check('CT', 'his screenshot, 3 approved reels: the 7 days evenly filled (each network every 2-3 days, none twice a day); a 4th approval re-plans the future at once: every day 2 networks, each every 2 days',
+        even(g3, 3) && daily3.every((x) => x >= 1 && x <= 2) && neat(S3) && moved4 > 0 && even(g4, 2) && daily4.every((x) => x === 2) && neat(S4) && S4[3].plan.filter((e) => e.state === 'planned').length === 4,
+        { three: daily3, four: daily4, tt3: netDays(g3, 'tt'), tt4: netDays(g4, 'tt') });
+
+      // determinism: the same items, settings and time give the same plan; nothing moves when nothing changed
+      const twin = () => JSON.parse(JSON.stringify(S4)).map((it) => Object.assign(it, { plan: [] }));
+      const t1 = twin(), t2 = twin();
+      PL.plan(t1, DST, W0 + 180e3); PL.plan(t2, DST, W0 + 180e3);
+      const same = JSON.stringify(t1) === JSON.stringify(t2) && t1.every((it) => it.plan.length === 4);
+      check('CT', 'the plan is deterministic: the same items, settings and time give the same plan, a second run and one 5 minutes later move nothing',
+        same && PL.plan(S4, DST, W0 + 180e3) === 0 && PL.plan(S4, DST, W0 + 480e3) === 0, { same });
+
+      // (b) half of the reels deleted on day 3: the days they leave are filled at once from the rest
+      const Bh = Array.from({ length: 10 }, () => rl());
+      for (let h = 0; h < 3 * 24; h++) { const t = W0 + h * H; PL.plan(Bh, DST, t); postDue(Bh, t); }
+      const T3 = W0 + 3 * DY, D3 = PL.roDay(T3);
+      Bh.filter((x, i) => i % 2).forEach((it) => { it.dropped = true; it.plan.forEach((e) => { if (e.state !== 'posted') e.state = 'skipped'; }); });
+      PL.plan(Bh, DST, T3);
+      const gBh = grid(Bh), kept5 = Bh.filter((it) => !it.dropped);
+      const allNets = kept5.every((it) => NS.every((n) => it.plan.some((e) => e.net === n && LIVE.includes(e.state))));
+      const future = kept5.every((it) => it.plan.every((e) => e.state !== 'planned' || Date.parse(e.at) >= T3 + 30 * 60e3));
+      const filled = days(D3, 7).map((d) => NS.filter((n) => (gBh[n + '|' + d] || []).length).length);
+      const gone = Bh.filter((it) => it.dropped).every((it) => it.plan.every((e) => e.state === 'posted' || e.state === 'skipped'));
+      check('CT', 'half of the reels deleted on day 3: they never post, the rest take their days at once (every day of the next week has posts, each reel on every network it still needs)',
+        gone && allNets && future && filled.every((x) => x >= 1) && neat(Bh) && Object.keys(gBh).every((k) => gBh[k].length === 1), { filled, allNets, future });
+
+      // (c) the reel of his screenshot: approved, of a past week, its only slot in the past (Facebook, Sunday 20:00): the
+      // earliest free days ahead on all four networks, one a day
+      const nuki = rl({ week: '2026-11-23', topic: 'Conversația cu Nuki', plan: [{ net: 'fb', kind: 'reel', slot: 0, at: '2026-11-29T18:00:00.000Z', state: 'planned' }] });
+      const C1 = [nuki];
+      PL.plan(C1, DST, W0);
+      const cDays = nuki.plan.map((e) => dOf(e)).sort();
+      const C2 = [rl(), rl(), rl(), rl(), rl(), rl(), rl(), Object.assign(JSON.parse(JSON.stringify(nuki)), { id: 'qa-day-nuki', plan: [{ net: 'fb', kind: 'reel', slot: 0, at: '2026-11-29T18:00:00.000Z', state: 'planned' }] })];
+      PL.plan(C2, DST, W0);
+      const nk2 = C2[7].plan;
+      check('CT', 'an approved reel of a past week with its only slot past: the earliest free days ahead on all its networks (no „fără loc”), alone or with a week of others',
+        nuki.plan.length === 4 && NS.every((n) => nuki.plan.some((e) => e.net === n && e.state === 'planned' && Date.parse(e.at) >= W0 + 30 * 60e3)) && cDays.join() === days(D0, 4).join() &&
+        nk2.length === 4 && nk2.every((e) => e.state === 'planned' && Date.parse(e.at) > W0) && new Set(nk2.map(dOf)).size === 4 && neat(C2), { alone: nuki.plan.map((e) => e.net + ' ' + dOf(e)), withOthers: nk2.map((e) => e.net + ' ' + dOf(e)) });
+
+      // (d) pending reels: tentative days after the approved ones, never posted; an approval takes the first days, the
+      // pending ones go after it on every network
+      const P1 = rl({ review: 'pending', approvedAt: '' }), P2 = rl({ review: 'pending', approvedAt: '' });
+      const Dd = [P1, P2];
+      PL.plan(Dd, DST, W0);
+      const first = (it, n) => dOf(it.plan.find((e) => e.net === n));
+      const tentative = [P1, P2].every((it) => NS.every((n) => it.plan.some((e) => e.net === n && e.state === 'planned')));
+      const dueNow = Dd.concat([rl({ review: 'pending', approvedAt: '', plan: [{ net: 'ig', kind: 'reel', slot: 0, at: new Date(W0 - 60e3).toISOString(), state: 'planned' }, { net: 'tt', kind: 'reel', slot: 0, at: new Date(W0 - 60e3).toISOString(), state: 'planned' }] })]);
+      const neverDue = !PL.appDue(dueNow, DST, W0).length && !PL.due(dueNow, Object.assign({}, DST, { modes: { tt: 'auto', yt: 'auto', ig: 'auto', fb: 'auto' } }), W0).length;
+      const Ap = rl();
+      Dd.push(Ap);
+      PL.plan(Dd, DST, W0 + 60e3);
+      const after = NS.every((n) => first(Ap, n) < first(P1, n) && first(Ap, n) < first(P2, n));
+      check('CT', 'pending reels: tentative days after the approved ones, never due; an approval takes the first days and they go after it on every network',
+        tentative && neverDue && after && first(Ap, 'tt') === D0, { tentative, neverDue, approved: NS.map((n) => first(Ap, n)), pending: NS.map((n) => first(P1, n)) });
+
+      // (e) what went out, is De postat or was tried never moves: an approval, a deletion, new times, the clock
+      const X = rl({ plan: [{ net: 'fb', kind: 'reel', slot: 0, at: new Date(W0 - 2 * DY).toISOString(), state: 'error', tries: 3, error: 'Meta: eroare' },
+        { net: 'tt', kind: 'reel', slot: 0, at: new Date(W0 - DY).toISOString(), state: 'posted', postedAt: new Date(W0 - DY).toISOString() },
+        { net: 'yt', kind: 'reel', slot: 0, at: new Date(W0 - 10 * 60e3).toISOString(), state: 'todo', todoAt: new Date(W0 - 30 * 60e3).toISOString() },
+        { net: 'ig', kind: 'reel', slot: 0, at: new Date(W0 + 5 * H).toISOString(), state: 'planned', tries: 1, error: 'Meta: eroare', retryAt: new Date(W0 + 20 * 60e3).toISOString() }] });
+      const E = [X, rl(), rl(), rl({ review: 'pending', approvedAt: '' })], xs = JSON.stringify(X.plan);
+      const steps = [() => PL.plan(E, DST, W0), () => { Object.assign(E[3], { review: 'approved', approvedAt: new Date(W0 + 60e3).toISOString() }); PL.plan(E, DST, W0 + 90e3); },
+        () => { E[1].dropped = true; E[1].plan.forEach((e) => { if (e.state !== 'posted') e.state = 'skipped'; }); PL.plan(E, DST, W0 + 120e3); },
+        () => PL.plan(E, Object.assign({}, DST, { times: { tt: ['21:00'], yt: ['19:00'], ig: ['20:30'], fb: ['19:30'] } }), W0 + 150e3), () => PL.plan(E, DST, W0 + 3 * H)];
+      const still = steps.map((f) => { f(); return JSON.stringify(X.plan) === xs; });
+      check('CT', 'posted, De postat, tried and failed entries never move (an approval, a deletion, new times, the clock)', still.every(Boolean), still);
+
+      // (g) the repost, the last resort: a network with no approved reel left gets its best reel posted there 45+ days
+      // ago in its next slot within 24 hours (its old post kept, with its numbers); off in Setări: none; an approved reel
+      // takes the place at once and the old post comes back; a reel out only 30 days ago is never reposted
+      // out on the four networks d, d+1, d+2, d+3 days ago (one network a day)
+      const old = (d, stats) => rl({ stats, plan: NS.map((n, i) => ({ net: n, kind: 'reel', slot: 0, at: new Date(W0 - (d + 3 - i) * DY).toISOString(), state: 'posted', postedAt: new Date(W0 - (d + 3 - i) * DY).toISOString() })) });
+      const G = [old(50, { tt: { views: 300 } }), old(50, { tt: { views: 9000, saves: 40 } }), old(30, { tt: { views: 99000 } })];
+      const gOff = JSON.parse(JSON.stringify(G));
+      PL.plan(G, DST, W0);
+      PL.plan(gOff, Object.assign({}, DST, { repost: false }), W0);
+      const rp = G.map((it) => it.plan.filter((e) => e.repost));
+      const best = rp[1].some((e) => e.net === 'tt' && dOf(e) === D0 && e.state === 'planned') && (G[1].reposts || []).some((r) => r.net === 'tt' && r.stats && r.stats.views === 9000) && !(G[1].stats || {}).tt;
+      const young = !rp[2].length, two = neat(G);
+      const offOk = !gOff.some((it) => it.plan.some((e) => e.repost));
+      G.push(rl());
+      PL.plan(G, DST, W0 + 60e3);
+      const back = !G.some((it) => it.plan.some((e) => e.repost) || (it.reposts || []).length) && G[1].stats.tt && G[1].stats.tt.views === 9000 && G[1].plan.filter((e) => e.net === 'tt' && e.state === 'posted').length === 1;
+      check('CT', 'repost, the last resort: a network with no approved reel left gets its best reel posted there 45+ days ago (old post kept with its numbers); off in Setări none; an approved reel takes the place at once',
+        best && young && two && offOk && back && rp[0].length + rp[1].length >= 2, { best, young, two, offOk, back, reposts: rp.map((l) => l.map((e) => e.net)) });
+
+      // R9: production-like data (weeks of items) re-planned by the new rules on the first run: posted, De postat and tried
+      // untouched, a past slot freed and filled again ahead, nothing placed in the past or within 30 minutes, nothing
+      // new due; a second run changes nothing
+      const M = [old(9, {}), rl({ week: '2026-11-23', plan: [{ net: 'tt', kind: 'reel', slot: 0, at: new Date(W0 - 2 * DY).toISOString(), state: 'posted', postedAt: new Date(W0 - 2 * DY).toISOString() },
+          { net: 'yt', kind: 'reel', slot: 0, at: new Date(W0 - 3 * DY).toISOString(), state: 'planned' }, { net: 'ig', kind: 'reel', slot: 0, at: new Date(W0 - DY).toISOString(), state: 'missed', missedAt: new Date(W0 - DY).toISOString() }] }),
+        rl({ plan: [{ net: 'ig', kind: 'reel', slot: 0, at: new Date(W0 - 5 * 60e3).toISOString(), state: 'todo', todoAt: new Date(W0 - 20 * 60e3).toISOString() }, { net: 'tt', kind: 'reel', slot: 1, at: '2026-12-04T11:00:00.000Z', state: 'planned' }, { net: 'yt', kind: 'reel', slot: 0, at: '2026-12-04T16:30:00.000Z', state: 'planned' }] }),
+        rl({ plan: [{ net: 'tt', kind: 'reel', slot: 0, at: '2026-12-04T18:30:00.000Z', state: 'planned' }] }), rl({ review: 'redo', plan: [{ net: 'fb', kind: 'reel', slot: 0, at: '2026-12-05T18:00:00.000Z', state: 'planned' }] }),
+        rl({ review: 'pending', approvedAt: '', week: '2026-12-07', plan: [{ net: 'fb', kind: 'reel', slot: 0, at: '2026-11-29T18:00:00.000Z', state: 'planned' }] })];
+      const keepM = M.map((it) => JSON.stringify(it.plan.filter((e) => ['posted', 'todo', 'posting', 'error'].includes(e.state) || e.tries > 0)));
+      const dueM = PL.appDue(M, DST, W0).map((x) => x.it.id + x.e.net).join();
+      PL.plan(M, DST, W0);
+      const untouched = M.every((it, i) => JSON.stringify(it.plan.filter((e) => ['posted', 'todo', 'posting', 'error'].includes(e.state) || e.tries > 0)) === keepM[i]);
+      const ahead = M.every((it) => it.plan.every((e) => e.state !== 'planned' || Date.parse(e.at) >= W0 + 30 * 60e3));
+      const refilled = ['yt', 'ig'].every((n) => M[1].plan.some((e) => e.net === n && e.state === 'planned')) && !M[4].plan.some((e) => e.state === 'planned');
+      const noNewDue = PL.appDue(M, DST, W0).map((x) => x.it.id + x.e.net).join() === dueM;
+      check('CT', 'the first run on production-like data: posted, De postat and tried untouched, past slots freed and filled ahead, nothing in the past or within 30 minutes, nothing new due, a second run changes nothing',
+        untouched && ahead && refilled && noNewDue && neat(M) && PL.plan(M, DST, W0 + 60e3) === 0, { untouched, ahead, refilled, noNewDue });
+    }
+
+    // (f) the stock warning, on the server (content.js stockWatch, the 5-minute clock): under 4 days of approved reels on a
+    // network, one „Cere content” request for the producer per gap (marked daily), and, when what waits for his yes would
+    // cover it, at most one push a day, never at night; a daily request still open counts for a new gap
+    {
+      const C2 = require('../api/_lib/content'), SKf = 'data/content/settings.json', STK = 'data/content/stock.json', NK = 'data/notifications.json';
+      const keepS = rd(SKf, {}), keepStock = rd(STK, null), night0 = process.env.C360_NIGHT;
+      const T0 = Date.now();
+      const mkR = (id, review) => ({ id: '00000000-0000-4000-8000-0000000d' + id, kind: 'reel', state: 'ready', review, approvedAt: review === 'approved' ? new Date(T0 - 864e5).toISOString() : undefined, topic: 'Reel zilnic ' + id,
+        week: day(0), createdAt: new Date(T0 - 2 * 864e5).toISOString(), plan: [], stats: {}, files: [] });
+      wr(SKf, Object.assign({}, keepS, { on: true, nets: { tt: true, yt: true, ig: true, fb: true } }));
+      wr(CK, [mkR('a001', 'approved'), mkR('a002', 'approved'), mkR('p001', 'pending'), mkR('p002', 'pending'), mkR('p003', 'pending')]);
+      wr(STK, null);
+      const pushes = () => rd(NK, []).filter((n) => /^ct-daily-/.test(n.tag || '')).length;
+      const dailyReqs = () => rd(RQ, []).filter((r) => r.daily);
+      const p0 = pushes(), r0 = dailyReqs().length;
+      process.env.C360_NIGHT = 'off';
+      const w1 = await C2.stockWatch(T0), w2 = await C2.stockWatch(T0 + 5 * 60e3);
+      const after2 = { req: dailyReqs().length - r0, push: pushes() - p0 };
+      const told = rd(NK, []).filter((n) => /^ct-daily-/.test(n.tag || '')).map((n) => n.text || '').pop() || '';
+      process.env.C360_NIGHT = 'on';
+      const w3 = await C2.stockWatch(T0 + 864e5);
+      const night = pushes() - p0;
+      process.env.C360_NIGHT = 'off';
+      await C2.stockWatch(T0 + 864e5 + 600e3);
+      const nextDay = pushes() - p0;
+      const req1 = dailyReqs()[0] || {};
+      // the gap closes (a week of reels approved), opens again while that request is still open: no second request;
+      // once the producer closes it, the next gap asks again
+      wr(CK, rd(CK, []).map((it) => Object.assign(it, { review: 'approved', approvedAt: new Date(T0).toISOString() })).concat(['b1', 'b2', 'b3', 'b4'].map((x) => mkR('a0' + x.slice(1) + '0', 'approved'))));
+      const closed = await C2.stockWatch(T0 + 2 * 864e5), shut = rd(STK, {}).open === false;
+      wr(CK, [mkR('a001', 'approved')]);
+      await C2.stockWatch(T0 + 2 * 864e5 + 60e3);
+      const reopened = dailyReqs().length - r0;
+      const prodKey = process.env.CREATIVE_SSO_SECRET;
+      await fetch('http://127.0.0.1:' + PORT + '/api/content-intake', { method: 'POST', headers: { authorization: 'Bearer ' + prodKey, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'request', id: req1.id, state: 'gata', note: 'Făcute' }) });
+      wr(CK, rd(CK, []).concat(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'].map((x, i) => mkR('a0c' + i, 'approved'))));
+      await C2.stockWatch(T0 + 3 * 864e5);
+      wr(CK, [mkR('a001', 'approved')]);
+      await C2.stockWatch(T0 + 3 * 864e5 + 60e3);
+      const again = dailyReqs().length - r0;
+      if (night0 === undefined) delete process.env.C360_NIGHT; else process.env.C360_NIGHT = night0;
+      wr(SKf, keepS); wr(STK, keepStock);
+      check('CT', 'the stock warning: under 4 days a request for the producer (daily, the missing count) once per gap; one push a day only when reels wait for his yes, none at night; an open daily request counts for a new gap',
+        after2.req === 1 && after2.push === 1 && req1.count === 9 && req1.kind === 'reel' && /^Pentru reel-ul zilnic/.test(req1.about || '') && !/[\u2014\u2013]/.test(req1.about || '') &&
+        night === 1 && nextDay === 2 && shut && !closed.low.length && reopened === 1 && again === 2 && !!w1.asked && !w2.asked && !w3.pushed &&
+        /^3 reel-uri așteaptă aprobarea ta\. Fără ele, de (azi|mâine|[a-zăîșțâ]+ \d{1,2}\.\d{2}) nu mai avem reel zilnic\.$/.test(told),
+        { after2, count: req1.count, about: req1.about, told, night, nextDay, shut, reopened, again });
+    }
+
+    // „Sari peste” on a reel's De postat card (content-app.js skipSlot): the reel goes to another day, its skip kept, and
+    // nothing else comes due on that network that day (the day he skipped stays empty there)
+    {
+      const A = require('../api/_lib/content-app'), PL = require('../api/_lib/content-plan'), SKf = 'data/content/settings.json';
+      const keepS = rd(SKf, {}), keepI = rd(CK, []);
+      const T = Date.parse('2026-12-02T16:45:07Z'), D = '2026-12-02';
+      const mk = (i, plan) => ({ id: '00000000-0000-4000-8000-0000000e00' + i, kind: 'reel', state: 'ready', review: 'approved', approvedAt: new Date(T - 864e5 + i * 60e3).toISOString(), topic: 'Sari peste ' + i,
+        week: '2026-11-30', createdAt: new Date(T - 2 * 864e5).toISOString(), plan: plan || [], stats: {}, files: [] });
+      wr(SKf, Object.assign({}, keepS, { on: true, nets: { tt: true, yt: true, ig: true, fb: true }, modes: { tt: 'app', yt: 'app', ig: 'app', fb: 'app' }, times: { tt: ['20:30'], yt: ['18:30'], ig: ['20:00'], fb: ['20:00'] } }));
+      const X = mk(10, [{ net: 'ig', kind: 'reel', slot: 0, at: '2026-12-02T18:00:00.000Z', state: 'todo', todoAt: new Date(T).toISOString() }]);
+      wr(CK, [X].concat([11, 12, 13, 14, 15, 16, 17].map((i) => mk(i))));
+      let r = null;
+      try { r = await A.skipSlot(X.id, 'ig', 'Nu azi', 'qa', T); } catch (e) { r = { error: e.message }; }
+      const after = rd(CK, []), x = after.find((it) => it.id === X.id) || {}, xe = (x.plan || []).filter((e) => e.net === 'ig');
+      const igToday = after.filter((it) => (it.plan || []).some((e) => e.net === 'ig' && ['planned', 'todo'].includes(e.state) && PL.roDay(Date.parse(e.at)) === D)).length;
+      const others = after.filter((it) => it.id !== X.id && (it.plan || []).some((e) => e.net === 'ig' && e.state === 'planned')).length;
+      wr(CK, keepI); wr(SKf, keepS);
+      check('CT', '„Sari peste” on a reel: it goes to another day (its skip kept), nothing else comes due on that network that day, the others keep their days ahead',
+        !!(r && r.moved) && xe.length === 1 && xe[0].state === 'planned' && PL.roDay(Date.parse(xe[0].at)) > D && (xe[0].skips || []).length === 1 && igToday === 0 && others === 7,
+        { r, ig: xe.map((e) => e.state + ' ' + e.at), igToday, others });
+    }
+
+    // R8: the card's „Când și unde se postează” never says „fără loc”: the real days, „Postat”, or a short reason
+    {
+      const pageSrc = fs.readFileSync(path.join(__dirname, '..', 'portal-continut.js'), 'utf8');
+      check('CT', 'the card and the tiles: the real days or a short reason (oprit, scos, la refăcut), never „fără loc” or the old week („Săpt.”)',
+        !/fără loc/.test(pageSrc.replace(/\/\/[^\n]*/g, '')) && !/'Săpt\. '/.test(pageSrc) && /'oprit'/.test(pageSrc) && /'scos'/.test(pageSrc) && /'la refăcut'/.test(pageSrc) && /Repostare/.test(pageSrc));
     }
 
     // Oferte, Bani aduși (portal-admin.js loadKpi): while the numbers are read, the card keeps its period and Coloane; a read
