@@ -19,8 +19,9 @@
 //                               his look when he approves (never posted while the clean one is there).
 //   POST {action:'ready', id}   checks the files (reel: one MP4 9:16 ≤ 90 s with the music + at most one clean MP4 + a
 //                               JPG cover; carousel / slideshow: 2-10 JPG 4:5 or 1:1) and the texts (content.js qa:
-//                               the limits, the words refused, the diacritics), plans it in its week → { plan, week,
-//                               info, warnings? }  (422 + problems); a reel without its clean MP4 gets a warning
+//                               the limits, the words refused, the diacritics), plans it (a story in its week, a reel or
+//                               a carousel in the continuous plan: tentative days after the approved ones) → { plan,
+//                               week, info, warnings? }  (422 + problems); a reel without its clean MP4 gets a warning
 //   POST {action:'replace', id, captions?, caption?, hook?, hookType?, promo?, clear?}   an item the owner sent back: open
 //                               again for its new files (same names replace them; clear: drop them all first), then 'ready'
 //   POST {action:'settings', on}   the global switch
@@ -126,6 +127,7 @@ module.exports = async (req, res) => {
       const patch = { on: body.on !== false };
       if (typeof body.storyGuard === 'boolean') patch.storyGuard = body.storyGuard;
       if (body.storyMode === 'app' || body.storyMode === 'auto') patch.storyMode = body.storyMode;
+      if (typeof body.repost === 'boolean') patch.repost = body.repost;
       ['quotas', 'times', 'photoTime', 'storyTimes', 'modes', 'nets'].forEach((k) => { if (body[k] && typeof body[k] === 'object') patch[k] = body[k]; });
       res.status(200).json(Object.assign({ ok: true }, await C.saveSettings(patch)));
       return;
