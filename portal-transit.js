@@ -185,7 +185,7 @@
   const cover = (x) => (x.creative ? (x.creative.type === 'video' ? x.creative.poster : x.creative.src) || '' : '');
   function media(x) {
     const c = x.creative;
-    if (x.kind === 'changes' || !c) return '<div class="atx-m is-plain"><span class="atx-m-ic">' + icon(x.kind === 'changes' ? 'sliders' : 'image') + '</span>' + stamps() + '</div>';
+    if (!c) return '<div class="atx-m is-plain"><span class="atx-m-ic">' + icon(x.kind === 'changes' ? 'sliders' : 'image') + '</span>' + stamps() + '</div>';
     return '<div class="atx-m">' +
       (c.type === 'video' ? '<video data-atx-vid src="' + esc(c.src) + '"' + (c.poster ? ' poster="' + esc(c.poster) + '"' : '') + ' muted playsinline loop preload="metadata"></video>' +
         '<button type="button" class="atx-snd' + (S.sound ? ' is-on' : '') + '" data-atx-snd aria-label="Sunet">' + (S.sound ? SPK.on : SPK.off) + '</button>'
@@ -205,6 +205,8 @@
     if (x.kind === 'changes') {
       return '<article class="atx-c" data-atx-c="' + id + '"' + fpa + '>' + media(x) + '<div class="atx-i"><div class="atx-h"><small>Schimbări în cont</small><h3>' + esc(x.title) + '</h3></div>' + redone +
         '<ul class="atx-chg">' + (x.changes || []).map((c) => '<li>' + icon('right') + '<span>' + esc(c) + '</span></li>').join('') + '</ul>' +
+        // a Google Ads job's pictures, whole (the account crops them per place)
+        ((x.pics || []).length ? '<div class="atx-pics">' + x.pics.map((p) => '<img src="' + esc(p) + '" alt="" loading="lazy" decoding="async" draggable="false">').join('') + '</div>' : '') +
         (x.from ? '<dl class="atx-facts"><div><dt>Pornește</dt><dd>' + esc(when(x.from)) + '</dd></div></dl>' : '') + '</div></article>';
     }
     const long = x.text.length > 220 || (x.text.match(/\n/g) || []).length > 4;

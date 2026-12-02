@@ -70,6 +70,8 @@ const urlOf = (file) => SITE_ADS + encodeURIComponent(String(file));
 // an ad's pictures and video (a site job's ad), or a B2B job's picture, as addresses
 function mediaOf(j, a) {
   if (a) return [a.image ? urlOf(a.image) : '', a.story ? urlOf(a.story) : '', a.video && a.video.url ? String(a.video.url) : '', a.video && a.video.thumb ? String(a.video.thumb) : ''].filter(Boolean);
+  // a Google Ads job's pictures (gads.pics, brand_asset/ads/: gads-push.js), pinned like an ad's: changed, the card comes back
+  if (j && j.gads && Array.isArray(j.gads.pics)) return j.gads.pics.map((f) => urlOf(f));
   const c = j && j.b2b && j.b2b.campaign;
   return c && c.image ? [urlOf(c.image)] : [];
 }
@@ -424,7 +426,9 @@ function viewOf(j, p, once, defaults) {
   // a Google Ads job may list what it does in its own words (gads.show), else its kind
   const changes = Array.isArray(j.actions) ? j.actions.map(actionLine) : j.gads && Array.isArray(j.gads.show) && j.gads.show.length ? j.gads.show.map(String)
     : Object.keys(OTHER).filter((k) => j[k]).map((k) => OTHER[k]);
-  return { kind: 'changes', title: String(j.why || j.id), changes, why: String(j.why || ''), from: j.notBefore || '' };
+  // (a Google Ads job's pictures, each as it is now: the first is its cover)
+  const pics = j.gads && Array.isArray(j.gads.pics) ? j.gads.pics.map((f) => (picture(f) ? ver(picture(f), urlOf(f)) : '')).filter(Boolean) : [];
+  return Object.assign({ kind: 'changes', title: String(j.why || j.id), changes, why: String(j.why || ''), from: j.notBefore || '' }, pics.length ? { pics, creative: { type: 'image', src: pics[0] } } : {});
 }
 function labelOf(j, r, ctx) {
   const p = j && proposalsOf(j, ctx).find((x) => x.id === r.id);

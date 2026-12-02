@@ -148,16 +148,43 @@ function opsOf(j, done, cid) {
   const ops = miss ? null : JSON.parse(s);
   return Array.isArray(ops) ? ops : null;
 }
+// a picture a job uploads (gads-push.js imgOps: {img:<file>} as an image asset's data, the file in brand_asset/ads/): its bytes,
+// base64, read from the site when the job is served, so nothing big sits in the code. null while one of them can't be read as
+// a picture (the job waits: e.g. right after a deploy, before the files are on the site); ops with none: as they are
+const SITE_ADS = 'https://www.centrul360.com/brand_asset/ads/';
+const IMG = /\{img:([\w.-]+)\}/g;
+const isPic = (b) => b.length > 8 && ((b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47));
+async function withMedia(ops) {
+  if (!Array.isArray(ops)) return ops;
+  const s = JSON.stringify(ops), files = [...new Set([...s.matchAll(IMG)].map((m) => m[1]))];
+  if (!files.length) return ops;
+  const got = {};
+  for (const f of files) {
+    try {
+      const r = await fetch(SITE_ADS + encodeURIComponent(f));
+      if (!r.ok) return null;
+      const b = Buffer.from(await r.arrayBuffer());
+      if (!isPic(b) || b.length > 5e6) return null; // Google's limit is 5.120 KB; a page in place of the file is not a picture
+      got[f] = b.toString('base64');
+    } catch (e) { return null; }
+  }
+  return JSON.parse(s.replace(IMG, (m, f) => got[f]));
+}
 // the gads jobs nobody has claimed yet, their `{cid}` made the account's id. One with transit (Admin → Transit reclame)
 // only once the owner approved it, exactly as it is (_lib/ads-transit.js gate, a look only): until then, or rejected, the
 // script never sees it; a Transit store that can't be read gives none of them
-async function pendingJobs(account) {
+// (opts.media: their pictures read in, for the script; a job whose pictures can't be read now is left for the next run)
+async function pendingJobs(account, opts) {
   const { JOBS } = require('./ads-once');
   const [d, once] = await Promise.all([jobsDoc(), readJSON('data/ads-once.json', {}).then((x) => x || {})]);
   const cid = digits(account);
   const G = JOBS.some((j) => j.gads && j.transit) ? await require('./ads-transit').gate(JOBS, once, { peek: true }) : null;
-  return JOBS.filter((j) => j.gads && !(once.done || {})[j.id] && !d.claimed[j.id] && !d.done[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)) && (!j.transit || (G && G.runnable(j))))
+  const list = JOBS.filter((j) => j.gads && !(once.done || {})[j.id] && !d.claimed[j.id] && !d.done[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)) && (!j.transit || (G && G.runnable(j))))
     .map((j) => ({ id: j.id, why: j.why || '', ops: opsOf(j, d.done, cid) })).filter((j) => j.ops && j.ops.length);
+  if (!(opts && opts.media)) return list;
+  const out = [];
+  for (const j of list) { const ops = await withMedia(j.ops); if (ops && ops.length) out.push(Object.assign(j, { ops })); }
+  return out;
 }
 
 // ---------------------------------------------------------------- the questions
@@ -178,7 +205,7 @@ async function plan(account, v) {
   const GA = require('./google-ads');
   const st = await GA.summary().catch(() => ({}));
   const apiOk = !!(st.connected && st.customerId && st.check && st.check.ok);
-  return { ok: true, at: now(), jobs: apiOk ? [] : await pendingJobs(account), reports: REPORTS, asks: (await asks()).map((a) => ({ id: a.id, query: a.query, max: 500, ask: true })) };
+  return { ok: true, at: now(), jobs: apiOk ? [] : await pendingJobs(account, { media: true }), reports: REPORTS, asks: (await asks()).map((a) => ({ id: a.id, query: a.query, max: 500, ask: true })) };
 }
 async function receive(body) {
   body = body || {};
@@ -220,4 +247,4 @@ async function card() {
     account: st.account && st.account.id ? { id: String(st.account.id), name: String(st.account.name || '') } : null, reportedAt: st.at || '' };
 }
 
-module.exports = { REPORTS, VERSION, checkKey, script, claim, finish, jobsDoc, opsOf, pendingJobs, ask, asks, plan, receive, summary, card };
+module.exports = { REPORTS, VERSION, checkKey, script, claim, finish, jobsDoc, opsOf, withMedia, pendingJobs, ask, asks, plan, receive, summary, card };

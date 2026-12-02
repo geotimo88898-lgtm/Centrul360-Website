@@ -55,13 +55,35 @@
     Object.keys(k.sums).slice(-10).forEach((id) => { sums[id] = k.sums[id]; });
     store.set(GADS_KEY, { done: k.done, sums });
   }
-  function gadsBuy(orderId, amount, kind, sandbox) {
+  // Enhanced conversions (3.12): with the paid purchase only, her phone as Google asks it (E.164, +40…), hashed here (SHA-256,
+  // hex) and set on the tag right before the conversion; the number itself never leaves this page for Google, nor goes in a URL,
+  // a log or the storage. No phone known on this device, or no hashing in this browser: the conversion goes as before. Google
+  // uses it only once the terms are accepted in the account (Obiective → Conversii → Setări) and her consent allows ad_user_data
+  const e164 = (p) => {
+    const d = digits(p);
+    const n = /^07\d{8}$/.test(d) ? '4' + d : /^7\d{8}$/.test(d) ? '40' + d : /^407\d{8}$/.test(d) ? d : /^00\d{11,15}$/.test(d) ? d.slice(2) : d.length >= 11 && d.length <= 15 && !/^0/.test(d) ? d : '';
+    return n ? '+' + n : '';
+  };
+  function sha256(s) {
+    try {
+      if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) return Promise.resolve('');
+      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then((b) => Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join(''), () => '');
+    } catch (e) { return Promise.resolve(''); }
+  }
+  function gadsBuy(orderId, amount, kind, sandbox, phone) {
     if (!orderId || gadsTest(kind, sandbox) || typeof window.gtag !== 'function' || gadsDone[orderId]) return;
     const k = gadsKept(), value = Math.round((Number(amount) || Number(k.sums[orderId]) || 0) * 100) / 100;
     if (!(value > 0) || k.done.indexOf(orderId) >= 0) return;
     gadsDone[orderId] = 1;
     store.set(GADS_KEY, { done: k.done.concat(orderId).slice(-30), sums: k.sums });
-    try { window.gtag('event', 'conversion', { send_to: GADS_BUY, value, currency: 'RON', transaction_id: orderId }); } catch (e) { /* no tag */ }
+    const send = () => { try { window.gtag('event', 'conversion', { send_to: GADS_BUY, value, currency: 'RON', transaction_id: orderId }); } catch (e) { /* no tag */ } };
+    const tel = e164(phone || (store.get(ME) || {}).phone);
+    if (!tel) { send(); return; }
+    // at most a second for the hash, then the conversion goes anyway
+    let sent = false;
+    const once = (h) => { if (sent) return; sent = true; if (h) { try { window.gtag('set', 'user_data', { sha256_phone_number: h }); } catch (e) { /* no tag */ } } send(); };
+    setTimeout(() => once(''), 1000);
+    sha256(tel).then(once, () => once(''));
   }
 
   let statusP = null, lastStatus = null;
@@ -411,7 +433,7 @@
     function paidNow(confirmed) {
       store.set('c360-pay-pending', null);
       const out = { paid: true, orderId: order.orderId, amount: order.amount, confirmed: !!confirmed };
-      if (confirmed) gadsBuy(order.orderId, order.amount, order.kind || o.kind, order.sandbox);
+      if (confirmed) gadsBuy(order.orderId, order.amount, order.kind || o.kind, order.sandbox, ask ? fv('phone') || who.phone : o.phone || who.phone);
       if (o.onPaid) o.onPaid(out);
       if (!o.mount) paint(stateHtml('ok', 'Plătit', confirmed ? 'Mulțumim! Confirmarea vine și pe WhatsApp.' : 'Plata e în confirmare la bancă. Îți scriem pe WhatsApp imediat ce vine.', '<button type="button" class="cp-btn" data-cp-done>Gata</button>'));
       finish(out);

@@ -516,6 +516,8 @@ function check() {
     }
   }
   if (kinds(priceOps(Date.now())) !== kinds(priceOps(after))) bad.push('prices: the links move between now and after the discount');
+  // the push of 3.12 (gads-push.js: the laser, the other clinics' names, the prices and the countdown, Performance Max, Demand Gen)
+  bad.push(...require('./gads-push').check());
   return bad;
 }
 

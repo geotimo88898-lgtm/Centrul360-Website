@@ -952,7 +952,52 @@ const GADS_PROMO2 = { id: 'gads-promo-2026-12-04', notBefore: '2026-12-04T21:00:
 // 2.12 ~23:20: George accepted Meta's terms for audiences made from the pixel too (aud-site-2026-12-02 was refused, #2663):
 // the site visitors' audience, again. Only the audience: no ad, no campaign
 const AUD_SITE2 = { id: 'aud-site-2026-12-03', why: 'Publicul cald: vizitatorii site-ului, 60 de zile (termenii pentru pixel acceptați pe 2.12)', audience: { kinds: [['site_visitors', 60]] } };
+// 2.12 noaptea, George: Google Ads is the main channel for the next 3 days (Timișoara and Arad), the goal as many paid
+// purchases on the site as possible, „nu contează cât ar costa aceste reclame, doar trebuie să ne ajungem la obiectiv”; he read
+// and accepted the plan (api/_lib/gads-push.js). Every new campaign and every new ad waits for his „Aprobă” in Transit reclame
+// (transit: true); the pictures (a library upload, nothing serves), the budgets and the bids (Claude's), and the steps that
+// only follow a job he approved (the Demand Gen start, the discount's price taken off at its end) go without
+const GX = require('./gads-push');
+const gx = (id, why, ops, extra) => Object.assign({ id, why, gads: Object.assign({ ops }, GX.show(id).length ? { show: GX.show(id) } : {}, GX.picsOf(id).length ? { pics: GX.picsOf(id) } : {}) }, extra || {});
+// the pictures, uploaded to the account's library (no campaign; the jobs below name them): brand_asset/ads/gads-*.jpg, read from
+// the site when the script is served the job (gads-bridge.js withMedia)
+const GADS_IMG_EPIL = gx('gads-img-epil-' + GX.DAY, 'Google Ads: pozele pentru epilare, card și logo, încărcate în cont (fără reclamă)', GX.imgOps('gads-img-epil-' + GX.DAY));
+const GADS_IMG_CORP = gx('gads-img-corp-' + GX.DAY, 'Google Ads: pozele pentru corp și gușă, încărcate în cont (fără reclamă)', GX.imgOps('gads-img-corp-' + GX.DAY));
+// the search budgets (300 / 100 lei a day) and at most 5 lei a click, while the campaigns are paused (nothing switched on); and
+// again right after the launch, whose own step sets 75 / 50 (it names the launch's results, so it waits for it)
+const GADS_BID = gx('gads-bid-' + GX.DAY, 'Google Ads: căutări Timișoara 300 lei pe zi, Arad 100, cel mult 5 lei pe clic', GX.bidOps());
+const GADS_BUDGET_LAUNCH = gx('gads-budget-launch-' + GX.DAY, 'Google Ads: bugetele căutărilor (300 / 100 lei) puse din nou după lansare', GX.budgetAfterLaunchOps());
+// Search: the laser, the other salons' and clinics' names, the prices with the countdown and the new groups (after the launch)
+const GADS_EPIL = gx('gads-epil-tm-' + GX.DAY, 'Google Ads: grupul „Epilare laser” în căutările din Timișoara, cu prețurile pachetelor', GX.epilOps(), { transit: true });
+const GADS_ALT = gx('gads-alt-tm-' + GX.DAY, 'Google Ads: căutările pe numele altor saloane și clinici din Timișoara (doar cuvinte cheie)', GX.altOps(), { transit: true });
+const GADS_MORE_TM = gx('gads-more-tm-' + GX.DAY, 'Google Ads: Timișoara, reclame cu prețurile reale și numărătoarea până duminică, grupuri noi (faciale, card cadou)', GX.moreOps('tm'), { transit: true });
+const GADS_MORE_AR = gx('gads-more-ar-' + GX.DAY, 'Google Ads: Arad, reclame cu prețurile reale și numărătoarea până duminică, grupul card cadou', GX.moreOps('ar'), { transit: true });
+// Performance Max (on at his yes) and Demand Gen (made paused; its start, right after, with its audience)
+const GADS_PMAX_EPIL = gx('gads-pmax-epil-tm-' + GX.DAY, 'Google Ads: Performance Max „Epilare TM”, 800 lei pe zi', GX.pmaxOps('gads-pmax-epil-tm-' + GX.DAY), { transit: true });
+const GADS_PMAX_TM = gx('gads-pmax-corp-tm-' + GX.DAY, 'Google Ads: Performance Max Timișoara „Corp, Gușă, Card”, 600 lei pe zi', GX.pmaxOps('gads-pmax-corp-tm-' + GX.DAY), { transit: true });
+const GADS_PMAX_AR = gx('gads-pmax-corp-ar-' + GX.DAY, 'Google Ads: Performance Max Arad „Corp, Gușă, Card”, 300 lei pe zi', GX.pmaxOps('gads-pmax-corp-ar-' + GX.DAY), { transit: true });
+const GADS_DG = gx(GX.DG_JOB, 'Google Ads: Demand Gen „Epilare și Card TM”, 600 lei pe zi (YouTube Shorts, Discover, Gmail)', GX.dgOps(), { transit: true });
+const GADS_DG_START = gx(GX.DG_START, 'Google Ads: pornește Demand Gen TM cu publicul de femei 18-54 (după ce e făcut)', GX.dgStartOps());
+// an hour before the discount ends (shop.js BF.end): the Liposonix title with the discount's price off the Performance Max groups
+const bfEnd1h = new Date(Date.parse(require('./shop').BF.end) - 3599e3).toISOString();
+const GADS_PMAX_TM_AFTER = gx('gads-pmax-corp-tm-after-bf-2026-12-06', 'Google Ads: prețul Liposonix de reducere scos din Performance Max TM la final', GX.pmaxAfterOps('gads-pmax-corp-tm-' + GX.DAY), { notBefore: bfEnd1h });
+const GADS_PMAX_AR_AFTER = gx('gads-pmax-corp-ar-after-bf-2026-12-06', 'Google Ads: prețul Liposonix de reducere scos din Performance Max AR la final', GX.pmaxAfterOps('gads-pmax-corp-ar-' + GX.DAY), { notBefore: bfEnd1h });
 const JOBS = [
+  GADS_IMG_EPIL,
+  GADS_IMG_CORP,
+  GADS_BID,
+  GADS_EPIL,
+  GADS_ALT,
+  GADS_PMAX_EPIL,
+  GADS_PMAX_TM,
+  GADS_PMAX_AR,
+  GADS_DG,
+  GADS_DG_START,
+  GADS_MORE_TM,
+  GADS_MORE_AR,
+  GADS_BUDGET_LAUNCH,
+  GADS_PMAX_TM_AFTER,
+  GADS_PMAX_AR_AFTER,
   AUD_SITE2,
   GADS_PROMO2,
   AUD_SITE,
@@ -2088,8 +2133,10 @@ async function run(opts) {
       if (bj.claimed[j.id]) continue; // the script is on it
       // what it names of an earlier job ({made:<job>:<n>}) from that job's results (gads-bridge.js opsOf): not made yet, it
       // waits; nothing left to do (e.g. a promotion once the offer is over): closed, written down, never served
-      const ops = BR.opsOf(j, bj.done, '{cid}');
+      let ops = BR.opsOf(j, bj.done, '{cid}');
       if (!ops) continue;
+      // its pictures read from the site ({img:…}, gads-push.js): not readable now, it waits
+      if (ops.length && !(ops = await BR.withMedia(ops))) continue;
       if (!ops.length) { doc.done[j.id] = new Date().toISOString(); doc.log.push({ job: j.id, at: doc.done[j.id], gads: 'nothing', why: j.why }); await save(); continue; }
       let r;
       try {
