@@ -1342,7 +1342,7 @@
     const map = {};
     entries().forEach(({ it, e }) => {
       if (!e.at) return;
-      if (!all && (e.state === 'skipped' || ((it.dropped || it.removed) && e.state !== 'posted') || waits(it, e))) return;
+      if (waits(it, e) || (!all && (e.state === 'skipped' || ((it.dropped || it.removed) && e.state !== 'posted')))) return;
       if (S.cal.nets.length && !S.cal.nets.includes(e.net)) return;
       (map[roDay(e.at)] = map[roDay(e.at)] || []).push({ it, e });
     });

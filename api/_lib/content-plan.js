@@ -442,7 +442,7 @@ function reflow(items, settings, now) {
     else if (e.state === 'todo' && held(it)) { e.state = 'planned'; delete e.todoAt; delete e.toldAt; delete e.snoozeUntil; n++; }
     // a reel or carousel of it waits where it was (plan() never moves it, nor counts it on its day): missed when its
     // slot's week ends
-    else if (!story && e.state === 'planned' && held(it) && now >= weekEnd(weekOf(Date.parse(e.at)))) { e.state = 'missed'; e.missedAt = iso(now); n++; }
+    else if (!story && (e.state === 'planned' || e.state === 'waiting_access') && held(it) && e.at && now >= weekEnd(weekOf(Date.parse(e.at)))) { e.state = 'missed'; e.missedAt = iso(now); n++; }
   }));
   // the reels and carousels: the continuous plan, the switch on or off (the calendar stays right while it is off)
   n += plan(items, st, now);
