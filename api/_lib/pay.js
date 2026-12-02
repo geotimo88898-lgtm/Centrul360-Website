@@ -274,6 +274,8 @@ const KINDS = {
     // counted once; both are safe to run again when one of them threw
     async paid(o) {
       const h = await require('./booking-holds').get(o.ref);
+      // (the laser's packages, a stock of 30, 2.12: this order's counted, once)
+      try { await require('./shop').epiMark(o.id, h && h.cart && h.cart.items); } catch (e) { console.error('shop epil stock:', o.id, e.message); }
       const cid = h && h.cart && h.cart.cardOrder;
       if (!cid) return KINDS.hold.paid(o);
       const C = cardModule();

@@ -147,6 +147,9 @@ const BUNDLES = [
 // The laser has one package of its own, in its one clinic (epilare, below). The older problem packages stay priced for a cart
 // that has one, never offered again (the old laser ones are gone: the laser was not sold from 25.11, no cart holds them).
 const BODYZ = [...new Set(ZB.concat(ZHB))];
+// the laser's inghinal total and axile package, 8 sessions: its price in one place (the owner, 2.12: „un pachet cu 190 de lei per
+// ședință la inghinal plus axile, 8 ședințe”: 1.520 lei)
+const EPI_IA = 1520;
 const LADDER = [
   // (2.12, the check of the cart: 1 HIFU and 4 BioLifting cost 485 in the cart, BioLifting × 4 being its 340 lei package: one more
   // BioLifting, so the package is always the better deal; never dearer than its contents bought in the cart, catalog's guard)
@@ -170,17 +173,24 @@ const LADDER = [
   // the crossed price its 8 sessions at the price list (8 × 920 = 7.360). Only in Timișoara (the laser's clinic) and only here, in
   // the online shop, paid on the site like every cart
   { id: 'scara-epilare', area: 'epilare', tier: 2, price: 3120, name: 'Epilare laser Full Body · 8 ședințe', b: 'Tot corpul, fără față', parts: [['epilare-full-body', 8]], zones: [], pic: 'epilare-1' },
+  // the second laser package (the owner, 2.12: „să vindem doar pachete. Pachete la full body și la înghinar plus axilă”; the price:
+  // „190 de lei per ședință la inghinal plus axile, 8 ședințe”): both zones in the same visit, 8 visits, EPI_IA lei,
+  // crossed 2.720 (8 × (220 + 120), the price list). oneVisit: its parts are done together, so its sessions are 8 (not 16) and its
+  // first visit lasts both zones
+  { id: 'scara-epilare-ia', area: 'epilare', tier: 1, price: EPI_IA, name: 'Epilare laser inghinal total și axile · 8 ședințe', b: 'Inghinal total și axile, în aceeași vizită', parts: [['epilare-inghinal-total', 8], ['epilare-axile', 8]], zones: [], pic: 'epilare-2', oneVisit: true },
 ];
 for (const L of LADDER) BUNDLES.push(Object.assign({ need: L.area, ladder: L.area }, L));
 // laser epilation: not sold from 25.11 (the owner: „probabil o să vând aparatul”), sold again from 2.12 (the owner: „pornește”,
 // the device stays): its sessions per zone from the price list and its one package above (scara-epilare), only in Timișoara.
 // false takes it off again: no product, no package, no booking
 const EPI_SALE = true;
-const IMPULSE = { 'Timișoara': EPI_SALE ? 'epilare-axile' : 'masaj-facial', Arad: 'masaj-facial' };
+// (the laser sells only its packages from 2.12, the owner: „nu vreau să mai vindem ședințe singulare pe site”: no laser session as the
+// cart's small add-on, none on the first screen's slider)
+const IMPULSE = { 'Timișoara': 'masaj-facial', Arad: 'masaj-facial' };
 // the first screen's slider (the owner, 24.11): these, in this order
 // (RF Sculpt is no longer offered, the owner 25.11: BioLifting in its place)
 const ALLZ = new Set(['liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'ems']), ALLZ_NAME = 'Full Body'; // (the owner, 25.11: „în loc de toate zonele scrie Full Body / Full Face, e mai powerful”)
-const SHOW = ['liposonix', 'hifu', 'restart', 'biolifting', 'hifu-full-face', 'ems'].concat(EPI_SALE ? ['epilare-full-body'] : []);
+const SHOW = ['liposonix', 'hifu', 'restart', 'biolifting', 'hifu-full-face', 'ems'];
 const fold = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const lst = () => require('./pay').priceList();
 // the picture of the live Black Friday cards (v2/kit.js PIC): a cut-out of the treated area
@@ -301,19 +311,22 @@ function catalog(city, at) {
     const forIds = [...new Set(parts.map((x) => (x.p.base || x.p.id).replace(/-toate$/, '')))];
     const cities = parts.reduce((c, x) => c.filter((y) => x.p.cities.includes(y)), parts[0].p.cities.slice());
     if (!cities.length) continue;
-    const first = parts[0].p, ses = parts.reduce((s, x) => s + x.n * (x.p.pack || 1), 0);
+    // (a package whose parts are done in the same visit, the laser's zones: its sessions are the visits, its first visit all of them)
+    const first = parts[0].p, ses = B.oneVisit ? Math.max(...parts.map((x) => x.n * (x.p.pack || 1))) : parts.reduce((s, x) => s + x.n * (x.p.pack || 1), 0);
+    const minutes = B.oneVisit ? Math.min(90, parts.reduce((s, x) => s + (Number(x.p.minutes) || 0), 0)) : first.minutes;
     const word = (x) => { const k = x.n * (x.p.pack || 1); return (x.p.base ? (out.get(x.p.base) || x.p).name : x.p.name) + (x.z ? ' ' + x.z : '') + ', ' + (k === 1 ? '1 ședință' : k + ' ședințe'); };
     // one session of a part: on its own zone at that zone's price (HIFU Gât 249 from 350)
     const u1 = (x) => (x.z ? zoneUnit(x.p, x.z) : { price: x.p.half || x.p.price, full: x.p.full });
     // a ladder package: its own price, never above its sessions one by one
     const fullB = parts.reduce((t, x) => t + u1(x).full * x.n, 0);
     if (B.price && !(B.price < fullB)) continue;
-    const k = { id: B.id, name: B.name, need: B.need, bundle: true, tier: B.tier || 2, niche: !!B.niche, home: first.base || first.id, for: forIds, zones, cities, ref: first.ref, minutes: first.minutes, ses,
+    const k = { id: B.id, name: B.name, need: B.need, bundle: true, tier: B.tier || 2, niche: !!B.niche, home: first.base || first.id, for: forIds, zones, cities, ref: first.ref, minutes, ses,
       ...(B.ladder ? { ladder: B.ladder, pic: B.pic || '' } : {}),
       inc: parts.map(word).join(' + '), parts: parts.map((x) => Object.assign({ id: x.p.id, n: x.n }, x.z ? { z: x.z } : {})), full: fullB, price: B.price || parts.reduce((s, x) => s + u1(x).price * x.n, 0),
       b: [B.b, ses + ' ședințe în total'], photo: first.photo, pairs: [] };
-    // a poster is never dearer than what it holds bought in the cart, on any zone it allows (cartFloor): else it is not sold
-    if (B.ladder && !(k.price < cartFloor(k, list).cost)) continue;
+    // a poster is never dearer than what it holds bought in the cart, on any zone it allows (cartFloor): else it is not sold. (The
+    // laser's packages, 2.12: their sessions are not sold alone, so no cart is cheaper; under their list value, as every poster)
+    if (B.ladder && parts.every((x) => sold(x.p)) && !(k.price < cartFloor(k, list).cost)) continue;
     list.push(k);
   }
   const ids = new Set(list.map((p) => p.id));
@@ -323,7 +336,7 @@ function catalog(city, at) {
 
 async function terms(at) {
   const now = at || Date.now();
-  return { now, bf: bfOn(now), end: BF.end, start: BF.start, pct: bfOn(now) ? BF.pct : require('./pay').BONUS_PCT, tiers: await tiers(), needs: NEEDS, impulse: IMPULSE, show: SHOW };
+  return { now, bf: bfOn(now), end: BF.end, start: BF.start, pct: bfOn(now) ? BF.pct : require('./pay').BONUS_PCT, tiers: await tiers(), needs: NEEDS, impulse: IMPULSE, show: SHOW, epiStock: await epiStock() };
 }
 
 // the cart, priced here. items: [{ id: product id, qty: 1-10, zone }] → { lines, full, amount, saved, main }
@@ -346,6 +359,8 @@ async function quote(city, items, at) {
     const it = pk && pk.pack === it0.qty && pk.base === it0.id ? Object.assign({}, it0, { id: pk.id, qty: 1 }) : it0;
     const p = all.get(it.id);
     if (!p) return { error: 'not_found', id: it.id };
+    // the laser only in its packages (the owner, 2.12): a session of it alone, or a package of the price list, is not sold
+    if (!sold(p)) return { error: 'not_found', id: it.id };
     if (!p.cities.includes(city)) return { error: 'not_in_city', id: it.id };
     const zone = p.zones.length ? (zoneIn(p.zones, it.zone) || p.zones[0]) : '';
     // (a zone with its own price: N sessions of it = N × that price, 2.12)
@@ -354,6 +369,9 @@ async function quote(city, items, at) {
     lines.push(Object.assign({ id: p.id, ref: p.ref, zone, qty: it.qty, name: p.bundle ? p.name + (zone ? ', ' + zone : '') : p.pack && zone ? p.name.replace(' · ', ' ' + zone + ' · ') : p.name + (zone ? ' ' + zone : ''), minutes: p.minutes, unit: u.full, unitPrice: u.price, full: u.full * it.qty, price: u.price * it.qty }, p.bundle && p.inc ? { inc: p.inc } : {}));
   }
   if (!lines.length) return { error: 'empty' };
+  // (the laser's packages: only while the 30 last, 2.12)
+  const en = epiN(lines);
+  if (en) { const st = await epiStock(); if (en > st.left) return { error: 'sold_out', id: lines.find((l) => isEpiPack(l.id)).id, left: st.left }; }
   const full = lines.reduce((s, l) => s + l.full, 0), amount = lines.reduce((s, l) => s + l.price, 0);
   const tl = await tiers();
   const reached = tl.filter((x) => amount >= x.at), next = tl.find((x) => amount < x.at) || null;
@@ -448,13 +466,68 @@ const REC_MIN = { liposonix: 2, cavitatie: 6, ems: 6, radiofrecventa: 6, biolift
 // mici pentru a oferi rezultate”): no first-step package (tier 1: single sessions, 230-475 lei at -50%), and no price-list package
 // with fewer sessions than its treatment needs for a result (Restart, Redness, Sebum Off, Antirid, Hidratare ×2, Red Sculpt ×4).
 // They stay in the catalog, so a cart or a link made before still prices; the cart only stops offering them (api/shop.js `held`)
+// the laser only in its packages (the owner, 2.12: „la epilare laser nu vreau să mai vindem ședințe singulare pe site… să vindem
+// doar pachete”): its sessions and the price list's laser package stay in the catalog (the posters are priced from them), never sold
+const sold = (p) => !!p && (p.need !== 'epilare' || !!p.ladder);
+// ---- the laser's packages, a true stock (the owner, 2.12: „doar 30 de pachete la prețurile astea”, both packages together): the
+// packages paid from their launch on (data/shop-epil-stock.json { orders: { <order id>: <its packages> } }, written once per order
+// when its payment is handled, api/_lib/pay.js KINDS.shop.paid); at 30 the quote refuses them (the cart, the hold, the payment) and
+// the pages say „S-au terminat”, until then „Mai sunt N din 30” (terms().epiStock). No document yet: counted from the paid orders
+const EPI_STOCK = { max: 30, key: 'data/shop-epil-stock.json', since: '2026-12-02T19:00:00.000Z' };
+const isEpiPack = (id) => /^scara-epilare/.test(String(id || ''));
+const epiN = (items) => (Array.isArray(items) ? items : []).reduce((s, x) => s + (x && isEpiPack(x.id) ? Math.max(1, Math.floor(Number(x.qty) || 1)) : 0), 0);
+const soldOf = (d) => Object.values((d && d.orders) || {}).reduce((s, n) => s + (Number(n) || 0), 0);
+// (the fallback: the site's paid shop orders since the launch, their packages read from the order's title, „… · 8 ședințe × 2”)
+async function epiRecount() {
+  const idx = await readJSON('data/pay-index.json', []).catch(() => []), orders = {};
+  for (const x of (Array.isArray(idx) ? idx : []).filter((y) => y && y.kind === 'shop' && Date.parse(y.at) >= Date.parse(EPI_STOCK.since))) {
+    const o = await readJSON('data/pay/' + x.id + '.json', null).catch(() => null);
+    if (!o || o.status !== 'paid') continue;
+    const t = String(o.title || '');
+    const n = LADDER.filter((k) => k.area === 'epilare').reduce((s, k) => {
+      const re = new RegExp(k.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?: × (\\d+))?', 'g');
+      let m, c = 0; while ((m = re.exec(t))) c += Number(m[1]) || 1;
+      return s + c;
+    }, 0);
+    if (n) orders[x.id] = n;
+  }
+  return { orders, recountAt: new Date().toISOString() };
+}
+async function epiDoc() {
+  const S = require('./store');
+  const r = await S.readJSONTagged(EPI_STOCK.key, null);
+  if (r.data && r.data.orders) return r.data;
+  const d = await epiRecount();
+  await S.writeJSON(EPI_STOCK.key, d);
+  return d;
+}
+// → { max, sold, left } (a store that does not answer: the whole stock, the payment's own checks stay)
+async function epiStock() {
+  try { const n = soldOf(await epiDoc()); return { max: EPI_STOCK.max, sold: n, left: Math.max(0, EPI_STOCK.max - n) }; } catch (e) { return { max: EPI_STOCK.max, sold: 0, left: EPI_STOCK.max }; }
+}
+// a paid order: its laser packages counted, once (safe to call again)
+async function epiMark(orderId, items) {
+  const n = epiN(items);
+  if (!n || !orderId) return false;
+  const S = require('./store');
+  await epiDoc();
+  for (let i = 0; i < 6; i++) {
+    const { data, etag } = await S.readJSONTagged(EPI_STOCK.key, null);
+    const d = data && data.orders ? data : { orders: {} };
+    if (d.orders[orderId]) return true;
+    d.orders[orderId] = n;
+    if (await S.writeJSONIf(EPI_STOCK.key, d, etag)) return true;
+  }
+  throw new Error('epil_stock_busy');
+}
 function offered(p) {
+  if (!sold(p)) return false;
   // the packages offered are the three posters of each area (2.12); the older ones only priced for a cart that has one
   if (p.bundle) return !!p.ladder;
   if (p.pack) { const need = REC_MIN[String(p.base || '').replace(/-toate$/, '')]; return !need || p.pack >= need; }
   return true;
 }
 
-module.exports = { DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf, ownPrice, pctOf, OWN, ZONEP, COVERS, zoneUnit, cartFloor, ladderCart, REC_MIN, offered };
+module.exports = { DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, giftsOf, payQuote, productOf, priceOf, ownPrice, pctOf, OWN, ZONEP, COVERS, zoneUnit, cartFloor, ladderCart, REC_MIN, offered, sold, EPI_IA, EPI_STOCK, epiStock, epiMark, epiRecount };
 // the card and the treatments in one payment work on the server (payQuote above, api/_lib/pay.js shop.paid): the cart may mix them
 module.exports.CARD_MIX = true;

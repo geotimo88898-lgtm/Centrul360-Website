@@ -726,3 +726,6 @@ body.tp-buy-on .sh-bar{ transform:translateY(calc(100% + 40px)) !important; visi
 .tp-trust1{ display:flex; align-items:flex-start; gap:10px; margin:4px 2px 0; font-size:14px; line-height:1.4; color:rgba(245,245,247,.7); }
 .tp-trust1 .ic{ flex:none; width:18px; height:18px; margin-top:1px; color:var(--acc); }
 .tp-trust1 b{ font-weight:600; color:rgba(245,245,247,.92); }
+
+/* the laser's packages (2.12): one of them is chosen, a round box */
+.tp-ck.tp-one .tp-box{ border-radius:50%; }

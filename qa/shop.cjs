@@ -56,12 +56,15 @@ const H = require(path.join(LIB, 'booking-holds.js'));
 (async () => {
   // ---- the catalog and the prices
   const tm = S.catalog('Timișoara'), ar = S.catalog('Arad');
-  // laser epilation: off from 25.11, sold again from 2.12 (the owner: „pornește”), only in Timișoara: its sessions per zone from the
-  // price list and one package, Full Body × 8 at 3.120 (the old TEST / COMPLET ones with „rezultat garantat” are gone); no guarantee
+  // laser epilation: off from 25.11, sold again from 2.12 (the owner: „pornește”), only in Timișoara, only in its two packages (the
+  // owner, 2.12: „nu vreau să mai vindem ședințe singulare pe site… doar pachete. Pachete la full body și la înghinar plus axilă”):
+  // Full Body × 8 at 3.120 and inghinal total and axile × 8 at 1.520 (the old TEST / COMPLET ones with „rezultat garantat” are
+  // gone); its sessions stay in the catalog (the packages are priced and named from them), never sold or offered; no guarantee
   const tmE = tm.filter((p) => p.need === 'epilare'), epB = tmE.filter((p) => p.bundle);
-  check('catalog: laser epilation only in Timișoara, its sessions (Full Body 460 / 920 while -50% is on) and one package, no old package, no guarantee',
-    !ar.some((p) => p.need === 'epilare' || /epil/.test(p.id)) && tmE.length > 30 && (tm.find((p) => p.id === 'epilare-full-body') || {}).price === 460 && (tm.find((p) => p.id === 'epilare-full-body') || {}).full === 920 &&
-    epB.map((p) => p.id).join() === 'scara-epilare' && !tm.some((p) => /^pachet-epil/.test(p.id) || p.guarantee || /garant/i.test(p.name + ' ' + (p.b || []).join(' '))), { n: tmE.length, b: epB.map((p) => p.id) });
+  check('catalog: laser epilation only in Timișoara, two packages and nothing else sold (its sessions and the price list\'s Full Body × 6 kept for the prices, never sold), no old package, no guarantee',
+    !ar.some((p) => p.need === 'epilare' || /epil/.test(p.id)) && tmE.length > 30 && (tm.find((p) => p.id === 'epilare-full-body') || {}).full === 920 &&
+    epB.map((p) => p.id).join() === 'scara-epilare,scara-epilare-ia' && tmE.every((p) => S.sold(p) === !!p.ladder && S.offered(p) === !!p.ladder) &&
+    !tm.some((p) => /^pachet-epil/.test(p.id) || p.guarantee || /garant/i.test(p.name + ' ' + (p.b || []).join(' '))), { n: tmE.length, b: epB.map((p) => p.id), sold: tmE.filter((p) => S.sold(p)).map((p) => p.id) });
   check('catalog: Timișoara has EMS and împachetare; Arad has none of them', tm.some((p) => p.id === 'ems') && !ar.some((p) => p.need === 'epilare' || /^ems|impachetare/.test(p.id)), ar.map((p) => p.id));
   const lipo = tm.find((p) => p.id === 'liposonix');
   check('Liposonix, one session, one zone: 640 → 397 during Black Friday (the owner, 2.12: „mărești prețul la Liposonix de la 320 la 397”)', lipo && lipo.full === 640 && lipo.price === 397, lipo);
@@ -108,11 +111,13 @@ const H = require(path.join(LIB, 'booking-holds.js'));
       const ka = ca.find((p) => p.id === k.id) || {};
       const row = { city, id: k.id, tier: k.tier, price: k.price, now: k.cost, after: ka.cost, value: k.full, pct: S.pctOf(k.full, k.price) };
       ladRows.push(row);
-      if (!(k.price < k.cost && ka.price < ka.cost && k.price < k.full && ka.price === k.price)) ladBad.push(row);
+      // (the laser's packages, 2.12: their sessions are not sold alone, so no cart is cheaper; under their list value)
+      const alone = /^scara-epilare/.test(k.id);
+      if (!((alone || (k.price < k.cost && ka.price < ka.cost)) && k.price < k.full && ka.price === k.price)) ladBad.push(row);
     }
   }
-  // (3 areas × 3 posters in both clinics, and the laser's one in Timișoara: 19)
-  check('every poster, both clinics: cheaper than its contents bought in the cart (packages of the price list included) now and after Black Friday, and than its list value', !ladBad.length && ladRows.length === 19, ladBad);
+  // (3 areas × 3 posters in both clinics, and the laser's two in Timișoara: 20)
+  check('every poster, both clinics: cheaper than its contents bought in the cart (packages of the price list included) now and after Black Friday (the laser\'s: no session of it sold alone), and than its list value', !ladBad.length && ladRows.length === 20, ladBad);
   check('every area: the recommended poster (tier 2) has the biggest discount', ['gusa', 'fata', 'corp'].every((a) => { const rs = ladRows.filter((r) => r.id.indexOf('scara-' + a) === 0), r2 = rs.filter((r) => r.tier === 2); return r2.length && r2.every((r) => rs.every((x) => x.tier === 2 || x.pct < r.pct)); }), ladRows.map((r) => r.id + ' -' + r.pct + '%'));
   console.table(ladRows.filter((r) => r.city === 'Timișoara').map((r) => ({ pachet: r.id, pret: r.price, 'cos acum': r.now, 'cos dupa': r.after, valoare: r.value, reducere: '-' + r.pct + '%' })));
   check('the two clinics have the same table', ['now', 'after', 'price', 'value'].every((f) => ladRows.filter((r) => r.city === 'Arad').every((r) => r[f] === ladRows.find((x) => x.city === 'Timișoara' && x.id === r.id)[f])));
@@ -132,6 +137,81 @@ const H = require(path.join(LIB, 'booking-holds.js'));
     cart: { items: [{ id: 'scara-epilare', zone: '', qty: 1 }], visit: 'first' }, date: '2026-11-26', time: '12:00', endTime: '13:30' });
   const pe = await P.KINDS.shop.quote({ ref: he.id, input: {} });
   check('the laser package paid on the site: the whole 3.120 lei in one payment (full 7.360), the title names it', pe.amount === 3120 && pe.full === 7360 && /Epilare laser Full Body · 8 ședințe/.test(pe.title) && !pe.deposit, pe);
+  // ---- the laser's second package (the owner, 2.12: „un pachet cu 190 de lei per ședință la inghinal plus axile, 8 ședințe”):
+  // inghinal total and axile in the same visit, 8 visits, 1.520 lei (S.EPI_IA), crossed 2.720 (8 × (220 + 120), the price list's
+  // women's rows), -44%; Timișoara only; its first visit both zones (30 min); the same price after Black Friday
+  const ia = tm.find((p) => p.id === 'scara-epilare-ia');
+  check('the second laser package: inghinal total × 8 and axile × 8, 1.520 lei (190 lei a visit), crossed 2.720, -44%, 8 visits of 30 min, no zone, Timișoara only, offered',
+    ia && S.EPI_IA === 1520 && ia.ladder === 'epilare' && ia.tier === 1 && ia.price === 1520 && ia.full === 2720 && S.pctOf(ia.full, ia.price) === 44 && ia.parts.map((x) => x.id + ':' + x.n).join() === 'epilare-inghinal-total:8,epilare-axile:8' &&
+    ia.ses === 8 && ia.minutes === 30 && !ia.zones.length && ia.cities.join() === 'Timișoara' && S.offered(ia) && ia.ref === 'epilare-inghinal-total-f' && ia.name === 'Epilare laser inghinal total și axile · 8 ședințe' && ia.b[1] === '8 ședințe în total',
+    ia && { price: ia.price, full: ia.full, ses: ia.ses, min: ia.minutes, ref: ia.ref, b: ia.b });
+  const AFTER = Date.parse('2026-12-06T21:59:59Z') + 1000;
+  const qi = await S.quote('Timișoara', [{ id: 'scara-epilare-ia' }]), qiAfter = await S.quote('Timișoara', [{ id: 'scara-epilare-ia' }], AFTER), qiA = await S.quote('Arad', [{ id: 'scara-epilare-ia' }]);
+  const q2 = await S.quote('Timișoara', [{ id: 'scara-epilare' }, { id: 'scara-epilare-ia' }]), q2After = await S.quote('Timișoara', [{ id: 'scara-epilare' }, { id: 'scara-epilare-ia' }], AFTER);
+  check('the laser\'s packages in the cart, before and after the discount ends (Sunday 6.12, 23:59:59): 1.520 (full 2.720), both 4.640 (full 10.080), the same one second after the end; never in Arad; the first visit a Full Body (90 min) when both',
+    S.BF.end === '2026-12-06T21:59:59.000Z' && qi.amount === 1520 && qi.full === 2720 && qi.main.minutes === 30 && qi.main.id === 'epilare-inghinal-total-f' && qiAfter.amount === 1520 && qiAfter.full === 2720 && !qiAfter.bf && qi.bf &&
+    q2.amount === 4640 && q2.full === 10080 && q2After.amount === 4640 && q2.main.minutes === 90 && qiA.error === 'not_in_city',
+    { qi: [qi.amount, qi.full, qi.main], after: [qiAfter.amount, qiAfter.bf], q2: [q2.amount, q2.full, q2.main], q2After: q2After.amount, arad: qiA.error });
+  // no laser session alone, anywhere (the owner, 2.12): the server's quote refuses one (and the price list's Full Body × 6, and N
+  // sessions that are it), in the cart with a package too; the cart's small add-on and the first screen's slider have none
+  const solo = await Promise.all([[{ id: 'epilare-axile' }], [{ id: 'epilare-full-body' }], [{ id: 'epilare-full-body', qty: 6 }], [{ id: 'epilare-full-body-x6' }], [{ id: 'scara-epilare-ia' }, { id: 'epilare-inghinal-total' }]].map((it) => S.quote('Timișoara', it)));
+  const tt = await S.terms();
+  check('no laser session sold alone: the quote refuses one (also as 6 sessions, the price list\'s package, or next to a package); no laser in the cart\'s add-on or the slider',
+    solo.every((r) => r.error === 'not_found') && tt.impulse['Timișoara'] === 'masaj-facial' && !tt.show.some((id) => /epil/.test(id)), { solo: solo.map((r) => r.error || r.amount), impulse: tt.impulse, show: tt.show });
+  // the shop's answer to the pages (api/shop.js GET): no laser session among the products any page lists, the two packages among
+  // the packages, the sessions apart (held: the packages name them)
+  const shopApi = require(path.join(__dirname, '..', 'api', 'shop.js'));
+  const gr = await new Promise((ok) => { const res = { h: {}, setHeader() {}, status(c) { this.c = c; return this; }, json(o) { ok(o); return this; } }; shopApi({ method: 'GET', query: {}, headers: {} }, res); });
+  check('/api/shop: no laser session among the products, the two laser packages among the packages, its sessions held',
+    gr.ok && !gr.products.some((p) => p.need === 'epilare') && gr.packs.filter((p) => p.need === 'epilare').map((p) => p.id).sort().join() === 'scara-epilare,scara-epilare-ia' && gr.held.some((p) => p.id === 'epilare-axile') && gr.held.some((p) => p.id === 'epilare-full-body-x6'),
+    { products: gr.products && gr.products.filter((p) => p.need === 'epilare').map((p) => p.id), packs: gr.packs && gr.packs.filter((p) => p.need === 'epilare').map((p) => p.id) });
+  const hi = await H.add({ key: 'ki', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Epilare laser inghinal total și axile · 8 ședințe', price: 1520, old: 2720, minutes: 30, cat: 'epilare', treatment: 'epilare-inghinal-total-f' },
+    cart: { items: [{ id: 'scara-epilare-ia', zone: '', qty: 1 }], visit: 'first' }, date: '2026-11-26', time: '14:00', endTime: '14:30' });
+  const pi = await P.KINDS.shop.quote({ ref: hi.id, input: {} });
+  check('the second laser package paid on the site: the whole 1.520 lei in one payment (full 2.720), the title names it', pi.amount === 1520 && pi.full === 2720 && /Epilare laser inghinal total și axile · 8 ședințe/.test(pi.title) && !pi.deposit, pi);
+  // ---- the laser's packages, a true stock (the owner, 2.12: „doar 30 de pachete la prețurile astea”, both packages together): the
+  // packages paid count (once per order, when its payment is handled); 29 sold: one more can be bought, not two; 30: the quote, the
+  // hold and the payment refuse them, the pages say „S-au terminat” (terms().epiStock: what the banners read). No document: counted
+  // again from the paid orders (their titles)
+  const SK = S.EPI_STOCK.key, keepEp = ['data/appointments.json', 'data/sales.json', 'data/pay-index.json'].map((k) => [k, mem.has(k) ? clone(mem.get(k)) : undefined]);
+  mem.delete(SK);
+  await store.writeJSON('data/pay-index.json', [{ id: 'C360-ep-old', at: '2026-12-02T10:00:00.000Z', kind: 'shop' }, { id: 'C360-ep-a', at: '2026-12-02T20:10:00.000Z', kind: 'shop' }, { id: 'C360-ep-b', at: '2026-12-02T20:20:00.000Z', kind: 'shop' }, { id: 'C360-ep-c', at: '2026-12-02T20:30:00.000Z', kind: 'shop' }]);
+  await store.writeJSON('data/pay/C360-ep-old.json', { id: 'C360-ep-old', kind: 'shop', status: 'paid', title: 'Comandă online: Epilare laser Full Body · 8 ședințe' });
+  await store.writeJSON('data/pay/C360-ep-a.json', { id: 'C360-ep-a', kind: 'shop', status: 'paid', title: 'Comandă online: Epilare laser Full Body · 8 ședințe × 2 + Epilare laser inghinal total și axile · 8 ședințe' });
+  await store.writeJSON('data/pay/C360-ep-b.json', { id: 'C360-ep-b', kind: 'shop', status: 'open', title: 'Comandă online: Epilare laser inghinal total și axile · 8 ședințe' });
+  await store.writeJSON('data/pay/C360-ep-c.json', { id: 'C360-ep-c', kind: 'shop', status: 'paid', title: 'Comandă online: Liposonix Abdomen inferior' });
+  const st0 = await S.epiStock(), doc0 = await store.readJSON(SK, null);
+  check('the laser stock with no document: counted from the paid orders since the launch (2 × Full Body and 1 inghinal and axile; not an open one, not one before, not another treatment), kept',
+    st0.max === 30 && st0.sold === 3 && st0.left === 27 && doc0 && doc0.orders && doc0.orders['C360-ep-a'] === 3 && Object.keys(doc0.orders).length === 1, { st0, doc0 });
+  const o28 = {}; for (let i = 1; i <= 28; i++) o28['C360-ep-x' + i] = 1;
+  await store.writeJSON(SK, { orders: o28 });
+  await S.epiMark('C360-ep-29', [{ id: 'scara-epilare-ia', qty: 1 }, { id: 'liposonix', zone: 'Brațe', qty: 1 }]);
+  await S.epiMark('C360-ep-29', [{ id: 'scara-epilare-ia', qty: 1 }]);
+  await S.epiMark('C360-ep-lipo', [{ id: 'liposonix', qty: 2 }]);
+  const st29 = await S.epiStock(), q29 = await S.quote('Timișoara', [{ id: 'scara-epilare' }]), q29b = await S.quote('Timișoara', [{ id: 'scara-epilare' }, { id: 'scara-epilare-ia' }]), t29 = await S.terms();
+  check('29 sold (the same order counted once, an order without them not at all): one more package can be bought (3.120), two cannot (sold_out); the pages read „1 left of 30”',
+    st29.sold === 29 && st29.left === 1 && q29.amount === 3120 && q29b.error === 'sold_out' && t29.epiStock.left === 1 && t29.epiStock.max === 30, { st29, q29: q29.amount || q29.error, q29b: q29b.error, t: t29.epiStock });
+  // the 30th, paid on the site: the payment's handler counts it
+  const h30 = await H.add({ key: 'k30', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Epilare laser Full Body · 8 ședințe', price: 3120, old: 7360, minutes: 90, cat: 'epilare', treatment: 'epilare-full-body-1-sedinta' },
+    cart: { items: [{ id: 'scara-epilare', zone: '', qty: 1 }], visit: 'first' }, date: '2026-12-04', time: '10:00', endTime: '11:30' });
+  const p30 = await P.KINDS.shop.quote({ ref: h30.id, input: {} });
+  const o30 = { id: 'C360-ep-30', kind: 'shop', ref: h30.id, amount: p30.amount, full: p30.full, bonus: p30.bonus, title: p30.title, city: 'Timișoara', name: 'Proba Laser', phone: '0700000130', mypos: { ref: 'R30', at: new RealDate(NOW).toISOString() }, paidAt: new RealDate(NOW).toISOString() };
+  const r30 = await P.KINDS.shop.paid(o30).catch((e) => ({ err: e.message }));
+  const st30 = await S.epiStock(), t30 = await S.terms();
+  const q30 = await S.quote('Timișoara', [{ id: 'scara-epilare-ia' }]), q30a = await S.quote('Timișoara', [{ id: 'scara-epilare' }], Date.parse('2026-12-07T10:00:00Z'));
+  const h31 = await H.add({ key: 'k31', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Epilare laser inghinal total și axile · 8 ședințe', price: 1520, old: 2720, minutes: 30, cat: 'epilare', treatment: 'epilare-inghinal-total-f' },
+    cart: { items: [{ id: 'scara-epilare-ia', zone: '', qty: 1 }], visit: 'first' }, date: '2026-12-04', time: '12:00', endTime: '12:30' });
+  const p31 = await P.KINDS.shop.quote({ ref: h31.id, input: {} }), ql = await S.quote('Timișoara', [{ id: 'liposonix', zone: 'Brațe' }]);
+  check('30 sold (the 30th counted by its payment): the quote refuses both packages (also after Black Friday), the payment of a new order too, the pages read 0 left („S-au terminat”); the other treatments are sold as before',
+    p30.amount === 3120 && !r30.err && st30.sold === 30 && st30.left === 0 && t30.epiStock.left === 0 && q30.error === 'sold_out' && q30a.error === 'sold_out' && p31.error === 'sold_out' && ql.amount > 0,
+    { p30: p30.amount || p30.error, r30: r30.err || 'ok', st30, q30: q30.error, q30a: q30a.error, p31: p31.error || p31.amount, ql: ql.amount || ql.error });
+  // what the banners and the laser page say, from the same numbers (v2/shop.js, v2/pp.js)
+  const SJ = fs.readFileSync(path.join(__dirname, '..', 'v2', 'shop.js'), 'utf8'), PJ = fs.readFileSync(path.join(__dirname, '..', 'v2', 'pp.js'), 'utf8');
+  check('the banners and the laser page: „Mai sunt N din 30” from the server\'s count while some are left, „S-au terminat” on a button that does nothing when none',
+    SJ.includes("'Mai sunt ' + s.left + ' din ' + s.max") && SJ.includes('<button type="button" class="pst-go out" disabled>S-au terminat</button>') && SJ.includes('D.terms.epiStock') &&
+    PJ.includes("'Mai sunt ' + st.left + ' din ' + st.max") && PJ.includes("st === 'gone' ? 'S-au terminat'") && PJ.includes('d.terms.epiStock'));
+  // (what these checks wrote goes: the checks below count the bookings and the sales)
+  mem.delete(SK); keepEp.forEach(([k, v]) => { if (v === undefined) mem.delete(k); else mem.set(k, v); });
   // (the guard catches what the cart's check found: Start Față with 1 BioLifting Full Face costs 440 in the cart, Primul contur with 4
   // BioLifting 485, both under their prices)
   const cnow = S.catalog('');

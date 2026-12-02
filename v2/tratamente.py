@@ -109,6 +109,23 @@ def epi_list():
                     'both': fold(z) == 'full-body'})
     return out
 EPI = epi_list()
+# the laser sells only its packages (the owner, 2.12: „nu vreau să mai vindem ședințe singulare pe site… doar pachete. Pachete la
+# full body și la înghinar plus axilă”): read from api/_lib/shop.js (LADDER, area epilare; the price of inghinal and axile is its
+# EPI_IA), the crossed price their sessions at the price list (the women's rows, Full Body for both). Full Body first (the
+# recommended one, the page opens on it). id, label (its row), word (in the name: „Epilare Full Body”), n (its visits), full, price
+def epi_packs():
+    ia = re.search(r'const EPI_IA = (\d+);', _SHOP)
+    out = []
+    for pid, tier, price, parts in re.findall(r"\{ id: '(scara-epilare[a-z-]*)', area: 'epilare', tier: (\d), price: (EPI_IA|\d+), .*?parts: \[(.*?)\], zones", _SHOP):
+        ps = [(i, int(n)) for i, n in re.findall(r"\['([a-z-]+)', (\d+)\]", parts)]
+        row = lambda i: ([z for z in EPI if z['id'] == i and z['g'] == 'f'] or [z for z in EPI if z['id'] == i])[0]
+        lab = 'Full Body' if [i for i, n in ps] == ['epilare-full-body'] else ' și '.join(row(i)['label'] for i, n in ps).capitalize()
+        out.append({'id': pid, 'tier': int(tier), 'label': lab, 'word': lab if lab == 'Full Body' else lab[0].lower() + lab[1:],
+                    'n': max(n for i, n in ps), 'full': sum(row(i)['full'] * n for i, n in ps), 'price': int(ia.group(1)) if price == 'EPI_IA' else int(price)})
+    return sorted(out, key=lambda k: -k['tier'])
+EPI_PK = epi_packs()
+# its visits and what one costs, „8 ședințe · 390 lei ședința” (a count with its word, a sum with its words, when the line wraps)
+def epi_per(k, price): return '%d\u00a0ședințe · %s\u00a0ședința' % (k['n'], lei(price / k['n']).replace(' ', '\u00a0'))
 def epi_keys():
     """[(key, label, genders)], Full Body first, then the price list's order"""
     seen = {}
@@ -673,7 +690,7 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
     name_h = e(x['name']) + (' <em class="tp-zn" data-tp-zn>%s</em>' % e(z0) if hasz else '')
     rate = '<a class="tp-rate" href="#recenzii"><span class="st" aria-hidden="true">%s</span><b>5,0</b><span>· 300+ recenzii Google</span></a>' % (STAR * 5)
     opts = buybox_opts(x, zones, sess, epi, full)
-    f0, p0 = first_px(ppid, zones, full)
+    f0, p0 = (EPI_PK[0]['full'], EPI_PK[0]['price']) if epi else first_px(ppid, zones, full)
     city = 'Doar în Timișoara' if x['cities'] == ['Timișoara'] else 'Timișoara și Arad'
     return ''.join([
         '<section class="tp-hero tp-h2"><div class="wrap"><div class="tp-card" data-tp-buy id="cumpara">',
@@ -692,7 +709,8 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
         ('<script type="application/json" data-tp-zc>%s</script>' % json.dumps(dict(x['zoneCopy'], _={'kind': x['kind'], 'promise': x['promise'], 'bullets': x['bullets']}), ensure_ascii=False).replace('</', '<\\/')) if x.get('zoneCopy') else '',
         opts,
         # the total right above the button (the owner, 2.12: everything „mură în gură”): what she ticked, added up
-        '<div class="tp-tot"><span>Total<small class="tp-per" data-tp-per>o ședință</small></span><span class="tp-tot-p"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>' % (lei(p0), lei(f0)),
+        '<div class="tp-tot"><span>Total<small class="tp-per" data-tp-per>%s</small></span><span class="tp-tot-p"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>' % (
+            epi_per(EPI_PK[0], p0) if epi else 'o ședință', lei(p0), lei(f0)),
         '<button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button>' % ARROW,
         # one line of trust, true to the flow (the cart: the day and the hour, then the payment)
         '<p class="tp-trust1">%s<span>Alegi ziua și ora, apoi plătești online, în siguranță.%s</span></p>'
@@ -702,9 +720,12 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
 def buybox_opts(x, zones, sess, epi, full=0):
     out = []
     if epi:
-        out.append('<div class="tp-opt"><p class="tp-l">Pentru</p><div class="tp-seg" role="group" aria-label="Pentru"><button type="button" data-tp-g="f" aria-pressed="true">Femei</button><button type="button" data-tp-g="m" aria-pressed="false">Bărbați</button></div></div>')
-        out.append('<div class="tp-opt"><p class="tp-l">Alege zona</p><div class="tp-chips sc" role="group" aria-label="Zona">%s</div></div>' % ''.join(
-            '<button type="button" data-tp-zone="%s" data-gx="%s" aria-pressed="%s"%s>%s</button>' % (k, g, 'true' if k == 'full-body' else 'false', '' if 'f' in g else ' hidden', e(lab)) for k, lab, g in epi_keys()))
+        # (the laser, 2.12: only its packages, one row each, as the zones' rows: its name, its visits and what one costs, its price;
+        # one of them chosen, v2/pp.js)
+        out.append('<div class="tp-opt"><p class="tp-l">Alege pachetul <small data-tp-left></small></p><div class="tp-chips tp-ck tp-one" role="group" aria-label="Pachetul">%s</div></div>' % ''.join(
+            '<div class="tp-zr%s"><button type="button" data-tp-zone="%s" aria-pressed="%s"><i class="tp-box" aria-hidden="true"></i><span class="tp-zl">%s<small data-tp-zs>%s</small></span><span class="tp-zp" data-tp-zp>%s</span></button></div>' % (
+                ' on' if k == 0 else '', k_['id'], 'true' if k == 0 else 'false', e(k_['label']), epi_per(k_, k_['price']), lei(k_['price'])) for k, k_ in enumerate(EPI_PK)))
+        return '<div class="tp-opts">%s</div>' % ''.join(out)
     elif zones:
         # the zones as a checklist (the owner, 2.12: „vreau check box, în care să poți alege mai multe, iar dacă apasă cineva pe
         # Full Face să se bifeze toate”; a client could not find the Full Face price): a big row for each zone, its box, its name,
@@ -876,12 +897,12 @@ def page(x):
     zones = x.get('zones') or []; sess = x.get('sess') or [1, 3, 6]; full = x['full']
     img, own = pic(x)
     hasz = bool(zones) or epi
-    z0 = 'Full Body' if epi else (zones[0] if zones else '')
-    f0, p0 = first_px(ppid, zones, full)
+    z0 = EPI_PK[0]['word'] if epi else (zones[0] if zones else '')
+    f0, p0 = (EPI_PK[0]['full'], EPI_PK[0]['price']) if epi else first_px(ppid, zones, full)
     out = ['<!--meta\ntitle: %s -%d%% · Black Friday · Centrul360\ndescription: %s\ndock: off\n-->' % (x['name'], pct2(f0, p0), x['promise'] + ' ' + ' '.join(b + '.' for b in x['bullets'])),
            '<link rel="stylesheet" href="/v2/shop.css"><link rel="stylesheet" href="/v2/pp.css">']
     data = {'id': ppid, 'page': i, 'name': x['name'], 'zones': zones, 'sess': sess, 'full': full, 'minutes': x.get('minutes'), 'cities': x['cities'], 'pct': PCT,
-            'pairs': [p['id'] for p in x.get('pairs', [])], 'epi': EPI if epi else None, 'px': px_of(x, zones)}
+            'pairs': [p['id'] for p in x.get('pairs', [])], 'epi': EPI_PK if epi else None, 'px': px_of(x, zones)}
     zp = {z: list(zone_px(ppid, z, full)) for z in zones if (ZONEP.get(ppid) or {}).get(z)}
     if zp: data['zp'] = {z: [int(round(a)), int(round(b))] for z, (a, b) in zp.items()}
     if cover(i): data['cov'], data['covText'] = cover(i)
@@ -894,7 +915,7 @@ def page(x):
     #      (v2/pp.js swaps it, brand_asset/tratamente/hero/), Black Friday and the time left, the name and its zone, the price ONCE,
     #      the Google rating, the promise, the reasons, the zone and the sessions, the one button, what happens after it.
     out.append(hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz))
-    # (the laser, 2.12: its one package, the Full Body × 8, right under the buy box; v2/pp.js puts the banner in, from v2/shop.js)
+    # (the laser, 2.12: its two packages as banners right under the buy box; v2/pp.js puts them in, from v2/shop.js)
     if epi: out.append('<section class="tp-s tp-pk-s" id="pachet" hidden><div class="wrap"></div></section>')
 
     # ---- 2. what it does, in three tiles (not in the lean page: the hero's bullets say it)
@@ -984,7 +1005,7 @@ def page(x):
     # ---- 7. the session
     ses = x.get('session') or {}
     facts = []
-    if epi: facts.append(('clock', 'Durata', 'De la 15 minute pentru o zonă mică, până la 90 de minute pentru Full Body.'))
+    if epi: facts.append(('clock', 'Durata', 'Aproximativ 30 de minute pentru inghinal și axile, 90 de minute pentru Full Body.'))
     elif x.get('minutes'): facts.append(('clock', 'Durata', ro_min(x.get('minutesLabel') or x['minutes'])))
     for k, ic, lab in (('feel', 'feel', 'Ce simți'), ('recovery', 'refresh', 'Recuperarea'), ('sessions', 'repeat', 'Câte ședințe'), ('when', 'calendar', 'Când se vede')):
         if ses.get(k): facts.append((ic, lab, ses[k]))
@@ -1016,21 +1037,11 @@ def page(x):
                    '<div class="tx"><a href="{{base}}tratament-%s"><b>%s</b></a><p>%s</p><span class="pz"><b data-tp-pp>%s</b> <s data-tp-pf>%s</s></span></div>'
                    '<button type="button" class="tp-plus" data-tp-plus="%s" aria-label="Adaugă %s în coș">%s</button></article>' % (
                        e(q['id']), q['id'], e(qi), (full_pos(q) if art(q).get('full') else 'center top') if qown else pic_pos(q), q['id'], e(q['name']), e(p['why']), lei(qp), lei(qf), e(q.get('pp') or q['id']), e(q['name']), icon('plus')))
-    # the laser: the other zones (the server's EPIL_PAIRS and the face, which Full Body leaves out); pp.js shows the ones that add
-    # something to what she picked (with Full Body: only the face) and switches them to the men's rows
-    for p in (x.get('epiPairs') or []):
-        row = [z for z in EPI if z['key'] == p['key'] and z['g'] == 'f'] or [z for z in EPI if z['key'] == p['key']]
-        if not row: continue
-        z = row[0]; qi, _ = pic(x); qi = small(x, qi, 300)
-        prs.append('<article class="tp-pair rv" data-tp-ekey="%s"><a class="th" href="#cumpara" tabindex="-1" aria-hidden="true"><img src="%s" alt="" loading="lazy" decoding="async"></a>'
-                   '<div class="tx"><a href="#cumpara"><b data-tp-en>Epilare %s</b></a><p>%s</p><span class="pz"><b data-tp-pp>%s</b> <s data-tp-pf>%s</s></span></div>'
-                   '<button type="button" class="tp-plus" data-tp-plus="%s" aria-label="Adaugă Epilare %s în coș">%s</button></article>' % (
-                       e(p['key']), e(qi), e(z['label']), e(p['why']), bf(z['full']), lei(z['full']), e(z['id']), e(z['label']), icon('plus')))
     if prs:
         # „tot la -50%” only when every one of them is (2.12: some have a price of their own)
         half = all(pct2(*zone_px(p['id'], pz(BY[p['id']]), BY[p['id']].get('full', 0))) >= PCT for p in x.get('pairs', []) if BY.get(p['id']))
         tot = 'tot la -%d%%.' % PCT if half else 'tot la preț de Black Friday.'
-        lead = 'Încă o zonă, în aceeași comandă, ' + tot if x.get('epiPairs') else 'Procedurile se completează între ele. Le adaugi cu un tap, ' + tot
+        lead = 'Procedurile se completează între ele. Le adaugi cu un tap, ' + tot
         out.append('<section class="tp-s tp-pairs-s"><div class="wrap">%s<div class="tp-pairs">%s</div></div></section>' % (
             head('Merge super în combinație cu', 'Mai bine <em>împreună.</em>', lead), ''.join(prs)))
 
@@ -1047,7 +1058,7 @@ def page(x):
                '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button></div></div></section>' % (
                    eyebrow('Black Friday · -%d%%' % pct2(f0, p0), ' dk'), e(x['name']),
                    # „la jumătate de preț” only when it is (2.12: some sessions and zones have a price of their own)
-                   'la jumătate de preț.' if pct2(f0, p0) >= PCT else 'la preț de Black Friday.', TM_CELLS, lei(p0), lei(f0), ARROW))
+                   'la jumătate de preț.' if pct2(f0, p0) >= PCT and not epi else 'la preț de Black Friday.', TM_CELLS, lei(p0), lei(f0), ARROW))
 
     # ---- the phone's buy bar
     # (with something in the cart, its bag and count sit in the bar: the shop's own cart bar stays away on the phone)

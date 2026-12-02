@@ -74,8 +74,9 @@ module.exports = async (req, res) => {
       const all = S.catalog(city);
       // the packages apart: the shop's grids show the sessions, the cart offers the packages: only those with a result in them
       // (S.offered, the owner 30.11); the others come as `held`, for a cart or a link that already has one (priced, never offered)
+      // (the laser's sessions, 2.12: sold only in its packages, so they come as `held` too: the packages name them, no page sells them)
       const packs = all.filter((p) => p.pack || p.bundle);
-      res.status(200).json({ ok: true, city, terms: await S.terms(), products: all.filter((p) => !p.pack && !p.bundle), packs: packs.filter(S.offered), held: packs.filter((p) => !S.offered(p)), cardMix: !!S.CARD_MIX });
+      res.status(200).json({ ok: true, city, terms: await S.terms(), products: all.filter((p) => !p.pack && !p.bundle && S.sold(p)), packs: packs.filter(S.offered), held: packs.filter((p) => !S.offered(p)).concat(all.filter((p) => !p.pack && !p.bundle && !S.sold(p))), cardMix: !!S.CARD_MIX });
       return;
     }
     if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }

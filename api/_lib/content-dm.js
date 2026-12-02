@@ -49,9 +49,9 @@ const ROUTES = [
   { re: / (abdomen|burta|burtica|talie|talia|grasime|grasimea|liposonix|lipo|cavitatie|ems) /, to: 'abdomen', din: 'abdomen', page: '/grasime-localizata' },
   { re: / (celulita|celulitei|coapse|fese) /, to: 'celulita', din: 'celulita', page: '/celulita' },
   { re: / (riduri|ridurile|fata|ten|lifting|restart|facial|pleoape|ochi) /, to: 'fata', din: 'fata', page: '/riduri-linii-fine' },
-  // laser epilation is not sold any more (the owner, 25.11): the narrow words of content-learn.js epil() (never a „păr”
-  // or „picioare” of another post); linkFor() gives it the neutral link, as for any word or post about it
-  { re: { test: (s) => LR().epil(s) }, to: 'laser' },
+  // laser epilation, sold again from 2.12 only in its two packages (the owner: „să vindem doar pachete”): the narrow words of
+  // content-learn.js epil() (never a „păr” or „picioare” of another post); a word or a post about it goes to its page
+  { re: { test: (s) => LR().epil(s) }, to: 'laser', page: '/tratament-epilare' },
 ];
 const LINE = { card: 'Cardul de Sărbători îl găsiți aici: ', consult: 'Vă alegeți ziua și ora aici: ', zone: 'Variantele și prețurile, aici: ', home: 'Totul despre noi, aici: ' };
 // /start (the link in bio, with the reel's topic on top) once it is live; until then the topic's own page
@@ -67,14 +67,15 @@ function routeOf(keyword, topic) {
   const w = words(keyword), t = words(topic);
   return ROUTES.find((r) => r.re.test(w)) || ROUTES.find((r) => r.re.test(t)) || null;
 }
-// → { url, line, to } for this word, on this network. epil (the word or the post is about laser epilation, not sold any
-// more since 25.11): whatever the route, the neutral link (the home page: no booking, no /start, no prices)
+// → { url, line, to } for this word, on this network. epil (the word or the post is about laser epilation): whatever the
+// route, its own page with its two packages (/tratament-epilare, 2.12)
 async function linkFor(channel, keyword, topic, epil) {
   const r = epil ? ROUTES.find((x) => x.to === 'laser') : routeOf(keyword, topic);
   const tag = (camp) => 'utm_source=' + (NET_SRC[channel] || 'instagram') + '&utm_medium=dm&utm_campaign=' + encodeURIComponent(camp || 'organic');
   const camp = kwOf(keyword).replace(/ /g, '-').slice(0, 30) || (r && r.to) || 'organic';
   let url, line;
-  if (!r || r.to === 'laser') { url = SITE + '/?' + tag(camp); line = LINE.home; }
+  if (!r) { url = SITE + '/?' + tag(camp); line = LINE.home; }
+  else if (r.to === 'laser') { url = SITE + r.page + '?' + tag(camp); line = LINE.zone; }
   else if (r.to === 'card') { url = SITE + '/card-sarbatori?' + tag('card'); line = LINE.card; }
   else if (r.to === 'consult') { url = SITE + '/programare?' + tag(camp); line = LINE.consult; }
   else if (await hasStart()) { url = SITE + '/start?din=' + r.din + '&' + tag(camp); line = LINE.zone; }
@@ -196,16 +197,25 @@ const PHONE = /\b0\s?7\d{2}[\s.]?\d{3}[\s.]?\d{3}\b/;
 const PICTO = /(❤️|🥰|💞)|[\p{Extended_Pictographic}‍️\u{1F3FB}-\u{1F3FF}]/gu;
 
 let facts = null; // the offers and hours, read once in a while (the same as social-comments.js)
-// laser epilation is not sold any more (the owner, 25.11): its offers are never in the facts of a message (an offer of
-// category „epilare” or named so, as content-boost.js), nor its words in the fixed facts („Epilarea laser, EMS și
-// detoxul se fac doar la Timișoara” → „EMS și detoxul …”)
+// laser epilation (the owner, 2.12: sold again, „doar pachete”): its offer in the facts of a message is the shop's two packages,
+// paid online on the site, in Timișoara (api/_lib/shop.js, the same prices as the site); the laser's sessions of Admin → Oferte
+// (an offer of category „epilare” or named so, as content-boost.js) stay out, so no session alone is ever offered. The fixed
+// facts keep their laser line („Epilarea laser, EMS și detoxul se fac doar la Timișoara”)
 const sells = (o) => o.category !== 'epilare' && !LR().epil([o.key, o.title, o.adName, o.short].filter(Boolean).join(' '));
-const noEpil = (t) => String(t || '').split('\n').map((l) => l.replace(/Epilarea laser,\s*(\S)/i, (m, c) => c.toUpperCase())).filter((l) => !LR().epil(l)).join('\n');
+const nbLei = (n) => Math.round(Number(n) || 0).toLocaleString('ro-RO') + ' lei';
+function epilText() {
+  try {
+    const S = require('./shop');
+    return S.catalog('Timișoara').filter((k) => k.ladder === 'epilare' && S.offered(k)).sort((a, b) => b.tier - a.tier)
+      .map((k) => '- ' + k.name + ': ' + nbLei(k.price) + ' în loc de ' + nbLei(k.full) + ', adică ' + nbLei(k.price / (k.ses || 1)) + ' ședința (Timișoara). Doar în pachet, cu plata online pe site, centrul360.com/tratament-epilare; nu se vând ședințe singulare de epilare.').join('\n');
+  } catch (e) { return ''; }
+}
 async function factsText() {
   if (facts && Date.now() - facts.at < 10 * 60e3) return facts.text;
   const N = require('../portal-nuki').lib;
-  const [offers, hours] = await Promise.all([N.offersText(sells).catch(() => ''), N.hoursText().catch(() => '')]);
-  const text = 'Acum: ' + new Date().toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest' }) + '.\n\nOfertele active:\n' + (offers || '-') + '\n\nClinicile:\n' + (hours || '-') + '\n\n' + noEpil(N.FACTS);
+  const [offers0, hours] = await Promise.all([N.offersText(sells).catch(() => ''), N.hoursText().catch(() => '')]);
+  const offers = [offers0, epilText()].filter(Boolean).join('\n');
+  const text = 'Acum: ' + new Date().toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest' }) + '.\n\nOfertele active:\n' + (offers || '-') + '\n\nClinicile:\n' + (hours || '-') + '\n\n' + N.FACTS;
   facts = { at: Date.now(), text };
   return text;
 }
@@ -270,14 +280,14 @@ function cardFacts(now) {
 }
 // the message, by Claude: { text } or { error }. o: { via: 'comment' | 'message' (a story reply or a message with the
 // word), maxBytes (room left for the link line), card (the word is about the card), epil (the word or the post is about
-// laser epilation, not sold any more since 25.11: no price, no consultation or booking for it) }
+// laser epilation: only its two packages, 2.12) }
 async function write(c, hit, o) {
   if (!process.env.ANTHROPIC_API_KEY) return { error: 'Lipsește cheia Claude' };
   const opt = o || {};
   const N = require('../portal-nuki').lib;
   const it = hit.item || {};
   const card = !!opt.card, epil = !!opt.epil;
-  const priceOk = !epil && (card || ABOUT_PRICE.test([it.topic, it.rubric, hit.keyword].join(' ')) || /c[aâ]t\s+cost|pre[tț]/i.test(c.text || ''));
+  const priceOk = card || ABOUT_PRICE.test([it.topic, it.rubric, hit.keyword].join(' ')) || /c[aâ]t\s+cost|pre[tț]/i.test(c.text || '');
   const system = [{ type: 'text', text: RULES, cache_control: { type: 'ephemeral' } }, { type: 'text', text: await factsText() }];
   const first = firstName(c);
   const what = it.kind === 'carousel' || it.kind === 'slideshow' ? 'caruselului' : it.kind === 'story' ? 'story-ului' : 'clipului';
@@ -289,7 +299,7 @@ async function write(c, hit, o) {
     (opt.via === 'message' ? 'Mesajul ei: ' : 'Comentariul ei: ') + clip(c.text, 500),
     facts ? 'Datele cardului (singurele prețuri pe care le poți da, exact așa): ' + facts : '',
     card ? 'Poți da prețurile cardului de mai sus; nu inventezi altele și nu spui câte carduri au rămas.' : priceOk ? 'Poți da prețul (postarea e despre preț sau ea îl cere), doar cel exact din „Ofertele active”.' : 'Fără prețuri în mesajul ăsta.',
-    epil ? 'Epilarea laser nu se mai programează acum: nu dai preț și nu propui consultație sau programare pentru ea; întrebarea de la final nu e despre epilare.' : '',
+    epil ? EPIL_ONLY : '',
     'Linkul îl adăugăm noi într-un rând separat, după mesajul tău: tu nu scrii niciun link și nu spui „vezi linkul de mai jos”.'].filter(Boolean).join('\n');
   let why = '';
   for (let i = 0; i < 3; i++) {
@@ -302,9 +312,11 @@ async function write(c, hit, o) {
   }
   return { error: 'Mesajul privat nu a ieșit cum trebuie (' + why + ')' };
 }
+// (laser epilation, 2.12: only its two packages, never a session alone)
+const EPIL_ONLY = 'Epilarea laser se vinde acum doar în cele două pachete de 8 ședințe din „Ofertele active” (doar la Timișoara, cu plata online pe site): nu propui ședințe singulare de epilare.';
 // the AI's message + the link line, inside Instagram's 1000 bytes: → { text, url } or { error }. A word or a post about
 // laser epilation (the narrow words of content-learn.js epil(), on the word, the topic, the tag, the hook, the rubric
-// and the text under the post), whatever its route: the neutral link and no price, consultation or booking for it
+// and the text under the post), whatever its route: its page (/tratament-epilare) and only its two packages
 async function compose(c, hit, via) {
   const it = hit.item || {};
   const epil = LR().epil([hit.keyword, it.topic, it.topicTag, it.hook, it.rubric, it.caption].join(' '));

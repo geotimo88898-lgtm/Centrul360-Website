@@ -3898,9 +3898,9 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     // laser epilation, the third pass: an old „Merge tare 🔥” mark on a post of it goes at the next run even when its
     // numbers meet the bar (and a mark the bar backs on it goes too; never shown, nobody told), the item's page gives it
     // no 🔥; the topics the producer reads are grouped from the posts not about it (a „fire păr” or „picioare” family made
-    // of its posts is not one); the keyword message about it (on a word of any route) has the neutral link, no price and
-    // no booking, a „păr” or „picioare” of another post is not it, and the facts it gets have no offer or line of it; a
-    // story sequence with one frame of it goes out with none of its frames
+    // of its posts is not one); the keyword message about it (on a word of any route; the laser sold again from 2.12, only in
+    // its two packages) links /tratament-epilare and its facts have the two packages and no session alone, a „păr” or
+    // „picioare” of another post is not it; a story sequence with one frame of it goes out with none of its frames
     {
       const ST = require('../api/_lib/content-stats'), PL = require('../api/_lib/content-plan'), LR = require('../api/_lib/content-learn'), DM = require('../api/_lib/content-dm');
       const GK = 'data/content/growth.json', keepCK = rd(CK, []), keepGrowth = rd(GK, []);
@@ -3963,12 +3963,17 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
           await dm('Red Sculpt: picioare mai ferme', 'INFO', 'INFO cât costă?'), await dm('Rezultate care par ireale', 'INFO', 'INFO cât costă?')];
       } catch (e) { dmErr = e.message; }
       NU.ask = keepAsk; if (keepKey == null) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = keepKey;
-      const NO_EP = 'Epilarea laser nu se mai programează';
-      const neutral = (x) => /^https:\/\/www\.centrul360\.com\/\?utm_source=instagram&utm_medium=dm/.test(x.url) && !/programare|\/start|riduri|gusa|celulita|epilare/.test(x.url);
-      const epilMsg = (x) => !x.err && neutral(x) && x.q.includes(NO_EP) && x.q.includes('Fără prețuri în mesajul ăsta.') && !x.q.includes('Poți da prețul');
+      // (laser epilation sold again from 2.12, only in its two packages: its page, its two packages in the facts and in the
+      // message's rules, a price only when she asks, as for any treatment; never a session alone)
+      const EP = 'Epilarea laser se vinde acum doar în cele două pachete';
+      const epPage = (x) => /^https:\/\/www\.centrul360\.com\/tratament-epilare\?utm_source=instagram&utm_medium=dm/.test(x.url);
+      const epilMsg = (x) => !x.err && epPage(x) && x.q.includes(EP);
       const sys = (D[0] || {}).system || '', offersPart = (sys.split('Ofertele active:')[1] || '').split('Clinicile:')[0];
-      const dmOk = !dmErr && D.length === 7 && D.slice(0, 5).every(epilMsg) && D.slice(5).every((x) => !x.err && !x.q.includes(NO_EP) && x.q.includes('Poți da prețul') && !/epilare/.test(x.url)) &&
-        !!offersPart.trim() && !/epil|laser/i.test(offersPart) && !/Epilarea laser/.test(sys) && /EMS și detoxul se fac doar la Timișoara/.test(sys) && /HIFU/i.test(offersPart);
+      const dmOk = !dmErr && D.length === 7 && D.slice(0, 5).every(epilMsg) && D[3].q.includes('Poți da prețul') && D[0].q.includes('Fără prețuri în mesajul ăsta.') &&
+        D.slice(5).every((x) => !x.err && !x.q.includes(EP) && x.q.includes('Poți da prețul') && !/epilare/.test(x.url)) &&
+        !!offersPart.trim() && /Epilare laser Full Body · 8 ședințe: 3\.120 lei în loc de 7\.360 lei, adică 390 lei ședința/.test(offersPart) &&
+        /Epilare laser inghinal total și axile · 8 ședințe: 1\.520 lei în loc de 2\.720 lei, adică 190 lei ședința/.test(offersPart) &&
+        offersPart.split('\n').filter((l) => /epil|laser/i.test(l)).length === 2 && /Epilarea laser, EMS și detoxul se fac doar la Timișoara/.test(sys) && /HIFU/i.test(offersPart);
       // posting: the sequence with an epilation frame goes neither by the API nor as De postat, the other one does; a De
       // postat card of its first frame goes back to waiting
       const sA = { on: true, storyMode: 'auto', nets: { ig: true, fb: true }, modes: { ig: 'auto', fb: 'auto' } }, sP = { on: true, nets: { ig: true, fb: true }, modes: { ig: 'app', fb: 'app' } };
@@ -3976,9 +3981,9 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
       const sc = seqE(); Object.assign(sc[0].plan[0], { state: 'todo', todoAt: iso(now) });
       PL.reflow(sc, sP, now);
       const seqOk = dA.join() === 'qa-e3g0,qa-e3g1' && dP.join() === 'qa-e3g0,qa-e3g1' && sc[0].plan[0].state === 'planned' && !sc[0].plan[0].todoAt;
-      check('CT', 'laser epilation, the third pass: an old Merge tare 🔥 of it goes even when its numbers meet the bar (never 🔥 on its page), its families never in the producer\'s topics, its keyword message neutral on any route (a „păr” or „picioare” of another post is not it, no offer of it in the facts), a story sequence with a frame of it never goes',
+      check('CT', 'laser epilation, the third pass: an old Merge tare 🔥 of it goes even when its numbers meet the bar (never 🔥 on its page), its families never in the producer\'s topics, its keyword message (sold again from 2.12, only its two packages) goes to /tratament-epilare on any route with the two packages in the facts and no session alone (a „păr” or „picioare” of another post is not it), a story sequence with a frame of it never goes',
         hotOk && topicsOk && dmOk && seqOk,
-        { ha: ha || haErr, hot: [hotBefore('qa-e3hk'), hotAfter('qa-e3he'), hotAfter('qa-e3hk'), !!hotAfter('qa-e3hh')], fvHold, cpT, lwT, dmErr, dm: D.map((x) => [x.url.replace(/\?.*/, ''), x.err, x.q.includes(NO_EP), x.q.includes('Poți da prețul')]), offers: offersPart.slice(0, 200), dA, dP, sc: sc[0].plan[0].state });
+        { dmOk, dmErr, dm: D.map((x) => [x.url.replace(/\?.*/, ''), x.err, x.q.includes(EP), x.q.includes('Poți da prețul')]), offers: offersPart.split('\n').filter((l) => /epil|laser/i.test(l)), ha: ha || haErr, hot: [hotBefore('qa-e3hk'), hotAfter('qa-e3he'), hotAfter('qa-e3hk'), !!hotAfter('qa-e3hh')], fvHold, cpT, lwT, dA, dP, sc: sc[0].plan[0].state });
     }
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }

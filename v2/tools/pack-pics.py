@@ -6,9 +6,10 @@ The owner, 2.12: „ai grijă la poze… nu sunt clean deloc, poate poți genera
 face looking left (to the words), the body ones without a face. They illustrate the package; they are never a result (the
 before and after pictures stay only the clinic's real ones).
 
-The laser's one package (2.12): epilare-1, a woman's smooth legs, the same light, no device.
+The laser's packages (2.12): epilare-1 (Full Body), a woman's smooth legs; epilare-2 (inghinal total and axile), a woman in a
+black high-cut bodysuit, one arm raised (the smooth underarm), the hand at the hip; the same light, no device.
 
-  python3 v2/tools/pack-pics.py DIR [NAME …]    DIR holds gusa-1.png … corp-3.png, epilare-1.png; writes 480×640 WebP
+  python3 v2/tools/pack-pics.py DIR [NAME …]    DIR holds gusa-1.png … corp-3.png, epilare-1.png, epilare-2.png; writes 480×640 WebP
                                                copies here (only the NAMEs given, e.g. epilare-1; none: all of them)
 """
 import sys, os
@@ -16,7 +17,7 @@ from PIL import Image
 src = sys.argv[1]
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'brand_asset', 'pachete')
 os.makedirs(out, exist_ok=True)
-ALL = ['%s-%d' % (area, tier) for area in ('gusa', 'fata', 'corp') for tier in (1, 2, 3)] + ['epilare-1']
+ALL = ['%s-%d' % (area, tier) for area in ('gusa', 'fata', 'corp') for tier in (1, 2, 3)] + ['epilare-1', 'epilare-2']
 for name in sys.argv[2:] or ALL:
     im = Image.open(os.path.join(src, name + '.png')).convert('RGB')
     w, h = im.size
