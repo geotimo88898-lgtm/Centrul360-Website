@@ -918,7 +918,8 @@
    "Gât",
    "Contur mandibular",
    "Pomeți",
-   "Frunte"
+   "Frunte",
+   "Decolteu"
   ],
   "sess": [
    1,
@@ -1112,12 +1113,21 @@
      "10-15 minute, fără pauză"
     ]
    },
+   "Decolteu": {
+    "kind": "Decolteu · fermitate",
+    "promise": "Pentru pielea decolteului care și-a pierdut din fermitate.",
+    "bullets": [
+     "Strânge pielea decolteului",
+     "Fără ace, fără operație",
+     "Fără pauză, fără recuperare"
+    ]
+   },
    "Full Face": {
     "kind": "Toată fața",
     "promise": "Lifting pe toată fața, fără bisturiu.",
     "bullets": [
      "Strânge pielea lăsată a feței",
-     "Frunte, obraji, maxilar și gât",
+     "Gușa, conturul, pomeții și fruntea",
      "Fără bisturiu, fără recuperare"
     ]
    }
@@ -1292,7 +1302,7 @@
    "Frunte",
    "Pomeți",
    "Contur mandibular",
-   "Gât"
+   "Gușă"
   ],
   "sess": [
    1,
@@ -1304,14 +1314,14 @@
   "promise": "Lifting pe toată fața, fără bisturiu.",
   "bullets": [
    "Strânge pielea lăsată a feței",
-   "Frunte, obraji, maxilar și gât",
+   "Gușa, conturul, pomeții și fruntea",
    "Fără bisturiu, fără recuperare"
   ],
   "tiles": [
    {
     "icon": "face",
     "t": "Pe toată fața",
-    "s": "Frunte, obraji, linia maxilarului și gât."
+    "s": "Fruntea, pomeții, conturul și gușa."
    },
    {
     "icon": "target",
@@ -1327,7 +1337,7 @@
   "results": [],
   "how": {
    "h": "Lifting prin colagen, <em>pe toată fața.</em>",
-   "text": "Ultrasunete focalizate care stimulează colagenul și liftează pielea pe toată fața: frunte, obraji, linia maxilarului și gât. HIFU acționează în profunzime, pentru un lifting mai pronunțat; colagenul nou se formează treptat.",
+   "text": "Ultrasunete focalizate care stimulează colagenul și liftează pielea pe toată fața: fruntea, pomeții, conturul și gușa. HIFU acționează în profunzime, pentru un lifting mai pronunțat; colagenul nou se formează treptat.",
    "steps": [
     {
      "b": "Punctele de energie",

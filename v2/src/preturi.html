@@ -146,6 +146,7 @@ description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, 
 .pl-r small{ font-size:13.5px; line-height:1.35; color:var(--l2); }
 .pl-r em{ flex:none; font-style:normal; font-size:17px; font-weight:700; letter-spacing:-.02em; white-space:nowrap; font-variant-numeric:tabular-nums; }
 .pl-r em small{ margin-left:3px; font-size:12.5px; font-weight:500; color:var(--l3); }
+.pl-r em small.dl{ margin:0 4px 0 0; }
 .pl-r svg{ flex:none; width:16px; height:16px; color:var(--l3); }
 @media (hover:hover){ .pl-r:hover b{ text-decoration:underline; text-underline-offset:3px; } }
 .pl-go{ display:flex; justify-content:center; margin-top:26px; }
@@ -164,8 +165,13 @@ description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, 
   var G = [['corp', 'Corp'], ['gusa', 'Gușă și contur'], ['fata', 'Față']];
   var row = function (p) {
     var url = B + 'tratament-' + (p.need === 'epilare' ? 'epilare' : p.id);
-    var sub = (p.zones && p.zones.length ? 'O zonă: ' + p.zones.join(', ') : '') + (p.minutes ? (p.zones && p.zones.length ? ' · ' : '') + p.minutes + ' min' : '') + (p.cities.length === 1 ? ' · doar ' + p.cities[0] : '');
-    return '<a class="pl-r" href="' + url + '"><span><b>' + esc(p.name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em>' + lei(p.full) + '<small>/ ședință</small></em>' + CH + '</a>';
+    // (zones with a price of their own, HIFU Gât 350 and Decolteu 400, the owner 2.12: each price with its zones, „de la” the lowest)
+    var zs = p.zones || [], fz = function (z) { return p.zp && p.zp[z] ? p.zp[z].full : p.full; }, fs = [];
+    zs.forEach(function (z) { if (fs.indexOf(fz(z)) < 0) fs.push(fz(z)); });
+    fs.sort(function (a, b) { return a - b; });
+    var zt = !zs.length ? '' : fs.length > 1 ? 'O zonă: ' + fs.map(function (f) { return zs.filter(function (z) { return fz(z) === f; }).join(', ') + ', ' + lei(f).replace(' ', '\u00a0'); }).join('; ') : 'O zonă: ' + zs.join(', ');
+    var sub = zt + (p.minutes ? (zt ? ' · ' : '') + p.minutes + ' min' : '') + (p.cities.length === 1 ? ' · doar ' + p.cities[0] : '');
+    return '<a class="pl-r" href="' + url + '"><span><b>' + esc(p.name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em>' + (fs.length > 1 ? '<small class="dl">de la</small>' + lei(fs[0]) : lei(p.full)) + '<small>/ ședință</small></em>' + CH + '</a>';
   };
   var pre = window.C360Pre && window.C360Pre.shop;
   var get = function () { return fetch('/api/shop', { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }); };
@@ -219,9 +225,9 @@ description: Prețuri transparente pentru tratamente faciale, HIFU, BioLifting, 
   <div class="prt-grp" id="hifu">
     <div class="prt-gh rv"><h3>HIFU</h3><p>Ultrasunete focalizate de mare intensitate: lifting non-chirurgical, fermitate și redefinirea conturului facial și corporal.</p></div>
     <div class="card prt-list rv">
-      <div class="prt-it"><div class="prt-nm"><b>O zonă mică facială</b><span class="prt-d">10-15 min</span><p>Gușă, gât, contur mandibular, pomeți, periocular, perioral, frunte.</p><a class="more prt-go" href="{{base}}tratament-hifu">Vezi tratamentul{{arrow}}</a></div>
+      <div class="prt-it"><div class="prt-nm"><b>O zonă mică facială</b><span class="prt-d">10-15 min</span><p>Gușă, contur mandibular, pomeți, periocular, perioral, frunte. Gâtul (350 lei) și decolteul (400 lei), separat.</p><a class="more prt-go" href="{{base}}tratament-hifu">Vezi tratamentul{{arrow}}</a></div>
         <div class="prt-tr"><div><span>1 ședință</span><b>290 lei</b></div></div></div>
-      <div class="prt-it"><div class="prt-nm"><b>Full Face</b><span class="prt-d">90 min</span><p>Laxitate la nivelul întregii fețe, riduri și pierderea conturului facial.</p><a class="more prt-go" href="{{base}}tratament-hifu-full-face">Vezi tratamentul{{arrow}}</a></div>
+      <div class="prt-it"><div class="prt-nm"><b>Full Face</b><span class="prt-d">90 min</span><p>Laxitate la nivelul întregii fețe, riduri și pierderea conturului facial. Gușa, conturul, pomeții și fruntea; gâtul și decolteul, separat.</p><a class="more prt-go" href="{{base}}tratament-hifu-full-face">Vezi tratamentul{{arrow}}</a></div>
         <div class="prt-tr"><div><span>1 ședință</span><b>1020 lei</b></div><div><span>2 ședințe <i>-12%</i></span><b>1790 lei</b></div></div></div>
       <div class="prt-it"><div class="prt-nm"><b>O zonă corporală</b><span class="prt-d">50 min</span><p>Abdomen, brațe, coapse, gambe, zona lombară, zona sutien.</p><a class="more prt-go" href="{{base}}tratament-hifu-corp">Vezi tratamentul{{arrow}}</a></div>
         <div class="prt-tr"><div><span>1 ședință</span><b>620 lei</b></div><div><span>2 ședințe <i>-12%</i></span><b>1090 lei</b></div></div></div>

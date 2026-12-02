@@ -1,4 +1,15 @@
 {
-  "_": "Black Friday prices of their own (the owner, 2.12: „creștem prețul la BioLifting de la 85 la 119 lei, la acesta nu o să mai fie 50% reducere”; hidratare 250 din 350, Restart 190 din 300, Sebum Off 350 din 420, antirid 270 din 370, EMS 170 din 250). Product id (api/_lib/shop.js) → the price of one session on one zone while Black Friday is on. The crossed price stays the price list's; the price list's packages stay at half of their sessions one by one (the package is the better deal). Read by api/_lib/shop.js and v2/tratamente.py.",
-  "bf": { "biolifting": 119, "hidratare": 250, "restart": 190, "sebum-off": 350, "antirid": 270, "ems": 170 }
+  "_": "Black Friday prices of their own (the owner, 2.12: „creștem prețul la BioLifting de la 85 la 119 lei, la acesta nu o să mai fie 50% reducere”; hidratare 250 din 350, Restart 190 din 300, Sebum Off 350 din 420, antirid 270 din 370, EMS 170 din 250; then „mărești prețul la Liposonix de la 320 la 397, mai departe Red Sculpt îl mărești la 180”). Product id (api/_lib/shop.js) → the price of one session on one zone while Black Friday is on. The crossed price stays the price list's; the price list's packages stay at half of their sessions one by one (the package is the better deal). zones: a zone's own price, during Black Friday and after it (the owner, 2.12: „HIFU gușă să nu mai fie redus la 145 lei, să rămână 190 lei redus de la 290 lei”, „gât 249 redus de la 350 și decolteu 249 redus de la 400”, „contur tot 190 lei redus de la 290 lei”): product id → zone → what she pays and the crossed price; a zone not listed keeps the product's price. covers: the zones an all-zones option holds (the owner, 2.12: „HIFU Full Face nu include și gât sau decolteu, alea sunt separat”), text: what it covers, in her words. Read by api/_lib/shop.js and v2/tratamente.py.",
+  "bf": { "biolifting": 119, "hidratare": 250, "restart": 190, "sebum-off": 350, "antirid": 270, "ems": 170, "liposonix": 397, "radiofrecventa": 180 },
+  "zones": {
+    "hifu": {
+      "Gușă": { "price": 190, "full": 290 },
+      "Contur mandibular": { "price": 190, "full": 290 },
+      "Gât": { "price": 249, "full": 350 },
+      "Decolteu": { "price": 249, "full": 400 }
+    }
+  },
+  "covers": {
+    "hifu-full-face": { "zones": ["Gușă", "Contur mandibular", "Pomeți", "Frunte"], "text": "gușa, conturul, pomeții și fruntea" }
+  }
 }
