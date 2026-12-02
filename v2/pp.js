@@ -56,6 +56,14 @@
   // before /api/shop answers: the page's own estimate (v2/tratamente.py px_of: its price of its own, 2.12), else -pct%
   function estF(id, full) { var o = CFG.px && CFG.px[id]; return o ? o[0] : full; }
   function estP(id, full) { var o = CFG.px && CFG.px[id]; return o ? o[1] : Math.round(full * (100 - S.pct) / 100); }
+  // a zone's own price, during Black Friday and after it (api/_lib/shop.js zp; the owner, 2.12: HIFU Gușă and Contur 190 from
+  // 290, Gât 249 from 350, Decolteu 249 from 400): [the crossed price, what she pays], the server's once it answered, else the
+  // page's (v2/tratamente.py, CFG.zp); null: the zone has the treatment's price
+  function zpOf(z) {
+    var q = CAT && CAT[CFG.id];
+    if (q) { var o = q.zp && q.zp[z]; return o ? [o.full, o.price] : null; }
+    return (CFG.zp && CFG.zp[z]) || null;
+  }
   // the discount a price really is, never rounded up (api/_lib/shop.js pctOf)
   function pctOf(full, price) { return full > 0 && price < full ? Math.floor((full - price) * 100 / full + 1e-6) : 0; }
   function epiId(key, g) { return key === 'full-body' ? 'epilare-full-body' : 'epilare-' + key + (g === 'm' ? '-barbati' : ''); }
@@ -75,30 +83,45 @@
       var ff = CAT && CAT[FULLF[CFG.id]];
       return { id: FULLF[CFG.id], zone: '', label: FF, name: ff ? ff.name : CFG.name + ' ' + FF, full: ff ? ff.full : estF(FULLF[CFG.id], CFG.full), price: ff ? ff.price : estP(FULLF[CFG.id], CFG.full), ok: !CAT || !!ff };
     }
-    var q = CAT && CAT[CFG.id];
-    var full = q ? q.full : CFG.full;
-    return { id: CFG.id, zone: S.zone, label: S.zone, name: CFG.name + (S.zone ? ' ' + S.zone : ''), full: full, price: q ? q.price : estP(CFG.id, full), ok: !CAT || !!q };
+    var q = CAT && CAT[CFG.id], zz = zpOf(S.zone);
+    var full = zz ? zz[0] : q ? q.full : CFG.full;
+    return { id: CFG.id, zone: S.zone, label: S.zone, name: CFG.name + (S.zone ? ' ' + S.zone : ''), full: full, price: zz ? zz[1] : q ? q.price : estP(CFG.id, full), ok: !CAT || !!q };
   }
   // ---- the zones as a checklist (the owner, 2.12: „check box, în care să poți alege mai multe, iar dacă apasă cineva pe Full
   // Face să se bifeze toate”; a client could not find the Full Face price): several zones at once, their prices added up; the
   // all-zones option (Full Face / Full Body) ticks every zone at its own price; every zone ticked one by one becomes that option
   function allName() { var b = $('[data-tp-zone].all'); return b && !b.hidden ? b.getAttribute('data-tp-zone') : ''; }
   function zonesNow() { return $$('.tp-chips [data-tp-zone]:not(.all)').filter(function (b) { return !b.hidden; }).map(function (b) { return b.getAttribute('data-tp-zone'); }); }
+  // the zones its all-zones option holds (the owner, 2.12: „HIFU Full Face nu include și gât sau decolteu, alea sunt separat”):
+  // Full Body every zone; HIFU Full Face gușa, conturul, pomeții și fruntea (the server's covers, else the page's, CFG.cov). The
+  // others (HIFU Gât, Decolteu) are ticked on top of it, each with its own sessions, at its own price
+  function covInfo() {
+    var A = allName(); if (!A) return null;
+    var p = CAT && (A === FF ? CAT[FULLF[CFG.id]] : CAT[CFG.id + '-toate']), c = p ? p.covers : A === FF ? CFG.cov : null;
+    return c && c.length ? { zones: c, text: p ? p.coverText : CFG.covText } : null;
+  }
+  function covNow() { if (!allName()) return []; var c = covInfo(), zs = zonesNow(); return c ? zs.filter(function (z) { return c.zones.indexOf(z) > -1; }) : zs; }
+  var isCov = function (z) { return covNow().indexOf(z) > -1; };
+  // (S.zones while Full Face is ticked: only the zones apart from it)
+  var exNow = function () { return S.all ? S.zones.filter(function (z) { return !isCov(z); }) : []; };
   function lineFor(z) { var keep = S.zone; S.zone = z; var c = cur(); S.zone = keep; return c; }
   // what she chose, a line per zone with its own sessions (n); Full Face / Full Body one line with its own
   var withN = function (c, n) { c.n = n; return c; };
   function lines() {
     if (!ZONED) return [withN(cur(), S.n)];
-    if (S.all && allName()) return allDear(S.qa) ? zonesNow().map(function (z) { return withN(lineFor(z), S.qa); }) : [withN(lineFor(allName()), S.qa)];
+    if (S.all && allName()) {
+      var head = allDear(S.qa) ? covNow().map(function (z) { return withN(lineFor(z), S.qa); }) : [withN(lineFor(allName()), S.qa)];
+      return head.concat(exNow().map(function (z) { return withN(lineFor(z), qz(z)); }));
+    }
     return S.zones.map(function (z) { return withN(lineFor(z), qz(z)); });
   }
   // the all-zones option is never dearer than its zones one by one (EMS × 6: three 6-session packages, 2.250 lei; Full Body × 6
-  // has no package of its own, 3.060): then it is every zone at the zones' price, as the cart has it (v2/shop.js allRows)
+  // has no package of its own, 3.060; HIFU after Black Friday: Gușă, Contur, Pomeți and Frunte one by one cost less than Full
+  // Face): then it is its zones at the zones' prices, as the cart has it (v2/shop.js allRows)
   function allDear(n) {
-    var A = allName(), zs = zonesNow();
-    if (!A || !CAT || !zs.length) return false;
-    var cost = function (c) { var pk = packFor(c, n); return pk ? pk.price : c.price * n; };
-    return cost(lineFor(A)) > zs.length * cost(lineFor(zs[0]));
+    var A = allName(), cz = covNow();
+    if (!A || !CAT || !cz.length) return false;
+    return costAt(lineFor(A), n) > cz.reduce(function (s, z) { return s + costAt(lineFor(z), n); }, 0);
   }
   function totals(ls) {
     var t = 0, f = 0;
@@ -112,39 +135,52 @@
   // unticked gives back the zones she had before it; a zone taken out of it leaves the others at its sessions; a zone ticked comes
   // with 1 session; every zone ticked at the same sessions is Full Face / Full Body (the cheaper way, as the cart has it)
   var snap = function () { return { zones: S.zones.slice(), zq: Object.assign({}, S.zq) }; };
-  var maxQ = function () { return S.zones.length ? Math.max.apply(null, S.zones.map(qz)) : 1; };
+  // (the most sessions a zone Full Face holds has: a tick on Full Face comes with them)
+  var maxQ = function () { var cz = S.zones.filter(isCov); return cz.length ? Math.max.apply(null, cz.map(qz)) : 1; };
   function allUp(was) {
-    var A = allName(), zs = zonesNow();
-    if (!A || zs.length < 2 || !zs.every(function (z) { return S.zones.indexOf(z) > -1; }) || !zs.every(function (z) { return qz(z) === qz(zs[0]); })) return;
-    S.prev = was; S.qa = qz(zs[0]); S.all = true;
+    var A = allName(), cz = covNow();
+    if (!A || cz.length < 2 || !cz.every(function (z) { return S.zones.indexOf(z) > -1; }) || !cz.every(function (z) { return qz(z) === qz(cz[0]); })) return;
+    S.prev = was; S.qa = qz(cz[0]); S.all = true;
+    S.zones = S.zones.filter(function (z) { return !isCov(z); });
   }
   function toggleZone(v) {
-    var A = allName(), zs = zonesNow(), was = snap();
+    var A = allName(), zs = zonesNow(), cz = covNow(), was = snap(), on = false;
     if (A && v === A) {
-      if (!S.all) { S.prev = was; S.qa = maxQ(); S.all = true; }
-      else { var pv = S.prev; S.all = false; S.prev = null; S.zones = pv ? pv.zones.slice() : []; S.zq = pv ? Object.assign({}, pv.zq) : {}; }
-    } else if (S.all) {
+      // (ticked: the zones it holds go into it; unticked: the zones she had before it come back; Gât and Decolteu stay as they are)
+      if (!S.all) { S.prev = was; S.qa = maxQ(); S.all = true; S.zones = S.zones.filter(function (z) { return !isCov(z); }); }
+      else {
+        var pv = S.prev, ex = exNow(), zq = {};
+        S.all = false; S.prev = null;
+        S.zones = (pv ? pv.zones.filter(isCov) : []).concat(ex);
+        S.zones.forEach(function (z) { zq[z] = ex.indexOf(z) > -1 ? qz(z) : pv && pv.zq[z] || 1; });
+        S.zq = zq;
+      }
+    } else if (S.all && isCov(v)) {
+      // (a zone taken out of Full Face: the others it holds stay, at its sessions)
       S.all = false; S.prev = null;
-      S.zones = zs.filter(function (z) { return z !== v; }); S.zq = {};
-      S.zones.forEach(function (z) { S.zq[z] = S.qa; });
+      var ex2 = S.zones.slice();
+      S.zones = cz.filter(function (z) { return z !== v; }).concat(ex2);
+      cz.forEach(function (z) { if (z !== v) S.zq[z] = S.qa; });
     } else {
-      S.prev = null;
+      if (!S.all) S.prev = null;
       var i = S.zones.indexOf(v);
-      if (i > -1) { S.zones.splice(i, 1); delete S.zq[v]; } else { S.zones.push(v); S.zq[v] = 1; allUp(was); }
+      if (i > -1) { S.zones.splice(i, 1); delete S.zq[v]; } else { S.zones.push(v); S.zq[v] = 1; on = true; if (!S.all) allUp(was); }
     }
     S.zones = zs.filter(function (z) { return S.zones.indexOf(z) > -1; });
-    S.zone = S.all ? A : (S.zones.indexOf(v) > -1 ? v : (S.zones[S.zones.length - 1] || ''));
+    // (in focus: the zone just ticked, its photo and its words; else Full Face, else the last zone)
+    S.zone = on && !isCov(v) && S.zones.indexOf(v) > -1 ? v : S.all ? A : (S.zones.indexOf(v) > -1 ? v : (S.zones[S.zones.length - 1] || ''));
     paint();
   }
-  // a ticked zone's own sessions (1 to 10; the others keep theirs); Full Face / Full Body's: all of them at once
+  // a ticked zone's own sessions (1 to 10; the others keep theirs); Full Face / Full Body's: all its zones at once; a zone it does
+  // not hold (HIFU Gât, Decolteu) keeps its own under it too
   function stepZone(z, d) {
     var A = allName();
     if (A && z === A) { if (S.all) { S.qa = clamp(S.qa + d, 1, 10); paint(); } return; }
-    if (S.all || S.zones.indexOf(z) < 0) return;
+    if ((S.all && isCov(z)) || S.zones.indexOf(z) < 0) return;
     var was = snap();
     S.zq[z] = clamp(qz(z) + d, 1, 10);
-    allUp(was);
-    S.zone = S.all ? A : z;
+    if (!S.all) allUp(was);
+    S.zone = S.all && isCov(z) ? A : z;
     paint();
   }
   var keyOf = function (id, zone) { return id + '|' + (zone || ''); };
@@ -203,7 +239,7 @@
     var PLUS = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
     var CHECK = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
     var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    $('.wrap', sec).innerHTML = '<header class="tp-head"><p class="tp-eye">Se regăsește în pachetele</p><h2>Mai avantajos <em>în pachet.</em></h2><p class="tp-lead">Aceeași procedură, în pachetul care îți aduce rezultatul complet. Tot la -' + S.pct + '%.</p></header>' +
+    $('.wrap', sec).innerHTML = '<header class="tp-head"><p class="tp-eye">Se regăsește în pachetele</p><h2>Mai avantajos <em>în pachet.</em></h2><p class="tp-lead">Aceeași procedură, în pachetul care îți aduce rezultatul complet.</p></header>' +
       '<div class="tp-pairs">' + list.map(function (k) {
         var kz = k.zones.length ? z || k.zones[0] : '', on = !!S.inCart[keyOf(k.id, kz)], sv = pkSave(k), home = k.home || k.base || CFG.id;
         return '<article class="tp-pair tp-pk"><span class="th" aria-hidden="true"><img src="/brand_asset/tratamente/' + esc(home) + '-300.webp?v=2" alt="" loading="lazy" decoding="async"></span>' +
@@ -220,9 +256,10 @@
   var HX = null, heroImg = $('[data-tp-img]');
   var slug = function (z) { return String(z).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
   function heroName() {
-    var z = S.zone, pg = CFG.page || CFG.id;
+    var z = S.zone, pg = CFG.page || CFG.id, k = pg + '--' + slug(z);
     if (z === FF && FULLF[pg] && HX[FULLF[pg]]) return FULLF[pg];
-    if (z && z !== ALLZ && z !== FF && HX[pg + '--' + slug(z)]) return pg + '--' + slug(z);
+    // (a name in its place: the zone shows that photo, HIFU Decolteu the one of HIFU Gât, 2.12)
+    if (z && z !== ALLZ && z !== FF && HX[k]) return typeof HX[k] === 'string' && /^[a-z0-9-]+$/.test(HX[k]) ? HX[k] : k;
     return HX[pg] ? pg : '';
   }
   function heroPaint() {
@@ -256,7 +293,7 @@
   function perOf(ls, tot) {
     if (!ls.length) return 'bifează o zonă';
     var ns = ls.map(function (c) { return c.n || 1; }), n = ns[0];
-    if (S.all && ZONED && allName()) return S.qa > 1 ? S.qa + ' ședințe, pe toate zonele' : 'o ședință, pe toate zonele';
+    if (S.all && ZONED && allName()) { var ex = exNow(); return (S.qa > 1 ? S.qa + ' ședințe, pe ' : 'o ședință, pe ') + (covInfo() ? 'toată fața' : 'toate zonele') + (ex.length ? ' + ' + andJoin(ex) : ''); }
     if (ls.length === 1) return n > 1 ? (packFor(ls[0], n) ? 'pachet de ' : '') + n + ' ședințe · ' + lei(Math.round(tot / n)) + ' / ședință' : 'o ședință';
     var same = ns.every(function (x) { return x === n; }), sum = ns.reduce(function (a, b) { return a + b; }, 0);
     return ls.length + ' zone · ' + (same ? (n > 1 ? n + ' ședințe pe zonă' : 'o ședință pe zonă') : sum + ' ședințe în total');
@@ -265,17 +302,19 @@
     var ls = lines(), n = S.n, c = ls[0] || cur(), multi = ls.length > 1, T = totals(ls);
     var tot = T.tot, totF = T.full, none = !ls.length;
     pkSec(); heroPaint(); copyPaint();
-    $$('[data-tp-price]').forEach(function (el) { setText(el, lei(tot)); });
-    $$('[data-tp-full]').forEach(function (el) { setText(el, lei(totF)); });
+    // (no zone ticked: the lowest real price of a zone, „de la”, with its crossed price)
+    var low = none && ZONED ? zonesNow().map(lineFor).sort(function (a, b) { return a.price - b.price; })[0] : null;
+    $$('[data-tp-price]').forEach(function (el) { setText(el, low ? 'de la ' + lei(low.price) : lei(tot)); });
+    $$('[data-tp-full]').forEach(function (el) { setText(el, lei(low ? low.full : totF)); });
     $$('[data-tp-save]').forEach(function (el) { setText(el, 'Economisești ' + lei(totF - tot)); });
     var per = perOf(ls, tot);
     $$('[data-tp-per]').forEach(function (el) { if (el.textContent !== per) el.textContent = per; });
     // (Full Body / Full Face ticked: its name, also when it is every zone at the zones' price, allDear)
-    var A0 = S.all ? allName() : '';
-    var nm = none ? CFG.name : A0 ? CFG.name + ' ' + A0 : multi ? CFG.name + ' ' + andJoin(S.zones) : c.name;
+    var A0 = S.all ? allName() : '', ex0 = exNow();
+    var nm = none ? CFG.name : A0 ? CFG.name + ' ' + A0 + (ex0.length ? ' + ' + ex0.join(' + ') : '') : multi ? CFG.name + ' ' + andJoin(S.zones) : c.name;
     $$('[data-tp-name]').forEach(function (el) { setText(el, nm); });
-    $$('.tp-pct').forEach(function (el) { el.textContent = '-' + (totF > 0 ? pctOf(totF, tot) : S.pct) + '%'; });
-    var zn = $('[data-tp-zn]'), zl = none ? '' : A0 || (multi ? (ls.length > 2 ? ls.length + ' zone' : S.zones.join(' + ')) : c.label);
+    $$('.tp-pct').forEach(function (el) { el.textContent = '-' + (low ? pctOf(low.full, low.price) : totF > 0 ? pctOf(totF, tot) : S.pct) + '%'; });
+    var zn = $('[data-tp-zn]'), zl = none ? '' : A0 ? A0 + (ex0.length === 1 ? ' + ' + ex0[0] : ex0.length ? ' + ' + ex0.length + ' zone' : '') : (multi ? (ls.length > 2 ? ls.length + ' zone' : S.zones.join(' + ')) : c.label);
     if (zn && zn.textContent !== zl) {
       if (reduce) zn.textContent = zl;
       else { zn.classList.add('sw'); setTimeout(function () { zn.textContent = zl; zn.classList.remove('sw'); }, 220); }
@@ -285,29 +324,31 @@
     var A = allName();
     $$('[data-tp-zone]').forEach(function (b) {
       var bz = b.getAttribute('data-tp-zone');
-      var on = EPI ? bz === picked : bz === A ? S.all : (S.all || S.zones.indexOf(bz) > -1);
+      var on = EPI ? bz === picked : bz === A ? S.all : ((S.all && isCov(bz)) || S.zones.indexOf(bz) > -1);
       if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(on)); else b.classList.toggle('on', on);
       if (EPI) { var gx = b.getAttribute('data-gx') || 'fm'; var show = gx.indexOf(S.g) > -1 && (!CAT || !!CAT[epiId(b.getAttribute('data-tp-zone'), S.g)]); if (b.tagName === 'BUTTON') b.hidden = !show; else b.style.display = show ? '' : 'none'; }
     });
-    $$('.tp-map.pick [data-tp-region]').forEach(function (r) { var rz = r.getAttribute('data-tp-region'); r.classList.toggle('on', EPI ? rz === picked : S.all || S.zones.indexOf(rz) > -1); });
+    $$('.tp-map.pick [data-tp-region]').forEach(function (r) { var rz = r.getAttribute('data-tp-region'); r.classList.toggle('on', EPI ? rz === picked : (S.all && isCov(rz)) || S.zones.indexOf(rz) > -1); });
     // each zone's own price on its row, at its own sessions (its stepper under its name, once ticked); the all-zones option's
     // price on its row, with the sessions a tick on it brings (the most a zone has); „mai avantajos” on it when the zones ticked
     // cost as much or more
     if (ZONED) {
-      var zs = zonesNow(), mQ = S.all ? S.qa : maxQ();
+      var cz = covNow(), ci = covInfo(), mQ = S.all ? S.qa : maxQ();
       // (Full Face / Full Body at m sessions, never dearer than its zones at m: as the cart has it, v2/shop.js allRows)
-      var allAt = function (m) { return A && zs.length ? Math.min(costAt(lineFor(A), m), zs.length * costAt(lineFor(zs[0]), m)) : 0; };
+      var allAt = function (m) { return A && cz.length ? Math.min(costAt(lineFor(A), m), cz.reduce(function (s0, z) { return s0 + costAt(lineFor(z), m); }, 0)) : 0; };
       $$('.tp-ck [data-tp-zone]').forEach(function (b) {
         var bz = b.getAttribute('data-tp-zone'), isA = b.classList.contains('all'), r = b.closest('.tp-zr'), lz = lineFor(bz), ok = lz && lz.ok !== false && lz.price;
-        var on = isA ? S.all : S.all || S.zones.indexOf(bz) > -1, q = isA ? (S.all ? S.qa : 0) : !S.all && on ? qz(bz) : 0;
-        // (under Full Face / Full Body a zone costs nothing more and has no sessions of its own: „inclus”)
-        var t = !ok ? '' : isA ? lei(S.all ? tot : allAt(mQ)) : S.all ? 'inclus' : lei(on ? costAt(lz, q) : lz.price);
+        // (under Full Face / Full Body a zone it holds costs nothing more and has no sessions of its own: „inclus”; HIFU Gât and
+        // Decolteu, apart from it, keep their price and their sessions)
+        var inc = !isA && S.all && cz.indexOf(bz) > -1;
+        var on = isA ? S.all : inc || S.zones.indexOf(bz) > -1, q = isA ? (S.all ? S.qa : 0) : !inc && on ? qz(bz) : 0;
+        var t = !ok ? '' : isA ? lei(allAt(mQ)) : inc ? 'inclus' : lei(on ? costAt(lz, q) : lz.price);
         var el = $('[data-tp-zp]', b); if (el && el.textContent !== t) el.textContent = t;
         if (isA) {
-          var sm = $('.tp-zl small', b), sub = (bz === FF ? 'toată fața, ' : '') + 'toate cele ' + zs.length + ' zone' + (!S.all && mQ > 1 ? ', câte ' + mQ + ' ședințe' : '');
+          var sm = $('.tp-zl small', b), sub = (ci && ci.text ? 'toată fața: ' + ci.text : (bz === FF ? 'toată fața, ' : '') + 'toate cele ' + cz.length + ' zone') + (!S.all && mQ > 1 ? ', câte ' + mQ + ' ședințe' : '');
           if (sm && sm.textContent !== sub) sm.textContent = sub;
-          var sum = S.zones.reduce(function (s0, z) { return s0 + costAt(lineFor(z), qz(z)); }, 0);
-          b.classList.toggle('deal', !S.all && S.zones.length > 1 && !!ok && sum >= allAt(mQ));
+          var zc = S.zones.filter(function (z) { return cz.indexOf(z) > -1; }), sum = zc.reduce(function (s0, z) { return s0 + costAt(lineFor(z), qz(z)); }, 0);
+          b.classList.toggle('deal', !S.all && zc.length > 1 && !!ok && sum >= allAt(mQ));
         }
         if (r) { r.classList.toggle('on', on); stepPaint($('.tp-zs', r), q); }
       });
@@ -405,21 +446,23 @@
     cartSig = sig;
     if (!mine.length) return;
     if (!ZONED) { if (mine.length === 1 && !mine[0].zone) S.n = mine[0].ses; return; }
-    var A = allName(), zs = zonesNow(), al = mine.filter(function (x) { return x.all; })[0];
+    var A = allName(), zs = zonesNow(), cz = covNow(), al = mine.filter(function (x) { return x.all; })[0];
+    var zq = {}; mine.forEach(function (x) { if (!x.all && zs.indexOf(x.zone) > -1) zq[x.zone] = x.ses; });
+    // (the zones apart from Full Face, HIFU Gât and Decolteu, with their sessions)
+    var apart = function () { S.zones = zs.filter(function (z) { return zq[z] && cz.indexOf(z) < 0; }); S.zones.forEach(function (z) { S.zq[z] = zq[z]; }); };
     if (al && A) {
       if (!S.all) S.prev = snap();
-      S.all = true; S.qa = al.ses;
+      S.all = true; S.qa = al.ses; apart();
     } else {
-      var zq = {}; mine.forEach(function (x) { if (!x.all && zs.indexOf(x.zone) > -1) zq[x.zone] = x.ses; });
       var zl = zs.filter(function (z) { return zq[z]; });
       if (!zl.length) return;
-      if (A && zs.length > 1 && zl.length === zs.length && zl.every(function (z) { return zq[z] === zq[zl[0]]; })) { if (!S.all) S.prev = snap(); S.all = true; S.qa = zq[zl[0]]; }
+      if (A && cz.length > 1 && cz.every(function (z) { return zq[z]; }) && cz.every(function (z) { return zq[z] === zq[cz[0]]; })) { if (!S.all) S.prev = snap(); S.all = true; S.qa = zq[cz[0]]; apart(); }
       else {
         S.all = false; S.prev = null; S.zones = zl; S.zq = zq;
         if (first && ZONA && zs.indexOf(ZONA) > -1 && !zq[ZONA]) { S.zq[ZONA] = 1; S.zones = zs.filter(function (z) { return S.zq[z]; }); }
       }
     }
-    S.zone = S.all ? A : first && ZONA && S.zones.indexOf(ZONA) > -1 ? ZONA : S.zones.indexOf(S.zone) > -1 ? S.zone : S.zones[S.zones.length - 1];
+    S.zone = S.all ? (S.zones.indexOf(S.zone) > -1 ? S.zone : A) : first && ZONA && S.zones.indexOf(ZONA) > -1 ? ZONA : S.zones.indexOf(S.zone) > -1 ? S.zone : S.zones[S.zones.length - 1];
   }
 
   // ---- the cart (v2/shop.js): its new API add({id, zone, qty}, from) opens its own popup; the older add(id, zone, qty) does not
@@ -554,8 +597,8 @@
       $$('[data-tp-pair]').forEach(function (el) {
         var b = $('[data-tp-plus]', el), p = b && CAT[b.getAttribute('data-tp-plus')];
         if (!p) { if (b) b.hidden = true; return; }
-        var pp = $('[data-tp-pp]', el), pf = $('[data-tp-pf]', el);
-        if (pp) pp.textContent = lei(p.price); if (pf) pf.textContent = lei(p.full);
+        var pp = $('[data-tp-pp]', el), pf = $('[data-tp-pf]', el), pzz = pairZone(p), o = pzz && p.zp && p.zp[pzz];
+        if (pp) pp.textContent = lei(o ? o.price : p.price); if (pf) pf.textContent = lei(o ? o.full : p.full);
       });
       syncCart(); cartSync(); paint(); tick();
     }).catch(function () { /* the page keeps the list price at -50% */ });
