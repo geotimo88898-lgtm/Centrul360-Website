@@ -38,6 +38,31 @@
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } } };
   const digits = (p) => String(p || '').replace(/\D/g, '');
   const phoneOk = (p) => { const d = digits(p); return /^07\d{8}$/.test(d) || /^7\d{8}$/.test(d) || /^40?7\d{8}$/.test(d) || (d.length >= 11 && d.length <= 15 && !/^0/.test(d)); };
+  // Google Ads, „Cumpărare online (site)” (the clinic's new account, 2.12): sent when the server says an order is paid (the
+  // moment the server tells Meta its Purchase, api/_lib/pay.js), with the sum paid in lei and the order's id; once per order on
+  // this device (a reload, a back or another tab never send it again, and Google drops a second one by its transaction_id).
+  // Never for a payment that failed or still waits, the 1 leu test, a payment link or a myPOS test account; nothing on a page
+  // without the Google tag (the /v2/ preview). This device keeps `done` (the orders sent, or never to be sent: a test) and
+  // `sums` (each order's sum, for a page that comes back with ?plata= and knows none)
+  const GADS_BUY = 'AW-18608794841/hcOWCPCO08MdENnZrqlF', GADS_KEY = 'c360-gads-buy', gadsDone = {};
+  const gadsKept = () => { const x = store.get(GADS_KEY) || {}; return { done: Array.isArray(x.done) ? x.done : [], sums: x.sums && typeof x.sums === 'object' ? x.sums : {} }; };
+  const gadsTest = (kind, sandbox) => !!sandbox || kind === 'test' || kind === 'custom';
+  function gadsMade(x) {
+    if (!x || !x.orderId) return;
+    const k = gadsKept(), sums = {};
+    if (gadsTest(x.kind, x.sandbox)) k.done = k.done.concat(x.orderId).slice(-30);
+    else if (Number(x.amount) > 0) k.sums[x.orderId] = Number(x.amount);
+    Object.keys(k.sums).slice(-10).forEach((id) => { sums[id] = k.sums[id]; });
+    store.set(GADS_KEY, { done: k.done, sums });
+  }
+  function gadsBuy(orderId, amount, kind, sandbox) {
+    if (!orderId || gadsTest(kind, sandbox) || typeof window.gtag !== 'function' || gadsDone[orderId]) return;
+    const k = gadsKept(), value = Math.round((Number(amount) || Number(k.sums[orderId]) || 0) * 100) / 100;
+    if (!(value > 0) || k.done.indexOf(orderId) >= 0) return;
+    gadsDone[orderId] = 1;
+    store.set(GADS_KEY, { done: k.done.concat(orderId).slice(-30), sums: k.sums });
+    try { window.gtag('event', 'conversion', { send_to: GADS_BUY, value, currency: 'RON', transaction_id: orderId }); } catch (e) { /* no tag */ }
+  }
 
   let statusP = null, lastStatus = null;
   function status() {
@@ -246,6 +271,7 @@
         if (known && order.url) link = order.url;
         if (known && !order.contactError && known.name === fv('name') && known.phone === fv('phone')) saidContact(known);
         order.kind = o.kind;
+        gadsMade(order);
         if (o.onOrder) o.onOrder({ orderId: order.orderId, key: order.key, amount: order.amount });
         post({ action: 'trace', orderId: order.orderId, key: order.key, step: 'ua', code: uaWord() }, true).catch(() => {});
         if ((order.provider || st.provider) !== way) { way = order.provider; screen(); } else refreshSum();
@@ -385,6 +411,7 @@
     function paidNow(confirmed) {
       store.set('c360-pay-pending', null);
       const out = { paid: true, orderId: order.orderId, amount: order.amount, confirmed: !!confirmed };
+      if (confirmed) gadsBuy(order.orderId, order.amount, order.kind || o.kind, order.sandbox);
       if (o.onPaid) o.onPaid(out);
       if (!o.mount) paint(stateHtml('ok', 'Plătit', confirmed ? 'Mulțumim! Confirmarea vine și pe WhatsApp.' : 'Plata e în confirmare la bancă. Îți scriem pe WhatsApp imediat ce vine.', '<button type="button" class="cp-btn" data-cp-done>Gata</button>'));
       finish(out);
@@ -572,6 +599,7 @@
     const shut = () => { stop = true; sheet.classList.remove('open'); document.documentElement.style.overflow = ''; setTimeout(() => sheet.remove(), 400); };
     sheet.addEventListener('click', (e) => { if (e.target.closest('[data-cp-x]')) shut(); });
     const check = (n) => post({ action: 'check', orderId: p.orderId, key: p.key }).then((r) => {
+      if (r.paid) gadsBuy(p.orderId, p.amount, r.kind || p.kind);
       if (stop) return;
       if (r.paid) { try { localStorage.removeItem('c360-pay-pending'); } catch (e) { /* private mode */ } paidOut(p.orderId, r.kind || p.kind); say('ok', 'Plătit', (p.amount ? lei(p.amount) + ' · ' : '') + ((r.kind || p.kind) === 'card' ? 'Plata e confirmată 🎉 Cardul tău de Sărbători vine acum pe WhatsApp.' : 'Programarea e confirmată. Confirmarea vine și pe WhatsApp.')); return; }
       if (r.status && r.status !== 'open') { try { localStorage.removeItem('c360-pay-pending'); } catch (e) { /* private mode */ } if (q.get('plata')) say('bad', 'Plata nu a trecut', 'Banii nu au fost luați. Poți încerca din nou din programare.'); else shut(); return; }
