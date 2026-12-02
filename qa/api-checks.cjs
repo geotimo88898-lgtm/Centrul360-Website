@@ -3265,6 +3265,80 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
 
+  // CT. „Merge tare 🔥” (the owner, 2.12, on two posts marked with 4 likes: „cum adică merge tare? dă-mi doar postări care
+  // chiar sunt bune”): only a post really good on a network in its first 72 hours (views at least max(2.000, its
+  // followers), interactions at least 60 and 4% of the views, at least 3× the network's median at the same age); the
+  // marks of the looser rule go at the next run, nobody told; one that meets the bar is told once; Insights and the
+  // item's page never show a mark the bar doesn't back, and the page has no section at all when none does
+  {
+    const ST = require('../api/_lib/content-stats');
+    const CK = 'data/content/items.json', GK = 'data/content/growth.json', NK = 'data/notifications.json', SK = 'data/content/state.json';
+    const keepItems = rd(CK, []), keepGrowth = rd(GK, []), keepState = rd(SK, null);
+    const now = Date.now(), H = 3600e3, iso = (ms) => new Date(ms).toISOString();
+    const hid = (n) => '00000000-0000-4000-8000-00000000e0' + String(n).padStart(2, '0');
+    // a reel posted on Instagram `hrs` hours ago, its numbers read now
+    const post = (n, hrs, st, o) => Object.assign({ id: hid(n), kind: 'reel', state: 'ready', review: 'approved', topic: 'Proba merge tare ' + n, week: day(-7), createdAt: iso(now - (hrs + 5) * H), files: [], cover: '',
+      plan: [{ net: 'ig', kind: 'reel', at: iso(now - hrs * H), postedAt: iso(now - hrs * H), state: 'posted', postId: 'qa-hot-' + n }], stats: { ig: Object.assign({ at: iso(now) }, st) } }, o || {});
+    // four older posts to compare with: about 64 views at 2 hours, 105 at 6 hours, 625 at 30 hours
+    const peers = [[60, 100], [62, 104], [66, 106], [70, 110]].map(([v2, v6], i) => post(10 + i, 200, { views: 900, likes: 30 },
+      { snaps: { ig: [{ g: 2, h: 2, v: v2, i: 3 }, { g: 6, h: 6, v: v6, i: 5 }, { g: 24, h: 24, v: 600, i: 20 }, { g: 72, h: 72, v: 800, i: 30 }] } }));
+    // the screenshot's two, marked by the old rule: 369 views and 4 likes in 6 hours (×3,5), 199 views in 2 hours (×3,1)
+    const old = (h, views, med, x) => ({ net: 'ig', at: iso(now - H), h, views, med, x });
+    const pA = post(1, 6, { views: 369, likes: 4, comments: 0, shares: 0, saves: 0 }, { hot: old(6, 369, 105, 3.5) });
+    const pB = post(2, 2, { views: 199, likes: 3, comments: 1, shares: 0, saves: 0 }, { hot: old(2, 199, 64, 3.1) });
+    // really good: 2.500 views and 120 interactions (4,8%) in 30 hours, 4 times the usual at that age
+    const good = { views: 2500, likes: 90, comments: 12, shares: 8, saves: 10 };
+    const pG = post(3, 30, good);
+    // marked by the old rule, 4 days old: its first 72 hours (its last snapshot then) meet the bar, so it stays
+    const pK = post(4, 100, { views: 3600, likes: 200, comments: 20 }, { snaps: { ig: [{ g: 24, h: 24, v: 2600, i: 150 }, { g: 72, h: 71.5, v: 3300, i: 190 }] },
+      hot: Object.assign(old(24, 2600, 600, 4.3), { at: iso(now - 76 * H) }) });
+    const fol = { ig: 1750, fb: 4300 }, list = peers.concat([pA, pB, pG, pK]);
+    // the bar, part by part (pure; the screenshot's two judged as fresh posts, without their old marks)
+    const found = ST.hotCheck(list.map((x) => Object.assign({}, x, { hot: undefined })), now, fol), g0 = found.find((x) => x.it.id === pG.id);
+    const variant = (st, o) => ST.hotCheck((o && o.peers || peers).concat([post(5, (o && o.hrs) || 30, st)]), now, (o && o.fol) || fol).length;
+    const flat = peers.map((p) => Object.assign({}, p, { snaps: { ig: [{ g: 24, h: 24, v: 900, i: 20 }, { g: 72, h: 72, v: 900, i: 30 }] } }));
+    check('CT', 'Merge tare: the screenshot\'s 369 views and 4 likes at ×3,5 is not; 2.500 views, 120 interactions at ×4 is', found.length === 1 && g0 && g0.x === 4 && g0.views === 2500 && g0.inter === 120 && g0.fol === 1750,
+      found.map((x) => [x.it.topic, x.views, x.inter, x.x]));
+    const parts = { followers: variant(good, { fol: { ig: 3000 } }), er: variant({ views: 2500, likes: 99 }), views: variant({ views: 1999, likes: 400 }), x: variant(good, { peers: flat }),
+      twoPeers: variant(good, { peers: peers.slice(0, 2) }), h80: variant(good, { hrs: 80 }), h71: variant(good, { hrs: 71 }), total: variant({ views: 2500, interactions: 120 }), totalLow: variant({ views: 2500, likes: 200, interactions: 90 }) };
+    check('CT', 'Merge tare: every part holds (views under its followers, interactions under 4%, under 2.000 views, under ×3, 2 posts to compare, past 72 hours: no; the network\'s own total counts)',
+      !parts.followers && !parts.er && !parts.views && !parts.x && !parts.twoPeers && !parts.h80 && parts.h71 === 1 && parts.total === 1 && !parts.totalLow, parts);
+    // the clock's next run: the two old marks go (nobody told), the good post is marked and told once, the old mark the
+    // bar backs after all keeps its place with its numbers (nobody told again); the run after it changes nothing
+    wr(CK, list); wr(GK, [{ day: TODAY, ig: 1750, fb: 4300, tt: 12, yt: 3 }]);
+    const told = (it) => rd(NK, []).filter((n) => n.tag === 'ct-hot-' + it.id);
+    const r1 = await ST.run({ now, budgetMs: 3000 });
+    const L1 = rd(CK, []), by1 = (it) => L1.find((x) => x.id === it.id) || {};
+    check('CT', 'Merge tare: the next run takes the screenshot\'s two marks off, nobody told', !by1(pA).hot && !by1(pB).hot && !told(pA).length && !told(pB).length &&
+      ((r1.hot || {}).cleared || []).slice().sort().join() === [pA.id, pB.id].sort().join(), { hot: r1.hot, a: by1(pA).hot, b: by1(pB).hot, told: told(pA).length + told(pB).length });
+    const tG = told(pG), hG = by1(pG).hot || {}, hK = by1(pK).hot || {};
+    check('CT', 'Merge tare: the post that meets the bar is marked with its numbers and told once („MERGE TARE 🔥”, opens Insights)', hG.views === 2500 && hG.inter === 120 && hG.x === 4 && hG.h === 30 && hG.fol === 1750 &&
+      tG.length >= 1 && new Set(tG.map((n) => n.employeeId)).size === tG.length && tG.every((n) => /^MERGE TARE 🔥/.test(n.title) && n.go === 'continut/insights'), { hot: hG, told: tG.map((n) => n.title) });
+    check('CT', 'Merge tare: an old mark whose first 72 hours meet the bar stays, with those numbers, nobody told again', hK.views === 3300 && hK.inter === 190 && hK.h === 71.5 && hK.at === pK.hot.at && !told(pK).length, hK);
+    const r2 = await ST.run({ now: now + 60e3, budgetMs: 3000 });
+    check('CT', 'Merge tare: the run after it changes nothing and tells nobody again', !r2.hot && told(pG).length === tG.length && !!by1(pG).hot && !!(rd(CK, []).find((x) => x.id === pG.id) || {}).hot,
+      { hot: r2.hot, told: told(pG).length });
+    // Insights and the item's page: only what the bar backs; an old mark (written back by hand, no run since) shows nowhere
+    wr(CK, rd(CK, []).map((x) => (x.id === pA.id ? Object.assign({}, x, { hot: pA.hot }) : x)));
+    const R1 = await api('admin', 'portal-content', { action: 'results' }), G1 = await api('admin', 'portal-content', { action: 'get' });
+    const vA = (G1.items || []).find((x) => x.id === pA.id), vG = (G1.items || []).find((x) => x.id === pG.id);
+    check('CT', 'Merge tare in Insights: only the posts that meet the bar; an old mark shows nowhere (Insights, the 🔥, the item\'s page)', (R1.hot || []).map((x) => x.id).sort().join() === [pG.id, pK.id].sort().join() &&
+      !!vA && vA.hot === null && !!vG && !!vG.hot && vG.hot.views === 2500, { hot: (R1.hot || []).map((x) => [x.id, x.views]), a: vA && vA.hot, g: vG && vG.hot });
+    // the page: the section with the posts that meet the bar, none at all when nothing does (no empty box, no line)
+    const pageSrc = fs.readFileSync(path.join(__dirname, '..', 'portal-continut.js'), 'utf8');
+    const hb = (/ {2}function hotBlock\(R\) \{[\s\S]*?\n {2}\}\n/.exec(pageSrc) || [''])[0];
+    let html1 = '', html0 = 'x', R0 = {}, err = '';
+    try {
+      const hotBlock = new Function('esc', 'icon', 'cov', 'badge', 'k', 'pl', 'x1', 'known', hb + 'return hotBlock;')(String, () => '', () => '', (n) => n, String, (n, a, b) => n + ' ' + b, (v) => 'x' + v, () => true);
+      wr(CK, list.filter((x) => x.id !== pG.id && x.id !== pK.id));
+      R0 = await api('admin', 'portal-content', { action: 'results' });
+      html1 = hotBlock(R1); html0 = hotBlock(R0);
+    } catch (e) { err = e.message; }
+    check('CT', 'Merge tare on the page: the section with „Fă reclamă din asta” when a post meets the bar, no section at all when none does', /Merge tare/.test(html1) && /Fă reclamă din asta/.test(html1) &&
+      Array.isArray(R0.hot) && !R0.hot.length && html0 === '', { err, with: html1.slice(0, 120), hot0: R0.hot, without: html0 });
+    wr(CK, keepItems); wr(GK, keepGrowth); if (keepState) wr(SK, keepState); else fs.rmSync(f(SK), { force: true });
+  }
+
   // the independent second reading agrees with production on the harness's data
   {
     const lh = await api('admin', 'lead-health', null, 'verify=1');
