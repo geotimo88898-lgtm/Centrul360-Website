@@ -1399,8 +1399,9 @@
   // a package's price: the price, big, and the crossed price beside it (the owner, 2.12: „nu scrie ca la carduri, în loc de
   // aia cu plătești / primești scrie doar prețul și prețul tăiat”); the crossed one is its sessions one by one at the price list
   var priceHtml = function (price, full) { return '<p class="pst-pz"><b>' + lei(price) + '</b>' + (full > price ? '<s><span class="pst-vh">în loc de </span>' + lei(full) + '</s>' : '') + '</p>'; };
-  // a card's: „Plătești X lei.” then „Primești Y lei.” (the owner, 21.11: always what she pays first, then what she gets)
-  var dealHtml = function (pay, get) { return '<p class="pst-pay">Plătești ' + lei(pay) + '.</p><p class="pst-get">Primești ' + lei(get) + '.</p>'; };
+  // a card's: „Plătești X lei.” then „Primești Y lei.” (the owner, 21.11: always what she pays first, then what she gets); the
+  // VIP's flyer says „Primiți” (hers and her family's)
+  var dealHtml = function (pay, get, word) { return '<p class="pst-pay">Plătești ' + lei(pay) + '.</p><p class="pst-get">' + (word || 'Primești') + ' ' + lei(get) + '.</p>'; };
   // the button's words: what it does, or that it is in the cart already
   var goHtml = function (on, word) { return on ? I.check + '<span>În coș</span>' : '<span>' + word + '</span>' + I.arrow; };
   function posterHtml(k, zone, from) {
@@ -1429,9 +1430,48 @@
   // ================= the Holiday Cards, the page's last section (the owner, 2.12: „o secțiune dedicată cardurilor… ultima
   // secțiune, unde e foarte nice și pot vedea toate cardurile”; „cardul de sărbători nu arată ca și cardul nostru”): every card
   // on sale while it is sold, each the very card she gets (brand_asset/card, drawn by api/_lib/card-image.js through
-  // v2/tools/card-pics.js), in the flyer of its ads, smallest first: the card, what she pays, what she gets, its discount, what
-  // paying online adds, one button that puts it in the cart and opens it (the same as „Plătesc online” on the card's page)
-  var CARD_TAG = { 990: 'Cel mai cumpărat', 9900: 'VIP · Transformarea 360' };
+  // v2/tools/card-pics.js), smallest first, each as its printed flyer (the owner, 2.12: „fundalul de la card 1 să fie alb, de la
+  // card 2 roz și de la card 3 negru, așa cum am făcut flyerele alea de printat, în același stil”): its eyebrow, what she pays,
+  // what she gets, a pill, the card, three checks in his words; then, in place of the flyer's foot, one button that puts it in
+  // the cart and opens it (the same as „Plătesc online” on the card's page) and what paying online adds. The sums come from the
+  // card's terms, never written in.
+  var CARD_EYE = { 490: ['Cardul de Sărbători'], 990: ['Cardul de Sărbători', 'Cel mai cumpărat'], 9900: ['Cardul VIP', 'Transformarea 360'] };
+  // (a sum stays whole on one line: „2.500 lei”)
+  var nbLei = function (n) { return lei(n).replace(/ /g, '\u00a0'); };
+  var nCards = function (n) { return n === 1 ? '1 card' : n % 100 >= 1 && n % 100 <= 19 ? n + ' carduri' : n + ' de carduri'; };
+  // until when the card can be used, as the flyer says it („30.06.2027”), from the card's server
+  function cardDay() {
+    var v = CS && CS.validUntil && new Date(CS.validUntil);
+    try { if (v && !isNaN(v)) return new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', day: '2-digit', month: '2-digit', year: 'numeric' }).format(v); } catch (e) { /* old browser */ }
+    return '';
+  }
+  // the VIP's pill, only what its stock makes true (CS.vip, per clinic: max, stock): „Doar 5 carduri pe clinică” while every
+  // clinic she looks at has one left; one of the two sold out: where there still are; nothing it cannot say for sure
+  function vipPill() {
+    var v = CS.vip, C = ['Timișoara', 'Arad'];
+    if (!v) return '';
+    var has = function (c) { var x = v[c]; return !!x && Number(x.stock != null ? x.stock : x.left) > 0; };
+    var mx = function (c) { return Math.floor(Number(v[c] && v[c].max)) || 0; };
+    var here = F.city ? [F.city] : C, live = here.filter(has);
+    if (!live.length) return '';
+    if (live.length < here.length) return 'Mai sunt doar la ' + live[0];
+    if (mx(C[0]) > 0 && mx(C[0]) === mx(C[1])) return 'Doar ' + nCards(mx(C[0])) + ' pe clinică';
+    return F.city && mx(F.city) > 0 ? 'Doar ' + nCards(mx(F.city)) + ' la ' + F.city : '';
+  }
+  // the three checks, a bold lead and the rest, in his words; how many times more is the terms' own, never rounded up
+  // (1.000 for 490: „dublu”; 2.500 for 990: 2,5; 30.000 for 9.900: 3)
+  function cardChecks(t) {
+    var get = cardGet(t), m = Math.floor(get / t * 2 + 1e-9) / 2, day = cardDay();
+    var more = m >= 1.5 ? [m === 2 ? 'Primești dublu:' : 'De ' + String(m).replace('.', ',') + ' ori mai mult:', nbLei(get) + ' pentru ' + nbLei(t)] : null;
+    // (where a line breaks, the words that go together stay together: „vrei tu,”, „la 5 persoane”, „o ședință”, „pe 30.06.2027”)
+    var gift = day ? ['Pentru tine sau cadou,', 'valabil până pe\u00a0' + day] : ['Pentru tine sau cadou', ''];
+    var L = t === 490 ? [more, ['Orice tratament', 'vrei\u00a0tu, la prețurile de\u00a0listă'], gift]
+      : t === 990 ? [more, ['Ajunge pentru un pachet întreg,', 'nu doar o\u00a0ședință'], gift]
+        : [more, ['Îl împarți cu cei dragi:', 'la\u00a05\u00a0persoane, ' + nbLei(Math.floor(get / 5)) + ' fiecare'], ['Începi cu revizia completă', 'și planul tău personal']];
+    return '<ul class="cb-ul">' + L.filter(Boolean).map(function (x) {
+      return '<li><span class="cb-ck" aria-hidden="true">' + I.check + '</span><span><b>' + esc(x[0]) + '</b>' + (x[1] ? ' ' + esc(x[1]) : '') + '</span></li>';
+    }).join('') + '</ul>';
+  }
   function cardBanner() {
     if (!CS || !CS.open) return '';
     // (the VIP one has its own stock in each clinic: not offered where none is left, her clinic's, else both)
@@ -1448,12 +1488,15 @@
     var vipOn = vip ? Number(CS.online && CS.online[t]) || (CS.embedded ? Math.round(t * 0.9) : 0) : 0;
     // (the sum stays whole on one line: „8.910 lei”)
     var bonus = vip ? (vipOn ? 'La plata online: ' + lei(vipOn).replace(' ', '\u00a0') + ', cu 10% mai puțin' : '') : '+ BioLifting cadou la plata online';
+    // the pill: what she saves (what she gets less what she pays); the VIP's, how few there are (no -NN% sticker: the pill says it)
+    var save = cardGet(t) - t, pill = vip ? vipPill() : save > 0 ? 'Economisești ' + nbLei(save) : '';
     return '<article class="cb c' + t + (vip ? ' vip' : t === 990 ? ' best' : '') + '">' +
-      '<span class="pst-fx" aria-hidden="true"></span>' + (CARD_TAG[t] ? '<p class="pst-tag">' + CARD_TAG[t] + '</p>' : '') +
-      stickerHtml(cardGet(t), t) +
+      '<p class="cb-eye">' + CARD_EYE[t].map(function (w) { return '<span>' + esc(w) + '</span>'; }).join('<i> · </i>') + '</p>' +
+      dealHtml(t, cardGet(t), vip ? 'Primiți' : '') + (pill ? '<p class="cb-pill">' + esc(pill) + '</p>' : '') +
       '<span class="cb-pic"><img src="/brand_asset/card/card-' + t + '.webp" width="560" height="382" alt="' + esc((vip ? 'Cardul VIP Transformarea 360' : 'Cardul de Sărbători') + ', credit ' + lei(CS.tiers[t])) + '" loading="lazy" decoding="async"></span>' +
-      '<div class="cb-b">' + dealHtml(t, cardGet(t)) + (bonus ? '<p class="pst-inc">' + esc(bonus) + '</p>' : '') +
-      '<button type="button" class="pst-go' + (on ? ' in' : '') + '" data-cardbuy="' + t + '">' + goHtml(on, 'Vreau cardul') + '</button></div></article>';
+      cardChecks(t) +
+      '<div class="cb-go"><button type="button" class="pst-go' + (on ? ' in' : '') + '" data-cardbuy="' + t + '">' + goHtml(on, 'Vreau cardul') + '</button>' +
+      (bonus ? '<p class="pst-inc">' + esc(bonus) + '</p>' : '') + '</div></article>';
   }
   // the three sections: the treatments (grid), the packages (packPaint, with the treatments), the cards (cardPaint, again once
   // their terms are here, nothing else drawn again). The treatments' own title and the links to the sections below only where
