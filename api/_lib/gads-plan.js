@@ -163,7 +163,7 @@ const PROMO_TARGET = 'Tratamente estetice';
 const fill = (s, k) => String(s).split('{C}').join(CITIES[k].name).split('{c}').join(CITIES[k].slug).split('{A}').join(CITIES[k].addr);
 const url = (path, k) => SITE + '/' + fill(path, k) + (fill(path, k) === CITIES[k].slug ? '' : '?oras=' + CITIES[k].slug);
 // Google's limits; a longer line fails the whole job, so it is caught here first
-const LIMITS = { h: 30, d: 90, path: 15, sl: 25, sld: 35, co: 25, promo: 20, kw: 80 };
+const LIMITS = { h: 30, d: 90, path: 15, sl: 25, sld: 35, co: 25, promo: 20, kw: 80, price: 25 };
 const uniq = (a) => [...new Set(a)];
 const R = (type, id) => 'customers/{cid}/' + type + '/' + id;
 const roDate = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date(t));
@@ -344,6 +344,59 @@ function cardOps(at) {
   return Object.keys(CITIES).flatMap((k) => sitelinkOps(R('campaigns', IDS[k].campaign), tmp--, s, k));
 }
 
+// the prices next to the ads (2.12): per area, the entry treatments and the recommended package (tier 2 of LADDER), at the
+// site's price at `at` (api/_lib/shop.js catalog: the Black Friday price, after it the usual online price; a package at its
+// own price, the same after). Never typed here: a new price on the site is a new price job. Header and description carry no
+// price and no promotional word (Google's rules for price assets). Linked to the area's ad groups, and to the campaign for the
+// groups with none of their own (the name, „Clinică estetică”; a group's own link wins). Google's help (2.12) lists price
+// assets in 10 languages, not Romanian, and RON is not among its currencies: Google may refuse the job, or the assets may
+// never serve (PRICE_ASSET_UNSUPPORTED_LANGUAGE); nothing else waits on it
+const PRICES = [
+  { area: 'gusa', groups: ['hifu-gusa'], items: [
+    { id: 'hifu', h: 'HIFU Gușă', d: 'Gușă și bărbie dublă', path: 'tratament-hifu' },
+    { tier: 2, h: 'Pachet Gușă {n} Ședințe', d: 'Program pe gușă și contur', path: 'tratament-hifu' },
+    { id: 'biolifting', h: 'BioLifting Gușă', d: 'Fermitate pe gușă', path: 'tratament-biolifting' }] },
+  { area: 'fata', groups: ['lifting', 'riduri'], items: [
+    { id: 'hifu-full-face', h: 'HIFU Full Face', d: 'Lifting pe toată fața', path: 'tratament-hifu-full-face' },
+    { tier: 2, h: 'Pachet Față {n} Ședințe', d: 'Program pe toată fața', path: 'tratament-hifu-full-face' },
+    { id: 'biolifting-full-face', h: 'BioLifting Full Face', d: 'Fermitate pe toată fața', path: 'tratament-biolifting-full-face' }] },
+  { area: 'corp', groups: ['grasime', 'liposonix', 'celulita', 'red-sculpt', '40k-slim', 'ems'], items: [
+    { id: 'liposonix', h: 'Liposonix', d: 'Grăsime, pe o zonă', path: 'tratament-liposonix' },
+    { tier: 2, h: 'Pachet Corp {n} Ședințe', d: 'Program pe zona aleasă', path: 'tratament-liposonix' },
+    { id: 'radiofrecventa', h: 'Red Sculpt', d: 'Piele lăsată, pe o zonă', path: 'tratament-radiofrecventa' },
+    { id: 'cavitatie', h: '40K Slim', d: 'Ultrasunete, pe o zonă', path: 'tratament-cavitatie' },
+    { id: 'ems', h: 'EMS', d: 'Tonifiere, pe o zonă', path: 'tratament-ems' }] },
+];
+function priceAssets(k, at) {
+  const cat = require('./shop').catalog(CITIES[k].name, at);
+  return PRICES.map((P) => ({ area: P.area, groups: P.groups, offerings: P.items.map((x) => {
+    const p = x.tier ? cat.find((q) => q.ladder === P.area && q.tier === x.tier) : cat.find((q) => q.id === x.id && !q.bundle && !q.pack);
+    return p && p.price > 0 ? { header: x.h.replace('{n}', p.ses), description: x.d, price: { currencyCode: 'RON', amountMicros: String(Math.round(p.price * 1e6)) }, finalUrl: url(x.path, k) } : null;
+  }).filter(Boolean) }));
+}
+// per clinic: its three assets, their links to the area's ad groups, then to the campaign. The places stay the same at any
+// moment (the end of the discount removes these links by their place: priceSwitchOps)
+function priceOps(at) {
+  const ops = [];
+  let tmp = -1;
+  for (const k of Object.keys(CITIES)) {
+    const pos = madeAt(k), cr = R('campaigns', IDS[k].campaign);
+    const list = priceAssets(k, at).map((A) => Object.assign(A, { asset: R('assets', tmp--) }));
+    list.forEach((A) => ops.push({ assetOperation: { create: { resourceName: A.asset, priceAsset: { type: 'SERVICES', priceQualifier: 'FROM', languageCode: 'ro', priceOfferings: A.offerings } } } }));
+    list.forEach((A) => A.groups.filter((g) => pos.ag[g] != null).forEach((g) => ops.push({ adGroupAssetOperation: { create: { adGroup: made(k, pos.ag[g]), asset: A.asset, fieldType: 'PRICE' } } })));
+    list.forEach((A) => ops.push({ campaignAssetOperation: { create: { campaign: cr, asset: A.asset, fieldType: 'PRICE' } } }));
+  }
+  return ops;
+}
+// the end of the discount (api/_lib/shop.js BF.end): the links `job` made (priceOps, by their place) removed, then the same
+// assets with the prices of a second after it, linked the same way. No ad ever shows a price lower than the site's
+function priceSwitchOps(job) {
+  const next = priceOps(Date.parse(require('./shop').BF.end) + 1000);
+  const off = next.map((o, i) => (o.adGroupAssetOperation ? { adGroupAssetOperation: { remove: '{made:' + job + ':' + i + '}' } }
+    : o.campaignAssetOperation ? { campaignAssetOperation: { remove: '{made:' + job + ':' + i + '}' } } : null)).filter(Boolean);
+  return off.concat(next);
+}
+
 // every text against Google's limits and the owner's rules, every keyword against the negatives, the 1.12 map against the
 // account (returns the problems; [] = ready; qa/api-checks.cjs holds it to [])
 function check() {
@@ -393,8 +446,26 @@ function check() {
   co.forEach((t) => copy('callout', t, LIMITS.co));
   if (uniq(co).length !== co.length) bad.push('a callout twice');
   copy('promotion', PROMO_TARGET, LIMITS.promo);
+  // the prices, now and after the discount: 3 to 8 items an asset, header and description 1 to 25 characters with no price or
+  // promotional word, each header once and never its own description; the links in the same places at both moments
+  const after = Date.parse(require('./shop').BF.end) + 1000, kinds = (ops) => ops.map((o) => Object.keys(o)[0]).join();
+  for (const at of [Date.now(), after]) {
+    for (const k of Object.keys(CITIES)) {
+      priceAssets(k, at).forEach((A) => {
+        const w = k + ' prices ' + A.area + (at === after ? ' after' : '');
+        if (A.offerings.length < 3 || A.offerings.length > 8) bad.push(w + ': ' + A.offerings.length + ' items (3 to 8)');
+        if (uniq(A.offerings.map((o) => o.header)).length !== A.offerings.length) bad.push(w + ': a header twice');
+        A.offerings.forEach((o) => {
+          copy(w + ' header', o.header, LIMITS.price); copy(w + ' description', o.description, LIMITS.price);
+          [o.header, o.description].forEach((x) => { if (/\blei\b|\bron\b|%|reducere|ofert|gratuit|promo|de la|până la/i.test(x)) bad.push(w + ': a price or promotional word in „' + x + '”'); });
+          if (o.header.toLowerCase() === o.description.toLowerCase()) bad.push(w + ': header = description');
+        });
+      });
+    }
+  }
+  if (kinds(priceOps(Date.now())) !== kinds(priceOps(after))) bad.push('prices: the links move between now and after the discount');
   return bad;
 }
 
 module.exports = { CITIES, IDS, GROUPS, NEGATIVES, NEG_ADD, NEG_OFF, H_ALL, D_ALL, gsearch, conversions, madeAt, layoutLine, PIN, budgetOps, startOps, launchOps, measureOps, acaOffOps,
-  promoOps, cardOps, adTexts, check, url, fill, C };
+  promoOps, cardOps, PRICES, priceAssets, priceOps, priceSwitchOps, adTexts, check, url, fill, C };

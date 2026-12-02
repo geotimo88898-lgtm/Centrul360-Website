@@ -865,6 +865,14 @@ const GADS_ACA_OFF = { id: 'gads-aca-off-2026-12-02', why: 'Google Ads: doar tex
 // 2.500 lei în tratamente” (the same until its last day of sale)
 const GADS_PROMO = { id: 'gads-promo-2026-12-02', why: 'Google Ads: reducerea de până la 50% lângă reclame, cât ține pe site', gads: { get ops() { return GP.promoOps(Date.now()); } } };
 const GADS_CARD = { id: 'gads-card-2026-12-02', why: 'Google Ads: Cardul de Sărbători lângă reclame (plătești 990 lei, primești 2.500 lei)', gads: { get ops() { return GP.cardOps(Date.now()); } } };
+// the prices next to the ads, per area (gads-plan.js priceOps: the entry treatments and the recommended package, at the site's
+// price when the script asks). Pushed only once the new package prices are on main (another session, 2.12): an asset keeps the
+// prices it was made with, a later change of LADDER or of the discount needs a new price job
+const GADS_PRICE = { id: 'gads-price-2026-12-02', why: 'Google Ads: prețurile reale lângă reclame, pe zone (gușă, față, corp)', gads: { get ops() { return GP.priceOps(Date.now()); } } };
+// an hour before the -50% ends (shop.js BF.end; an extension written there moves it): the prices after it, by themselves.
+// It waits for gads-price, made and ok (it removes that job's links by their place)
+const GADS_PRICE_AFTER = { id: 'gads-price-after-bf-2026-12-04', why: 'Google Ads: prețurile de după reducere, schimbate singure la final',
+  notBefore: new Date(Date.parse(require('./shop').BF.end) - 3599e3).toISOString(), gads: { get ops() { return GP.priceSwitchOps(GADS_PRICE.id); } } };
 // the start, all or nothing: „sala” off and about 130 negatives in, the keywords that mean something else paused and precise
 // ones added, the „Clinică estetică” group, a new ad in every group (the old one paused), 2 sitelinks and 4 callouts; then the
 // budgets (75 and 50 lei) and ENABLED, last. What it changes of 1.12 it names by the 1.12 jobs' results ({made:…})
@@ -935,6 +943,8 @@ const JOBS = [
   GADS_ACA_OFF,
   GADS_PROMO,
   GADS_CARD,
+  GADS_PRICE,
+  GADS_PRICE_AFTER,
   GADS_LAUNCH,
   B3_UP3,
   LEADS_M2_FEED,

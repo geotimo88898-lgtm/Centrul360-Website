@@ -2701,6 +2701,20 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
         { sent: sent.map((x) => x.v), done: mbj.done[gd.id], claimedS: mbj.claimed[gs.id], closedE: (mo.done || {})[ge.id] });
       const GPc = require('../api/_lib/gads-plan').check();
       check('TR', 'Google Ads plan: every text within Google\'s limits and the owner\'s rules, no keyword blocked by a negative, the 1.12 map on the account\'s places', GPc.length === 0, GPc.slice(0, 5));
+      // the prices next to the ads: the switch at the end of the -50% waits for the price job (made and ok) and for its hour (an
+      // hour before shop.js BF.end), then removes exactly the links that job made, by their place, and links the prices after it
+      const PJ = AO.JOBS.find((j) => j.id === 'gads-price-2026-12-02'), SJ = AO.JOBS.find((j) => j.id === 'gads-price-after-bf-2026-12-04');
+      const fake = (n) => ({ ok: true, results: Array.from({ length: n }, (_, i) => 'customers/1234567890/adGroups/' + (500 + i)) });
+      const d1 = { 'gads-search-tm-2026-12-01': fake(200), 'gads-search-ar-2026-12-01': fake(190) };
+      const pops = PJ && BR.opsOf(PJ, d1, '1234567890'), pres = (pops || []).map((o, i) => { const t = Object.keys(o)[0], c = o[t].create;
+        return t === 'assetOperation' ? 'customers/1234567890/assets/' + (900 + i) : t === 'adGroupAssetOperation' ? 'customers/1234567890/adGroupAssets/' + c.adGroup.split('/').pop() + '~' + (900 + i) + '~PRICE'
+          : 'customers/1234567890/campaignAssets/' + c.campaign.split('/').pop() + '~' + (900 + i) + '~PRICE'; });
+      const sops = SJ && BR.opsOf(SJ, Object.assign({ [PJ.id]: { ok: true, results: pres } }, d1), '1234567890');
+      const gone = (sops || []).map((o) => (o.adGroupAssetOperation || o.campaignAssetOperation || {}).remove).filter(Boolean), links = pres.filter((r) => /Assets\//.test(r));
+      check('TR', 'Google Ads prices: the switch at the end of the -50% waits for the price job and its hour, then removes exactly that job\'s links and links the prices after it',
+        !!pops && !!sops && !BR.opsOf(SJ, d1, '1234567890') && Date.parse(SJ.notBefore) === Date.parse(require('../api/_lib/shop').BF.end) - 3599e3 &&
+        gone.length === links.length && links.every((r) => gone.includes(r)) && sops.length === gone.length + pops.length && !/\{made:|\{cid\}/.test(JSON.stringify(sops)),
+        { pops: (pops || []).length, sops: (sops || []).length, gone: gone.length, links: links.length });
 
       // pauseAfter: on every card of the job; his „no” to one new ad switches nothing off at the end (written down)
       const job12 = push({ id: 'chk-transit-pause-2026-12-02', transit: true, why: 'Înlocuire', site: site([camp('TM', 'Timișoara', 'Noua TM', '1000000000000019'), camp('AR', 'Arad', 'Noua AR', '1000000000000020')],
