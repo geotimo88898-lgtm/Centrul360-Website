@@ -911,7 +911,7 @@ CLINIC = {'Timișoara': ('Str. Bucegi 7', '+40750452002'), 'Arad': ('Str. Ioan A
 # typed here), a few plain questions with their FAQPage, and the clinics in the structured data. The same facts make the clinic
 # pages' list of treatments and prices (between <!--seo:...--> marks in v2/src/<city>.html) and /llms.txt (v2/swap.py).
 SITE = 'https://www.centrul360.com/'
-SOCIAL = ['https://facebook.com/centrul360', 'https://instagram.com/centrul360', 'https://tiktok.com/@centrul360']
+SOCIAL = ['https://facebook.com/centrul360', 'https://instagram.com/centrul360', 'https://tiktok.com/@centrul360.com']
 CLINICS = {
     'Timișoara': {'slug': 'timisoara', 'street': 'Str. Bucegi 7', 'region': 'Timiș', 'tel': '+40750452002', 'tel_h': '0750 452 002',
                   'open': '09:00', 'close': '20:00', 'lat': 45.744386, 'lng': 21.244059, 'q': 'Centrul360%20Strada%20Bucegi%207%20Timisoara'},
