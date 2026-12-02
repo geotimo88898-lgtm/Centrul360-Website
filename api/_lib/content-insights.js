@@ -569,9 +569,11 @@ async function extra(list, nowMs) {
   const tot = sum(all);
   const kpi = { views30: last30.total.views, posts30: last30.total.posts, followers30: Object.keys(fol30).length ? Object.values(fol30).reduce((s, x) => s + x, 0) : null,
     leadsMonth: fn.month.total.leads, revenueMonth: fn.month.total.revenue, clientsMonth: fn.month.total.clients, er30: tot.er, watch30: tot.avgPct, hook30: tot.hook };
-  // „MERGE TARE 🔥” of the last 14 days
+  // „MERGE TARE 🔥” of the last 14 days: only the marks that meet the bar on their own numbers (content-stats.js hotOk(),
+  // the owner, 2.12: „dă-mi doar postări care chiar sunt bune”); a mark from the looser rule before it never shows, even
+  // before the clock takes it off; none: the page shows no section
   const coverOf = (it) => { const c = it && it.cover && (it.files || []).find((f) => f.name === it.cover); return c ? { n: c.name, v: c.v || '' } : null; };
-  const hot = (list || []).filter((it) => it && !it.removed && it.hot && now - (Date.parse(it.hot.at) || 0) < 14 * 864e5).sort((a, b) => String(b.hot.at).localeCompare(String(a.hot.at))).map((it) => ({
+  const hot = (list || []).filter((it) => it && !it.removed && it.hot && ST.hotOk(it.hot) && now - (Date.parse(it.hot.at) || 0) < 14 * 864e5).sort((a, b) => String(b.hot.at).localeCompare(String(a.hot.at))).map((it) => ({
     id: it.id, kind: it.kind, topic: it.topic || '', rubric: it.rubric || '', cover: coverOf(it), net: it.hot.net, x: it.hot.x, h: it.hot.h, views: it.hot.views, at: it.hot.at,
     nets: (it.plan || []).filter((e) => e.state === 'posted' && (e.net === 'ig' || e.net === 'fb')).map((e) => e.net),
     boosted: (it.boosts || []).filter((b) => b && b.campaignId && !b.gone).map((b) => b.net) }));
@@ -626,7 +628,7 @@ async function summary(nowMs) {
     if (!it) return;
     if (it.snaps && Object.keys(it.snaps).length) snaps++;
     Object.values(it.stats || {}).forEach((x) => { if (x && (x.watch != null || x.follows != null || x.ret)) deep++; if (x && x.ret) ret++; });
-    if (it.hot) { if (now - (Date.parse(it.hot.at) || 0) < 7 * 864e5) hotWeek++; if (String(it.hot.at) > lastHot) lastHot = it.hot.at; }
+    if (it.hot && S().hotOk(it.hot)) { if (now - (Date.parse(it.hot.at) || 0) < 7 * 864e5) hotWeek++; if (String(it.hot.at) > lastHot) lastHot = it.hot.at; }
   });
   const fn = await funnel(list, now).catch(() => null);
   return { snapshots: snaps, deepStats: deep, curves: ret, hotWeek, lastHot,

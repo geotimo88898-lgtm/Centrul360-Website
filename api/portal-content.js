@@ -55,6 +55,8 @@ const C = require('./_lib/content');
 const P = require('./_lib/content-plan');
 
 const BACK_MS = 21 * 864e5;
+// „Merge tare” on an item (the 🔥 in the lists, the box in its page): only a mark the bar backs (content-stats.js hotOk())
+const hotOf = (it) => (it.hot && require('./_lib/content-stats').hotOk(it.hot) ? it.hot : null);
 // a post made from the app, as the page shows it: which post it is (or that it isn't known, and why)
 const matchOf = (m) => (m ? { state: m.state || '', how: m.how || '', note: m.note || '', at: m.at || '' } : null);
 function view(it, url, ins) {
@@ -81,7 +83,7 @@ function view(it, url, ins) {
       offer: b.offer ? { id: b.offer.id, title: b.offer.title } : null, cities: (b.cities || []).map((c) => (c && c.city) || c).filter((c) => typeof c === 'string'),
       gone: !!b.gone, startedAt: b.startedAt || '', url: url(b.campaignId) })),
     // the insights: the snapshots per network, „Merge tare”, × the network's usual post, the rates
-    snaps: it.snaps || {}, hot: it.hot || null, ins: x ? { x: x.x || {}, rates: x.rates || {} } : null };
+    snaps: it.snaps || {}, hot: hotOf(it), ins: x ? { x: x.x || {}, rates: x.rates || {} } : null };
 }
 // the Ads Manager link of a boost's campaign (the ad account read only when there is one)
 async function adsLink(list) {

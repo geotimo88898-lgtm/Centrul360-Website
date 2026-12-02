@@ -1,5 +1,6 @@
-// Conținut: the numbers of what was posted and the week's top for the owner (Monday from 9:00): „TOP CONȚINUT
-// SĂPTĂMÂNA ASTA 🔥”, the 3 best by views + saves×5 + shares×5, to put as ads.
+// Conținut: the numbers of what was posted and the week's top for the owner (Monday from 9:00): „TOP CONTENT
+// SĂPTĂMÂNA ASTA 🔥”, to put as ads: of the week's best by views + saves×5 + shares×5, only the ones „MERGE TARE 🔥”
+// (below), at most 3; none: no push.
 // Meta renames and drops insight metrics often: a metric it refuses is left out and the rest are asked again (and not
 // asked again for a week, data/content/state.json `refused`); what can't be read stays as it was (never a zero over a
 // real number).
@@ -13,9 +14,15 @@
 //  - snapshots (it.snaps[net]: [{ g, h, v, i, f }]: the hours since posting, views, interactions, follows) near 1, 2,
 //    3, 4, 6, 9, 12, 18, 24 hours, 3, 7 and 30 days: the hourly run reads the posts of the last day and the ones
 //    reaching 3, 7 or 30 days, the daily run (from 6:00) everything of the last 31 days;
-//  - „MERGE TARE 🔥”: a post whose views in its first 24 hours are at least 3 times what that network's posts had at
-//    the same age (the median of their snapshots, at least 3 to compare with) is marked (it.hot) and the owners hear it
-//    once, with „Fă reclamă din asta” in Admin → Conținut.
+//  - „MERGE TARE 🔥” (the owner, 2.12, on two posts marked with 4 likes: „cum adică merge tare? dă-mi doar postări
+//    care chiar sunt bune”): only a post really good on a network, all of these at once, measured in its first 72
+//    hours: views at least 2.000 and at least that network's followers (when known), interactions (likes, comments,
+//    shares and saves, or the network's own total) at least 60 and at least 4% of the views, and still at least 3
+//    times what that network's posts had at the same age (the median of their snapshots, at least 3 to compare with).
+//    It is marked (it.hot, with the numbers it was judged on) and the owners hear it once, with „Fă reclamă din asta”
+//    in Admin → Conținut. Every run, a mark the bar doesn't back on its own numbers (the ones set before 2.12) is
+//    judged again on its post's numbers of the first 72 hours: kept with those when they meet it, else taken off,
+//    nobody told. Insights and the item's page show only the marks that meet it (hotOk()).
 //  - the posts the owner made from the app (content-app.js, „Postare din aplicație”): each run first finds the post
 //    of the ones that don't know it yet (the link's id, else the network's latest posts by time and first line of
 //    text, never a guess), then reads them with the rest; one never found stays without numbers, marked as such.
@@ -27,6 +34,13 @@ const P = require('./content-plan');
 const POST = require('./content-post');
 
 const DAYS = 31;
+// „MERGE TARE 🔥”, the bar: all of these at once, on a post's numbers of its first 72 hours on a network
+const HOT_HOURS = 72; // its first 3 days: a post that really works shows it by then, after that it is no news
+const HOT_VIEWS = 2000; // views at least this and at least the network's followers: it went past our own followers
+const HOT_INTER = 60; // likes, comments, shares and saves at least this: real people acted on it, 4 likes prove nothing
+const HOT_ER = 0.04; // and at least 4% of its views: views nobody reacted to are not a good post
+const HOT_X = 3; // still at least 3 times the network's median at the same age: better than our usual post there
+const HOT_PEERS = 3; // at least 3 posts to compare with, else there is no usual to beat
 const IG_REEL = ['views', 'reach', 'likes', 'comments', 'shares', 'saved', 'total_interactions', 'ig_reels_avg_watch_time', 'ig_reels_video_view_total_time', 'follows', 'profile_visits'];
 const IG_PHOTO = ['views', 'reach', 'likes', 'comments', 'shares', 'saved', 'total_interactions', 'follows', 'profile_visits'];
 const IG_STORY = ['views', 'reach', 'shares', 'total_interactions'];
@@ -223,34 +237,84 @@ function viewsAt(points, h) {
   return all[all.length - 1].v;
 }
 function median(a) { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
-const HOT_X = 3, HOT_MIN = 100, HOT_PEERS = 3;
-// the posts of their first 24 hours whose views are ≥ 3× the network's median at the same age (not marked yet):
-// [{ it, net, h, views, med, x }]
-function hotCheck(list, now) {
+// the interactions on a post: the network's own total (Instagram's total_interactions), else its likes, comments,
+// shares and saves added up
+const interOf = (s) => (num(s.interactions) != null ? num(s.interactions) : (s.likes || 0) + (s.comments || 0) + (s.shares || 0) + (s.saves || 0));
+// an age (hours since posting) in the first 72 hours, from 45 minutes (before that there is nothing to judge)
+const early = (h) => typeof h === 'number' && h >= 0.75 && h <= HOT_HOURS;
+// a post's numbers on a network in its first 72 hours: its last read then, else (a post older than that, its mark
+// judged again) its last snapshot then: { h, views, inter }, null when there is none
+function firstDays(it, e, now) {
+  const s = (it.stats || {})[e.net];
+  if (s && num(s.views) != null) { const h = ((Date.parse(s.at) || now) - postedMs(e)) / 3.6e6; if (early(h)) return { h, views: num(s.views), inter: interOf(s) }; }
+  const p = ((it.snaps || {})[e.net] || []).filter((x) => x && early(num(x.h)) && num(x.v) != null).reduce((a, x) => (!a || x.h > a.h ? x : a), null);
+  return p ? { h: p.h, views: num(p.v), inter: num(p.i) || 0 } : null;
+}
+// the bar without the comparison, on a post's numbers (a measure, or a mark's own): in its first 72 hours, views
+// at least max(2.000, the followers known), interactions at least 60 and at least 4% of the views
+function strong(m) {
+  const views = m ? num(m.views) : null, inter = m ? num(m.inter) : null;
+  return views != null && inter != null && early(num(m.h)) && views >= Math.max(HOT_VIEWS, num(m.fol) || 0) && inter >= HOT_INTER && inter >= HOT_ER * views;
+}
+// the whole bar: those and at least 3 times the network's median at the same age. A mark set before 2.12 has no
+// interactions: it never passes.
+const hotOk = (m) => strong(m) && num(m.x) != null && m.x >= HOT_X;
+// a post on a network judged against the bar: its numbers of its first 72 hours, the network's median at that age
+// (the other posts' snapshots there, at least 3), the followers when known (`fol`: { ig, fb, tt, yt }); the measure
+// when it meets the bar ({ net, h, views, inter, med, x, fol? }, h and x rounded as kept), else null
+function judge(list, it, e, now, fol) {
+  const m = firstDays(it, e, now);
+  if (!m) return null;
+  const f = num((fol || {})[e.net]);
+  const out = Object.assign({ net: e.net, h: m.h, views: m.views, inter: m.inter }, f != null ? { fol: f } : {});
+  // the views and the interactions first: the median only for a post that has them
+  if (!strong(out)) return null;
+  const peers = [];
+  (list || []).forEach((o) => {
+    if (!o || o.id === it.id || o.removed) return;
+    const pts = (o.snaps || {})[e.net];
+    if (!pts || !pts.length || !(o.plan || []).some((x) => x.net === e.net && x.state === 'posted')) return;
+    const v = viewsAt(pts, m.h);
+    if (v != null) peers.push(v);
+  });
+  if (peers.length < HOT_PEERS) return null;
+  const med = Math.max(1, median(peers)), x = m.views / med;
+  return x >= HOT_X ? Object.assign(out, { h: r1(m.h), med: Math.round(med), x: r1(x) }) : null;
+}
+// the posts still in their first 72 hours, not marked yet, that meet the bar on a network (the one most above its
+// usual): [{ it, net, h, views, inter, med, x, fol? }]
+function hotCheck(list, now, fol) {
   const out = [];
   (list || []).forEach((it) => {
     if (!it || it.removed || it.hot) return;
     let best = null;
     (it.plan || []).forEach((e) => {
-      if (e.state !== 'posted') return;
-      const s = (it.stats || {})[e.net];
-      if (!s || num(s.views) == null) return;
-      const h = ((Date.parse(s.at) || now) - postedMs(e)) / 3.6e6;
-      if (!(h >= 0.75 && h <= 24) || s.views < HOT_MIN) return;
-      const peers = [];
-      (list || []).forEach((o) => {
-        if (!o || o.id === it.id || o.removed) return;
-        const pts = (o.snaps || {})[e.net];
-        if (!pts || !pts.length || !(o.plan || []).some((x) => x.net === e.net && x.state === 'posted')) return;
-        const v = viewsAt(pts, h);
-        if (v != null) peers.push(v);
-      });
-      if (peers.length < HOT_PEERS) return;
-      const med = Math.max(1, median(peers)), x = s.views / med;
-      if (x >= HOT_X && (!best || x > best.x)) best = { it, net: e.net, h: r1(h), views: s.views, med: Math.round(med), x: r1(x) };
+      if (e.state !== 'posted' || !early((now - postedMs(e)) / 3.6e6)) return;
+      const m = judge(list, it, e, now, fol);
+      if (m && (!best || m.x > best.x)) best = m;
     });
-    if (best) out.push(best);
+    if (best) out.push(Object.assign({ it }, best));
   });
+  return out;
+}
+// the marks the bar doesn't back on their own numbers, judged again on their post's numbers of its first 72 hours:
+// [{ it, m }], m the measure that meets the bar (the mark takes its numbers, nobody told again) or null (it goes,
+// nobody told)
+function hotStale(list, now, fol) {
+  const out = [];
+  (list || []).forEach((it) => {
+    if (!it || !it.hot || hotOk(it.hot)) return;
+    let best = null;
+    (it.plan || []).forEach((e) => { const m = e.state === 'posted' ? judge(list, it, e, now, fol) : null; if (m && (!best || m.x > best.x)) best = m; });
+    out.push({ it, m: best });
+  });
+  return out;
+}
+// each network's followers, the last count known (content-learn.js, data/content/growth.json): { ig, fb, tt, yt }
+async function followersNow() {
+  const L = require('./content-learn'), f = L.followers(await L.growth());
+  const out = {};
+  Object.keys(f).forEach((n) => { if (num(f[n].now) != null) out[n] = num(f[n].now); });
   return out;
 }
 
@@ -271,8 +335,9 @@ const roHour = (ms) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Euro
 const roDow = (ms) => new Date(P.roDay(ms) + 'T12:00:00Z').getUTCDay();
 
 // The clock, every hour: the posts of their first day (once an hour) and the ones reaching 3, 7 or 30 days, with
-// their snapshots and the „MERGE TARE 🔥” check; once a day (from 6:00) every post of the last 31 days; Monday the
-// top. opts.force: the daily read now, whatever the hour (the health page); opts.now (tests).
+// their snapshots; once a day (from 6:00) every post of the last 31 days; then the „MERGE TARE 🔥” check (every run,
+// so a mark the bar doesn't back goes at the next one); Monday the top. opts.force: the daily read now, whatever the
+// hour (the health page); opts.now (tests).
 async function run(opts) {
   opts = opts || {};
   const now = opts.now || Date.now(), today = P.roDay(now), t0 = Date.now(), budget = opts.budgetMs || 20e3;
@@ -324,19 +389,28 @@ async function run(opts) {
       }
       out[daily ? 'stats' : 'hourly'] = { read: got.length, of: todo.length, left };
       if (daily && !left) { s.statsDay = today; save = true; }
-      if (got.length) out.hot = await hotAlerts(now);
-      if (!out.hot || !out.hot.length) delete out.hot;
     }
   }
-  // Monday from 9:00, once a week: the top 3 of the last 7 days
+  // „MERGE TARE 🔥”: the marks the bar doesn't back go (no push), the posts that meet it are marked and told once
+  const hot = await hotAlerts(now).catch((e) => ({ error: e.message }));
+  if (hot.error || hot.marked.length || hot.cleared.length || hot.kept.length) out.hot = hot;
+  // Monday from 9:00, once a week: the week's posts to put as ads, only the ones that really work (the owner, 2.12: „dă-mi
+  // doar postări care chiar sunt bune ... momentan știu că nu avem”): of the last 7 days' ranking (top()), the ones with
+  // a „MERGE TARE 🔥” mark the bar backs (hotOk()) on a network posted in those 7 days (so their views here count the
+  // network they were judged on, and a mark of an earlier week isn't told again), at most 3; none: no push, the week
+  // done all the same. The answer's `top` stays the week's 3 by views + saves×5 + shares×5.
   const week = isoWeek(today);
   if ((roDow(now) === 1 && roHour(now) >= 9 && s.topWeek !== week) || opts.forceTop) {
-    const best = top(await C.items(), now - 7 * 864e5, 3);
-    if (best.length) {
+    const list = await C.items(), since = now - 7 * 864e5, ranked = top(list, since, Infinity), best = ranked.slice(0, 3);
+    const good = ranked.filter((x) => {
+      const it = C.findItem(list, x.id), h = it && it.hot;
+      return !!h && hotOk(h) && (it.plan || []).some((e) => e.net === h.net && e.state === 'posted' && Date.parse(e.postedAt || e.at) >= since);
+    }).slice(0, 3);
+    if (good.length) {
       const N = require('./notify'), store = { readJSON, writeJSON };
-      // the bell keeps 160 characters: the names and views here, the links in Admin → Conținut (Top săptămâna)
+      // the bell keeps 160 characters: the names and views here, the rest in Admin → Content → Insights (Merge tare 🔥)
       const name = (x) => { const t = String(x.topic || x.rubric || x.kind); return t.length > 34 ? t.slice(0, 33).replace(/\s+\S*$/, '') + '…' : t; };
-      const text = 'De pus ca reclamă: ' + best.map((x, i) => (i + 1) + '. ' + name(x) + ' (' + kNum(x.views) + ')').join(' · ');
+      const text = 'De pus ca reclamă: ' + good.map((x, i) => (i + 1) + '. ' + name(x) + ' (' + kNum(x.views) + ')').join(' · ');
       await N.notifyMany(store, await N.ownerIds(store), { kind: 'report', tone: 'good', go: 'continut/insights', tag: 'ct-top-' + week, title: 'TOP CONTENT SĂPTĂMÂNA ASTA 🔥', text });
     }
     s.topWeek = week; save = true;
@@ -347,15 +421,27 @@ async function run(opts) {
   return Object.keys(out).length ? out : { skipped: true };
 }
 const kNum = (n) => (n >= 1000 ? (Math.round(n / 100) / 10).toLocaleString('ro-RO') + 'k' : String(n));
-// „MERGE TARE 🔥”: the posts found by hotCheck() are marked once and the owners hear each once
+// „MERGE TARE 🔥”, every run: a mark the bar doesn't back on its own numbers is judged again (hotStale(): kept with
+// the numbers that meet it, else taken off; nobody told either way); the posts found by hotCheck() are marked once
+// and the owners hear each once. Throws when the items or the followers can't be read (nothing marked on a guess).
+// → { marked: [{ id, net, x }], cleared: [id], kept: [id] }
 async function hotAlerts(now) {
-  const found = hotCheck(await C.items(), now);
-  if (!found.length) return [];
+  const list = await C.items(), fol = await followersNow();
+  const stale = hotStale(list, now, fol), found = hotCheck(list, now, fol);
+  const res = { marked: [], cleared: [], kept: [] };
+  if (!stale.length && !found.length) return res;
+  const at = new Date(now).toISOString();
+  const markOf = (m, when) => Object.assign({ net: m.net, at: when, h: m.h, views: m.views, inter: m.inter, med: m.med, x: m.x }, m.fol != null ? { fol: m.fol } : {});
   const marked = [];
   await C.update((items) => {
-    marked.length = 0;
-    found.forEach((x) => { const it = C.findItem(items, x.it.id); if (!it || it.hot) return; it.hot = { net: x.net, at: new Date(now).toISOString(), h: x.h, views: x.views, med: x.med, x: x.x }; marked.push(x); });
-    return marked.length ? undefined : false;
+    marked.length = 0; res.cleared = []; res.kept = [];
+    stale.forEach(({ it: x, m }) => {
+      const it = C.findItem(items, x.id);
+      if (!it || !it.hot || hotOk(it.hot)) return;
+      if (m) { it.hot = markOf(m, it.hot.at || at); res.kept.push(it.id); } else { delete it.hot; res.cleared.push(it.id); }
+    });
+    found.forEach((x) => { const it = C.findItem(items, x.it.id); if (!it || it.hot) return; it.hot = markOf(x, at); marked.push(x); });
+    return marked.length || res.cleared.length || res.kept.length ? undefined : false;
   });
   const N = require('./notify'), store = { readJSON, writeJSON };
   for (const x of marked) {
@@ -366,8 +452,9 @@ async function hotAlerts(now) {
     try { await N.notifyMany(store, await N.ownerIds(store), { kind: 'alert', tone: 'good', go: 'continut/insights', tag: 'ct-hot-' + x.it.id, title: 'MERGE TARE 🔥 ' + topic, text }); }
     catch (e) { console.error('content hot:', e.message); }
   }
-  return marked.map((x) => ({ id: x.it.id, net: x.net, x: x.x }));
+  res.marked = marked.map((x) => ({ id: x.it.id, net: x.net, x: x.x }));
+  return res;
 }
 
-module.exports = { run, top, score, igStats, fbReelStats, fbPostStats, insights, isoWeek, curve, curveAt, rates, snapAdd, viewsAt, hotCheck, hotAlerts, durOf, GRID, MARKS,
+module.exports = { run, top, score, igStats, fbReelStats, fbPostStats, insights, isoWeek, curve, curveAt, rates, snapAdd, viewsAt, hotCheck, hotStale, hotOk, hotAlerts, durOf, GRID, MARKS,
   IG_METRICS, IG_REEL, IG_PHOTO, FB_REEL, median };

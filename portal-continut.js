@@ -1480,7 +1480,8 @@
       dmNets.map((n) => { const x = D[n]; return '<span><b>' + c((x.comments || 0) + (x.stories || 0)) + '</b>' + (n === 'ig' ? 'Instagram' : 'Facebook') + '<small>' + c(x.stories) + ' din story · ' + c(x.replies) + ' au răspuns</small></span>'; }).join('') + '</div>' : '';
     return '<section class="cn-sec"><div class="cn-sh"><h3>Organic → vânzări</h3><small>ultimele 14 zile</small></div>' + table + dmLine + '</section>';
   }
-  // Merge tare 🔥: the posts far above the usual in their first day, an ad one tap away
+  // Merge tare 🔥: only the posts really good on a network in their first 3 days (the server's bar, content-stats.js
+  // hotOk()), an ad one tap away; none: no section at all
   function hotBlock(R) {
     const list = R.hot || [];
     if (!list.length) return '';
