@@ -689,6 +689,15 @@ body.tp-buy-on .sh-bar{ transform:translateY(calc(100% + 40px)) !important; visi
 @media (min-width:960px){ .tp .tp-cells.md{ max-width:380px; } .tp .tp-cells.md b{ font-size:28px; } }
 .tp-tot > span:first-child{ display:grid; gap:2px; }
 .tp-tot .tp-per{ font-size:13px; font-weight:500; color:rgba(245,245,247,.55); }
+/* a sum and its „lei” always on one line, the crossed price under the price, both to the right (the owner, 2.12: „arată
+   mai întâi suma pe un rând și cuvântul lei pe alt rând… fă-le să arate bine și ordonat… una sub alta”); what she ticked
+   wraps on the left instead */
+.tp-tot{ align-items:center; }
+.tp-tot > span:first-child{ min-width:0; }
+.tp-tot-p{ display:grid; flex:none; justify-items:end; gap:2px; text-align:right; }
+.tp-tot-p b{ line-height:1.05; }
+.tp-tot-p s{ line-height:1.2; }
+.tp-tot-p b,.tp-tot-p s,.tp-pr b,.tp-pr s,.tp-end-pr b,.tp-end-pr s,.tp-pick .pz b,.tp-pick .pz s,.tp-bar span b{ white-space:nowrap; }
 .tp-trust1{ display:flex; align-items:flex-start; gap:10px; margin:4px 2px 0; font-size:14px; line-height:1.4; color:rgba(245,245,247,.7); }
 .tp-trust1 .ic{ flex:none; width:18px; height:18px; margin-top:1px; color:var(--acc); }
 .tp-trust1 b{ font-weight:600; color:rgba(245,245,247,.92); }
