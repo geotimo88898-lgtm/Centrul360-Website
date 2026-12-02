@@ -77,8 +77,16 @@
   function lineFor(z) { var keep = S.zone; S.zone = z; var c = cur(); S.zone = keep; return c; }
   function lines() {
     if (EPI || !(CFG.zones && CFG.zones.length)) return [cur()];
-    if (S.all && allName()) return [lineFor(allName())];
+    if (S.all && allName()) return allDear(S.n) ? zonesNow().map(lineFor) : [lineFor(allName())];
     return S.zones.map(lineFor);
+  }
+  // the all-zones option is never dearer than its zones one by one (EMS × 6: three 6-session packages, 2.250 lei; Full Body × 6
+  // has no package of its own, 3.060): then it is every zone at the zones' price, as the cart has it (v2/shop.js allRows)
+  function allDear(n) {
+    var A = allName(), zs = zonesNow();
+    if (!A || !CAT || !zs.length) return false;
+    var cost = function (c) { var pk = packFor(c, n); return pk ? pk.price : c.price * n; };
+    return cost(lineFor(A)) > zs.length * cost(lineFor(zs[0]));
   }
   function totals(ls, n) {
     var t = 0, f = 0;
@@ -213,10 +221,12 @@
     $$('[data-tp-full]').forEach(function (el) { setText(el, lei(totF)); });
     $$('[data-tp-save]').forEach(function (el) { setText(el, 'Economisești ' + lei(totF - tot)); });
     $$('[data-tp-per]').forEach(function (el) { el.textContent = none ? 'bifează o zonă' : multi ? ls.length + ' zone · ' + (n > 1 ? n + ' ședințe pe zonă' : 'o ședință pe zonă') : n > 1 ? (pk ? 'pachet de ' : '') + n + ' ședințe · ' + lei(Math.round(tot / n)) + ' / ședință' : 'o ședință'; });
-    var nm = none ? CFG.name : multi ? CFG.name + ' ' + andJoin(S.zones) : c.name;
+    // (Full Body / Full Face ticked: its name, also when it is every zone at the zones' price, allDear)
+    var A0 = S.all ? allName() : '';
+    var nm = none ? CFG.name : A0 ? CFG.name + ' ' + A0 : multi ? CFG.name + ' ' + andJoin(S.zones) : c.name;
     $$('[data-tp-name]').forEach(function (el) { setText(el, nm); });
     $$('.tp-pct').forEach(function (el) { el.textContent = '-' + (totF > 0 ? pctOf(totF, tot) : S.pct) + '%'; });
-    var zn = $('[data-tp-zn]'), zl = none ? '' : multi ? (ls.length > 2 ? ls.length + ' zone' : S.zones.join(' + ')) : c.label;
+    var zn = $('[data-tp-zn]'), zl = none ? '' : A0 || (multi ? (ls.length > 2 ? ls.length + ' zone' : S.zones.join(' + ')) : c.label);
     if (zn && zn.textContent !== zl) {
       if (reduce) zn.textContent = zl;
       else { zn.classList.add('sw'); setTimeout(function () { zn.textContent = zl; zn.classList.remove('sw'); }, 220); }
@@ -234,7 +244,9 @@
     // each zone's own price on its row, the all-zones option's price on its row; „mai avantajos” on it when the zones ticked cost
     // as much or more
     if (!EPI) {
-      $$('.tp-chips [data-tp-zone]').forEach(function (b) { var el = $('[data-tp-zp]', b); if (!el) return; var lz = lineFor(b.getAttribute('data-tp-zone')); var t = lz && lz.ok !== false && lz.price ? lei(lz.price) : ''; if (el.textContent !== t) el.textContent = t; });
+      // (under Full Face / Full Body a zone costs nothing more: „inclus”)
+      var inc = !!A0 && !allDear(n);
+      $$('.tp-chips [data-tp-zone]').forEach(function (b) { var el = $('[data-tp-zp]', b); if (!el) return; var lz = lineFor(b.getAttribute('data-tp-zone')); var t = inc && !b.classList.contains('all') ? 'inclus' : lz && lz.ok !== false && lz.price ? lei(lz.price) : ''; if (el.textContent !== t) el.textContent = t; });
       var ab = A && $('[data-tp-zone].all');
       if (ab) { var sum = S.zones.reduce(function (t, z) { return t + lineFor(z).price; }, 0); ab.classList.toggle('deal', !S.all && S.zones.length > 1 && sum >= lineFor(A).price); }
     }
@@ -310,7 +322,7 @@
     var i = $('i', b); if (i) i.textContent = n || '';
     b.setAttribute('aria-label', n ? 'Coșul tău, ' + n + (n === 1 ? ' tratament' : ' tratamente') : 'Coșul tău');
   }
-  bagPaint(Object.keys(S.inCart).length);
+  bagPaint(syncCart());
   // what goes well with it: the paired treatment on the zone she picked here when it has it (Liposonix Coapse → EMS Coapse)
   function pairZone(p) { return p && p.zones && p.zones.length ? (p.zones.indexOf(S.zone) > -1 ? S.zone : p.zones[0]) : ''; }
   function pairsPaint() {
