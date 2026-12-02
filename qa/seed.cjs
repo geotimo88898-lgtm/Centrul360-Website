@@ -449,7 +449,8 @@ function png(W, Hh, a, b) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 const COLORS = [[[214, 160, 122], [70, 40, 52]], [[120, 150, 190], [28, 34, 60]], [[190, 120, 150], [60, 24, 44]], [[140, 180, 150], [22, 48, 40]], [[226, 190, 120], [84, 52, 30]], [[170, 140, 210], [40, 30, 70]], [[110, 170, 190], [20, 50, 62]], [[220, 140, 110], [74, 32, 30]]];
-const st = { on: true, nets: { tt: true, yt: true, ig: true, fb: true }, modes: { tt: 'auto', yt: 'auto', ig: 'app', fb: 'app' }, startWeek: '2026-11-16' };
+// (the one-time change of 2.12 already made: the maximum per network, production paused; content.js ONCE)
+const st = { on: true, nets: { tt: true, yt: true, ig: true, fb: true }, modes: { tt: 'auto', yt: 'auto', ig: 'app', fb: 'app' }, startWeek: '2026-11-16', applied: { 'max-2026-12-02': new Date(now).toISOString() } };
 w('data/content/settings.json', st);
 const S = P.settingsOf(st);
 const week = P.weekOf(now), prev = P.addDays(week, -7), next = P.addDays(week, 7);
@@ -495,10 +496,12 @@ for (let k = 0; k < 6; k++) item({ week: next, requestId: k === 0 ? reqT : undef
 items[items.length - 2].captions.ig = 'Rezultat garantat din prima ședință! #centrul360';
 item({ week: next, review: 'redo', redoAt: iso(now - 5 * H), reviewedAt: iso(now - 5 * H), redoNote: 'Muzica prea tare, vocea se aude greu.', redo: { at: iso(now - 5 * H), kind: 'redo', note: 'Muzica prea tare, vocea se aude greu.', areas: ['muzica'], links: [], files: [] } });
 items.forEach((it) => { if (!it.requestId) delete it.requestId; });
-P.replanWeek(items, week, S, now);
-P.replanWeek(items, next, S, now);
+// the continuous plan (content-plan.js plan()): the three approved reels spread over the week, the six waiting after them
+P.plan(items, S, now);
 const todo = items.filter((it) => it.week === week).map((it) => (it.plan || []).find((e) => e.net === 'ig' && e.state === 'planned')).filter(Boolean)[0];
-if (todo) Object.assign(todo, { at: iso(now - 10 * 60e3), state: 'todo', todoAt: iso(now - 5 * 60e3), toldAt: iso(now - 5 * 60e3) });
+if (todo) { Object.assign(todo, { at: iso(now - 10 * 60e3), state: 'todo', todoAt: iso(now - 5 * 60e3), toldAt: iso(now - 5 * 60e3) }); delete todo.run; }
+// that one went out of its run: the plan follows, as the clock would
+P.plan(items, S, now);
 w('data/content/items.json', items);
 // the followers, day by day (Insights: „Urmăritori noi”)
 const growth = [];

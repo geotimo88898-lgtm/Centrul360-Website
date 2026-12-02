@@ -3170,6 +3170,9 @@ html .tr-door-k{ color:var(--accent); }
 .cn-cmt.is-plan{ margin:0 0 1rem; padding:.65rem .8rem; border-radius:14px; background:color-mix(in srgb, var(--fg) 3%, var(--paper)); box-shadow:inset 0 0 0 1px var(--line); }
 .cn-pl p.cn-cmt{ color:var(--fg); }
 .cn-pl p.cn-err .k-ic{ width:13px; height:13px; vertical-align:-2px; margin-right:.3rem; }
+/* an item that never goes out (laser epilation): its reason under its look, the mark beside the words */
+.cn-rv p.cn-err{ display:flex; align-items:flex-start; gap:.4rem; }
+.cn-rv p.cn-err .k-ic{ width:14px; height:14px; flex:none; margin-top:.2rem; }
 .cn-bst{ display:grid; gap:.45rem; margin-top:.25rem; padding:.65rem .75rem; border-radius:14px; background:color-mix(in srgb, var(--accent) 6%, var(--paper)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, var(--line)); }
 .cn-bst-h{ display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
 .cn-bst-h small{ font-size:.78rem; color:var(--muted); }

@@ -32,6 +32,9 @@ const ads = require('./meta-ads');
 const C = require('./content');
 const P = require('./content-plan');
 const POST = require('./content-post');
+// laser epilation is not sold any more (the owner, 25.11): a post about it is never one to put as an ad (the week's
+// top, „MERGE TARE 🔥”); its numbers stay
+const { epilItem } = require('./content-learn');
 
 const DAYS = 31;
 // „MERGE TARE 🔥”, the bar: all of these at once, on a post's numbers of its first 72 hours on a network
@@ -286,7 +289,7 @@ function judge(list, it, e, now, fol) {
 function hotCheck(list, now, fol) {
   const out = [];
   (list || []).forEach((it) => {
-    if (!it || it.removed || it.hot) return;
+    if (!it || it.removed || it.hot || epilItem(it)) return;
     let best = null;
     (it.plan || []).forEach((e) => {
       if (e.state !== 'posted' || !early((now - postedMs(e)) / 3.6e6)) return;
@@ -299,11 +302,14 @@ function hotCheck(list, now, fol) {
 }
 // the marks the bar doesn't back on their own numbers, judged again on their post's numbers of its first 72 hours:
 // [{ it, m }], m the measure that meets the bar (the mark takes its numbers, nobody told again) or null (it goes,
-// nobody told)
+// nobody told). A mark on a post about laser epilation (not sold any more, the owner 25.11) always goes, whatever its
+// numbers.
 function hotStale(list, now, fol) {
   const out = [];
   (list || []).forEach((it) => {
-    if (!it || !it.hot || hotOk(it.hot)) return;
+    if (!it || !it.hot) return;
+    if (epilItem(it)) { out.push({ it, m: null }); return; }
+    if (hotOk(it.hot)) return;
     let best = null;
     (it.plan || []).forEach((e) => { const m = e.state === 'posted' ? judge(list, it, e, now, fol) : null; if (m && (!best || m.x > best.x)) best = m; });
     out.push({ it, m: best });
@@ -319,9 +325,10 @@ async function followersNow() {
 }
 
 const score = (s) => (s ? (s.views || 0) + (s.saves || 0) * 5 + (s.shares || 0) * 5 : 0);
-// the week's top: per item, its networks' numbers added up, the link of its best network
+// the week's top: per item, its networks' numbers added up, the link of its best network (never laser epilation)
 function top(list, sinceMs, n) {
   return (list || []).map((it) => {
+    if (!it || epilItem(it)) return null;
     const posted = (it.plan || []).filter((e) => e.state === 'posted' && Date.parse(e.postedAt || e.at) >= sinceMs);
     if (!posted.length) return null;
     const total = { views: 0, saves: 0, shares: 0 };
@@ -422,7 +429,8 @@ async function run(opts) {
 }
 const kNum = (n) => (n >= 1000 ? (Math.round(n / 100) / 10).toLocaleString('ro-RO') + 'k' : String(n));
 // „MERGE TARE 🔥”, every run: a mark the bar doesn't back on its own numbers is judged again (hotStale(): kept with
-// the numbers that meet it, else taken off; nobody told either way); the posts found by hotCheck() are marked once
+// the numbers that meet it, else taken off; a mark on laser epilation taken off; nobody told either way); the posts
+// found by hotCheck() are marked once
 // and the owners hear each once. Throws when the items or the followers can't be read (nothing marked on a guess).
 // → { marked: [{ id, net, x }], cleared: [id], kept: [id] }
 async function hotAlerts(now) {
@@ -437,7 +445,7 @@ async function hotAlerts(now) {
     marked.length = 0; res.cleared = []; res.kept = [];
     stale.forEach(({ it: x, m }) => {
       const it = C.findItem(items, x.id);
-      if (!it || !it.hot || hotOk(it.hot)) return;
+      if (!it || !it.hot || (hotOk(it.hot) && !epilItem(it))) return;
       if (m) { it.hot = markOf(m, it.hot.at || at); res.kept.push(it.id); } else { delete it.hot; res.cleared.push(it.id); }
     });
     found.forEach((x) => { const it = C.findItem(items, x.it.id); if (!it || it.hot) return; it.hot = markOf(x, at); marked.push(x); });

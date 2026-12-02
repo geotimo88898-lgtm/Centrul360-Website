@@ -319,7 +319,7 @@
   }
   const ERR = { not_approved: 'Întâi aprobă materialul.', paused: 'Programul e oprit.', not_ready: 'Materialul se reface acum.', already_posted: 'E postat deja.', idea_too_short: 'Scrie ideea pe scurt.',
     invalid_link: 'Linkul nu e al unei postări de pe rețeaua asta.', not_todo: 'Cardul s-a schimbat între timp.', reason_required: 'Alege un motiv.', not_manual: 'Linkul se pune doar la postările făcute din aplicație.',
-    net_app: 'Rețeaua e pe „Din aplicație”: o postezi tu, din De postat.', seq_whole: 'Story-ul pleacă întreg și în ordine: cu toate cadrele aprobate, cadru după cadru.', nothing_to_undo: 'Nu mai e nimic de anulat.', already_redoing: 'Producătorul a început deja refacerea.', not_found: 'Materialul nu mai există.' };
+    net_app: 'Rețeaua e pe „Din aplicație”: o postezi tu, din De postat.', times_close: 'Orele reels ale unei rețele sunt la cel puțin 3 ore una de alta.', seq_whole: 'Story-ul pleacă întreg și în ordine: cu toate cadrele aprobate, cadru după cadru.', nothing_to_undo: 'Nu mai e nimic de anulat.', already_redoing: 'Producătorul a început deja refacerea.', not_found: 'Materialul nu mai există.' };
   async function save(payload, btn, quiet) {
     if (btn) btn.disabled = true;
     try { S.busy = true; const r = await K.api('/api/portal-content', payload); S.d = r; paint(quiet); return r; }
@@ -589,7 +589,7 @@
   }
   const REASONS = [['moment', 'Nu e momentul potrivit'], ['sunet', 'N-am găsit un sunet potrivit'], ['retea', 'Nu se potrivește pe rețeaua asta'], ['altul', 'Alt motiv']];
   async function skipIt(btn, it, net) {
-    let v = await K.ui().prompt({ title: 'Sari peste ' + NET[net] + '?', message: 'Trece pe următorul loc liber din săptămână.', options: REASONS, value: 'moment', confirmText: 'Sari peste' });
+    let v = await K.ui().prompt({ title: 'Sari peste ' + NET[net] + '?', message: 'Trece pe următorul loc liber.', options: REASONS, value: 'moment', confirmText: 'Sari peste' });
     if (v == null) return;
     let reason = (REASONS.find((x) => x[0] === v) || [])[1] || '';
     if (v === 'altul') {
@@ -600,7 +600,7 @@
     }
     const r = await save({ action: 'app_skip', id: it.id, net, reason }, btn, true);
     if (!r || !r.result) return;
-    K.ui().toast(r.result.moved ? 'Mutat pe ' + short(r.result.moved) + '.' : 'Sărit: nu mai e loc liber pe ' + NET[net] + ' săptămâna asta.', 'success');
+    K.ui().toast(r.result.moved ? 'Mutat pe ' + short(r.result.moved) + '.' : 'Sărit pe ' + NET[net] + '.', 'success');
   }
   // a push opened Conținut on a card: there, and it flashes (final: after the page has its data)
   function focusCard(final) {
@@ -617,6 +617,9 @@
   // ------------------------------------------------------------------ shared: an item's slots, its media
   const firstAt = (it) => (it.plan || []).filter((e) => e.at && e.state !== 'skipped').map((e) => e.at).sort()[0] || it.createdAt || '';
   const entryOf = (it, net) => (it.plan || []).find((e) => e.net === net && e.state !== 'skipped') || null;
+  // an entry of an item that never goes out (laser epilation, its hold: content-plan.js epilHeld()): it holds no slot,
+  // so the page never shows it as a day it goes out (its reason is on its page)
+  const waits = (it, e) => !!it.hold && (e.state === 'planned' || e.state === 'waiting_access');
   const short = (iso) => { const d = roDay(iso); return dow(d) + ' ' + Number(d.slice(8, 10)) + '.' + d.slice(5, 7) + ', ' + fTime.format(new Date(iso)); };
   // the networks an item shows: the ones it is planned on (in time order), else every network of its kind
   function netsOf(it) {
@@ -624,18 +627,36 @@
     const list = [...new Set(on)];
     return list.length ? list : (AS[it.kind] || []).slice();
   }
-  // where and when it goes, before he approves (the owner, 15.11): every network of its kind with its day and hour, in
-  // time order, and the ones without a slot (never the same reel everywhere at once: content-plan.js spreads them)
+  // where and when it goes, before he approves (the owner, 15.11; 2.12: no „fără loc” while it can still go): every
+  // network of its kind with its day and hour (the plan gives every reel its days, content-plan.js), „Postat” where it
+  // went, a short reason only where it can't go: the network takes none now (oprit), he took it off there (scos), it is
+  // being made again (la refăcut)
+  const feedOn = (n, it) => { const p = S.d && S.d.posting && S.d.posting[n]; return !p || !p.feed || p.feed[photo(it) ? 'photo' : 'reel'] !== false; };
+  function whyNot(it, n) {
+    if (it.hold) return 'nu se postează';
+    if ((it.plan || []).some((e) => e.net === n && e.state === 'skipped')) return 'scos';
+    if (!feedOn(n, it)) return 'oprit';
+    return review(it) === 'redo' ? 'la refăcut' : 'în curând';
+  }
   function slotRow(it, big) {
     const all = (AS[it.kind] || []).slice();
-    const on = all.map((n) => ({ n, e: entryOf(it, n) })).filter((x) => x.e && x.e.at).sort((a, b) => a.e.at.localeCompare(b.e.at));
+    const on = all.map((n) => ({ n, e: entryOf(it, n) })).filter((x) => x.e && x.e.at && x.e.state !== 'missed' && !waits(it, x.e)).sort((a, b) => a.e.at.localeCompare(b.e.at));
     const off = all.filter((n) => !on.some((x) => x.n === n));
     const chip = ({ n, e }) => {
       const d = roDay(e.at), st = e.state === 'posted' ? ' is-posted' : e.state === 'error' ? ' is-bad' : '';
-      return '<span class="cn-sl is-' + n + st + '" title="' + esc(NET[n] + ', ' + when(e.at) + (e.state !== 'planned' && e.state !== 'waiting_access' ? ', ' + STATE[e.state] : '')) + '">' + badge(n) +
-        '<b>' + esc(dow(d)) + (big ? ' ' + dm(d) : '') + '</b><time>' + fTime.format(new Date(e.at)) + '</time></span>';
+      const say = NET[n] + ', ' + (e.repost ? 'repostare, ' : '') + (e.state === 'posted' ? 'postat ' + when(e.postedAt || e.at) : when(e.at) + (e.state !== 'planned' && e.state !== 'waiting_access' ? ', ' + STATE[e.state] : ''));
+      return '<span class="cn-sl is-' + n + st + '" title="' + esc(say) + '">' + badge(n) +
+        (e.state === 'posted' ? '<b>Postat</b><time>' + esc(dm(roDay(e.postedAt || e.at))) + '</time>' : '<b>' + esc(dow(d)) + (big ? ' ' + dm(d) : '') + '</b><time>' + fTime.format(new Date(e.at)) + '</time>') + '</span>';
     };
-    return '<div class="cn-sls' + (big ? ' is-big' : '') + '">' + on.map(chip).join('') + off.map((n) => '<span class="cn-sl is-none" title="' + NET[n] + ': fără loc săptămâna asta">' + badge(n) + '<b>fără loc</b></span>').join('') + '</div>';
+    return '<div class="cn-sls' + (big ? ' is-big' : '') + '">' + on.map(chip).join('') + off.map((n) => { const w = whyNot(it, n); return '<span class="cn-sl is-none" title="' + esc(NET[n] + ': ' + (it.hold || w)) + '">' + badge(n) + '<b>' + esc(w) + '</b></span>'; }).join('') + '</div>';
+  }
+  // the first day it goes out (its earliest slot still to come), as he reads it: Azi, Mâine, Mie 3.12 ('' when none)
+  const nextAt = (it) => (it.plan || []).filter((e) => e.at && ['planned', 'todo', 'posting', 'waiting_access'].includes(e.state) && !waits(it, e)).map((e) => e.at).sort()[0] || '';
+  function firstDay(it) {
+    const at = nextAt(it);
+    if (!at) return '';
+    const d = roDay(at), t = S.d.today;
+    return d === t ? 'Azi' : d === addDay(t, 1) ? 'Mâine' : dow(d) + ' ' + Number(d.slice(8, 10)) + '.' + d.slice(5, 7);
   }
   // the owner's controls on the video to approve (15.11: „să-l fac full screen și să dau în spate sau în față”): 3 s back,
   // play / pause, 3 s forward, the position (drag it), the time, full screen (the phone's own player, with its controls)
@@ -724,10 +745,11 @@
   const AREAS = [['video', 'Video', 'video'], ['muzica', 'Muzică', 'note'], ['text', 'Text pe ecran', 'text'], ['caption', 'Caption', 'caption'], ['descriere', 'Descriere', 'desc'], ['hashtag', 'Hashtag-uri', 'hash'], ['altceva', 'Altceva', 'more']];
   const AREA = Object.fromEntries(AREAS.map((a) => [a[0], a[1]]));
   const areaIc = (ic) => (MI[ic] ? mi(ic) : icon(ic));
-  const byQueue = (a, b) => String(a.week).localeCompare(String(b.week)) || firstAt(a).localeCompare(firstAt(b)) || String(a.id).localeCompare(String(b.id));
+  // in the order they would go out (the first planned day first, then the ones without a day, as they came); the ones
+  // being redone keep this order too: with no day while the producer makes them again (content-plan.js gives their days
+  // to the others), their covers sit after the ones to approve and come back there, „Refăcut”
+  const byQueue = (a, b) => { const x = nextAt(a), y = nextAt(b); return (!x - !y) || (x < y ? -1 : x > y ? 1 : 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')) || String(a.id).localeCompare(String(b.id)); };
   const queue = () => S.d.items.filter((it) => it.state === 'ready' && review(it) === 'pending' && !it.removed && !it.dropped).sort(byQueue);
-  // sent back to be redone: in the queue's order too (a sent item keeps its slots), so its cover stays where it was and
-  // comes back there, „Refăcut”
   const redoing = () => S.d.items.filter((it) => review(it) === 'redo' && !it.removed && !it.dropped).sort(byQueue);
   // what Transit draws: the ones to approve and the ones being redone (a refresh that changes either draws it again)
   const trIds = () => queue().map((x) => x.id).join() + '|' + redoing().map((x) => x.id).join();
@@ -757,7 +779,8 @@
     if (q.length < 2) S.tr.pick = null;
     if (!it) {
       const next = S.d.status && S.d.status.next, ok = (next && next.approved) || 0;
-      const sub = back.length === 1 ? 'Se reface un material: apare aici imediat ce e gata.' : back.length ? 'Se refac ' + pl(back.length, 'material', 'materiale') + ': apar aici imediat ce sunt gata.' : 'Lotul săptămânii care vine apare aici sâmbătă seara.';
+      const sub = back.length === 1 ? 'Se reface un material: apare aici imediat ce e gata.' : back.length ? 'Se refac ' + pl(back.length, 'material', 'materiale') + ': apar aici imediat ce sunt gata.' :
+        S.d.settings && S.d.settings.produce === false ? 'Producția de reel-uri e în pauză: vin doar ce ceri cu „Cere content”.' : 'Lotul săptămânii care vine apare aici sâmbătă seara.';
       // nothing to approve: more is one tap away (2.12)
       return '<section class="cn-tx is-empty">' + (undo ? '<div class="cn-tx-bar"><span class="k-grow"></span>' + undo + '</div>' : '') +
         '<div class="cn-tx-done"><span class="cn-tx-done-ic">' + icon('checkCircle') + '</span><b>Nimic de aprobat</b><p>' + esc(sub) + '</p>' +
@@ -821,7 +844,7 @@
     // buttons at the bottom and of the speaker
     return '<article class="cn-tx-c" data-cttrid="' + id + '" data-ctk="c:' + id + '">' + media(it, 'cn-tx-m').replace(/<\/div>$/, '<div class="cn-tx-fv">' + favBtn(it, 'is-on-video') + shareBtn(it, 'is-on-video') + '</div></div>') +
       '<span class="cn-tx-stamp is-ok" aria-hidden="true">' + icon('check') + 'Aprobat</span><span class="cn-tx-stamp is-no" aria-hidden="true">' + icon('undo') + 'De refăcut</span>' +
-      '<div class="cn-tx-i"><div class="cn-tx-h"><small>' + esc(meta) + (it.week ? ' · ' + esc(range(it.week)) : '') + '</small><h3>' + esc(title(it)) + '</h3>' + (it.hook ? '<p class="cn-tx-hook">„' + esc(it.hook) + '”</p>' : '') + storyLink(it) + '</div>' +
+      '<div class="cn-tx-i"><div class="cn-tx-h"><small>' + esc(meta) + (firstDay(it) ? ' · ' + esc(firstDay(it)) : '') + '</small><h3>' + esc(title(it)) + '</h3>' + (it.hook ? '<p class="cn-tx-hook">„' + esc(it.hook) + '”</p>' : '') + storyLink(it) + '</div>' +
       '<div class="cn-tx-w"><small>Când și unde se postează</small>' + slotRow(it, true) + '</div>' + prev + bad + caps +
       '<button type="button" class="k-btn is-ghost is-sm cn-tx-more" data-ctitem="' + id + '">' + icon('pen') + 'Editează textele, detalii</button></div></article>';
   }
@@ -973,7 +996,7 @@
   const postedAt = (it) => (it.plan || []).filter((e) => e.state === 'posted').map((e) => e.postedAt || e.at).filter(Boolean).sort().pop() || '';
   // the small chips of a cover: where and when it goes, in time order
   function miniSlots(it) {
-    const on = netsOf(it).map((n) => ({ n, e: entryOf(it, n) })).filter((x) => x.e && x.e.at).sort((a, b) => a.e.at.localeCompare(b.e.at));
+    const on = netsOf(it).map((n) => ({ n, e: entryOf(it, n) })).filter((x) => x.e && x.e.at && !waits(it, x.e)).sort((a, b) => a.e.at.localeCompare(b.e.at));
     if (!on.length) return '';
     return '<span class="cn-gt-sl">' + on.map(({ n, e }) => '<i class="' + (e.state === 'posted' ? 'is-posted' : '') + '" title="' + esc(NET[n] + ', ' + when(e.at)) + '">' + badge(n) + '<b>' + esc(dow(roDay(e.at))) + '</b>' + fTime.format(new Date(e.at)) + '</i>').join('') + '</span>';
   }
@@ -993,7 +1016,8 @@
     const foot = busy ? '' : n.any ? '<span class="cn-gt-st">' + icon('eye') + k(n.views) + (n.saves + n.shares ? '<em>' + icon('book') + k(n.saves + n.shares) + '</em>' : '') + '</span>'
       : dur && tr ? '<span class="cn-gt-st is-dur">' + Math.round(dur) + ' s</span>' : '';
     const sent = busy ? (it.redo && it.redo.at) || it.reviewedAt || '' : '';
-    const sub = busy ? (sent ? 'Trimis ' + when(sent) : 'Trimis la refăcut') : tr ? (it.week ? 'Săpt. ' + range(it.week) : KIND[it.kind] || '') : when2 ? 'Postat ' + dm(roDay(when2)) : it.week ? 'Săpt. ' + range(it.week) : '';
+    // (the first day it goes out, as he reads it: Azi, Mâine, Mie 3.12)
+    const sub = busy ? (sent ? 'Trimis ' + when(sent) : 'Trimis la refăcut') : tr ? firstDay(it) || KIND[it.kind] || '' : when2 ? 'Postat ' + dm(roDay(when2)) : firstDay(it);
     const wait = busy ? '<span class="cn-gt-busy" aria-hidden="true"><span class="cn-gt-spin">' + icon('refresh') + '</span><b>Se reface</b></span>' : '';
     const key = tr ? ' data-ctk="' + (busy ? 'b:' : pick ? 'p:' : 't:') + esc(it.id) + '"' : '';
     return '<div class="cn-gt' + (tr ? ' is-tr' : '') + (busy ? ' is-busy' : '') + (pick ? ' is-pick' + (on ? ' is-on' : '') : '') + '" role="listitem"' + key + '><button type="button" class="cn-gt-b"' + open + ' aria-label="' + esc(title(it) + (busy ? ', se reface' : '')) + '"><span class="cn-gt-c' + (photo(it) ? ' is-photo' : '') + '">' + img + wait + (tags ? '<span class="cn-gt-tags">' + tags + '</span>' : '') + foot +
@@ -1318,7 +1342,7 @@
     const map = {};
     entries().forEach(({ it, e }) => {
       if (!e.at) return;
-      if (!all && (e.state === 'skipped' || ((it.dropped || it.removed) && e.state !== 'posted'))) return;
+      if (waits(it, e) || (!all && (e.state === 'skipped' || ((it.dropped || it.removed) && e.state !== 'posted')))) return;
       if (S.cal.nets.length && !S.cal.nets.includes(e.net)) return;
       (map[roDay(e.at)] = map[roDay(e.at)] || []).push({ it, e });
     });
@@ -1328,11 +1352,13 @@
   // the owner's look decides how a post shows before it goes: approved (solid), waiting for him (dashed), sent back (red)
   const look = (it, e) => (e.state === 'posted' || e.state === 'error' || e.state === 'todo' || e.state === 'posting' ? '' : review(it) === 'approved' ? '' : review(it) === 'redo' ? ' is-redo' : ' is-wait');
   const views = (it, e) => { const s = e.state === 'posted' && it.stats && it.stats[e.net]; return s && s.views != null ? '<em class="cn-cc-v">' + icon('eye') + k(s.views) + '</em>' : ''; };
-  const stMark = (e) => (e.state === 'posted' ? '<i class="cn-cc-s is-good">' + icon('check') + '</i>' : e.state === 'error' ? '<i class="cn-cc-s is-bad">' + icon('alert') + '</i>' : e.state === 'todo' ? '<i class="cn-cc-s is-warn">' + icon('share') + '</i>' : e.state === 'missed' ? '<i class="cn-cc-s">' + icon('ban') + '</i>' : held(e) ? '<i class="cn-cc-s is-warn">' + icon('alert') + '</i>' : '');
+  const stMark = (e) => (e.state === 'posted' ? '<i class="cn-cc-s is-good">' + icon('check') + '</i>' : e.state === 'error' ? '<i class="cn-cc-s is-bad">' + icon('alert') + '</i>' : e.state === 'todo' ? '<i class="cn-cc-s is-warn">' + icon('share') + '</i>' : e.state === 'missed' ? '<i class="cn-cc-s">' + icon('ban') + '</i>' : held(e) ? '<i class="cn-cc-s is-warn">' + icon('alert') + '</i>' : e.repost ? '<i class="cn-cc-s">' + icon('refresh') + '</i>' : '');
+  // an old reel posted again (content-plan.js, the last resort when a network would have none): „Repostare” before its title
+  const nameOf = (it, e) => (e.repost ? 'Repostare · ' : '') + title(it);
   function cchip(it, e, extra) {
     const say = held(e) ? 'Așteaptă: ' + netState(e.net, e.kind).why : CST[e.state] || '';
-    return '<button type="button" class="cn-cc is-' + e.net + ' is-' + e.state + look(it, e) + (held(e) ? ' is-held' : '') + (extra || '') + '" data-ctitem="' + esc(it.id) + '" data-net="' + e.net + '" title="' + esc(NET[e.net] + ', ' + fTime.format(new Date(e.at)) + ': ' + title(it) + ' (' + say + ')') + '">' +
-      thumb(it, 'cn-cc-th') + '<span class="cn-cc-b"><span class="cn-cc-t">' + badge(e.net) + '<time>' + fTime.format(new Date(e.at)) + '</time>' + stMark(e) + '</span><span class="cn-cc-n">' + esc(title(it)) + '</span>' + views(it, e) + '</span></button>';
+    return '<button type="button" class="cn-cc is-' + e.net + ' is-' + e.state + look(it, e) + (held(e) ? ' is-held' : '') + (extra || '') + '" data-ctitem="' + esc(it.id) + '" data-net="' + e.net + '" title="' + esc(NET[e.net] + ', ' + fTime.format(new Date(e.at)) + ': ' + nameOf(it, e) + ' (' + say + ')') + '">' +
+      thumb(it, 'cn-cc-th') + '<span class="cn-cc-b"><span class="cn-cc-t">' + badge(e.net) + '<time>' + fTime.format(new Date(e.at)) + '</time>' + stMark(e) + '</span><span class="cn-cc-n">' + esc(nameOf(it, e)) + '</span>' + views(it, e) + '</span></button>';
   }
   const FIT = 4;
   function calendar() {
@@ -1376,7 +1402,7 @@
   function openDay(d) {
     const list = (dayMap(true)[d] || []);
     const row = ({ it, e }) => '<button type="button" class="cn-dy-r is-' + e.state + look(it, e) + '" data-ctdyitem="' + esc(it.id) + '" data-net="' + e.net + '"><time>' + fTime.format(new Date(e.at)) + '</time>' + thumb(it) +
-      '<span class="cn-main"><b>' + esc(title(it)) + '</b><small>' + badge(e.net) + NET[e.net] + (e.kind && e.kind !== 'reel' ? ' · ' + KIND[e.kind] : '') + '</small>' + (e.state === 'posted' ? statLine((it.stats || {})[e.net]) : '') + '</span>' +
+      '<span class="cn-main"><b>' + esc(nameOf(it, e)) + '</b><small>' + badge(e.net) + NET[e.net] + (e.kind && e.kind !== 'reel' ? ' · ' + KIND[e.kind] : '') + '</small>' + (e.state === 'posted' ? statLine((it.stats || {})[e.net]) : '') + '</span>' +
       '<span class="k-tag ' + (look(it, e) === ' is-wait' ? 'is-warn' : look(it, e) === ' is-redo' ? 'is-bad' : held(e) ? 'is-warn' : CTONE[e.state]) + '">' + (look(it, e) === ' is-wait' ? 'De aprobat' : look(it, e) === ' is-redo' ? 'De refăcut' : held(e) ? 'Așteaptă' : CST[e.state]) + '</span></button>';
     const dd = K.drawer({
       title: cap1(new Intl.DateTimeFormat('ro-RO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(d + 'T12:00:00Z'))), subtitle: pl(list.filter((x) => x.e.state !== 'skipped').length, 'postare', 'postări'), icon: 'calendar', width: 480,
@@ -1791,7 +1817,9 @@
       (r === 'redo' ? (it.redo ? requestView(it.redo) : it.redoNote ? '<p>' + esc(it.redoNote) + '</p>' : '') : r === 'pending' && it.replacedAt ? '<p>Refăcut' + (it.redoNote ? ': ' + esc(it.redoNote) : '') + '</p>' : '') +
       (r === 'approved' ? (it.notes || []).filter((n) => n && n.kind === 'approve' && n.note).slice(-1).map((n) => '<p class="cn-rv-nt">' + icon('pen') + esc(n.note) + '</p>').join('') : '') +
       (it.ideaId ? '<span class="k-tag is-accent">' + icon('sparkles') + 'Ideea ta</span>' : '') + (it.variantOf ? '<span class="k-tag">' + icon('refresh') + 'Variantă nouă</span>' : '') +
-      (it.hookType ? '<span class="k-tag">' + esc(hookName(it.hookType)) + '</span>' : '') + (it.hook ? '<p class="cn-hook">„' + esc(it.hook) + '”</p>' : '') + '</div>';
+      (it.hookType ? '<span class="k-tag">' + esc(hookName(it.hookType)) + '</span>' : '') + (it.hook ? '<p class="cn-hook">„' + esc(it.hook) + '”</p>' : '') +
+      // never goes out (laser epilation): why, once (not again on each network below)
+      (it.hold ? '<p class="cn-err is-warn">' + icon('alert') + esc(it.hold) + '</p>' : '') + '</div>';
     // the texts' check: what stops it (red), what to look at (amber); none once it is out everywhere
     const q = qaOf(it), out = (it.plan || []).length && (it.plan || []).every((e) => ['posted', 'skipped', 'missed'].includes(e.state));
     const qa = out || !(q.problems.length + q.warnings.length) ? '' : '<ul class="cn-qal">' +
@@ -1812,10 +1840,10 @@
       const stop = auto && !ready && !e.hold && (e.state === 'planned' || e.state === 'waiting_access') ? '<p class="cn-err is-warn">' + icon('alert') + esc(ns.why) + '</p>' : '';
       const app = e.manual || e.state === 'todo' || (!auto && e.state !== 'posted');
       return '<li class="cn-pl is-' + e.state + (e.net === focusNet ? ' is-focus' : '') + '" data-ctpl="' + e.net + '"><div class="cn-pl-h">' + badge(e.net) + '<b>' + NET[e.net] + (e.kind && e.kind !== it.kind ? ' · ' + KIND[e.kind] : '') + '</b>' +
-        (app ? '<span class="k-tag">' + icon('share') + 'Din aplicație</span>' : '') + '<span class="k-tag ' + TONE[e.state] + '">' + STATE[e.state] + '</span></div>' +
+        (e.repost ? '<span class="k-tag">' + icon('refresh') + 'Repostare</span>' : '') + (app ? '<span class="k-tag">' + icon('share') + 'Din aplicație</span>' : '') + '<span class="k-tag ' + TONE[e.state] + '">' + STATE[e.state] + '</span></div>' +
         '<p>' + esc(when(e.postedAt || e.at)) + (e.url ? ' · <a href="' + esc(e.url) + '" target="_blank" rel="noopener">Deschide</a>' : '') + '</p>' + manualLine(e) +
         (e.skips && e.skips.length ? '<p class="cn-pl-sk">' + icon('ban') + '<span>Sărit ' + e.skips.map((k) => esc(dow(roDay(k.at)) + ' ' + fTime.format(new Date(k.at)) + ': ' + k.reason)).join(' · ') + '</span></p>' : '') +
-        (e.error && e.state !== 'posted' ? '<p class="cn-err">' + esc(e.error) + (e.tries ? ' (' + e.tries + '/3)' : '') + '</p>' : '') + (e.hold && e.state === 'planned' ? '<p class="cn-err is-warn">' + esc(e.hold) + '</p>' : '') + stop +
+        (e.error && e.state !== 'posted' ? '<p class="cn-err">' + esc(e.error) + (e.tries ? ' (' + e.tries + '/3)' : '') + '</p>' : '') + (e.hold && e.state === 'planned' && e.hold !== it.hold ? '<p class="cn-err is-warn">' + esc(e.hold) + '</p>' : '') + stop +
         (e.note ? '<p class="cn-err is-warn">' + icon('eyeOff') + esc(e.note) + '</p>' : '') +
         (e.comment && (e.comment.text || e.comment.error) ? '<p class="cn-cmt' + (e.comment.error ? ' is-bad' : '') + '">' + icon('chat') + '<span>' + esc(e.comment.text || '') + (e.comment.error ? '<em>' + esc(e.comment.error) + '</em>' : '') + '</span></p>' : '') +
         (e.state === 'posted' && it.stats && it.stats[e.net] ? statLine(it.stats[e.net]) : '') +
@@ -1956,7 +1984,7 @@
     openId = id; focusNet = net || '';
     if (!S.r && (it.plan || []).some((e) => e.state === 'posted')) setTimeout(() => loadResults(), 0);
     dr = K.drawer({
-      title: title(it), subtitle: esc([KIND[it.kind], it.rubric, it.keyword ? '„' + it.keyword + '”' : '', it.week ? range(it.week) : ''].filter(Boolean).join(' · ')), icon: photo(it) ? 'layers' : 'video', width: 540,
+      title: title(it), subtitle: esc([KIND[it.kind], it.rubric, it.keyword ? '„' + it.keyword + '”' : '', firstDay(it)].filter(Boolean).join(' · ')), icon: photo(it) ? 'layers' : 'video', width: 540,
       body: itemBody(it), focus: false, footer: itemFoot(it) || ' ',
       onClose: () => { dr = null; openId = ''; focusNet = ''; },
       onMount(el) {
@@ -2008,7 +2036,7 @@
           if (e.target.closest('[data-ctredo]')) return openRedo(id);
           if (e.target.closest('[data-ctskip]')) {
             if (!(await K.ui().confirm({ title: 'Scoți „' + title(cur) + '”?', message: 'Nu se mai postează nicăieri.' + withFrames([id]), confirmText: 'Scoate', danger: true }))) return;
-            if (await save({ action: 'skip', id })) { K.ui().toast('Scos din săptămână.', 'success'); if (dr) dr.close(); }
+            if (await save({ action: 'skip', id })) { K.ui().toast('Scos.', 'success'); if (dr) dr.close(); }
           }
         });
       },
@@ -2016,6 +2044,8 @@
   }
 
   // ------------------------------------------------------------------ settings
+  // two reel times of a network closer than 3 hours (content-plan.js timesClose, across midnight too)
+  const closeTimes = (list) => { const m = list.filter((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)).map((x) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3))); return m.some((a, i) => m.some((c, j) => j > i && Math.min(Math.abs(a - c), 1440 - Math.abs(a - c)) < 180)); };
   function openSettings(goalsFirst) {
     const st = S.d.settings, G = S.d.goals || { followers: {} };
     const t = (n, i) => '<label class="k-field"><span>' + (i === 'p' ? (n === 'tt' ? 'Ora slideshow' : 'Ora carusel') : 'Ora ' + (i + 1)) + '</span><input type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" data-cttime="' + n + '|' + i + '" value="' + esc(i === 'p' ? st.photoTime[n] || '' : st.times[n][i] || '') + '"></label>';
@@ -2024,13 +2054,20 @@
     const STORY = { ig: true, fb: true };
     const card = (n) => '<div class="cn-netc"><div class="cn-setr">' + badge(n) + '<b>' + NET[n] + '</b>' + K.seg('ctmode_' + n, [['app', 'Din aplicație'], ['auto', 'Automat']], modeOf(n), 'cn-seg-sm cn-mode') + '</div>' +
       '<div class="cn-setr cn-api' + (modeOf(n) === 'app' ? ' is-hidden' : '') + '" data-ctapi="' + n + '"><span>Postare prin API</span>' + K.toggle('net_' + n, st.nets[n]) + '</div>' +
-      '<div class="cn-nf">' + t(n, 0) + t(n, 1) + (pk[n] ? t(n, 'p') : '<span></span>') + '</div>' +
-      '<div class="cn-nf">' + q(n, 'warm', 'reel', 'Reels săpt. 1-' + st.warmWeeks) + q(n, 'full', 'reel', 'Reels apoi') + (pk[n] ? q(n, 'full', pk[n], n === 'tt' ? 'Slideshow' : 'Carusele') : '<span></span>') + '</div>' +
+      // up to three reel times (the first: the daily one), then the quotas; a carousel's own time and quota under them
+      '<div class="cn-nf">' + t(n, 0) + t(n, 1) + t(n, 2) + '</div>' +
+      '<div class="cn-nf">' + q(n, 'warm', 'reel', 'Reels săpt. 1-' + st.warmWeeks) + q(n, 'full', 'reel', 'Reels apoi') + '<span></span></div>' +
+      (pk[n] ? '<div class="cn-nf">' + t(n, 'p') + q(n, 'full', pk[n], n === 'tt' ? 'Slideshow' : 'Carusele') + '<span></span></div>' : '') +
       // stories (Instagram, Facebook): their own times and quota
       (STORY[n] ? '<div class="cn-nf"><label class="k-field cn-nf-w"><span>Ore story</span><input type="text" inputmode="numeric" maxlength="40" placeholder="10:00, 15:00, 21:00" data-ctstory="' + n + '" value="' + esc(((st.storyTimes || {})[n] || []).join(', ')) + '"></label>' +
         q(n, 'full', 'story', 'Story-uri pe săpt.') + '</div>' : '') + '</div>';
-    const body = '<section class="cn-set"><h5>Cum postează fiecare rețea acum</h5>' + netsRow() + '</section>' +
-      '<section class="cn-set"><h5>Rețele, ore și cote pe săptămână</h5><p class="cn-set-p">Din aplicație: la ora din program primești o notificare și postezi tu, cu sunetul din aplicație. Automat: se postează singur, prin API.</p>' + NETS.map(card).join('') + '</section>' +
+    // „Producția de reel-uri” (the owner, 2.12: „încă nu face reel-urile, doar infrastructura”): paused until he starts it
+    const prod = '<section class="cn-set"><h5>Producția de reel-uri</h5><div class="cn-setr">' + K.seg('ct_produce', [['off', 'În pauză'], ['on', 'Pornită']], st.produce ? 'on' : 'off', 'cn-seg-sm cn-prod') + '</div>' +
+      '<p class="cn-set-p">În pauză: nu se fac reel-uri și carusele noi, doar ce trimiți la refăcut și ce ceri cu „Cere content”. Ce e aprobat se postează mai departe.</p></section>';
+    const body = '<section class="cn-set"><h5>Cum postează fiecare rețea acum</h5>' + netsRow() + '</section>' + prod +
+      '<section class="cn-set"><h5>Rețele, ore și cote pe săptămână</h5><p class="cn-set-p">Din aplicație: la ora din program primești o notificare și postezi tu, cu sunetul din aplicație. Automat: se postează singur, prin API.</p>' +
+      '<p class="cn-set-p">Reels: unul pe zi pe fiecare rețea, la prima oră, cât sunt reel-uri aprobate; când sunt puține, la 2-3 zile, pe rând. Când sunt multe, și la a doua și a treia oră, cât cere cota (14 pe săptămână: 2 pe zi, 21: 3 pe zi). Orele unei rețele, la cel puțin 3 ore una de alta. 0 oprește reels pe rețea.</p>' + NETS.map(card).join('') + '</section>' +
+      '<section class="cn-set"><h5>Repostare</h5><div class="cn-setr cn-api"><span>Când o rețea nu mai are niciun reel aprobat de postat, repostează cel mai bun reel postat acolo acum cel puțin 45 de zile.</span>' + K.toggle('ct_repost', st.repost !== false) + '</div></section>' +
       '<section class="cn-set"><h5>Prima săptămână</h5><label class="k-field"><span>Luni</span><input type="date" data-ctstart value="' + esc(st.startWeek) + '"></label></section>' +
       '<section class="cn-set"><h5>Concurenți</h5><label class="k-field"><span>Nu apar în texte</span><input type="text" data-ctcomp maxlength="600" placeholder="Nume, despărțite prin virgulă" value="' + esc((st.competitors || []).join(', ')) + '"></label></section>';
     // Ținte lunare: the followers gained per network, the views, the organic leads (empty: no goal)
@@ -2057,8 +2094,9 @@
           NETS.forEach((n) => {
             nets[n] = el.querySelector('input[name="net_' + n + '"]').checked;
             modes[n] = el.querySelector('input[name="ctmode_' + n + '"]').value === 'auto' ? 'auto' : 'app';
-            const ts = [0, 1].map((i) => el.querySelector('[data-cttime="' + n + '|' + i + '"]').value.trim().replace(/^(\d):/, '0$1:')).filter(Boolean);
+            const ts = [0, 1, 2].map((i) => el.querySelector('[data-cttime="' + n + '|' + i + '"]').value.trim().replace(/^(\d):/, '0$1:')).filter(Boolean);
             if (!ts.length) bad = 'Fiecare rețea are cel puțin o oră.';
+            if (closeTimes(ts)) bad = 'Orele reels ale unei rețele sunt la cel puțin 3 ore una de alta.';
             times[n] = ts;
             const p = el.querySelector('[data-cttime="' + n + '|p"]');
             if (p) { photoTime[n] = p.value.trim().replace(/^(\d):/, '0$1:'); if (ts.includes(photoTime[n])) bad = 'Ora caruselului e alta decât orele reels.'; }
@@ -2080,7 +2118,9 @@
           const competitors = el.querySelector('[data-ctcomp]').value;
           const goals = { followers: {} };
           el.querySelectorAll('[data-ctgoal]').forEach((x) => { const v = Math.round(Number(x.value)); const key = x.dataset.ctgoal; if (!(v > 0)) return; if (key.startsWith('f_')) goals.followers[key.slice(2)] = v; else goals[key] = v; });
-          if (await save({ action: 'settings', nets, modes, times, photoTime, storyTimes, quotas, startWeek: start || st.startWeek, competitors, goals }, b)) { K.ui().toast('Salvat.', 'success'); d.close(); loadResults(true); }
+          const repost = !!(el.querySelector('input[name="ct_repost"]') || {}).checked;
+          const produce = (el.querySelector('input[name="ct_produce"]') || {}).value === 'on';
+          if (await save({ action: 'settings', nets, modes, times, photoTime, storyTimes, quotas, startWeek: start || st.startWeek, competitors, goals, repost, produce }, b)) { K.ui().toast('Salvat.', 'success'); d.close(); loadResults(true); }
         });
       },
     });

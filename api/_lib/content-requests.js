@@ -12,8 +12,11 @@
 //            list a few days from when it got done
 //   anulat   he took it back: it stays so, whatever the producer sends after (409 cancelled)
 // „video” is footage of ours when it lands better filmed: the producer may answer it with a filming request.
+// The admin asks too, by itself (content.js stockWatch, 2.12): when the approved reels cover fewer than 4 days on a
+// network, one request marked `daily` („Pentru reel-ul zilnic …”, by „Automat”), once per gap; the producer makes it
+// right after the redos, like the owner's.
 // data/content/requests.json: [{ id, kind: reel|video|poze, count, about, at, by, state: cerut|lucru|gata|anulat,
-//   startedAt, doneAt, note }], the newest first, at most 100.
+//   startedAt, doneAt, note, daily? }], the newest first, at most 100.
 
 const crypto = require('crypto');
 const { readJSON } = require('./store');
@@ -34,13 +37,14 @@ const clean = (s, n) => dedash(String(s == null ? '' : s)).replace(/\r/g, '').re
 
 async function list() { const l = await readJSON(KEY, []); return Array.isArray(l) ? l : []; }
 
-// what the owner asked for: { kind, count, about } → the request saved
+// what the owner asked for: { kind, count, about } → the request saved (daily: the stock warning's, content.js)
 async function add(input, by) {
   const x = input || {};
   if (!KINDS.includes(x.kind)) throw C().fail('invalid_kind');
   const count = Math.round(Number(x.count));
   if (!(count >= 1 && count <= MAX)) throw C().fail('invalid_count');
   const r = { id: crypto.randomUUID(), kind: x.kind, count, about: clean(x.about, 300), at: new Date().toISOString(), by: String(by || '').slice(0, 60), state: 'cerut' };
+  if (x.daily === true) r.daily = true;
   await C().updateKey(KEY, (l) => { l.unshift(r); l.splice(KEEP); });
   return r;
 }
@@ -70,13 +74,13 @@ function stateOf(r, items, shoots) {
 // the owner's list: the open ones and the ones done in the last days, the newest first
 function view(reqs, items, shoots, nowMs) {
   const now = nowMs || Date.now();
-  return (reqs || []).map((r) => Object.assign({ id: r.id, kind: r.kind, count: r.count, about: r.about || '', at: r.at, note: r.note || '', doneAt: '' }, stateOf(r, items, shoots)))
+  return (reqs || []).map((r) => Object.assign({ id: r.id, kind: r.kind, count: r.count, about: r.about || '', at: r.at, note: r.note || '', doneAt: '' }, r.daily ? { daily: true } : {}, stateOf(r, items, shoots)))
     .filter((r) => r.state !== 'anulat' && !(r.state === 'gata' && now - (Date.parse(r.doneAt || r.at) || 0) > SHOW_DONE_MS))
     .slice(0, 12);
 }
 // the producer's list: what is still to make (cerut, lucru) and what is in Transit, with how many are left
 function forProducer(reqs, items, shoots) {
-  return (reqs || []).map((r) => Object.assign({ id: r.id, kind: r.kind, count: r.count, about: r.about || '', at: r.at, by: r.by || '' }, stateOf(r, items, shoots)))
+  return (reqs || []).map((r) => Object.assign({ id: r.id, kind: r.kind, count: r.count, about: r.about || '', at: r.at, by: r.by || '' }, r.daily ? { daily: true } : {}, stateOf(r, items, shoots)))
     .filter((r) => r.state === 'cerut' || r.state === 'lucru' || r.state === 'transit')
     .reverse();
 }

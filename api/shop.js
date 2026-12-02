@@ -44,7 +44,8 @@ async function hold(req, res, b) {
     // the Card de Sărbători in the same cart (one card, its tier): priced and confirmed by the card's code (api/_lib/shop.js payQuote)
     cart: { items: q.lines.map((l) => ({ id: l.id, zone: l.zone, qty: l.qty })), visit, at: new Date().toISOString(), ...(b.card && [490, 990, 9900].includes(Number(b.card.tier)) ? { card: { tier: Number(b.card.tier), qty: 1 } } : {}) },
     // what she bought, for the desk (25.11, the audit: the title is clipped; the rest of the sessions are planned by the desk)
-    order: q.lines.map((l) => clip(l.name + (l.qty > 1 ? ' × ' + l.qty : ''), 90)).slice(0, 12),
+    // (a package with what it holds, 2.12: „Contur nou în 90 de zile: HIFU Full Face, 3 ședințe + … + HIFU Gât, 3 ședințe + …”)
+    order: q.lines.map((l) => clip(l.name + (l.qty > 1 ? ' × ' + l.qty : '') + (l.inc ? ': ' + l.inc : ''), l.inc ? 220 : 90)).slice(0, 12),
     multi: q.lines.length > 1 || q.lines.some((l) => l.qty > 1 || /ședințe/.test(l.name || '') || /^pachet-/.test(l.id || '')),
     // „Rezerv cu avans” (26.11): 49 lei now, the rest at the clinic (api/_lib/shop.js DEPOSIT)
     ...(b.deposit === true && S.depositOf(q.amount, !!b.card) ? { deposit: S.depositOf(q.amount, !!b.card) } : {}),

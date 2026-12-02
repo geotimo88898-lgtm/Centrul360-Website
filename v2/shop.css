@@ -848,20 +848,32 @@ body:has(.top.away) .bfo-f{ top:auto; }
 /* ================= the zones as a checklist in the shop, one card per procedure (the owner, 2.12: „când bag ceva în coș…
    checkbox cu multiple choice, așa vreau să fie peste tot”; „în coș… procedura HIFU și mai jos toate zonele selectate; să nu se
    creeze mai multe carduri cu HIFU”). The product pages' rows (v2/pp.css .tp-ck) on the light sheets: a big row for each zone,
-   its box, its name, its price; Full Face / Full Body last, in rose gold, with what it covers. „Adăugat în coș”: the procedure,
-   its zones, the sessions, the total, one clear button; on the phone it stays inside the screen, the zones scroll between the
-   head and the button. The cart: one card per procedure, its ticked zones under it, the others one tap away (the card grows in
-   place, a row unticked folds away), the sessions once. ================= */
+   its box, its name, its price; Full Face / Full Body first, right under „Alege zonele”, in rose gold, with what it covers (the
+   owner, 2.12: „nu am văzut full face”: last, it was under the fold on a phone). „Adăugat în coș”: the procedure,
+   its zones, each ticked one with its own sessions, the total, one clear button; on the phone it stays inside the screen, the
+   zones scroll between the head and the button. The cart: one card per procedure, its ticked zones under it, each with its own
+   sessions, the others one tap away (the card grows in place, a row unticked folds away). ================= */
 .sh-li-m{ max-width:100%; }
 /* a zone's row */
 /* (each row carries the gap above it, the list takes it back: the first row in sight sits at the top whichever it is) */
 .sh-ck{ display:grid; margin-top:-8px; }
 .sh-ck .ckw{ display:grid; grid-template-rows:1fr; transition:grid-template-rows .45s var(--e), opacity .3s var(--e), visibility 0s; }
 .sh-ck .ckw > div{ min-height:0; overflow:hidden; }
-.sh-ck button{ display:flex; align-items:center; gap:12px; width:100%; min-height:56px; margin-top:8px; padding:9px 14px 9px 12px; border:0; border-radius:16px; cursor:pointer; text-align:left;
-  font-size:16.5px; font-weight:600; letter-spacing:-.015em; line-height:1.2; color:var(--l1) !important; background:#fff; box-shadow:inset 0 0 0 1px rgba(11,11,13,.16);
-  transition:box-shadow .25s var(--e), background-color .25s var(--e); }
-.sh-ck button[aria-checked="true"]{ background:#fafafa; box-shadow:inset 0 0 0 2px #1d1d1f; }
+/* (the row's frame holds its box, its name, its price and, once ticked, its own sessions: the owner, 2.12, „2 ședințe de lipo
+   abdomen și doar una de șolduri”) */
+.sh-ck .ckr{ margin-top:8px; border-radius:16px; background:#fff; box-shadow:inset 0 0 0 1px rgba(11,11,13,.16); transition:box-shadow .25s var(--e), background-color .25s var(--e); }
+.sh-ck .ckr.on{ background:#fafafa; box-shadow:inset 0 0 0 2px #1d1d1f; }
+.sh-ck .ckb{ display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:9px 14px 9px 12px; border:0; border-radius:16px; cursor:pointer; text-align:left;
+  font-size:16.5px; font-weight:600; letter-spacing:-.015em; line-height:1.2; color:var(--l1) !important; background:none; }
+/* a ticked row's sessions: under its name, „Ședințe” and the stepper with its 44 px buttons; they unfold from the row when
+   it is ticked and fold back into it when it is not */
+.sh-ck .zs{ display:grid; grid-template-rows:1fr; transition:grid-template-rows .45s var(--e), opacity .3s var(--e) .08s, visibility 0s; }
+.sh-ck .zs > div{ min-height:0; overflow:hidden; }
+.sh-ck .zs.off{ grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .45s var(--e), opacity .2s var(--e), visibility 0s linear .45s; }
+.sh-ck .zs-in{ display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; padding:0 8px 8px 50px; }
+.sh-ck .zs-l{ min-width:0; font-size:15.5px; font-weight:600; letter-spacing:-.01em; color:var(--l2); overflow-wrap:anywhere; }
+.sh-ck .zs .sh-step{ flex:none; background:rgba(11,11,13,.06); }
+@media (max-width:360px){ .sh-ck .zs-in{ padding-left:14px; } }
 .sh-ck .bx{ position:relative; flex:none; width:26px; height:26px; border-radius:8px; box-shadow:inset 0 0 0 2px rgba(11,11,13,.4); transition:background-color .2s var(--e), box-shadow .2s var(--e); }
 .sh-ck [aria-checked="true"] .bx{ background:#1d1d1f; box-shadow:none; }
 .sh-ck [aria-checked="true"] .bx::after{ content:''; position:absolute; left:9px; top:4px; width:7px; height:13px; border:solid #fff; border-width:0 3px 3px 0; transform:rotate(45deg); }
@@ -869,15 +881,23 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .sh-ck .zl small{ display:block; margin-top:3px; font-size:14px; font-weight:500; letter-spacing:0; line-height:1.3; color:var(--l2); }
 .sh-ck .zl small:empty{ display:none; }
 .sh-ck .zp{ flex:none; font-size:16.5px; font-weight:750; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; }
-/* Full Face / Full Body: set apart, in the shop's rose gold; „Mai avantajos acum” once the zones ticked cost as much */
-.sh-ck .all{ margin-top:12px; background:linear-gradient(125deg,rgba(231,179,163,.2),rgba(248,220,207,.3) 50%,rgba(217,157,140,.2)); box-shadow:inset 0 0 0 1.5px rgba(201,138,120,.65); }
-.sh-ck .all[aria-checked="true"]{ background:linear-gradient(125deg,rgba(231,179,163,.32),rgba(248,220,207,.42) 50%,rgba(217,157,140,.32)); box-shadow:inset 0 0 0 2.5px #b9775f; }
-.sh-ck .all[aria-checked="true"] .bx{ background:#9a5a45; }
-.sh-ck .all.deal .zl::after{ content:'Mai avantajos acum'; display:inline-block; margin-top:7px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:700; letter-spacing:0; color:#3b1c14;
+/* Full Face / Full Body: first, set apart from the zones under it, in the shop's rose gold; „Mai avantajos acum” once the
+   zones ticked cost as much; ticked, it has the sessions and its zones say „inclus”, no stepper of their own */
+.sh-ck .ckr.all{ margin-bottom:4px; background:linear-gradient(125deg,rgba(231,179,163,.2),rgba(248,220,207,.3) 50%,rgba(217,157,140,.2)); box-shadow:inset 0 0 0 1.5px rgba(201,138,120,.65); }
+.sh-ck .ckr.all.on{ background:linear-gradient(125deg,rgba(231,179,163,.32),rgba(248,220,207,.42) 50%,rgba(217,157,140,.32)); box-shadow:inset 0 0 0 2.5px #b9775f; }
+.sh-ck .ckr.all.on .bx{ background:#9a5a45; }
+/* in the popover it stays at the top of the zones while they scroll under it (the owner, 2.12: „nu am văzut full face”; on a
+   phone of 664 px the second zone ticked scrolled it away): on the popover's white, nothing shows through */
+.sp-sc .sh-ck .ckw.wall{ position:sticky; top:0; z-index:2; background:#fff; }
+.sp-sc .sh-ck .ckw.wall::after{ content:''; position:absolute; left:0; right:0; bottom:-10px; height:10px; pointer-events:none; background:linear-gradient(#fff,rgba(255,255,255,0)); }
+.sp-sc .sh-ck .ckw.wall .ckr.all{ background:linear-gradient(125deg,rgba(231,179,163,.2),rgba(248,220,207,.3) 50%,rgba(217,157,140,.2)),#fff; }
+.sp-sc .sh-ck .ckw.wall .ckr.all.on{ background:linear-gradient(125deg,rgba(231,179,163,.32),rgba(248,220,207,.42) 50%,rgba(217,157,140,.32)),#fff; }
+.sh-ck .ckr.all .zs-l{ color:#7a3b2a; }
+.sh-ck .ckr.all.deal .zl::after{ content:'Mai avantajos acum'; display:inline-block; margin-top:7px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:700; letter-spacing:0; color:#3b1c14;
   background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); }
-@media (hover:hover){ .sh-ck button:not(.all):hover{ box-shadow:inset 0 0 0 1.5px rgba(11,11,13,.4); } .sh-ck button[aria-checked="true"]:not(.all):hover{ box-shadow:inset 0 0 0 2px #1d1d1f; } }
+@media (hover:hover){ .sh-ck .ckr:not(.all):hover{ box-shadow:inset 0 0 0 1.5px rgba(11,11,13,.4); } .sh-ck .ckr.on:not(.all):hover{ box-shadow:inset 0 0 0 2px #1d1d1f; } }
 /* (the row's own ring when she moves with the keyboard: inside it, the row's box would cut one outside) */
-.sh-ck button:focus-visible{ outline:2px solid #1d1d1f; outline-offset:-5px; }
+.sh-ck .ckb:focus-visible{ outline:2px solid #1d1d1f; outline-offset:-5px; }
 
 /* „Adăugat în coș”: the head, the zones and the sessions (they scroll when long), the total and the button */
 .sh-pop{ display:flex; flex-direction:column; max-height:calc(100vh - 20px); max-height:calc(100dvh - 20px - env(safe-area-inset-bottom)); }
@@ -909,9 +929,9 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .sh-pop .sp-ft .sh-go:disabled{ opacity:1; color:var(--l2) !important; background:var(--l-bg); box-shadow:inset 0 0 0 1px rgba(11,11,13,.1); }
 .sh-pop .sp-ft .sh-more{ margin-top:2px; }
 /* a short screen (320x568): the zones keep the room; the cross on top closes it */
-@media (max-height:600px){ .sp-top .th{ width:46px; height:46px; } .sh-ck button{ min-height:50px; } .sp-tot{ margin-bottom:8px; } .sp-tot .pz b{ font-size:22px; } .sh-pop .sp-ft .sh-more{ display:none; } .sh-pop .sp-in{ padding-bottom:12px; } }
+@media (max-height:600px){ .sp-top .th{ width:46px; height:46px; } .sh-ck .ckb{ min-height:50px; } .sp-tot{ margin-bottom:8px; } .sp-tot .pz b{ font-size:22px; } .sh-pop .sp-ft .sh-more{ display:none; } .sh-pop .sp-in{ padding-bottom:12px; } }
 
-/* the cart: one card per procedure, its zones under it, the sessions once */
+/* the cart: one card per procedure, its zones under it, each with its own sessions */
 .sh-g .sh-gz{ grid-column:1 / -1; margin-top:10px; }
 .sh-g .pz s:empty{ display:none; }
 .sh-g:not(.open) .ckw.hid{ grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .45s var(--e), opacity .25s var(--e), visibility 0s linear .45s; }
@@ -935,11 +955,11 @@ body:has(.top.away) .bfo-f{ top:auto; }
 /* „cel mult 12”: said softly, where she is */
 .sh-cap{ margin:0 2px 12px; padding:11px 14px; border-radius:14px; font-size:14px; line-height:1.4; font-weight:500; color:#7a3a28; background:#fbece6; }
 .sh-sheet > .sh-cap{ position:absolute; z-index:6; left:16px; right:16px; bottom:calc(92px + env(safe-area-inset-bottom)); margin:0; box-shadow:0 14px 30px -16px rgba(122,58,40,.5); }
-@media (prefers-reduced-motion:reduce){ .sh-ck .ckw,.sh-ck button,.sh-ck .bx,.sh-zmore,.sh-zmore svg{ transition:none !important; } }
+@media (prefers-reduced-motion:reduce){ .sh-ck .ckw,.sh-ck .ckr,.sh-ck .zs,.sh-ck .bx,.sh-zmore,.sh-zmore svg{ transition:none !important; } }
 /* ================= the cart's cards after the review (2.12): the same bin on every card, bigger taps, nothing cut =================
-   Every card ends with its stepper; at its lowest count the minus is the bin and takes the whole card out (a package with zones:
-   the bin alone, in the same place). A card with zones says nothing more under its name: its ticked zones and its sessions say
-   it. The steppers and the round buttons are 44 px for her fingers (one stepper sets the sessions of a whole procedure). The
+   Every card ends with its stepper; at its lowest count the minus is the bin and takes the whole card out (a card with zones,
+   its sessions on each zone, and a package with zones: the bin alone, in the same place). A card with zones says nothing more
+   under its name: its ticked zones and their sessions say it. The steppers and the round buttons are 44 px for her fingers. The
    sheet's panes only move up and down. At 320 px the bottom bar's words take two lines rather than being cut. */
 .sh-g .sh-li-x:empty{ display:none; }
 .sh-step{ height:50px; }
@@ -1114,7 +1134,7 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .pst-get{ margin:2px 0 0; padding-right:.1em; font-family:'Fraunces',Georgia,serif; font-style:italic; font-weight:400; font-size:23px; font-size:clamp(18px,calc(8cqw - 3.6px),28px); line-height:1.16; letter-spacing:-.02em;
   color:#e6c98c; }
 /* (one line each, also where a page lets its paragraphs wrap: a treatment's page, .tp p) */
-.pst-b > .pst-pay,.pst-b > .pst-get,.cb-b > .pst-pay,.cb-b > .pst-get{ white-space:nowrap; }
+.pst-b > .pst-pay,.pst-b > .pst-get{ white-space:nowrap; }
 /* (a browser without the banner's width units, iOS 15: sizes that fit the narrowest column, 320 px phones included) */
 @supports not (width:1cqw){
   .pst-pay{ font-size:20px; } .pst-get{ font-size:21px; } .pst-pz b{ font-size:26px; }
@@ -1140,38 +1160,87 @@ body:has(.top.away) .bfo-f{ top:auto; }
   transition:transform .3s var(--e,ease); }
 .pst .pst-go svg,.cb .pst-go svg{ flex:none; width:17px; height:17px; }
 .pst .pst-go:active,.cb .pst-go:active{ transform:scale(.96); }
-.pst.rec .pst-go,.cb.best .pst-go{ color:#2a1a06; background:linear-gradient(100deg,#d6b26a,#f6e3b4 50%,#d3ad66); box-shadow:0 12px 26px -12px rgba(217,180,101,.85); }
+.pst.rec .pst-go,.cb.best .pst-go,.cb.vip .pst-go{ color:#2a1a06; background:linear-gradient(100deg,#d6b26a,#f6e3b4 50%,#d3ad66); box-shadow:0 12px 26px -12px rgba(217,180,101,.85); }
 .pst .pst-go.in,.cb .pst-go.in{ color:#f2dfb4; background:rgba(242,223,180,.1); box-shadow:inset 0 0 0 1px rgba(242,223,180,.5); }
 /* (the narrowest banners: the button a little tighter, still inside the words' column) */
 @container (max-width:300px){ .pst .pst-go{ gap:6px; padding:0 13px 0 15px; font-size:14.5px; } .pst .pst-go svg{ width:16px; height:16px; } }
 /* the recommended package: lit in gold */
 .pst.rec{ background:linear-gradient(158deg,#251c14 0%,#161010 55%,#0c0a09 100%); box-shadow:0 0 0 1.5px #d9b465, 0 26px 54px -24px rgba(217,180,101,.7); }
 .pst.rec .pst-fx{ background:radial-gradient(48% 80% at 86% 78%,rgba(226,189,114,.3),rgba(226,189,114,0) 70%); }
-/* ---- a Holiday Card: the very card above its words, as in its ads (beside them on a tablet's wide banner) */
-.cb{ display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; gap:14px; padding:28px 18px 20px; }
-.cb .pst-fx{ background:radial-gradient(72% 55% at 38% 30%,rgba(140,20,64,.62),rgba(140,20,64,0) 72%); }
-.cb-pic{ position:relative; display:block; width:min(calc(100% - 60px),300px); min-width:0; }
+/* ---- a Holiday Card as its printed flyer (the owner, 2.12: „fundalul de la card 1 să fie alb, de la card 2 roz și de la card 3
+   negru, așa cum am făcut flyerele alea de printat, în același stil”): centred, one under the other, its eyebrow, what she pays,
+   what she gets, a pill, the very card with its light behind it, three checks, then the button (at the foot: a row's buttons
+   line up) and what paying online adds. The 490 on white, the 990 on the card's own pink, the VIP on black; every text at
+   4.5:1 at least on its banner. */
+.cb{ display:flex; flex-direction:column; align-items:center; overflow:clip; padding:26px 20px 22px; text-align:center; }
+.cb-eye{ display:flex; flex-wrap:wrap; justify-content:center; margin:0 0 9px; font-size:11px; font-weight:800; line-height:1.5; letter-spacing:.13em; text-transform:uppercase; }
+.cb-eye span{ white-space:nowrap; }
+.cb-eye i{ font-style:normal; white-space:pre; }
+/* (where its two parts do not fit on one line, the 990's under 310 px, the VIP's under 240: one under the other, without the
+   dot; side by side, the others keep the same height, so the three cards' pictures stay level) */
+@container (max-width:309px){ .cb.c990 .cb-eye{ flex-direction:column; align-items:center; } .cb.c990 .cb-eye i{ display:none; } }
+@container (max-width:239px){ .cb.vip .cb-eye{ flex-direction:column; align-items:center; } .cb.vip .cb-eye i{ display:none; } }
+@media (min-width:1000px){ @container (max-width:309px){ .cb-eye{ min-height:3em; align-content:flex-end; } } }
+.cb > .pst-pay{ margin:0; font-size:22px; font-size:clamp(21px,7.6cqw,30px); }
+.cb > .pst-get{ margin:2px 0 0; padding:0 .1em; font-size:24px; font-size:clamp(23px,8.4cqw,33px); }
+.cb > .pst-pay,.cb > .pst-get{ white-space:nowrap; }
+.cb-pill{ margin:12px 0 0; padding:5px 13px; border-radius:999px; font-size:13px; font-weight:700; line-height:1.3; white-space:nowrap; }
+.cb-pic{ position:relative; display:block; width:min(88%,300px); margin:16px 0 0; }
+/* (its light, behind it wherever it stands) */
+.cb-pic::before{ content:''; position:absolute; z-index:-1; inset:-16% -12%; background:radial-gradient(closest-side,var(--glow,rgba(0,0,0,0)),rgba(0,0,0,0)); pointer-events:none; }
 .cb-pic img{ display:block; width:100%; height:auto; }
-/* (its discount beside the card's top corner, under the label: nothing of the card or of the label under it) */
-.cb > .pst-pct{ top:28px; right:14px; }
-.cb-b{ display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
-.cb .pst-pay{ margin:0; font-size:22px; font-size:clamp(20px,7.4cqw,28px); }
-.cb .pst-get{ font-size:24px; font-size:clamp(22px,8.2cqw,31px); }
-.cb .pst-inc{ margin:6px 0 0; font-size:14px; }
-/* (the button at the foot, 14 px under the words at least: a row's buttons line up) */
-.cb .cb-b > :nth-last-child(2){ margin-bottom:14px; }
-.cb.best{ box-shadow:0 0 0 1.5px #e0457f, 0 26px 54px -24px rgba(224,69,127,.55); }
-.cb.best .pst-tag{ color:#fff; background:linear-gradient(90deg,#c2185b,#e2195f 50%,#c2185b); }
-.cb.vip{ background:linear-gradient(158deg,#1d1810 0%,#110e0a 55%,#070605 100%); box-shadow:0 0 0 1.5px #d9b465, 0 26px 54px -24px rgba(217,180,101,.55); }
-.cb.vip .pst-fx{ background:radial-gradient(72% 55% at 38% 30%,rgba(150,112,46,.5),rgba(150,112,46,0) 72%); }
-@media (min-width:560px) and (max-width:999px){
-  .cb{ grid-template-columns:44% minmax(0,1fr); grid-template-rows:auto; align-items:center; gap:14px; min-height:200px; padding:30px 20px 20px 14px; }
-  .cb-pic{ width:auto; }
-  .cb .pst-fx{ background:radial-gradient(62% 85% at 24% 55%,rgba(140,20,64,.6),rgba(140,20,64,0) 72%); }
-  .cb.vip .pst-fx{ background:radial-gradient(62% 85% at 24% 55%,rgba(150,112,46,.5),rgba(150,112,46,0) 72%); }
-  .cb > .pst-pct{ top:-20px; right:16px; }
-  .cb .pst-pay{ font-size:clamp(20px,4.6cqw,27px); }
-  .cb .pst-get{ font-size:clamp(22px,5cqw,30px); }
+.cb-ul{ display:grid; gap:9px; width:fit-content; max-width:100%; margin:14px 0 0; padding:0; list-style:none; text-align:left; }
+.cb-ul li{ display:grid; grid-template-columns:22px minmax(0,1fr); gap:10px; align-items:start; margin:0; font-size:14.5px; font-weight:500; line-height:1.4; }
+.cb-ul li > span:last-child{ text-wrap:balance; }
+.cb-ul b{ font-weight:700; }
+.cb-ck{ display:grid; place-items:center; width:22px; height:22px; border-radius:50%; }
+.cb-ck svg{ width:12px; height:12px; }
+.cb-go{ display:flex; flex-direction:column; align-items:center; gap:9px; margin-top:auto; padding-top:20px; }
+.cb .pst-go{ height:46px; margin:0; padding:0 22px 0 24px; font-size:15.5px; }
+.cb .pst-inc{ margin:0; font-size:13.5px; }
+/* (side by side: the button as high on each, with or without the line under it) */
+@media (min-width:1000px){ .cb-go{ min-height:calc(20px + 46px + 9px + 1.38 * 13.5px); } }
+/* the 490: white, the card's magenta */
+.cb.c490{ --glow:rgba(246,190,206,.8); color:#141210; background:linear-gradient(180deg,#ffffff 0%,#fdfbf9 62%,#fbf7f3 100%);
+  box-shadow:0 18px 40px -26px rgba(126,11,60,.42), inset 0 0 0 1px rgba(156,15,74,.14); }
+.cb.c490 .cb-eye{ color:#b8195c; }
+.cb.c490 .pst-pay{ color:#141210; }
+.cb.c490 .pst-get{ color:#9c0f4a; }
+.cb.c490 .cb-pill{ color:#7a0e3d; background:#fbe3eb; }
+.cb.c490 .cb-ck{ color:#fff; background:linear-gradient(160deg,#d02a6b,#9c0f4a); box-shadow:0 3px 8px -3px rgba(156,15,74,.6); }
+.cb.c490 .cb-ul li{ color:#4c4745; }
+.cb.c490 .cb-ul b{ color:#9c0f4a; }
+.cb.c490 .pst-inc{ color:#5b4a4e; }
+.cb.c490 .pst-go{ color:#fff; background:linear-gradient(100deg,#b8165a,#c81f63 50%,#a8124f); box-shadow:0 12px 24px -12px rgba(156,15,74,.7); }
+.cb.c490 .pst-go.in{ color:#9c0f4a; background:rgba(194,24,91,.07); box-shadow:inset 0 0 0 1px rgba(194,24,91,.5); }
+/* the 990: the card's own pink, words white and gold */
+.cb.c990{ --glow:rgba(222,82,132,.62); color:#fff; background:linear-gradient(180deg,#a91356 0%,#930f49 42%,#6e0c37 80%,#5a0a2c 100%);
+  box-shadow:0 26px 54px -24px rgba(146,15,72,.7), inset 0 0 0 1px rgba(255,255,255,.12); }
+.cb.c990 .cb-eye{ color:#f6dc8e; }
+.cb.c990 .pst-pay{ color:#fff; }
+.cb.c990 .pst-get{ color:#ffdbe6; }
+.cb.c990 .cb-pill{ color:#8c1246; background:#fff6ec; }
+.cb.c990 .cb-ck{ color:#5a0a2c; background:linear-gradient(160deg,#f9e3a3,#d9b465); }
+.cb.c990 .cb-ul li{ color:#fff6ea; }
+.cb.c990 .cb-ul b{ color:#f6dc8e; }
+.cb.c990 .pst-inc{ color:#fff6ea; }
+.cb.c990 .pst-go.in{ color:#fff6ea; background:rgba(255,255,255,.12); box-shadow:inset 0 0 0 1px rgba(255,246,234,.65); }
+/* the VIP: black and gold */
+.cb.vip{ --glow:rgba(170,128,52,.5); background:linear-gradient(180deg,#1d1810 0%,#130f0b 55%,#0a0807 100%); box-shadow:0 26px 54px -24px rgba(90,66,22,.6), inset 0 0 0 1px rgba(217,180,101,.42); }
+.cb.vip .cb-eye{ color:#d9b05a; }
+.cb.vip .pst-pay{ color:#fbecc6; }
+.cb.vip .cb-pill{ color:#2a1a06; background:linear-gradient(90deg,#d6b26a,#f6e3b4 50%,#d3ad66); }
+.cb.vip .cb-ck{ color:#23190a; background:linear-gradient(160deg,#f3dc9f,#c99a45); }
+.cb.vip .cb-ul li{ color:#f3ead8; }
+.cb.vip .cb-ul b{ color:#e0b556; }
+/* (the picture's own shadow ends at its lower edge, a line on a light banner: faded out there) */
+.cb.c490 .cb-pic img,.cb.c990 .cb-pic img{ -webkit-mask-image:linear-gradient(180deg,#000 94.5%,rgba(0,0,0,0) 100%); mask-image:linear-gradient(180deg,#000 94.5%,rgba(0,0,0,0) 100%); }
+/* (the focus ring, in the button's own words' colour elsewhere: seen on white and on pink too) */
+.cb.c490 .pst-go:focus-visible{ outline-color:#9c0f4a; }
+.cb.c990 .pst-go:focus-visible{ outline-color:#fff6ea; }
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+  .cb.c490 .pst-get{ background:linear-gradient(100deg,#9c0f4a 0%,#b8165a 45%,#c2185b 62%,#a8124f 100%); -webkit-background-clip:text; background-clip:text; }
+  .cb.c990 .pst-get{ background:linear-gradient(100deg,#ffd9e4 0%,#ffeef3 50%,#ffd9e4 100%); -webkit-background-clip:text; background-clip:text; }
 }
 /* ---- in the cart: the same banners, a little smaller, one under the other */
 .sh-sheet .pst-row{ gap:26px; margin-top:16px; }

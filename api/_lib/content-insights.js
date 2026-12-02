@@ -14,7 +14,8 @@
 //    in the settings only when the owner taps (applyHours());
 //  - what people say (weekly, Monday from 8:00, data/content/voice.json): Claude reads the comments of the last 30 days
 //    on our posts and gives the themes, the repeated questions (made topic ideas, source 'comentarii', in
-//    data/content/ideas.json unless one like it is there), the objections and the sentiment;
+//    data/content/ideas.json unless one like it is there or it is about laser epilation, not sold any more), the
+//    objections and the sentiment;
 //  - the week's analysis (Monday from 9:30, after the day's numbers, data/content/analysis.json): Claude reads the
 //    week (per post metrics, the rankings, the funnel, the audience, what people say) and writes „Ce a mers și de ce”,
 //    „Ce n-a mers”, „Ce schimbăm săptămâna viitoare”; only the producer reads it, the changes first (content.js status
@@ -309,14 +310,16 @@ function recommend(lr, aud, st) {
     const rec = [];
     for (const x of scored) {
       if (rec.length >= k) break;
-      if (x.t === photo || rec.some((y) => Math.abs(minutes(y.t) - minutes(x.t)) < 120)) continue;
+      // (a network's reel times at least 3 hours apart, content-plan.js GAP_MIN)
+      if (x.t === photo || P.timesClose(rec.map((y) => y.t).concat(x.t))) continue;
       rec.push(x);
     }
     if (!rec.length) return;
     // fewer good times than the network takes: its own times fill the rest (never fewer slots than now)
-    const far = (t) => t !== photo && !rec.some((y) => Math.abs(minutes(y.t) - minutes(t)) < 120);
+    const far = (t) => t !== photo && !rec.some((y) => y.t === t) && !P.timesClose(rec.map((y) => y.t).concat(t));
     cur.filter(okHM).forEach((t) => { if (rec.length < k && far(t)) rec.push({ t, own: false, ol: null, keep: true }); });
-    cur.filter(okHM).forEach((t) => { if (rec.length < k && !rec.some((y) => y.t === t) && t !== photo) rec.push({ t, own: false, ol: null, keep: true }); });
+    // still fewer than now: no recommendation for it (its times stay as they are)
+    if (rec.length < k) return;
     const times = rec.map((x) => x.t);
     const why = rec.some((x) => x.own) && online ? 'ambele' : online ? 'online' : 'postari';
     out[net] = { now: cur.slice(), rec: times, why, n, same: times.length === cur.length && times.every((t, i) => t === cur[i]) };
@@ -335,15 +338,23 @@ async function applyHours(nowMs) {
   await replanAll(next);
   return { applied: times };
 }
-// a change of settings: the plans follow (a network on or off, new times, new quotas)
+// a change of settings: the plans follow (a network on or off, new times, new quotas): the stories by their week, the
+// reels and carousels by the continuous plan (reflow)
 async function replanAll(st) {
   await C().items();
   const now = Date.now();
-  await C().update((list) => { let n = P.reflow(list, st, now) + P.retime(list, st, now); const before = JSON.stringify(list.map((x) => x.plan)); P.replanFrom(list, st, now); n += before === JSON.stringify(list.map((x) => x.plan)) ? 0 : 1; return n ? undefined : false; });
+  await C().update((list) => {
+    let n = P.retime(list, st, now);
+    const before = JSON.stringify(list.map((x) => x.plan));
+    P.replanFrom(list, st, now);
+    n += before === JSON.stringify(list.map((x) => x.plan)) ? 0 : 1;
+    n += P.reflow(list, st, now);
+    return n ? undefined : false;
+  });
 }
 
 // ---------------------------------------------------------------- what people say
-const VOICE_RULES = `Citești comentariile lăsate în ultimele 30 de zile la postările organice (reels și carusele) ale clinicii Centrul360, două clinici de medicină estetică non-invazivă în Timișoara și Arad (corp, față, epilare laser). Proprietarul vrea să știe ce spun oamenii, ca să facă materiale mai bune.
+const VOICE_RULES = `Citești comentariile lăsate în ultimele 30 de zile la postările organice (reels și carusele) ale clinicii Centrul360, două clinici de medicină estetică non-invazivă în Timișoara și Arad (corp și față). Proprietarul vrea să știe ce spun oamenii, ca să facă materiale mai bune.
 
 Scrii în română, cu diacritice, scurt și concret, fără liniuțe lungi (— sau –), fără nume de persoane.
 - themes: cele mai dese 3-6 teme (ce îi interesează), fiecare cu câte comentarii o ating (n);
@@ -399,7 +410,8 @@ async function voiceRun(nowMs, opts) {
   const sn = j.sentiment || {}, ps = [num(sn.pos) || 0, num(sn.neu) || 0, num(sn.neg) || 0], tot = ps.reduce((s, x) => s + x, 0);
   const sentiment = tot > 0 ? { pos: Math.round((ps[0] / tot) * 100), neu: Math.round((ps[1] / tot) * 100), neg: 0 } : null;
   if (sentiment) sentiment.neg = 100 - sentiment.pos - sentiment.neu;
-  // the repeated questions become topic ideas (at most 5, none like an idea or a topic already there)
+  // the repeated questions become topic ideas (at most 5, none like an idea or a topic already there); one about laser
+  // epilation never does (not sold any more, the owner 25.11: content-learn.js epil): it stays only a question here
   const ideas = await C().ideas();
   const topics = list.filter((it) => !it.removed && now - (Date.parse(it.createdAt) || 0) < 90 * 864e5).map((it) => it.topic || '');
   const seen = ideas.map((d) => d.text).concat(topics);
@@ -407,6 +419,7 @@ async function voiceRun(nowMs, opts) {
   for (const q of questions.slice().sort((a, b) => b.n - a.n)) {
     const idea = q.idea || q.q;
     if (added >= 5 || idea.length < 6) continue;
+    if (L().epil(idea + ' ' + q.q)) continue;
     if (seen.some((t) => similar(t, idea))) { q.dup = true; continue; }
     await C().addIdea(idea, 'Întrebarea zilei', 'comentarii').catch((e) => console.error('content voice idea:', e.message));
     seen.push(idea); q.added = true; added++;
@@ -425,6 +438,7 @@ Scrii analiza pentru proprietar, în română, cu diacritice, direct și concret
 - notWorked: 1-3 puncte „ce n-a mers”, cu cifra;
 - changes: 3-5 schimbări concrete pentru săptămâna viitoare, pe care producătorul de reels le poate aplica direct: cârlige (tipul și primele cuvinte), lungimi (secunde), rubrici, ore, subiecte; fiecare o propoziție la imperativ.
 Puțin date (sub 5 postări): spui asta în summary și propui schimbări prudente.
+Epilarea laser nu se mai vinde (proprietarul, 25.11): nicio schimbare nu cere materiale despre ea, chiar dacă o postare despre ea a mers.
 
 Răspunzi DOAR cu un obiect JSON, fără alt text: {"summary":"…","worked":["…"],"notWorked":["…"],"changes":["…"]}`;
 async function analyses() { const a = await readJSON(ANALYSIS_KEY, []); return Array.isArray(a) ? a : []; }
@@ -581,7 +595,11 @@ async function extra(list, nowMs) {
   Object.keys(fn.items).forEach((id) => { const x = fn.items[id]; if (Object.values(x).some((y) => y)) items[id] = x; });
   const strip = (m) => ({ ym: m.ym, label: m.label, kw: m.kw, dms: m.dms, replies: m.replies, leads: m.leads, booked: m.booked, showed: m.showed, clients: m.clients, revenue: m.revenue, profil: m.profil, total: m.total });
   const gl = progress(g, { followers: mfol, views: mspan.total.views, leads: fn.month.total.leads }, now);
-  return { kpi, netRates, funnel: { month: strip(fn.month), prev: strip(fn.prev), items }, hot, audience: audienceView(aud, now), hoursRec: recommend(lr, aud, st),
+  // a mark on a post about laser epilation (not sold any more, the owner 25.11) is never shown, nor its „Fă reclamă
+  // din asta”
+  const byId = new Map((list || []).filter(Boolean).map((it) => [it.id, it]));
+  const hotShown = hot.filter((x) => !L().epilItem(byId.get(x.id)));
+  return { kpi, netRates, funnel: { month: strip(fn.month), prev: strip(fn.prev), items }, hot: hotShown, audience: audienceView(aud, now), hoursRec: recommend(lr, aud, st),
     voice: v, goals: Object.assign(gl, { values: { followers: g.followers || {}, views: g.views || 0, leads: g.leads || 0 } }) };
 }
 
@@ -628,7 +646,7 @@ async function summary(nowMs) {
     if (!it) return;
     if (it.snaps && Object.keys(it.snaps).length) snaps++;
     Object.values(it.stats || {}).forEach((x) => { if (x && (x.watch != null || x.follows != null || x.ret)) deep++; if (x && x.ret) ret++; });
-    if (it.hot && S().hotOk(it.hot)) { if (now - (Date.parse(it.hot.at) || 0) < 7 * 864e5) hotWeek++; if (String(it.hot.at) > lastHot) lastHot = it.hot.at; }
+    if (it.hot && S().hotOk(it.hot) && !L().epilItem(it)) { if (now - (Date.parse(it.hot.at) || 0) < 7 * 864e5) hotWeek++; if (String(it.hot.at) > lastHot) lastHot = it.hot.at; }
   });
   const fn = await funnel(list, now).catch(() => null);
   return { snapshots: snaps, deepStats: deep, curves: ret, hotWeek, lastHot,
