@@ -65,10 +65,11 @@
   function tokenInfo(t) { try { const p = JSON.parse(atob(t)).info.split('-'); return { apple: p[2] === '1', google: p[3] === '1' }; } catch (e) { return { apple: false, google: false }; } }
   // the bonus line: the server's text (the card's own, an offer's „+ BioLifting cadou…”, „-10% la plata online”)
   const bonusOf = (x) => String((x && (x.bonusText || (x.bonus && x.bonus.line))) || (x && x.bonusPct ? '-' + x.bonusPct + '% la plata online' : '')).trim();
-  function sumInner(x) {
-    const line = bonusOf(x);
-    const strike = Number(x.full) > Number(x.amount) ? '<s>' + lei(x.full) + '</s> · ' : '';
-    return '<b>' + lei(x.amount) + '</b>' + (line ? '<em class="cp-bonus">' + esc(line) + '</em>' : '') + '<small>' + strike + esc(x.title || '') + '</small>';
+  // (the shop's payment, noTitle: no title under the sum; the order is listed right above it, one name per procedure as in the cart)
+  function sumInner(x, noTitle) {
+    const line = bonusOf(x), title = noTitle ? '' : String(x.title || '');
+    const strike = Number(x.full) > Number(x.amount) ? '<s>' + lei(x.full) + '</s>' + (title ? ' · ' : '') : '';
+    return '<b>' + lei(x.amount) + '</b>' + (line ? '<em class="cp-bonus">' + esc(line) + '</em>' : '') + (strike || title ? '<small>' + strike + esc(title) + '</small>' : '');
   }
 
   // the site's light look (v2/book-light.css). Solid, crisp, no blur and no fading anywhere (the owner, 23.11)
@@ -209,7 +210,7 @@
     // the one screen, drawn once (typing never redraws it)
     function screen() {
       paint((order && order.sandbox ? '<p class="cp-test">Cont de test myPOS: plătește doar cu un card de test.</p>' : '') +
-        '<div class="cp-sum" data-cp-sum>' + sumInner(order || view) + '</div>' +
+        '<div class="cp-sum" data-cp-sum>' + sumInner(order || view, o.kind === 'shop') + '</div>' +
         (ask ? '<div class="cp-two">' +
           '<label class="cp-f" data-cp-f="name"><span>Nume</span><input name="cp-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Maria Popescu" value="' + esc(who.name) + '"></label>' +
           '<label class="cp-f" data-cp-f="phone"><span>Telefon</span><input name="cp-phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="go" placeholder="07xx xxx xxx" value="' + esc(who.phone) + '"></label></div>' +
@@ -227,7 +228,7 @@
     const payLabel = () => { const ps = partsOfOrder(); return ps ? 'Plătesc tranșa 1 din ' + ps.length + ' · ' + lei(ps[0]) : 'Plătesc ' + lei((order || view).amount); };
     const partsLine = () => { const ps = partsOfOrder(); return ps ? 'Plătești acum ' + lei(order.amount) + ' în ' + ps.length + ' tranșe, una după alta: ' + ps.map(lei).join(' + ') + '. Prețul rămâne același.' : ''; };
     const refreshSum = () => {
-      const s = $('[data-cp-sum]'); if (s && order) s.innerHTML = sumInner(order);
+      const s = $('[data-cp-sum]'); if (s && order) s.innerHTML = sumInner(order, o.kind === 'shop');
       const b = $('[data-cp-pay]'); if (b && order) b.textContent = payLabel();
       const l = $('[data-cp-parts]'); if (l) { l.textContent = partsLine(); l.hidden = !partsLine(); }
     };
