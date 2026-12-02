@@ -378,6 +378,36 @@ a.home-li:hover{ color:var(--ink); }
   .home-cs .csc-card{ width:min(310px,calc(100vw - 80px)); }
   .home-cs h1{ font-size:clamp(1.95rem,8.7vw,2.4rem); }
 }
+/* ---- what we do (3.12): four tiles, the clean photo cards above; the laser's tile carries „Certificat medical” on its picture */
+.home-cf{ padding-top:clamp(48px,7vw,96px); }
+.home-cg{ grid-template-columns:repeat(4,1fr); }
+.home-cg .home-tc b{ font-size:1.15rem; }
+.home-cert{ position:absolute; z-index:2; left:12px; top:12px; display:inline-flex; align-items:center; gap:7px; padding:7px 12px 7px 9px; border-radius:999px;
+  font-size:12.5px; font-weight:700; letter-spacing:.01em; color:#0d3b36; background:rgba(255,255,255,.9); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  box-shadow:0 8px 20px -10px rgba(11,40,38,.45); }
+.home-cert svg{ width:16px; height:16px; flex:none; color:var(--teal2); }
+.home-dc{ font-weight:600; color:var(--teal2); }
+/* ---- Andreea (3.12): her photo large, a dedicated team, the way to Despre noi */
+.home-an{ grid-template-columns:.9fr 1.1fr; }
+.home-ap{ position:relative; margin:0; max-width:440px; justify-self:end; width:100%; }
+.home-ap img{ aspect-ratio:1; object-position:50% 40%; }
+.home-ap figcaption{ position:absolute; left:16px; bottom:16px; display:grid; gap:1px; padding:11px 18px; border-radius:18px; background:rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); box-shadow:0 12px 28px -16px rgba(11,40,38,.45); }
+.home-ap figcaption b{ font-size:17px; letter-spacing:-.015em; }
+.home-ap figcaption span{ font-size:13.5px; color:var(--mute); }
+.home-an h2{ font-size:clamp(2rem,4.4vw,3.2rem); }
+@media (max-width:920px){
+  .home-cg{ grid-template-columns:1fr 1fr; }
+  .home-an{ grid-template-columns:1fr; gap:30px; }
+  .home-ap{ justify-self:center; }
+}
+@media (max-width:640px){
+  .home-cg .home-tc b{ font-size:1rem; }
+  .home-cert{ left:8px; top:8px; gap:5px; padding:5px 9px 5px 7px; font-size:11px; }
+  .home-cert svg{ width:14px; height:14px; }
+  .home-ap{ max-width:340px; }
+  .home-an .home-tt{ justify-items:center; text-align:center; }
+}
 </style>
 
 <!-- after the card sale (24.12, 23:59 in Romania) or as soon as it closes, the home hero becomes the lead filter by itself
@@ -407,6 +437,18 @@ a.home-li:hover{ color:var(--ink); }
 
 
 
+
+<!-- what we do, very short (the owner, 3.12: „pe homepage ar trebui să explicăm ce facem… scurt, foarte scurt … Tratamente corporale,
+     tratamente faciale și epilare laser Elysion Pro certificată medical, HIFU”; „oriunde avem epilare laser … certificat medical”) -->
+<section class="s home-cf" id="ce-facem"><div class="wrap">
+  <div class="head rv"><span class="eye">Ce facem</span><h2>Pe scurt, <em>ce facem.</em></h2></div>
+  <div class="home-tg home-cg">
+    <a class="home-tc rv" href="/v2/oferte#corp"><span class="home-ph"><img src="/brand_asset/tratamente/liposonix-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>Tratamente corporale</b><span class="home-d">Grăsime localizată, celulită, tonifiere</span></a>
+    <a class="home-tc rv" href="/v2/oferte#fata"><span class="home-ph"><img src="/brand_asset/tratamente/restart-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>Tratamente faciale</b><span class="home-d">Riduri, ten problematic, strălucire</span></a>
+    <a class="home-tc rv" href="/v2/tratament-hifu"><span class="home-ph"><img src="/brand_asset/tratamente/hifu-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>HIFU</b><span class="home-d">Gușă și piele lăsată, fără operație</span></a>
+    <a class="home-tc home-lz rv" href="/v2/tratament-epilare"><span class="home-ph"><img src="/brand_asset/tratamente/epilare-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><span class="home-cert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 3.5v6c0 5-3.4 8.4-8 9.9-4.6-1.5-8-4.9-8-9.9V6z" fill="currentColor"/><path d="M8.4 12.1l2.5 2.5 4.8-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Certificat medical</span><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>Epilare laser</b><span class="home-d home-dc">Elysion Pro · aparat certificat medical</span></a>
+  </div>
+</div></section>
 
 <!-- the team section comes back with the team's photos (the owner, 7.11) -->
 
@@ -452,9 +494,35 @@ a.home-li:hover{ color:var(--ink); }
 
 
 
-<section class="s film-s" id="video"><div class="wrap film">
-  <div class="film-t rv"><span class="eye">Video · 78 de secunde</span><h2>Centrul360, <em>pe scurt.</em></h2><p class="lead">Ce facem și rezultate reale ale clientelor noastre, spuse de Nuki.</p><div class="ctas"><a class="btn book" href="/v2/oferte">Vezi ofertele -50%<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div>
-  <figure class="film-v rv"><video src="/brand_asset/vsl/acasa-169.mp4" data-poster="/brand_asset/vsl/acasa-169.webp" playsinline preload="none" aria-label="Video cu Nuki"></video><button type="button" class="film-play" aria-label="Pornește video-ul"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button></figure>
+<!-- the laser's written guarantee, back (3.12, with the laser's packages): as it was before 1.12, the device named „aparat
+     certificat medical” (the owner, 3.12: „Elysion Pro · certificat medical … să-i nebunim pe viewer că e certificat medical”) -->
+<section class="gs" id="garantie" aria-labelledby="gs-t"><div class="wrap"><div class="gs-card rv">
+  <span class="gs-shield"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 3.5v6c0 5-3.4 8.4-8 9.9-4.6-1.5-8-4.9-8-9.9V6z" fill="#0d3b36"/><path d="M8.4 12.1l2.5 2.5 4.8-5" fill="none" stroke="#5fd4c6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  <div class="gs-txt">
+    <span class="eye">Garanție scrisă · epilare laser · Timișoara</span>
+    <h2 id="gs-t">Dacă părul crește la loc, <em>continuăm gratuit.</em></h2>
+    <p class="gs-lead">Dacă, după protocolul complet recomandat de noi, părul crește la loc ca înainte, continuăm gratuit până nu mai e nevoie.</p>
+    <ul class="gs-proof"><li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></i>Elysion Pro · aparat certificat medical</li><li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></i>Garanția e în scris</li><li><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></i>5,0 pe Google, 400+ recenzii</li></ul>
+    <div class="gs-act"><a class="btn book" href="/v2/tratament-epilare">Vezi epilarea laser<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <details class="gar-cond"><summary>Condițiile garanției</summary><div class="gar-in">
+<p><b>Protocolul complet înseamnă:</b></p><ul><li>toate ședințele recomandate de specialistă, la intervalele indicate, fără pauze nereprogramate;</li><li>indicațiile de înainte și după ședință, respectate;</li><li>evaluarea de la final, făcută de specialistă (cu poze).</li></ul>
+<p><b>Garanția nu acoperă:</b></p><ul><li>firul alb, blond, roșcat sau foarte fin, pe care laserul nu îl vede;</li><li>cauze hormonale sau medicamentoase noi (de exemplu sarcina sau tratamente hormonale);</li><li>zonele care nu au fost tratate în protocol.</li></ul>
+<p>Garanția înseamnă ședințe gratuite în plus, nu bani înapoi. Epilarea laser se face doar în clinica din Timișoara.</p>
+</div></details>
+  </div>
+</div></div></section>
+
+<!-- Andreea instead of the video (the owner, 3.12: „în loc de Centrul360 pe scurt … să o punem pe doamna Andreea … că suntem o
+     echipă dedicată și că de-abia așteptăm să ne cunoaștem, iar call to action o să te ducă la secțiunea despre noi”); the video
+     is on Despre noi now -->
+<section class="s" id="echipa" style="padding-top:0"><div class="wrap home-team home-an">
+  <figure class="home-pp home-ap rv"><img src="/brand_asset/echipa/andreea.webp" alt="Andreea, Centrul360 Arad" width="520" height="520" loading="lazy" decoding="async"><figcaption><b>Andreea</b><span>Centrul360 · Arad</span></figcaption></figure>
+  <div class="home-tt rv">
+    <span class="eye">Echipa Centrul360</span>
+    <h2>Suntem o echipă <em>dedicată.</em></h2>
+    <p class="lead">Și abia așteptăm să ne cunoaștem.</p>
+    <a class="btn book" href="/v2/echipa#andreea">Despre noi<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
 </div></section>
 
 <div class="band" aria-hidden="true"><div class="row"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Fără ace</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Fără operație</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Fără anestezie</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Fără recuperare</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Aparatură medicală certificată</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>5,0 pe Google</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>-50% la plata online</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Timișoara și Arad</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Fără ace</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Fără operație</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Fără anestezie</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Fără recuperare</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Aparatură medicală certificată</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>5,0 pe Google</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>-50% la plata online</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Timișoara și Arad</span></div></div>
@@ -494,7 +562,7 @@ a.home-li:hover{ color:var(--ink); }
     <div class="q"><button type="button">Cât durează reducerea de -50%?<span class="pm"></span></button><div class="a"><div><p>Până duminică 6 decembrie, la 23:59, și doar la plata online, cu cardul.</p></div></div></div>
     <div class="q"><button type="button">Pot veni întâi la prima ședință?<span class="pm"></span></button><div class="a"><div><p>Da. Când alegi ora, alegi „Vin întâi la prima ședință”. Îți spunem exact ce ți se potrivește și câte ședințe sunt necesare.</p></div></div></div>
     <div class="q"><button type="button">Când e confirmată programarea?<span class="pm"></span></button><div class="a"><div><p>Imediat după plată. Confirmarea îți vine și pe WhatsApp.</p></div></div></div>
-    <div class="q"><button type="button">Unde vă găsesc?<span class="pm"></span></button><div class="a"><div><p>Avem două clinici: Timișoara (Str. Bucegi 7) și Arad (Str. Ioan Alexandru 16-18). EMS și împachetarea sunt doar în Timișoara.</p></div></div></div>
+    <div class="q"><button type="button">Unde vă găsesc?<span class="pm"></span></button><div class="a"><div><p>Avem două clinici: Timișoara (Str. Bucegi 7) și Arad (Str. Ioan Alexandru 16-18). EMS, împachetarea și epilarea laser (Elysion Pro, aparat certificat medical) sunt doar în Timișoara.</p></div></div></div>
     <div class="q"><button type="button">Tratamentele sunt sigure?<span class="pm"></span></button><div class="a"><div><p>Da. Lucrăm cu proceduri non-invazive, personalizate pentru tine și realizate de specialiști cu experiență.</p></div></div></div>
   </div>
   <div class="home-wa rv"><a class="more" href="https://wa.me/40750452002?text=Buna%20ziua!%20Am%20o%20intrebare." target="_blank" rel="noopener">Nu găsești răspunsul? Scrie-ne pe WhatsApp<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
