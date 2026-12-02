@@ -17,7 +17,7 @@
   var TOPIC = { gusa: 'gusa-contur', 'barbie-dubla': 'gusa-contur', barbie: 'gusa-contur', contur: 'gusa-contur', gat: 'gusa-contur',
     abdomen: 'abdomen-talie', talie: 'abdomen-talie', burta: 'abdomen-talie', burtica: 'abdomen-talie', grasime: 'abdomen-talie',
     coapse: 'coapse-fese', fese: 'coapse-fese', celulita: 'coapse-fese', picioare: 'coapse-fese', brate: 'brate',
-    fata: 'fata', riduri: 'fata', ten: 'fata', lifting: 'fata' };
+    fata: 'fata', riduri: 'fata', ten: 'fata', lifting: 'fata', par: 'par-nedorit', laser: 'par-nedorit', epilare: 'par-nedorit' };
   var lei = function (n) { return Math.round(Number(n) || 0).toLocaleString('ro-RO') + ' lei'; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var fold = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); };
@@ -31,8 +31,7 @@
     if (!loading) loading = fetch('/api/site-lead?lf=1').then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) offer = d; return offer; }).catch(function () { loading = null; return null; });
     return loading;
   }
-  // laser epilation is off the site (the owner, 1.12): its zone is not offered
-  var zonesOf = function (city) { return ((offer && offer.cities && offer.cities[city]) || []).filter(function (z) { return z && z.key !== 'par-nedorit'; }); };
+  var zonesOf = function (city) { return (offer && offer.cities && offer.cities[city]) || []; };
   // before she says the clinic (it's the last question now, the owner 21.11): both clinics' zones in one list; a package's
   // value the lower of the two, an item that differs said for each („EMS la Timișoara, radiofrecvență la Arad”)
   function both() {
