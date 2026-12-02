@@ -778,12 +778,14 @@
     const box = opanel && opanel.querySelector('[data-kpi]');
     if (!box) return;
     if (force) { KPI.d = null; KPI.got = 0; } // another period: the last one's numbers are never drawn under the new button
-    if (!KPI.d) box.innerHTML = '<section class="k-card of-kpi"><div class="k-skel" style="height:180px"></div></section>';
+    // while it reads, the card keeps its head (the period and Coloane): another period can be picked at any time
+    if (!KPI.d) box.innerHTML = '<section class="k-card of-kpi">' + kpiHead('') + '<div class="k-skel" style="height:180px"></div></section>';
     const q = kpiQ(KPI_R.get()), my = ++KPI.seq;
     let d;
     // a failed read keeps the numbers drawn (KPI.d is always this period's); with none, the card stays, with its period and
-    // Coloane, and one line that says so (the period picked again reads them again)
-    try { d = await K.api('/api/offers-kpi?' + q); }
+    // Coloane, and one line that says so (the period picked again reads them again); a read that never answers gives up
+    // after a minute the same way
+    try { d = await K.api('/api/offers-kpi?' + q, undefined, { timeout: 60e3 }); }
     catch (e) { if (my === KPI.seq && !KPI.d && q === kpiQ(KPI_R.get())) box.innerHTML = '<section class="k-card of-kpi">' + kpiHead('') + '<p class="k-muted of-kpi-note">' + icon('alert') + 'Nu s-au putut citi cifrele. Încearcă din nou.</p></section>'; return; }
     // drawn only under the period it was asked for (one picked meanwhile has its own answer), never over a newer one of it
     if (q !== kpiQ(KPI_R.get()) || my < KPI.got) return;

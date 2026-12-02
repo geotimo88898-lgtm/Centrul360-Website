@@ -3239,6 +3239,27 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
         offIg._status === 200 && amP._status === 200 && stP(ph[1]) === 'skipped' && stP(ph[0]) === 'posted' && stP(ph[2]) === 'posted' && card.join() === ph[0].id + ',' + ph[2].id,
         { skip: offIg._status, posted: amP._status, states: ph.map(stP), card });
     }
+
+    // Oferte, Bani aduși (portal-admin.js loadKpi): while the numbers are read, the card keeps its period and Coloane; a read
+    // that never answers gives up, with the card's line, instead of a skeleton for ever
+    {
+      const adm = fs.readFileSync(path.join(__dirname, '..', 'portal-admin.js'), 'utf8');
+      const part = (/ {2}const kpiQ = [\s\S]*?\n {2}async function loadKpi\(force\) \{[\s\S]*?\n {2}\}\n/.exec(adm) || [''])[0];
+      const box = { innerHTML: '' }, asked = [];
+      const fake = { api: (u, body, o) => { asked.push(o || null); return new Promise((res, rej) => { if (o && o.timeout) setTimeout(() => rej(Object.assign(new Error('timeout'), { code: 'timeout' })), 20); }); } };
+      let reading = '', after = '', err = '';
+      try {
+        const loadKpi = new Function('opanel', 'K', 'KPI', 'KPI_R', 'KPI_C', 'icon', 'paintKpi', part + '\nreturn loadKpi;')({ querySelector: () => box }, fake, { d: null, seq: 0, got: 0 },
+          { get: () => ({ p: '7d' }), html: () => '<button data-qa-period>7 zile</button>' }, { html: () => '<button data-qa-cols>Coloane</button>' }, () => '', () => {});
+        const p = loadKpi(true);
+        reading = box.innerHTML;
+        await Promise.race([p, new Promise((r) => setTimeout(r, 300))]);
+        after = box.innerHTML;
+      } catch (e) { err = e.message; }
+      check('CT', 'Bani aduși: while the numbers are read the card keeps its period and Coloane; a read that never answers gives up with its line',
+        /data-qa-period/.test(reading) && /data-qa-cols/.test(reading) && /k-skel/.test(reading) && asked.length === 1 && asked[0] && asked[0].timeout > 0 &&
+        /Nu s-au putut citi cifrele/.test(after) && /data-qa-period/.test(after), { err, reading: reading.slice(0, 160), after: after.slice(0, 160), asked });
+    }
     wr(RQ, keepReq); wr(CK, keepItems); wr(SHK, keepShoots); wr(IDK, keepIdeas);
   }
 
