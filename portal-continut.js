@@ -50,7 +50,7 @@
   const readView = () => { try { return localStorage.getItem(VIEW_KEY) === 'grid' ? 'grid' : 'card'; } catch (e) { return 'card'; } };
   const saveView = (v) => { try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* private mode: this visit only */ } };
   // the first tab is Transit (2.12: the tabs in the order of the work); insMore: Insights' „Mai multe” open
-  const S = { d: null, busy: false, tab: 'tr', r: null, rErr: '', rAt: 0, warn: {}, an: '', fm: 'month', drafts: {}, wide: null, tpOpen: {}, insMore: false, shoot: '',
+  const S = { d: null, busy: false, tab: 'ins', r: null, rErr: '', rAt: 0, warn: {}, an: '', fm: 'month', drafts: {}, wide: null, tpOpen: {}, insMore: false, shoot: '',
     // sound: on once he turned it on (the owner, 15.11: "nu pot să aud sound-ul la transit"), for the next videos too
     // pick: the covers picked in the grid's „Selectează” (a Set), null when not picking
     tr: { seen: 0, last: null, focus: '', cap: null, moved: false, skip: [], view: readView(), pick: null }, sound: false, cal: { view: 'week', day: '', nets: [] },
@@ -221,11 +221,11 @@
     if (A) { A.paintAsks(); if (S.tab === 'fil') A.paintTab(); }
     badgeIt();
   }
-  // the tabs in the order of the work (2.12): what to approve, what to film, when it posts, what went out, the numbers
+  // the tabs: Insights first (the owner's choice, 15.11), then the work: what to approve, what to film, when it posts, what went out
   function tabsBar() {
     const pend = queue().length, film = A ? A.toFilm(S.d) : 0;
-    return '<div class="cn-tabs">' + K.seg('cttab', [['tr', pend ? 'Transit · ' + pend : 'Transit', 'checkCircle'], ['fil', film ? 'Filmări · ' + film : 'Filmări', 'video'],
-      ['cal', 'Calendar', 'calendar'], ['gal', 'Galerie', 'image'], ['ins', 'Insights', 'trend']], S.tab, 'cn-tabseg') + '</div>';
+    return '<div class="cn-tabs">' + K.seg('cttab', [['ins', 'Insights', 'trend'], ['tr', pend ? 'Transit · ' + pend : 'Transit', 'checkCircle'], ['fil', film ? 'Filmări · ' + film : 'Filmări', 'video'],
+      ['cal', 'Calendar', 'calendar'], ['gal', 'Galerie', 'image']], S.tab, 'cn-tabseg') + '</div>';
   }
   // the menu's number: what waits for him (to approve, to film)
   const badgeIt = () => K.badge('continut', queue().length + (A ? A.toFilm(S.d) : 0));
@@ -235,11 +235,12 @@
     const tmp = document.createElement('div'); tmp.innerHTML = trCard(it);
     host.replaceWith(tmp.querySelector('.cn-tx-caps'));
   }
-  // Transit, Filmări, Calendar, Galerie or Insights (old links: „program” opens Transit, „rezultate” Insights); none: Transit
+  // Insights, Transit, Filmări, Calendar or Galerie (old links: „program” opens Transit, „rezultate” Insights); none: Insights, the
+  // owner's choice of 15.11 (kept on 2.12; a push for what waits opens Transit itself, #continut/transit)
   const TABS = { ins: 'ins', insights: 'ins', rezultate: 'ins', res: 'ins', tr: 'tr', transit: 'tr', program: 'tr', week: 'tr', aprobare: 'tr', fil: 'fil', filmari: 'fil', filmare: 'fil',
     cal: 'cal', calendar: 'cal', gal: 'gal', galerie: 'gal', gallery: 'gal', favorite: 'gal' };
   function setTab(t) {
-    const next = TABS[String(t || '').toLowerCase()] || 'tr';
+    const next = TABS[String(t || '').toLowerCase()] || 'ins';
     if (next !== S.tab) S.tr.pick = null;
     S.tab = next;
     if (!panel || !S.d) return;
