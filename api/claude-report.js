@@ -7,6 +7,9 @@
 //   GET /api/claude-report?what=pay&days=1..60                          (Site → Comenzi și plăți, without who)
 //   GET /api/claude-report?what=once&job=<id>                            (a one-time ads job of api/_lib/ads-once.js: done,
 //                                                                         its ids, its last steps; kept 1 minute, not 10)
+//   GET /api/claude-report?what=transit                                  (Transit reclame, 2.12: each card that waits for his
+//                                                                         yes or that he decided, his note, what of it is on
+//                                                                         Meta; read only, kept 1 minute)
 //   GET /api/claude-report?what=live                                     (every running ad of ours as Meta sees it now: in
 //                                                                         review, approved, refused and why; kept 1 minute)
 //   GET /api/claude-report?what=paydiag&days=1..14                       (each site order's way to the payment: her device,
@@ -60,6 +63,17 @@ async function ads(period) {
 async function once(job) {
   const d = (await store.readJSON('data/ads-once.json', {})) || {};
   return { job, done: (d.done || {})[job] || '', site: (d.site || {})[job] || null, log: (d.log || []).filter((e) => e.job === job).slice(-20), running: d.running || null };
+}
+
+// Transit reclame (George, 2.12): each card as it stands (waiting, approved, rejected, a change asked, with his note), when,
+// and what of it is on Meta. Read only: the 5-minute clock keeps the cards in step with the code (api/_lib/ads-transit.js).
+async function transit() {
+  const doc = await require('./_lib/ads-transit').load();
+  const d = (await store.readJSON('data/ads-once.json', {})) || {};
+  const madeOf = (r) => (r.campaign || r.ad ? ((((d.site || {})[r.job] || {})[r.campaign] || {}).ads || {})[r.ad] || '' : (d.done || {})[r.job] || '');
+  const items = Object.values(doc.items || {}).map((r) => ({ id: r.id, job: r.job, campaign: r.campaign || '', ad: r.ad || '', status: r.status, at: r.at || '', decidedAt: r.decidedAt || '', redone: r.redone || '', note: r.note || '', made: madeOf(r) }));
+  const jobs = [...new Set(items.map((x) => x.job))].map((id) => ({ id, done: (d.done || {})[id] || '', log: (d.log || []).filter((e) => e.job === id).slice(-8) }));
+  return { items, jobs, running: d.running || null };
 }
 
 // every ad of ours Meta runs or reviews now (a new one has no spend yet, so the numbers above don't show it): its state,
@@ -385,7 +399,7 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'method' }); return; }
   const q = req.query || {};
-  const what = ['ads', 'pay', 'once', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset', 'gads', 'gaql'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'transit', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset', 'gads', 'gaql'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
@@ -397,11 +411,11 @@ module.exports = async (req, res) => {
   if (what === 'gaql') { try { gq = Buffer.from(String(q.q || ''), 'base64url').toString('utf8').trim(); } catch (e) { gq = ''; } }
   if (what === 'gaql' && !/^select\s/i.test(gq)) { res.status(400).json({ error: 'q' }); return; }
   const gqKey = gq ? require('crypto').createHash('sha256').update(gq).digest('hex').slice(0, 16) : '';
-  const name = 'data/claude-report/' + what + (what === 'live' || what === 'store' || what === 'calendar' || what === 'gads' ? '' : what === 'gaql' ? '-' + gqKey : '-' + (what === 'ads' || what === 'funnel' ? period : what === 'once' ? job : what === 'creative' || what === 'form' || what === 'adset' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
+  const name = 'data/claude-report/' + what + (what === 'live' || what === 'transit' || what === 'store' || what === 'calendar' || what === 'gads' ? '' : what === 'gaql' ? '-' + gqKey : '-' + (what === 'ads' || what === 'funnel' ? period : what === 'once' ? job : what === 'creative' || what === 'form' || what === 'adset' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
-    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' || what === 'cardsales' || what === 'activity' || what === 'adset' || what === 'gads' || what === 'gaql' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : what === 'activity' ? await activity(Math.min(days, 7)) : what === 'adset' ? await adset(adId) : what === 'gads' ? await gads() : what === 'gaql' ? await gaql(gq) : await pay(days);
+    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'once' || what === 'transit' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' || what === 'cardsales' || what === 'activity' || what === 'adset' || what === 'gads' || what === 'gaql' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
+    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'transit' ? await transit() : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : what === 'activity' ? await activity(Math.min(days, 7)) : what === 'adset' ? await adset(adId) : what === 'gads' ? await gads() : what === 'gaql' ? await gaql(gq) : await pay(days);
     const sealed = await seal({ what, period: what === 'ads' || what === 'funnel' ? period : undefined, days: what === 'pay' || what === 'paydiag' || what === 'cardsales' || what === 'activity' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);
