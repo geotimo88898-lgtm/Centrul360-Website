@@ -155,7 +155,7 @@ const LADDER = [
   { id: 'scara-fata-2', area: 'fata', zones: [], tier: 2, price: 990, name: 'Ten luminos și ferm în 4 săptămâni', b: 'Lifting, strălucire și hidratare', parts: [['hifu-full-face', 1], ['restart', 2], ['biolifting-full-face', 2], ['hidratare', 1]], pic: 'home-biolifting-full-face' },
   { id: 'scara-fata-3', area: 'fata', zones: [], tier: 3, price: 4990, name: 'Față mai fermă în 90 de zile', b: 'Lifting, riduri, strălucire și gușă', parts: [['hifu-full-face', 3], ['biolifting-full-face', 6], ['restart', 6], ['hidratare', 4], ['antirid', 4], ['hifu', 2]], pic: 'home-antirid' },
   { id: 'scara-corp-1', area: 'corp', tier: 1, price: 550, name: 'Primul pas spre o zonă mai suplă', b: 'Liposonix și 40K Slim, pe zona ta', parts: [['liposonix', 1], ['cavitatie', 1]], zones: BODYZ, pic: 'cavitatie--abdomen' },
-  { id: 'scara-corp-2', area: 'corp', tier: 2, price: 990, name: 'Zonă mai suplă în 4 săptămâni', b: 'Liposonix și 40K Slim, o lună, pe aceeași zonă', parts: [['liposonix', 2], ['cavitatie', 4]], zones: BODYZ, pic: 'hifu-corp--abdomen' },
+  { id: 'scara-corp-2', area: 'corp', tier: 2, price: 990, name: 'Zonă mai suplă în 4 săptămâni', b: 'Liposonix și 40K Slim, o lună, pe aceeași zonă', parts: [['liposonix', 2], ['cavitatie', 4]], zones: BODYZ, pic: 'cavitatie--brate' },
   { id: 'scara-corp-3', area: 'corp', tier: 3, price: 4990, name: 'Corpul tău nou în 90 de zile', b: 'Grăsime, celulită și piele lăsată', parts: [['liposonix', 6], ['cavitatie', 12], ['radiofrecventa', 12], ['hifu-corp', 2]], zones: BODYZ, pic: 'radiofrecventa--coapse' },
 ];
 for (const L of LADDER) BUNDLES.push(Object.assign({ need: L.area, ladder: L.area }, L));
