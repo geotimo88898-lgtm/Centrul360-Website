@@ -114,13 +114,10 @@
 .cn-tx-done-ic .k-ic{ width:30px; height:30px; }
 .cn-tx-done b{ font-size:1.25rem; font-weight:760; letter-spacing:-.02em; }
 .cn-tx-done p{ margin:0 0 .5rem; max-width:34ch; font-size:.92rem; line-height:1.5; color:var(--muted); }
-/* La refăcut: what went back to the producer */
-.cn-txl .cn-row{ align-items:center; }
-.cn-txl-n{ display:block; font-style:normal; font-size:.82rem; line-height:1.4; color:var(--fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* the areas he asked to change (his request, in the item's drawer) */
 .cn-ar-ts{ display:flex; flex-wrap:wrap; gap:.3rem; }
 .cn-ar-t{ display:inline-flex; align-items:center; gap:.25rem; padding:.14rem .5rem; border-radius:999px; font-style:normal; font-size:.7rem; font-weight:650; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line); color:var(--muted); }
 .cn-ar-t .k-ic{ width:11px; height:11px; }
-.cn-txl .k-tag{ flex:none; }
 
 /* wide (iPad landscape, a computer): the video on the left, everything else on its right */
 @media (min-width:900px){
@@ -488,6 +485,57 @@
 .cn-gt-sl > i.is-posted{ box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--good) 55%, var(--line)); }
 .cn-gt-sl .cn-net{ box-shadow:none; height:15px; min-width:18px; border-radius:999px; font-size:.5rem; padding:0 2px; }
 .cn-gt-sk{ aspect-ratio:9 / 16; border-radius:18px; }
+/* Transit, sent back to be redone (2.12, the owner: „vreau să-mi apară așa cu loading și că se reface”): the cover stays
+   in its place, dimmed, a calm spinner and „Se reface” on it (a still mark with reduced motion); a tap opens what he
+   asked; inert while picking. Back from the producer: „Refăcut”, a clear pill, and one soft glow where it is */
+.cn-gt.is-busy .cn-gt-c img{ filter:saturate(.65) brightness(.66); transform:scale(1.04); }
+.cn-gt-busy{ position:absolute; inset:0; z-index:2; display:grid; place-content:center; justify-items:center; gap:.6rem; padding:.6rem; text-align:center; color:#fff;
+  background:radial-gradient(130% 75% at 50% 45%, rgba(8,10,14,.06), rgba(8,10,14,.5)); }
+.cn-gt-busy b{ font-size:.86rem; font-weight:760; line-height:1.2; letter-spacing:-.005em; text-shadow:0 1px 10px rgba(0,0,0,.5); }
+.cn-gt-spin{ position:relative; display:grid; place-items:center; width:38px; height:38px; }
+.cn-gt-spin::before{ content:''; position:absolute; inset:0; border-radius:50%; border:3px solid rgba(255,255,255,.2); border-top-color:#fff; animation:k-spin 1.2s linear infinite; }
+.cn-gt-spin .k-ic{ display:none; width:20px; height:20px; }
+.cn-gt.is-busy .cn-gt-i b{ color:var(--muted); }
+.cn-gt.is-busy .cn-gt-b:disabled{ cursor:default; }
+.cn-gt.is-busy .cn-gt-b:disabled .cn-gt-c{ transform:none; box-shadow:inset 0 0 0 1px var(--line), 0 10px 26px -18px rgba(0,0,0,.45); }
+/* its mark in the drawer („Se reface”) turns slowly too */
+.k-ic.cn-turn{ animation:k-spin 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce){
+  .cn-gt-spin::before, .k-ic.cn-turn{ animation:none; }
+  .cn-gt-spin::before{ border-color:rgba(255,255,255,.4); }
+  .cn-gt-spin .k-ic{ display:block; }
+}
+html.c360-reduce .cn-gt-spin::before, html.c360-reduce .k-ic.cn-turn{ animation:none; }
+html.c360-reduce .cn-gt-spin::before{ border-color:rgba(255,255,255,.4); }
+html.c360-reduce .cn-gt-spin .k-ic{ display:block; }
+/* „Refăcut” in Transit: read at a glance, in both themes (dark text on the info blue) */
+.cn-gt-tag.is-new{ height:26px; padding:0 .6rem 0 .5rem; font-size:.74rem; font-weight:760; color:#04131c; background:var(--info); box-shadow:0 4px 12px -4px color-mix(in srgb, var(--info) 60%, transparent); }
+.cn-gt-tag.is-new .k-ic{ width:13px; height:13px; stroke-width:2.6; }
+/* drawn again in place by a refresh: no entrance for a cover that was already there; one back from the producer
+   brightens where it is, its „Refăcut” pops and it glows once */
+.cn-gt.is-still{ animation:none; }
+.cn-gt.is-back .cn-gt-c{ animation:cn-back 1.9s var(--ease) both; }
+.cn-gt.is-back .cn-gt-c img{ animation:cn-unbusy .7s var(--ease) both; }
+.cn-gt.is-back .cn-gt-tag.is-new{ animation:k-pop .45s var(--spring) .2s both; }
+@keyframes cn-back{ 0%{ box-shadow:inset 0 0 0 1px var(--line), 0 0 0 0 color-mix(in srgb, var(--info) 70%, transparent); }
+  30%{ box-shadow:inset 0 0 0 1px var(--line), 0 0 0 4px color-mix(in srgb, var(--info) 55%, transparent), 0 0 28px 4px color-mix(in srgb, var(--info) 30%, transparent); }
+  100%{ box-shadow:inset 0 0 0 1px var(--line), 0 10px 26px -18px rgba(0,0,0,.45); } }
+@keyframes cn-unbusy{ from{ filter:saturate(.65) brightness(.66); transform:scale(1.04); } }
+@media (prefers-reduced-motion: reduce){ .cn-gt.is-back .cn-gt-c, .cn-gt.is-back .cn-gt-c img, .cn-gt.is-back .cn-gt-tag.is-new{ animation:none; } }
+html.c360-reduce .cn-gt.is-back .cn-gt-c, html.c360-reduce .cn-gt.is-back .cn-gt-c img, html.c360-reduce .cn-gt.is-back .cn-gt-tag.is-new{ animation:none; }
+/* one at a time (or nothing to approve): the covers being redone right under it, smaller (drawn hidden when none) */
+.cn-txb[hidden]{ display:none; }
+.cn-txb-h{ display:flex; align-items:center; gap:.45rem; margin:0 0 .65rem .2rem; }
+.cn-txb-h h3{ margin:0; }
+.cn-cvg.is-busy{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px 10px; }
+@media (min-width:601px){ .cn-cvg.is-busy{ grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:14px 12px; } }
+@media (min-width:900px){ .cn-txb{ max-width:1000px; } }
+.cn-cvg.is-busy .cn-gt-c{ border-radius:14px; }
+.cn-cvg.is-busy .cn-gt-busy{ gap:.45rem; }
+.cn-cvg.is-busy .cn-gt-spin{ width:30px; height:30px; }
+.cn-cvg.is-busy .cn-gt-busy b{ font-size:.76rem; }
+.cn-cvg.is-busy .cn-gt-i b{ font-size:.78rem; }
+.cn-cvg.is-busy .cn-gt-i small{ font-size:.7rem; }
 
 /* Galerie */
 .cn-gal{ min-width:0; }

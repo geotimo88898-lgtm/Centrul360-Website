@@ -3066,8 +3066,6 @@ html .tr-door-k{ color:var(--accent); }
 .cn-rv .k-tag{ font-size:.78rem; padding:.28rem .6rem; }
 .cn-rv p{ flex-basis:100%; margin:0; font-size:.88rem; line-height:1.45; overflow-wrap:anywhere; }
 .cn-rv.is-redo p{ padding:.6rem .8rem; border-radius:12px; background:var(--bad-soft); color:var(--bad); font-weight:560; }
-.cn-rv p.cn-rv-w{ display:flex; align-items:center; gap:.35rem; padding:0; background:none; color:var(--muted); font-weight:600; font-size:.82rem; }
-.cn-rv-w .k-ic{ width:14px; height:14px; }
 .cn-pv{ display:flex; justify-content:center; margin:0 0 1rem; border-radius:18px; overflow:hidden; background:#000; }
 .cn-pv video, .cn-pv img{ display:block; max-width:100%; max-height:62vh; aspect-ratio:9 / 16; object-fit:contain; background:#000; }
 .cn-pv.is-photo{ background:none; justify-content:flex-start; gap:.5rem; overflow-x:auto; scroll-snap-type:x mandatory; border-radius:0; }
@@ -3162,6 +3160,8 @@ html .tr-door-k{ color:var(--accent); }
 .cn-qal li.is-bad{ background:var(--bad-soft); color:var(--bad); }
 .cn-qal li.is-warn{ background:var(--warn-soft); color:var(--warn); }
 .cn-rv .cn-hook{ font-size:.95rem; font-weight:620; color:var(--fg); }
+/* one being redone: only what he asked sits in red; the hook stays the reel's own line */
+.cn-rv.is-redo p.cn-hook{ padding:0; background:none; color:var(--fg); font-weight:620; }
 .cn-cmt{ display:flex; align-items:flex-start; gap:.45rem; margin:0; font-size:.84rem; color:var(--fg); overflow-wrap:anywhere; }
 .cn-cmt > .k-ic{ width:14px; height:14px; flex:none; margin-top:.15rem; color:var(--muted); }
 .cn-cmt span{ display:grid; gap:.15rem; min-width:0; }
