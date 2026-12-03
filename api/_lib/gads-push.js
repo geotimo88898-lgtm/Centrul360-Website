@@ -530,7 +530,8 @@ function dgStartOps() {
 // group (the Full Body ad's titles and descriptions, the laser's long title of Performance Max, the logo, to the laser's page),
 // and the same three videos in the Performance Max „Epilare laser” asset group. The thumbnails (brand_asset/ads/
 // gads-video-*.jpg: the video's frame at 0,5 s) are only for the Transit card.
-const DG_VIDEO_JOB = 'gads-dg-video-tm-' + DAY;
+// the first run (gads-dg-video-tm-) was refused by Google at 09:49 UTC 3.12: a Demand Gen ad needs a name; nothing was made
+const DG_VIDEO_JOB = 'gads-dg-video-tm-2-' + DAY;
 const PMAX_EPIL = 'gads-pmax-epil-tm-' + DAY;
 const VIDEOS = [
   { key: 'laser-tm-916', shape: '9:16', thumb: 'gads-video-laser-tm-916.jpg', slot: 'portrait' },
@@ -547,7 +548,7 @@ function dgVideoOps() {
   const ops = VIDEOS.map((v, i) => ({ assetOperation: { create: { resourceName: R('assets', -(i + 1)), name: 'C360 Google · video epilare laser TM ' + v.shape,
     youtubeVideoAsset: { youtubeVideoId: ytv(v.key) } } } }));
   const vids = VIDEOS.map((v, i) => R('assets', -(i + 1)));
-  ops.push({ adGroupAdOperation: { create: { adGroup: made(DG_JOB, dgGroupAt()), status: 'ENABLED', ad: { finalUrls: [url(a.path, k)], demandGenVideoResponsiveAd: {
+  ops.push({ adGroupAdOperation: { create: { adGroup: made(DG_JOB, dgGroupAt()), status: 'ENABLED', ad: { name: 'C360 · TM · Video epilare laser', finalUrls: [url(a.path, k)], demandGenVideoResponsiveAd: {
     headlines: a.h.map((s) => ({ text: tx(s, k) })), longHeadlines: a.lh.map((s) => ({ text: tx(s, k) })), descriptions: a.d.map((s) => ({ text: tx(s, k) })),
     videos: vids.map((asset) => ({ asset })), logoImages: [{ asset: pic(LOGO) }], businessName: { text: BUSINESS } } } } } });
   vids.forEach((asset) => ops.push({ assetGroupAssetOperation: { create: { assetGroup: made(PMAX_EPIL, epilGroupAt()), asset, fieldType: 'YOUTUBE_VIDEO' } } }));
