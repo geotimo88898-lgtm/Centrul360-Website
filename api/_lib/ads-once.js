@@ -1025,6 +1025,41 @@ const SITE_HIFU_PAGE = { id: 'site-hifu-pagina-2026-12-03', why: 'George 3.12 (�
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
   campaigns: [hpage('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), hpage('ar', 'ARAD', 'Arad', 'arad', '5,0')],
 } };
+// 3.12 ~19:10 UTC, George („sunt amândouă… le vreau și pe site și pe lead form”): laser Full Body, Timișoara only, the two
+// landscape ads (8 ședințe 390 lei/ședință = 3.120 în loc de 7.360; 1 ședință 490 în loc de 920), each on the site (Purchase) and
+// by lead form (a new laser form copied from the Timișoara one), 70 lei/zi each; women 22-55, 12 km, feeds (the pictures are 1,91:1)
+const EL_FORM_Q = [
+  { type: 'CUSTOM', key: 'zone_epilare', label: 'Ce zone vrei să epilezi? ✨', options: choicesO('zone_epilare', ['Full Body', 'Picioare', 'Inghinal și axile', 'Altă zonă']) },
+  { type: 'CUSTOM', key: 'laser_inainte', label: 'Ai mai făcut epilare laser?', options: choicesO('laser_inainte', ['Nu, ar fi prima dată', 'Da, am mai făcut']) },
+  { type: 'CUSTOM', key: 'cand_incepi', label: 'Și tu când ai vrea să începi? 😊', options: choicesO('cand_incepi', ['Săptămâna asta', 'Luna asta', 'Doar mă informez']) },
+  { type: 'FULL_NAME' }, { type: 'PHONE' },
+];
+const FORM_LASER_TM = { id: 'form-laser-tm-2026-12-03', why: 'Formular nou epilare laser Full Body, Timișoara (copiat din cel de gușă, care rămâne la fel)', formSite: {
+  formId: '1649159630586598', keep: true, name: 'Epilare laser Full Body · Timișoara · site', location: 'Timișoara', questions: EL_FORM_Q,
+  headline: 'Epilare laser Full Body: de la 390 lei/ședință',
+  intro: { title: 'Epilare laser Full Body', text: 'Laser certificat medical, Elysion Pro U. 8 ședințe: 3.120 lei în loc de 7.360. O ședință: 490 lei în loc de 920. Răspunde la 3 întrebări și te sunăm să-ți alegem ora.' },
+  page: { title: 'Mulțumim! 🤍', body: 'Te sunăm în cel mai scurt timp să-ți alegem ora. Vrei să rezervi direct? Alege pachetul și ora online.', button_type: 'VIEW_WEBSITE', button_text: 'Rezervă online 👉',
+    website_url: 'https://www.centrul360.com/tratament-epilare?oras=timisoara&utm_source=facebook&utm_medium=leadform&utm_campaign=laser-form-tm' } } };
+const EL_TEXT = (offer, cta) => 'TIMIȘOARA! 📍 Epilare laser Full Body, cu laser certificat medical (Elysion Pro U).\n\n' + offer + '\n\n' +
+  '✅ Gata cu ras și ceară\n✅ Răcire activă: senzație mult mai blândă\n✅ Garanție scrisă: dacă părul crește la loc, continuăm gratuit\n✅ 4,9 pe Google\n\n' + cta;
+const EL_PACHET = '💸 8 ședințe: 390 lei/ședință, adică 3.120 lei în loc de 7.360 (-57%).';
+const EL_SEDINTA = '💸 O ședință Full Body: 490 lei în loc de 920 (-47%), fără pachet.';
+const EL_SITE_CTA = '👉 Apasă pe „Află mai multe”, alege ora online și plătește pe site.';
+const EL_LEAD_CTA = '👉 Apasă pe „Înscrie-te”, răspunde la 3 întrebări și te sunăm noi să-ți alegem ora.';
+const elCamp = (kind, label, img, offer, site) => {
+  const n = 'C360 · TM · Laser ' + label + ' · ' + (site ? 'site' : 'formular');
+  const ad = { name: n, image: img, text: EL_TEXT(offer, site ? EL_SITE_CTA : EL_LEAD_CTA),
+    headlines: kind === 'p' ? ['FULL BODY: 390 LEI/ȘEDINȚĂ 👉', 'LASER CERTIFICAT MEDICAL ✅', '3.120 LEI ÎN LOC DE 7.360'] : ['O ȘEDINȚĂ FULL BODY: 490 LEI 👉', 'LASER CERTIFICAT MEDICAL ✅', '490 LEI ÎN LOC DE 920'],
+    description: 'Elysion Pro U, garanție scrisă' };
+  if (site) Object.assign(ad, { path: 'tratament-epilare?oras=timisoara', utmContent: 'laser-' + (kind === 'p' ? 'pachet' : 'sedinta') });
+  return Object.assign({ name: n, adsetName: n, city: 'Timișoara', radiusKm: 12, budget: 70, ads: [ad] }, site ? { utm: 'c360-tm-laser-' + (kind === 'p' ? 'pachet' : 'sedinta') + '-site' } : { formJob: FORM_LASER_TM.id });
+};
+const SITE_LASER_EL = { id: 'site-laser-el-2026-12-03', why: 'George 3.12: epilarea laser (pachetul 390/ședință și o ședință 490) pe site, Timișoara, 70 lei/zi fiecare', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [22, 55], urlTags: 'c360_ad={{ad.id}}', placements: ['fb_feed', 'ig_feed'],
+  campaigns: [elCamp('p', '8 ședințe', 'el-pachet-tm-191.jpg', EL_PACHET, true), elCamp('s', '1 ședință', 'el-sedinta-tm-191.jpg', EL_SEDINTA, true)] } };
+const LEADS_LASER_EL = { id: 'leads-laser-el-2026-12-03', why: 'George 3.12: epilarea laser (pachetul și o ședință) cu formular, Timișoara, 70 lei/zi fiecare', site: {
+  cta: 'SIGN_UP', ages: [22, 55], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [elCamp('p', '8 ședințe', 'el-pachet-tm-191.jpg', EL_PACHET, false), elCamp('s', '1 ședință', 'el-sedinta-tm-191.jpg', EL_SEDINTA, false)] } };
 const SITE_40K = { id: 'site-40k-slim-2026-12-03', why: 'George 3.12 („Publică-le așa”): 40K Slim, 3 video-uri × TM (70) și AR (50) lei/zi, pe site', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 60], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed'],
@@ -1329,6 +1364,9 @@ const JOBS = [
   SITE_40K,
   WIN_TM_GREEN,
   SITE_HIFU_PAGE,
+  FORM_LASER_TM,
+  SITE_LASER_EL,
+  LEADS_LASER_EL,
   GADS_STRENGTH,
   GADS_BID,
   GADS_EPIL,
