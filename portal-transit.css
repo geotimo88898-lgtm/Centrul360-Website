@@ -208,3 +208,118 @@
 }
 @media (prefers-reduced-motion: reduce){ .atx-c, .atx-gt, .atx-selbar{ animation:none; } .atx-c{ transition:opacity .2s; } }
 html.c360-reduce .atx-c, html.c360-reduce .atx-gt, html.c360-reduce .atx-selbar{ animation:none; }
+
+/* ---------------------------------------------------------------- Google Ads: the ad as a client sees it (portal-transit.js gcard)
+   Google's own light look in both themes (it is a picture of Google's page), the fonts Google uses on a phone. */
+.atx-m.is-g{ display:block; height:auto; min-height:0; padding:16px 14px 18px; background:linear-gradient(180deg, #e8eaed, #f1f3f4); cursor:grab; }
+.gpv-phone{ display:grid; gap:12px; max-width:420px; margin:0 auto; pointer-events:none; }
+.gpv-phone.is-feed{ max-width:380px; }
+.gpv-phone .gpv-s{ box-shadow:0 1px 2px rgba(60,64,67,.18), 0 2px 8px -2px rgba(60,64,67,.2); }
+.gpv-q{ display:flex; align-items:center; gap:10px; min-width:0; }
+.gpv-glogo{ flex:none; font:500 20px/1 "Product Sans", Arial, sans-serif; letter-spacing:-.02em; }
+.gpv-glogo i{ font-style:normal; }
+.gpv-glogo i:nth-child(1), .gpv-glogo i:nth-child(4){ color:#4285f4; } .gpv-glogo i:nth-child(2), .gpv-glogo i:nth-child(6){ color:#ea4335; }
+.gpv-glogo i:nth-child(3){ color:#fbbc05; } .gpv-glogo i:nth-child(5){ color:#34a853; }
+.gpv-qi{ flex:1; min-width:0; display:flex; align-items:center; gap:8px; padding:9px 14px; border-radius:24px; background:#fff; color:#202124; box-shadow:0 1px 6px rgba(32,33,36,.22); font:15px/1.2 Arial, Roboto, sans-serif; }
+.gpv-qi svg{ flex:none; width:17px; height:17px; color:#9aa0a6; }
+.gpv-qi span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.gpv{ display:grid; gap:1.15rem; min-width:0; }
+.gpv-city{ display:flex; align-items:baseline; gap:.5rem; margin:.3rem 0 -.4rem; font-size:1rem; font-weight:760; letter-spacing:-.01em; }
+.gpv-city small{ font-size:.74rem; font-weight:600; color:var(--muted); }
+.gpv-g{ display:grid; gap:.5rem; min-width:0; }
+.gpv-gh{ display:flex; flex-wrap:wrap; align-items:baseline; gap:.1rem .45rem; min-width:0; }
+.gpv-who{ flex-basis:100%; font-size:.68rem; font-weight:720; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+.gpv-gh b{ min-width:0; font-size:.98rem; font-weight:720; line-height:1.3; overflow-wrap:anywhere; }
+.gpv-gh small{ min-width:0; font-size:.76rem; color:var(--muted); overflow-wrap:anywhere; }
+.gpv-gh .gpv-n{ margin-left:auto; font-size:.7rem; font-weight:650; white-space:nowrap; }
+.gpv-row{ display:flex; align-items:flex-start; gap:10px; min-width:0; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; padding:2px 1px 8px; scrollbar-width:none; }
+.gpv-row::-webkit-scrollbar{ display:none; }
+.gpv-slide{ flex:0 0 88%; display:grid; gap:.35rem; align-content:start; min-width:0; scroll-snap-align:start; }
+.gpv-row.is-one > .gpv-slide{ flex-basis:100%; }
+.gpv-pl{ font-size:.68rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+
+/* a search ad */
+.gpv-s, .gpv-dc, .gpv-yt, .gpv-gm{ min-width:0; border-radius:16px; background:#fff; color:#202124; box-shadow:0 0 0 1px #dadce0; font-family:Arial, Roboto, "Helvetica Neue", sans-serif; overflow:hidden; }
+.gpv-s{ display:grid; gap:6px; padding:14px 14px 12px; }
+.gpv-sp{ font-size:13px; font-weight:700; color:#202124; }
+.gpv-site{ display:flex; align-items:center; gap:10px; min-width:0; }
+.gpv-fav{ flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#fff; box-shadow:0 0 0 1px #e3e5e8; overflow:hidden; }
+.gpv-fav img{ display:block; width:18px; height:18px; object-fit:contain; border-radius:3px; }
+.gpv-fav.is-lg{ width:40px; height:40px; }
+.gpv-fav.is-lg img, .gpv-dcf .gpv-fav img, .gpv-ytb .gpv-fav img, .gpv-shb .gpv-fav img{ width:100%; height:100%; object-fit:cover; border-radius:0; }
+.gpv-sn{ display:grid; min-width:0; flex:1; line-height:1.3; }
+.gpv-sn b{ font-size:14px; font-weight:400; color:#202124; }
+.gpv-sn small{ font-size:12px; color:#4d5156; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gpv-kb{ flex:none; width:18px; height:18px; fill:#70757a; }
+.gpv-t{ margin:2px 0 0; font-size:19px; line-height:1.3; color:#1a0dab; overflow-wrap:anywhere; }
+.gpv-d{ margin:0; font-size:14px; line-height:1.55; color:#4d5156; overflow-wrap:anywhere; }
+.gpv-co{ color:#4d5156; }
+.gpv-sl{ display:grid; margin:4px 0 0; padding:0; list-style:none; }
+.gpv-sl li{ display:flex; align-items:center; gap:8px; min-width:0; padding:9px 0; border-top:1px solid #ecedef; }
+.gpv-sl li > span{ display:grid; min-width:0; flex:1; }
+.gpv-sl b{ font-size:15px; font-weight:400; color:#1a0dab; overflow-wrap:anywhere; }
+.gpv-sl small{ font-size:12.5px; color:#4d5156; overflow-wrap:anywhere; }
+.gpv-chev{ flex:none; width:18px; height:18px; color:#70757a; }
+
+/* Discover and the sites of Google's network */
+.gpv-im{ display:block; width:100%; object-fit:cover; background:#e8eaed; }
+.gpv-im.is-none{ aspect-ratio:1.91; }
+.gpv-dc .gpv-im, .gpv-yt .gpv-im{ aspect-ratio:1.91; }
+.gpv-dcb{ display:grid; gap:6px; padding:12px 14px 14px; min-width:0; }
+.gpv-dt{ margin:0; font-size:17px; font-weight:500; line-height:1.3; color:#202124; overflow-wrap:anywhere; }
+.gpv-dd{ margin:0; font-size:13.5px; line-height:1.45; color:#5f6368; overflow-wrap:anywhere; }
+.gpv-dcf{ display:flex; align-items:center; gap:9px; min-width:0; margin-top:4px; }
+.gpv-dcf .gpv-fav, .gpv-ytb .gpv-fav{ width:30px; height:30px; }
+.gpv-by{ display:grid; min-width:0; flex:1; line-height:1.3; }
+.gpv-by b{ font-size:13px; font-weight:600; color:#202124; overflow-wrap:anywhere; }
+.gpv-by small{ font-size:12px; color:#5f6368; overflow-wrap:anywhere; }
+.gpv-by small em{ font-style:normal; font-weight:700; color:#202124; }
+.gpv-btn{ flex:none; padding:8px 16px; border-radius:999px; background:#1a73e8; color:#fff; font:500 13.5px/1.2 Arial, Roboto, sans-serif; white-space:nowrap; }
+.gpv-btn.is-w{ display:block; text-align:center; background:#fff; color:#0f0f0f; }
+
+/* YouTube */
+.gpv-ytb{ display:flex; align-items:flex-start; gap:10px; min-width:0; padding:12px 12px 6px; }
+.gpv-ytb .gpv-by b{ font-size:14px; font-weight:500; }
+.gpv-ytc{ display:flex; align-items:center; gap:10px; min-width:0; margin:4px 12px 12px; padding:10px 12px; border-radius:12px; background:#f2f2f2; font-size:13px; line-height:1.4; color:#0f0f0f; }
+.gpv-ytc span:first-child{ min-width:0; flex:1; overflow-wrap:anywhere; }
+
+/* YouTube Shorts: the picture on the whole screen, the words over it */
+.gpv-sh{ position:relative; min-width:0; aspect-ratio:9 / 14; border-radius:16px; overflow:hidden; background:#000; color:#fff; font-family:Roboto, Arial, sans-serif; }
+.gpv-sh .gpv-im{ position:absolute; inset:0; height:100%; }
+.gpv-shb{ position:absolute; left:0; right:0; bottom:0; display:grid; gap:8px; padding:56px 14px 14px; background:linear-gradient(180deg, transparent, rgba(0,0,0,.78) 45%); }
+.gpv-shb .gpv-by{ display:flex; align-items:center; gap:8px; }
+.gpv-shb .gpv-fav{ width:28px; height:28px; }
+.gpv-shb .gpv-by b{ color:#fff; font-size:14px; }
+.gpv-shb .gpv-by small{ color:#fff; font-size:11px; font-weight:700; padding:1px 6px; border-radius:4px; background:rgba(255,255,255,.2); }
+.gpv-shb p{ margin:0; font-size:14.5px; line-height:1.35; overflow-wrap:anywhere; }
+
+/* Gmail: the promotion in the inbox, then opened */
+.gpv-gm{ display:grid; }
+.gpv-gmr{ display:flex; align-items:flex-start; gap:12px; min-width:0; padding:14px; }
+.gpv-gmt{ display:grid; gap:2px; min-width:0; flex:1; line-height:1.35; }
+.gpv-gmt > span{ display:flex; align-items:center; gap:6px; min-width:0; }
+.gpv-gmt i{ font-style:normal; font-size:11px; font-weight:700; color:#202124; padding:0 5px; border-radius:4px; box-shadow:inset 0 0 0 1px #5f6368; }
+.gpv-gmt b{ min-width:0; font-size:15px; font-weight:700; color:#202124; }
+.gpv-gmt strong{ font-size:14px; font-weight:700; color:#202124; overflow-wrap:anywhere; }
+.gpv-gmt small{ font-size:13.5px; color:#5f6368; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+.gpv-star{ flex:none; width:20px; height:20px; color:#5f6368; }
+.gpv-gmo{ display:flex; align-items:center; gap:12px; min-width:0; margin:0 14px 14px; padding:10px; border-radius:12px; background:#f6f8fc; }
+.gpv-gmo .gpv-im{ flex:none; width:72px; height:72px; border-radius:8px; }
+.gpv-gmo > span{ display:grid; gap:8px; justify-items:start; min-width:0; }
+.gpv-gmo strong{ font-size:13.5px; font-weight:600; line-height:1.35; color:#202124; overflow-wrap:anywhere; }
+
+/* every picture of the group, whole */
+.gpv-pics{ display:grid; grid-template-columns:repeat(auto-fill, minmax(52px, 1fr)); gap:.35rem; min-width:0; }
+.gpv-pics img{ display:block; width:100%; aspect-ratio:1; object-fit:contain; border-radius:9px; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line); }
+
+.gpv-rest > summary, .gpv-more > summary{ display:inline-flex; align-items:center; gap:.4rem; max-width:100%; padding:.5rem .85rem; border-radius:999px; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line);
+  font-size:.84rem; font-weight:650; line-height:1.35; color:var(--fg); cursor:pointer; list-style:none; -webkit-tap-highlight-color:transparent; }
+.gpv-rest > summary::-webkit-details-marker, .gpv-more > summary::-webkit-details-marker{ display:none; }
+.gpv-rest > summary::before, .gpv-more > summary::before{ content:""; flex:none; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); transition:transform .2s; }
+.gpv-rest[open] > summary::before, .gpv-more[open] > summary::before{ transform:rotate(45deg); }
+.gpv-rest > summary{ display:flex; }
+.gpv-rest[open]{ display:grid; gap:1.15rem; }
+.gpv-more[open]{ display:grid; gap:.6rem; }
+.gpv-more > summary{ justify-self:start; }
+.gpv-money{ margin:0; padding-top:.75rem; border-top:1px solid var(--line); font-size:.86rem; font-weight:650; color:var(--muted); overflow-wrap:anywhere; }

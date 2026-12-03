@@ -197,11 +197,132 @@
     const a = x.audience || {}, ages = (a.ages || []).length ? ' ' + a.ages.join('-') : '';
     return [(x.city || '') + (a.km ? ', ' + a.km + ' km' : ''), (a.women ? 'femei' : 'femei și bărbați') + ages, a.warm ? 'doar cine ne știe deja' : ''].filter(Boolean).join(' · ');
   }
+  // ------------------------------------------------------------------ Google Ads: how the ad looks to a client
+  // (api/_lib/gads-preview.js: read from what the job makes). Search: Google on a phone, 2-3 of the combinations Google
+  // shows per ad group, under the search that brings it; Performance Max and Demand Gen: the ad in each place it shows.
+  // The settings only under „Detalii”, the money in one line.
+  const GKIND = { search: 'Căutare', pmax: 'Performance Max', dg: 'Demand Gen' };
+  const FAV = '/brand_asset/favicon-32.png';
+  const gTitle = (x) => { const t = String(x.title || '').replace(/^Google Ads:\s*/i, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const len = (a) => a.reduce((n, s) => n + s.length, 0);
+  const pick = (list, idx) => { const out = []; idx.forEach((i) => { const v = list.length ? list[i % list.length] : ''; if (v && !out.includes(v)) out.push(v); }); return out; };
+  // a combination as Google draws it on a phone: 2-3 titles joined with „ | ” (the third only where it fits on two lines),
+  // one or two descriptions (the second where it fits)
+  function combo(ad, v) {
+    const H = [[0, 1, 2], [1, 3, 4], [2, 5, 6]][v % 3], D = [[0, 1], [1, 2], [2, 0]][v % 3];
+    let hs = pick(ad.heads || [], H), ds = pick(ad.descs || [], D);
+    if (hs.length > 2 && len(hs) + 6 > 64) hs = hs.slice(0, 2);
+    if (ds.length > 1 && len(ds) > 140) ds = ds.slice(0, 1);
+    return { hs, ds, url: ad.url };
+  }
+  function combosOf(ads) {
+    const a = ads || [];
+    if (!a.length) return [];
+    const list = a.length > 1 ? [combo(a[0], 0), combo(a[1], 0), combo(a[0], 1)] : [combo(a[0], 0), combo(a[0], 1), combo(a[0], 2)];
+    const seen = new Set();
+    return list.filter((c) => { const k = c.hs.join('|') + '#' + c.ds.join('|'); if (seen.has(k)) return false; seen.add(k); return c.hs.length > 0; });
+  }
+  const gDots = '<svg class="gpv-kb" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
+  const gChev = '<svg class="gpv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const site = (name, url, logo) => '<div class="gpv-site"><span class="gpv-fav"><img src="' + esc(logo || FAV) + '" alt="" draggable="false"></span><span class="gpv-sn"><b>' + esc(name || 'Centrul360') + '</b><small>' + esc(url || 'www.centrul360.com') + '</small></span>' + gDots + '</div>';
+  // one search ad: „Sponsorizat”, the site, the blue title, the description, the callouts and sitelinks (where given)
+  function sAd(c, ext) {
+    const e = ext || {}, co = (e.callouts || []).slice(0, 4), sl = (e.sitelinks || []).slice(0, 4);
+    return '<div class="gpv-s"><span class="gpv-sp">Sponsorizat</span>' + site('Centrul360', c.url) +
+      '<p class="gpv-t">' + esc(c.hs.join(' | ')) + '</p><p class="gpv-d">' + esc(c.ds.join(' ')) + (co.length ? ' <span class="gpv-co">' + esc(co.join(' · ')) + '</span>' : '') + '</p>' +
+      (sl.length ? '<ul class="gpv-sl">' + sl.map((s) => '<li><span><b>' + esc(s.t) + '</b>' + (s.d1 ? '<small>' + esc([s.d1, s.d2].filter(Boolean).join(' · ')) + '</small>' : '') + '</span>' + gChev + '</li>').join('') + '</ul>' : '') + '</div>';
+  }
+  // the search box on top of the results, with what she typed
+  const gLogo = '<span class="gpv-glogo" aria-hidden="true"><i>G</i><i>o</i><i>o</i><i>g</i><i>l</i><i>e</i></span>';
+  const sBox = (q) => '<div class="gpv-q">' + gLogo + '<span class="gpv-qi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>' + esc(q) + '</span></span></div>';
+  // a sideways row of looks (a swipe inside the card scrolls it; the card itself is decided from its picture or the buttons)
+  const gRow = (slides, labels) => '<div class="gpv-row' + (slides.length > 1 ? '' : ' is-one') + '">' + slides.map((s, i) => '<div class="gpv-slide">' + (labels && labels[i] ? '<small class="gpv-pl">' + esc(labels[i]) + '</small>' : '') + s + '</div>').join('') + '</div>';
+  const nVar = (n) => (n > 1 ? '<small class="gpv-n">' + n + ' variante, glisează</small>' : '');
+  function sGroup(g, ext) {
+    const cs = combosOf(g.ads);
+    return '<section class="gpv-g"><div class="gpv-gh"><span class="gpv-who">Cineva caută</span><b>„' + esc(g.q || g.name) + '”</b>' + (g.q && g.name ? '<small>' + esc(g.name) + '</small>' : '') + nVar(cs.length) + '</div>' +
+      gRow(cs.map((c, i) => sAd(c, i === 0 ? ext : null))) + '</section>';
+  }
+  // the groups of a city: the first ones in sight, the rest one tap away
+  function sCity(c, many) {
+    const SHOW = 3, gs = c.groups || [], ext = { sitelinks: c.sitelinks, callouts: c.callouts };
+    const head = many ? '<h4 class="gpv-city">' + esc(c.city) + '<small>' + gs.length + (gs.length === 1 ? ' grup' : ' grupuri') + '</small></h4>' : '';
+    const first = gs.slice(0, SHOW).map((g, i) => sGroup(g, i === 0 ? ext : null)).join(''), rest = gs.slice(SHOW);
+    return head + first + (rest.length ? '<details class="gpv-rest"><summary>Încă ' + rest.length + (rest.length === 1 ? ' grup' : ' grupuri') + ' (' + esc(rest.map((g) => g.name).join(', ')) + ')</summary>' + rest.map((g) => sGroup(g)).join('') + '</details>' : '');
+  }
+  // the image ads: Discover (or a site of Google's network), YouTube, Shorts, Gmail
+  const btn = '<span class="gpv-btn">Rezervă</span>';
+  const img = (src, cls) => (src ? '<img class="' + cls + '" src="' + esc(src) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '<span class="' + cls + ' is-none"></span>');
+  function discover(p) {
+    return '<div class="gpv-dc">' + img(p.land, 'gpv-im') + '<div class="gpv-dcb"><p class="gpv-dt">' + esc(p.long || p.head) + '</p><p class="gpv-dd">' + esc(p.desc) + '</p>' +
+      '<div class="gpv-dcf"><span class="gpv-fav"><img src="' + esc(p.logo || FAV) + '" alt="" draggable="false"></span><span class="gpv-by"><b>' + esc(p.business) + '</b><small>Sponsorizat</small></span>' + btn + '</div></div></div>';
+  }
+  function youtube(p) {
+    return '<div class="gpv-yt">' + img(p.land2 || p.land, 'gpv-im') + '<div class="gpv-ytb"><span class="gpv-fav"><img src="' + esc(p.logo || FAV) + '" alt="" draggable="false"></span><span class="gpv-by"><b>' + esc(p.head) + '</b><small><em>Sponsorizat</em> · ' + esc(p.business) + '</small></span>' + gDots + '</div>' +
+      '<div class="gpv-ytc"><span>' + esc(p.desc) + '</span>' + btn + '</div></div>';
+  }
+  function shorts(p) {
+    return '<div class="gpv-sh">' + img(p.portrait || p.square, 'gpv-im') + '<div class="gpv-shb"><span class="gpv-by"><span class="gpv-fav"><img src="' + esc(p.logo || FAV) + '" alt="" draggable="false"></span><b>' + esc(p.business) + '</b><small>Sponsorizat</small></span>' +
+      '<p>' + esc(p.head) + '</p><span class="gpv-btn is-w">Rezervă</span></div></div>';
+  }
+  function gmail(p) {
+    return '<div class="gpv-gm"><div class="gpv-gmr"><span class="gpv-fav is-lg"><img src="' + esc(p.logo || FAV) + '" alt="" draggable="false"></span><span class="gpv-gmt"><span><i>Sponsorizat</i><b>' + esc(p.business) + '</b></span><strong>' + esc(p.head) + '</strong><small>' + esc(p.desc) + '</small></span>' +
+      '<svg class="gpv-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
+      (p.square ? '<div class="gpv-gmo">' + img(p.square, 'gpv-im') + '<span><strong>' + esc(p.long || p.head) + '</strong>' + btn + '</span></div>' : '') + '</div>';
+  }
+  const strip = (list) => (list.length ? '<div class="gpv-pics">' + list.map((s) => '<img src="' + esc(s) + '" alt="" loading="lazy" decoding="async" draggable="false">').join('') + '</div>' : '');
+  // the look of one asset group (Performance Max) or one ad (Demand Gen)
+  function look(g, G, k) {
+    const v = (list, i) => (list && list.length ? list[i % list.length] : '');
+    return { head: v(g.heads, k + 1) || v(g.heads, 0), long: v(g.longs, k), desc: v(g.descs, k), land: v(g.land, k), land2: v(g.land, k + 1), square: v(g.square, k), portrait: v(g.portrait, k),
+      logo: g.logo || G.logo, business: g.business || G.business || 'Centrul360' };
+  }
+  function pGroup(g, G) {
+    const p = look(g, G, 0), s = combo({ heads: g.heads, descs: g.descs, url: g.url }, 0);
+    const slides = [sAd(s), discover(p), youtube(look(g, G, 1)), gmail(look(g, G, 2))];
+    const pics = [].concat(g.land, g.square, g.portrait);
+    return '<section class="gpv-g"><div class="gpv-gh"><span class="gpv-who">Grupul</span><b>' + esc(g.name) + '</b><small>spre ' + esc(g.url) + '</small>' + nVar(slides.length) + '</div>' +
+      gRow(slides, ['Pe Google', 'Discover și site-uri', 'YouTube', 'Gmail']) + (pics.length ? '<small class="gpv-pl">Toate pozele (' + pics.length + ')</small>' + strip(pics) : '') + '</section>';
+  }
+  function dAd(a, G) {
+    const p = look(a, G, 0), slides = [discover(p)], labels = ['Discover'];
+    if (a.portrait.length || a.square.length) { slides.push(shorts(look(a, G, 1))); labels.push('YouTube Shorts'); }
+    slides.push(gmail(look(a, G, 2))); labels.push('Gmail');
+    const pics = [].concat(a.land, a.square, a.portrait);
+    return '<section class="gpv-g"><div class="gpv-gh"><span class="gpv-who">Reclama</span><b>' + esc(a.name || a.heads[0]) + '</b><small>spre ' + esc(a.url) + '</small>' + nVar(slides.length) + '</div>' +
+      gRow(slides, labels) + (pics.length ? '<small class="gpv-pl">Toate pozele (' + pics.length + ')</small>' + strip(pics) : '') + '</section>';
+  }
+  // the top of the card (what the swipe moves): the first ad as she meets it
+  function gHero(G) {
+    let inner = '';
+    if (G.type === 'search') {
+      const c = G.cities[0], g = c && c.groups[0], cs = g ? combosOf(g.ads) : [];
+      inner = '<div class="gpv-phone">' + sBox(g ? g.q || g.name : '') + (cs[0] ? sAd(cs[0], { sitelinks: c.sitelinks, callouts: c.callouts }) : '') + '</div>';
+    } else if (G.type === 'pmax') inner = '<div class="gpv-phone is-feed">' + discover(look(G.groups[0], G, 0)) + '</div>';
+    else inner = '<div class="gpv-phone is-feed">' + discover(look(G.ads[0], G, 0)) + '</div>';
+    return '<div class="atx-m is-g">' + inner + stamps() + '</div>';
+  }
+  function gcard(x, redone) {
+    const G = x.gprev, id = esc(x.id), fpa = ' data-atx-fp="' + esc(x.fp || '') + '"';
+    const where = G.type === 'search' ? G.cities.map((c) => c.city).join(' și ') : G.city;
+    let body = '';
+    if (G.type === 'search') body = G.cities.map((c) => sCity(c, G.cities.length > 1)).join('');
+    else if (G.type === 'pmax') body = G.groups.map((g) => pGroup(g, G)).join('');
+    else body = G.ads.map((a) => dAd(a, G)).join('');
+    const todo = (G.todo || []).length ? '<p class="atx-f gpv-todo">' + icon('alert') + '<span><b>Înainte de „Aprobă”</b>' + G.todo.length + ' setări de oprit în Google Ads (le vezi în Detalii)</span></p>' : '';
+    const money = G.budget ? '<p class="gpv-money">Buget: ' + esc(typeof G.budget === 'number' ? G.budget + ' lei/zi' : G.budget) + (G.type === 'dg' && G.audience ? ' · ' + esc(G.audience) : '') + '</p>' : '';
+    const more = '<details class="gpv-more"><summary>Detalii</summary><ul class="atx-chg">' + (x.changes || []).map((c) => '<li>' + icon('right') + '<span>' + esc(c) + '</span></li>').join('') + '</ul>' +
+      (x.from ? '<dl class="atx-facts"><div><dt>Pornește</dt><dd>' + esc(when(x.from)) + '</dd></div></dl>' : '') + '</details>';
+    return '<article class="atx-c is-g" data-atx-c="' + id + '"' + fpa + '>' + gHero(G) + '<div class="atx-i"><div class="atx-h"><small>' + esc(['Google', GKIND[G.type], where].filter(Boolean).join(' · ')) + '</small><h3>' + esc(gTitle(x)) + '</h3></div>' +
+      redone + todo + '<div class="gpv">' + body + '</div>' + money + more + '</div></article>';
+  }
+
   function card(x) {
     const id = esc(x.id), fpa = ' data-atx-fp="' + esc(x.fp || '') + '"';
     const redone = (S.changed.has(x.id) ? '<p class="atx-f">' + icon('refresh') + '<span><b>S-a schimbat</b>Între timp a venit o variantă nouă: asta e cea de acum.</span></p>' : '') +
       (x.redone ? '<p class="atx-f">' + icon('refresh') + '<span><b>Refăcută</b>' + (x.note ? 'Ai cerut: „' + esc(x.note) + '”' : 'După ce ai cerut o schimbare.') + '</span></p>' : '');
     const why = x.why ? '<p class="atx-why"><b>De ce</b><span>' + esc(x.why) + '</span></p>' : '';
+    if (x.kind === 'changes' && x.gprev) return gcard(x, redone);
     if (x.kind === 'changes') {
       return '<article class="atx-c" data-atx-c="' + id + '"' + fpa + '>' + media(x) + '<div class="atx-i"><div class="atx-h"><small>Schimbări în cont</small><h3>' + esc(x.title) + '</h3></div>' + redone +
         '<ul class="atx-chg">' + (x.changes || []).map((c) => '<li>' + icon('right') + '<span>' + esc(c) + '</span></li>').join('') + '</ul>' +

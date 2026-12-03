@@ -428,7 +428,24 @@ function viewOf(j, p, once, defaults) {
     : Object.keys(OTHER).filter((k) => j[k]).map((k) => OTHER[k]);
   // (a Google Ads job's pictures, each as it is now: the first is its cover)
   const pics = j.gads && Array.isArray(j.gads.pics) ? j.gads.pics.map((f) => (picture(f) ? ver(picture(f), urlOf(f)) : '')).filter(Boolean) : [];
-  return Object.assign({ kind: 'changes', title: String(j.why || j.id), changes, why: String(j.why || ''), from: j.notBefore || '' }, pics.length ? { pics, creative: { type: 'image', src: pics[0] } } : {});
+  return Object.assign({ kind: 'changes', title: String(j.why || j.id), changes, why: String(j.why || ''), from: j.notBefore || '' }, pics.length ? { pics, creative: { type: 'image', src: pics[0] } } : {},
+    j.gads ? gprevOf(j, (f) => (picture(f) ? ver(picture(f), urlOf(f)) : '')) : {});
+}
+// a Google Ads job: how its ads look to a client (gads-preview.js, read from what the job makes), its pictures as addresses.
+// Derived only: proposalsOf's fingerprint never sees it (a new look is not a new card). { gprev, budget?, cityShort? }
+function gprevOf(j, src) {
+  let g = null;
+  try { g = require('./gads-preview').previewOf(j); } catch (e) { console.error('ads-transit gprev:', e.message); }
+  if (!g) return {};
+  const pic = (list) => (list || []).map(src).filter(Boolean);
+  const logo = (f) => (f ? picture(f) : '');
+  if (g.type === 'pmax') g.groups.forEach((x) => { x.land = pic(x.land); x.square = pic(x.square); x.portrait = pic(x.portrait); });
+  if (g.type === 'dg') g.ads.forEach((x) => { x.land = pic(x.land); x.square = pic(x.square); x.portrait = pic(x.portrait); x.logo = logo(x.logo); });
+  if (g.logo !== undefined) g.logo = logo(g.logo);
+  // what he turns off in Google Ads before his yes (the launch's own lines): kept in sight, the rest under „Detalii”
+  g.todo = (Array.isArray(j.gads.show) ? j.gads.show : []).map(String).filter((x) => /^(Înainte de|De oprit)/.test(x));
+  const city = g.type === 'search' ? (g.cities.length === 1 ? g.cities[0].city : '') : g.city;
+  return Object.assign({ gprev: g }, g.budget > 0 ? { budget: g.budget } : {}, city && CITY_SHORT[city] ? { cityShort: CITY_SHORT[city], city } : {});
 }
 function labelOf(j, r, ctx) {
   const p = j && proposalsOf(j, ctx).find((x) => x.id === r.id);
