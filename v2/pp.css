@@ -682,6 +682,8 @@ body.tp-buy-on .sh-bar{ transform:translateY(calc(100% + 40px)) !important; visi
 .tp-ck .tp-zl small{ display:block; margin-top:3px; font-size:13.5px; font-weight:500; color:rgba(245,245,247,.62); }
 .tp-ck .tp-zl small:empty{ display:none; }
 .tp-ck .tp-zp{ flex:none; font-size:17px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; }
+/* only the zone on its row (the owner, 3.12 seara); the laser's packages keep their prices */
+.tp-nozp .tp-ck .tp-zp{ display:none; }
 .tp-ck .tp-zr.all{ margin-bottom:4px; background:linear-gradient(125deg,rgba(231,179,163,.18),rgba(248,220,207,.08) 50%,rgba(217,157,140,.18));
   box-shadow:0 0 0 1.5px rgba(231,179,163,.55) inset; }
 .tp-ck .tp-zr.all.on{ box-shadow:0 0 0 2.5px #e7b3a3 inset; }
