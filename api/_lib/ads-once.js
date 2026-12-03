@@ -990,6 +990,31 @@ const WIN_AR = { id: 'leads-winners-ar-2026-12-03', why: 'George: variantele de 
         headlines: ['VEZI DACĂ E PENTRU TINE 👉'], description: '190 lei în loc de 290' }] },
   ],
 } };
+// 3.12 ~16:50 UTC, George („Publică-le așa”, 360 lei/zi): 40K Slim, 3 video-uri (complet cu orașul, simplu cu cm + preț,
+// doar video), testate separat: o campanie = o reclamă, TM 3 × 70, AR 3 × 50 lei/zi; vânzări pe site, Purchase pe pixel,
+// femei 28-60, 10 km, doar feed-uri (1:1 și 16:9), duc la pagina 40K Slim cu orașul; prețul site-ului (280, -50% = 140 până la 6.12)
+const K40_TEXT = (up, city, rating) => up + '! 📍 40K Slim: -2 până la -4 cm de la prima ședință*.\n\n' +
+  '💸 Plătești 140 lei în loc de 280, la plata online.\n\n' +
+  '✅ Fără ace și fără operație\n✅ Ultrasunete care sparg celulele de grăsime\n✅ O zonă, o ședință\n✅ ' + rating + ' pe Google\n\n' +
+  '👉 Apasă pe „Află mai multe”, alege ora la clinica din ' + city + ' și plătește online.\n\n*Rezultatele diferă de la o persoană la alta.';
+const K40_H = ['40K SLIM: 140 LEI ÎN LOC DE 280 👉', '-2 PÂNĂ LA -4 CM DE LA PRIMA ȘEDINȚĂ*', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅'];
+const k40 = (k, up, city, slug, rating, budget, kind, file) => {
+  const n = 'C360 · ' + k.toUpperCase() + ' · 40K Slim · ' + kind + ' · site';
+  return { name: n, adsetName: n, utm: 'c360-' + k + '-40k-' + file.replace(/^(tm|ar)-/, '') + '-site', city, radiusKm: 10, budget,
+    ads: [vslAd(n, '40k-slim-' + file, 'tratament-cavitatie?oras=' + slug, '40k-' + file.replace(/^(tm|ar)-/, ''), K40_TEXT(up, city, rating), K40_H, 'Plătești online, alegi ora')] };
+};
+const SITE_40K = { id: 'site-40k-slim-2026-12-03', why: 'George 3.12 („Publică-le așa”): 40K Slim, 3 video-uri × TM (70) și AR (50) lei/zi, pe site', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 60], urlTags: 'c360_ad={{ad.id}}',
+  placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    k40('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9', 70, 'video complet', 'tm-complet'),
+    k40('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9', 70, 'video simplu', 'simplu'),
+    k40('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9', 70, 'doar video', 'video'),
+    k40('ar', 'ARAD', 'Arad', 'arad', '5,0', 50, 'video complet', 'ar-complet'),
+    k40('ar', 'ARAD', 'Arad', 'arad', '5,0', 50, 'video simplu', 'simplu'),
+    k40('ar', 'ARAD', 'Arad', 'arad', '5,0', 50, 'doar video', 'video'),
+  ],
+} };
 const SITE_BG_INTO = { id: 'site-blackgold-into-2026-12-03', why: 'Negru-auriu (rama aurie) în cele 4 campanii de pe site care rulează, fără buget în plus', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
@@ -1278,6 +1303,7 @@ const JOBS = [
   META_ALL_OFF,
   WINNERS_ON,
   WIN_AR,
+  SITE_40K,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
