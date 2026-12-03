@@ -140,7 +140,11 @@ async function test(provider) {
           t = { ok: true, msg: 'Merge' + (sub.tier ? ' · plan ' + sub.tier : '') + left };
         } else {
           const d = j.detail || {}, why = (d && (d.status || d.message)) || j._text || '';
-          t = { ok: false, msg: r.status === 401 ? (/permission/i.test(String(why)) ? 'Cheia nu are voie să citească contul (user_read).' : 'ElevenLabs nu a acceptat cheia.') : 'ElevenLabs a răspuns ' + r.status + '.' };
+          // a key made only for voices (Text to Speech, Speech to Speech, Voices read) can't read the account: then the
+          // voices list, free, says whether the key works
+          const r2 = r.status === 401 && /permission/i.test(String(why)) ? await fetch(ELEVEN + '/v2/voices?page_size=1', { headers: auth.headers }) : null;
+          if (r2 && r2.ok) t = { ok: true, msg: 'Merge' };
+          else t = { ok: false, msg: r.status === 401 ? (r2 && r2.status === 401 ? 'Cheia are nevoie de permisiunea Voices (citire).' : 'ElevenLabs nu a acceptat cheia.') : 'ElevenLabs a răspuns ' + r.status + '.' };
         }
       } else {
         const r = await fetch(KLING + '/tasks', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, auth.headers), body: JSON.stringify({ limit: 1 }) });
