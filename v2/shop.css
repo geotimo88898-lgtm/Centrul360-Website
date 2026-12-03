@@ -1314,6 +1314,11 @@ body:has(.top.away) .bfo-f{ top:auto; }
    a low pill, the arrow still plain to see (the whole card is the tap) */
 .bfc .btn.book.go.bfc-cta,.bft .btn.book.go.bfc-cta,.bft .pr + .btn.book.go.bfc-cta{ width:min(120px,100%); max-width:100%; height:32px; min-height:0; align-self:center; justify-self:center; margin-left:auto; margin-right:auto; padding:0; border-radius:999px; }
 .bfc .btn.book.go.bfc-cta svg.ar,.bft .btn.book.go.bfc-cta svg.ar{ width:22px; height:22px; }
+/* on the computer the low pill was too small (the owner, 3.12 seara): there it spans the card, a normal button's height */
+@media (min-width:900px){
+  .bfc .btn.book.go.bfc-cta,.bft .btn.book.go.bfc-cta,.bft .pr + .btn.book.go.bfc-cta{ width:100%; height:48px; }
+  .bfc .btn.book.go.bfc-cta svg.ar,.bft .btn.book.go.bfc-cta svg.ar{ width:28px; height:28px; }
+}
 /* Reducerile de Crăciun (the owner, 3.12, after Black Friday): a small snowflake before the words, nothing more */
 .xs{ flex:none; display:inline-block; width:1.15em; height:1.15em; margin-right:.6em; vertical-align:-.2em; background:currentColor;
   -webkit-mask:var(--xs-snow) center / contain no-repeat; mask:var(--xs-snow) center / contain no-repeat; }
