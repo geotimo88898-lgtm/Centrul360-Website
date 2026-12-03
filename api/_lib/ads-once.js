@@ -807,11 +807,11 @@ const LEADS_G190 = { id: 'leads-hifu-g190-2026-12-03', why: 'George 3.12: HIFU g
 // cases (16/02 gușă, 23 eyes), added as more ads to the four site campaigns already running (their ad sets, budgets and audiences
 // as they are): Meta gives the money to the best one. Their „mai sunt doar 2 zile” is true until Friday 4.12 23:59 (the site's
 // discount end); after it they are paused unless the discount is extended
-const bgAds = (kind, k, text, hs) => [1, 2, 3].map((n) => ({ name: 'C360 · ' + k.toUpperCase() + ' · ' + (kind === 'gusa' ? 'HIFU G 190' : 'HIFU Ochi 145') + ' · negru-auriu ' + n,
+const bgAds = (kind, k, text, hs) => [1].map( /* George 3.12: only the first layout */ (n) => ({ name: 'C360 · ' + k.toUpperCase() + ' · ' + (kind === 'gusa' ? 'HIFU G 190' : 'HIFU Ochi 145') + ' · negru-auriu ' + n,
   image: 'bg' + n + '-' + kind + '-' + k + '.jpg', story: 'bg' + n + '-' + kind + '-' + k + '-story.jpg', text, headlines: hs,
   path: kind === 'gusa' ? 'tratament-hifu?zona=gusa&oras=' + (k === 'tm' ? 'timisoara' : 'arad') : 'tratament-hifu?zona=zona-ochilor&oras=' + (k === 'tm' ? 'timisoara' : 'arad'),
   utmContent: 'bg' + n + '-' + kind, description: 'Plătești online, alegi ora' }));
-const SITE_BLACKGOLD = { id: 'site-blackgold-2026-12-03', notBefore: '2026-12-03T13:50:00Z' /* after site-hifu-o145 made its Arad campaign */, why: 'George 3.12: variante negru cu auriu (3 pe campanie) în cele 4 campanii HIFU de pe site', site: {
+const SITE_BLACKGOLD = { id: 'site-blackgold-2026-12-03', notBefore: '2026-12-03T13:50:00Z' /* after site-hifu-o145 made its Arad campaign */, why: 'George 3.12: varianta negru cu auriu (rama aurie) în cele 4 campanii HIFU de pe site', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'SHOP_NOW', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
   campaigns: [
