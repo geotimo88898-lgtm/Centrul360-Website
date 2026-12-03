@@ -380,7 +380,7 @@
       var st = (mine ? 'in' : 'out') + (bar || sm ? 's' : '');
       if (none) st = 'none';
       if (gone && !mine) st = 'gone';
-      if (b.getAttribute('data-st') !== st) { b.setAttribute('data-st', st); b.innerHTML = st === 'gone' ? 'S-au terminat' : none ? 'Bifează o zonă' : mine ? (bar || sm ? 'Finalizează' : '&#10003; În coș · Finalizează') + ARROW : (bar || sm ? 'Rezervă' : 'Rezervă oferta') + ARROW; }
+      if (b.getAttribute('data-st') !== st) { b.setAttribute('data-st', st); b.innerHTML = st === 'gone' ? 'S-au terminat' : none ? 'Bifează o zonă' : mine ? (bar || sm ? 'Finalizează' : '&#10003; În coș · Finalizează') + ARROW : (bar || sm ? 'Programează' : 'Programează online') + ARROW; }
       b.disabled = st === 'gone' || (!none && ls.some(function (l) { return !l.ok; }));
     });
   }

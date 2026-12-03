@@ -646,7 +646,7 @@
     return '<div class="ses' + (light ? ' l' : '') + '" role="radiogroup" aria-label="Câte ședințe" style="--n:' + list.length + ';--i:' + Math.max(0, list.indexOf(n)) + '">' +
       list.map(function (k) { return '<button type="button" role="radio" data-n="' + k + '" aria-checked="' + (k === n) + '" aria-label="' + sesWord(k) + '">' + k + '×</button>'; }).join('') + '</div>';
   }
-  function ctaHtml(mine) { return mine ? I.check + '<span>În coș</span>' : '<span>Rezervă oferta</span>' + I.arrow; }
+  function ctaHtml(mine) { return mine ? I.check + '<span>În coș</span>' : '<span>Programează</span>' + I.arrow; }
   // o.wait: the picture waits (data-src) until the card comes near the front of the slider; o.first: the slider's first picture
   function cardHtml(p, o) {
     var z = zoneOf(p), n = nOf(p), mine = has(p), u = urlOf(p), zp = zpr(p, z);
@@ -1039,7 +1039,7 @@
       '<p class="pp-l">Ședințe</p>' + sesHtml(p) +
       '<div class="pp-pr"><b>' + lei(zp.a * n) + '</b><s>' + lei(zp.f * n) + '</s><span>' + (n > 1 ? lei(zp.a) + ' / ședință' : '') + '</span></div>' +
       '<p class="pp-save">Economisești ' + lei((zp.f - zp.a) * n) + '</p>' +
-      '<button type="button" class="btn book gold pp-cta" data-ppadd>' + (mine ? I.check + ' În coș, finalizează' : 'Rezervă oferta' + I.arrow) + '</button>' +
+      '<button type="button" class="btn book gold pp-cta" data-ppadd>' + (mine ? I.check + ' În coș, finalizează' : 'Programează online' + I.arrow) + '</button>' +
       '<ul class="pp-trust"><li>Plată securizată cu cardul</li><li>Alegi ora după, confirmare pe WhatsApp</li><li>' + (p.cities.length === 1 ? 'Doar în ' + esc(p.cities[0]) : 'Timișoara și Arad') + '</li></ul>';
     var hi = $('[data-pp-hi]');
     if (hi && !hi.childElementCount) hi.innerHTML = p.b.slice(0, 2).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '<li>' + p.minutes + ' min / ședință</li>';
@@ -1057,7 +1057,7 @@
       if (window.IntersectionObserver && box) new IntersectionObserver(function (es) { es.forEach(function (e) { var on = !e.isIntersecting && e.boundingClientRect.top < 0; ppBar.classList.toggle('on', on); document.body.classList.toggle('pp-bar-on', on); }); }).observe(box);
     }
     var zp = zpr(p, zoneOf(p));
-    ppBar.innerHTML = '<div><b>' + esc(nameOf(p, zoneOf(p))) + '</b><span><s>' + lei(zp.f * n) + '</s> ' + lei(zp.a * n) + '</span></div><button type="button" class="btn book gold" data-ppadd>' + (mine ? 'Finalizează' : 'Rezervă') + I.arrow + '</button>';
+    ppBar.innerHTML = '<div><b>' + esc(nameOf(p, zoneOf(p))) + '</b><span><s>' + lei(zp.f * n) + '</s> ' + lei(zp.a * n) + '</span></div><button type="button" class="btn book gold" data-ppadd>' + (mine ? 'Finalizează' : 'Programează') + I.arrow + '</button>';
   }
   function pairHtml(from, q, dark) {
     var z = q.zones.indexOf(zoneOf(from)) > -1 ? zoneOf(from) : zoneOf(q), on = !!lineOf(q.id, z);

@@ -683,7 +683,7 @@ def buybox(x, zones, sess, full, epi):
     pid = x.get('pp') or x['id']
     out.append('<div class="tp-pr"><b data-tp-price>%s</b><s data-tp-full>%s</s><span class="tp-pct">-%d%%</span></div>' % (bf(full, pid), lei(full), pct_of(pid, full)))
     out.append('<p class="tp-save"><span data-tp-save>Economisești %s</span><span class="tp-per" data-tp-per>o ședință</span></p>' % saved(full, pid))
-    out.append('<button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button>' % ARROW)
+    out.append('<button type="button" class="btn book gold tp-cta" data-tp-add>Programează online%s</button>' % ARROW)
     out.append('<p class="tp-fine">%s Alegi ziua și ora, apoi plătești online, cu cardul.</p></div>' % icon('lock'))
     return ''.join(out)
 
@@ -730,7 +730,7 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
         # the total right above the button (the owner, 2.12: everything „mură în gură”): what she ticked, added up
         '<div class="tp-tot"><span>Total<small class="tp-per" data-tp-per>%s</small></span><span class="tp-tot-p"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>' % (
             epi_per(EPI_PK[0], p0) if epi else 'o ședință', lei(p0), lei(f0)),
-        '<button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button>' % ARROW,
+        '<button type="button" class="btn book gold tp-cta" data-tp-add>Programează online%s</button>' % ARROW,
         # one line of trust, true to the flow (the cart: the day and the hour, then the payment)
         '<p class="tp-trust1">%s<span>Alegi ziua și ora, apoi plătești online, în siguranță.%s</span></p>'
         % (icon('lock'), ' <b>Doar în Timișoara.</b>' if x['cities'] == ['Timișoara'] else ''),
@@ -1277,7 +1277,7 @@ def page(x):
             else:
                 side = '<ul class="tp-zlist">%s</ul>' % ''.join('<li>%s<span>%s</span></li>' % (icon('check'), e(z)) for z in mz)
                 h2, lead = 'Unde <em>lucrează.</em>', 'Zonele pe care le lucrăm într-o ședință.'
-        readout = ('<div class="tp-pick"><div><small>Ai ales</small><b data-tp-name>%s</b><span class="pz"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div><button type="button" class="btn book gold tp-cta sm" data-tp-add>Rezervă%s</button></div>'
+        readout = ('<div class="tp-pick"><div><small>Ai ales</small><b data-tp-name>%s</b><span class="pz"><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div><button type="button" class="btn book gold tp-cta sm" data-tp-add>Programează%s</button></div>'
                    % (e(x['name'] + ' ' + z0), lei(p0), lei(f0), ARROW)) if tap else ''
         out.append('<section class="tp-s tp-zones" id="zone"><div class="wrap">%s<div class="tp-map-g%s"><div class="tp-map%s%s">%s</div><div class="tp-map-side">%s%s</div></div></div></section>' % (
             head('Zone', h2, lead), ' tp-tapz' if tap else '', ' pick' if tap else '', ' tp-epi' if epi else '', svgm, side, readout))
@@ -1364,7 +1364,7 @@ def page(x):
     out.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><b>4,9</b><span class="st">%s</span><p>360+ recenzii Google · Timișoara și Arad</p></div><div class="tp-revs">%s</div></div></section>' % (
         GLOGO, STAR * 5, ''.join('<figure class="rv"><span class="st">%s</span><blockquote>„%s”</blockquote><figcaption><b>%s</b> · %s</figcaption></figure>' % (STAR * 5, e(t), e(n), e(c)) for n, c, t in REVIEWS)))
     out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Doar la plata online, cu cardul, până duminică 6.12, la 23:59. Alegi ziua și ora, apoi plătești.</p>'
-               '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Rezervă oferta%s</button></div></div></section>' % (
+               '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Programează online%s</button></div></div></section>' % (
                    eyebrow('Black Friday · -%d%%' % pct2(f0, p0), ' dk'), e(x['name']),
                    # „la jumătate de preț” only when it is (2.12: some sessions and zones have a price of their own)
                    'la jumătate de preț.' if pct2(f0, p0) >= PCT and not epi else 'la preț de Black Friday.', TM_CELLS, lei(p0), lei(f0), ARROW))
@@ -1373,7 +1373,7 @@ def page(x):
     # (with something in the cart, its bag and count sit in the bar: the shop's own cart bar stays away on the phone)
     bag = ('<button type="button" class="tp-bag" data-tp-bag data-cart hidden tabindex="-1" aria-label="Coșul tău"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
            '<path d="M5.2 8.5h13.6l-.9 10.6a2 2 0 0 1-2 1.9H8.1a2 2 0 0 1-2-1.9z"/><path d="M8.8 10.5V7.2a3.2 3.2 0 0 1 6.4 0v3.3"/></svg><i></i></button>')
-    out.append('<div class="tp-bar" data-tp-bar aria-hidden="true"><div class="tx"><b data-tp-name>%s</b><span><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>%s<button type="button" class="btn book gold" data-tp-add tabindex="-1">Rezervă%s</button></div>' % (
+    out.append('<div class="tp-bar" data-tp-bar aria-hidden="true"><div class="tx"><b data-tp-name>%s</b><span><b data-tp-price>%s</b> <s data-tp-full>%s</s></span></div>%s<button type="button" class="btn book gold" data-tp-add tabindex="-1">Programează%s</button></div>' % (
         e(x['name'] + (' ' + z0 if hasz else '')), lei(p0), lei(f0), bag, ARROW))
 
     out.append('</div><script src="/v2/shop.js" defer></script><script src="/v2/pp.js" defer></script>' + (SEO_JS if 'data-seo-px' in ''.join(out) else ''))
