@@ -757,7 +757,7 @@ const SITE_LASER_VIDEO_TM = { id: 'site-laser-video-tm-2026-12-03', // approved 
 const G190_TEXT = (up, city, rating) => up + '! 📍 HIFU gușă: 190 lei în loc de 290, plătit online.\n\n' +
   '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Rezultate reale, fotografiate la noi în clinică\n' +
   '✅ ' + rating + ' pe Google\n\n' +
-  '👉 Apasă pe „Cumpără acum”, alege ora la clinica din ' + city + ' și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
+  '👉 Apasă pe „Află mai multe”, alege ora la clinica din ' + city + ' și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
 const g190 = (k, up, city, slug, rating) => ({ name: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · site', adsetName: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · site',
   utm: 'c360-' + k + '-hifu-g190-site', city, radiusKm: 10, budget: 100,
   ads: [{ name: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · site', image: 'g190-hifu-gusa-' + k + '.jpg', story: 'g190-hifu-gusa-' + k + '-story.jpg',
@@ -779,7 +779,7 @@ const O145_TEXT = (up, city, rating) => up + '! 📍 HIFU pe laba gâștei (zona
   '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Rezultate reale, fotografiate la noi în clinică\n' +
   '✅ ' + rating + ' pe Google\n\n' +
   '⏰ -50% reducere la plata online: mai sunt doar 2 zile, până vineri la miezul nopții.\n\n' +
-  '👉 Apasă pe „Cumpără acum”, alege ora la clinica din ' + city + ' și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
+  '👉 Apasă pe „Află mai multe”, alege ora la clinica din ' + city + ' și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
 const o145 = (k, up, city, slug, rating) => ({ name: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · site', adsetName: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · site',
   utm: 'c360-' + k + '-hifu-o145-site', city, radiusKm: 10, budget: 100,
   ads: [{ name: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · site', image: 'g145-hifu-ochi-' + k + '.jpg', story: 'g145-hifu-ochi-' + k + '-story.jpg',
@@ -940,6 +940,41 @@ const o145Form = (k, city, slug, fromForm) => ({ id: 'form-o145-' + k + '-2026-1
     website_url: 'https://www.centrul360.com/tratament-hifu?zona=zona-ochilor&oras=' + slug + '&utm_source=facebook&utm_medium=leadform&utm_campaign=o145-form-' + k } } });
 const FORM_O145_TM = o145Form('tm', 'Timișoara', 'timisoara', '1649159630586598');
 const FORM_O145_AR = o145Form('ar', 'Arad', 'arad', '2726705401061098');
+// 3.12 ~15:45 UTC, George: „la call to action… în loc de cumpără… află mai multe”: the button of every running site ad →
+// LEARN_MORE, „Cumpără acum” in the texts → „Află mai multe”. And the black-and-gold ads (site-blackgold made four campaigns of
+// their own, 100 lei each, not ads in the four running ones as said): those four campaigns off, the gold-frame ad put into the
+// four running ad sets instead (no budget added)
+const SITE_CTA_LEARN = { id: 'site-cta-learn-2026-12-03', why: 'George: butonul „Află mai multe” în loc de „Cumpără acum” la reclamele de pe site', ctaEdit: {
+  cta: 'LEARN_MORE', from: '„Cumpără acum”', to: '„Află mai multe”', ads: [
+    '120252280399640103', '120252280426060103', '120252284821460103', '120252285067020103',
+    '120252286056070103', '120252286058400103', '120252286148340103', '120252286150900103', '120252286154180103', '120252286157050103'] } };
+const BG_SEPARATE_OFF = { id: 'site-blackgold-separate-off-2026-12-03', act: 'act_4502494523405059', why: 'Negru-auriu: cele 4 campanii separate oprite (reclamele intră în campaniile care rulează)', actions: [
+  ['120252285466760103', 'TM · HIFU G 190 · site (negru-auriu)'], ['120252285470780103', 'AR · HIFU G 190 · site (negru-auriu)'],
+  ['120252285539670103', 'TM · HIFU Ochi 145 · site (negru-auriu)'], ['120252285741460103', 'AR · HIFU Ochi 145 · site (negru-auriu)'],
+].map(([id, n]) => ({ campaignId: id, name: 'C360 · ' + n, status: 'PAUSED', why: 'campanie separată, nu trebuia (fără buget în plus)' })) };
+const intoSet = (c, campaignId, adsetId) => Object.assign(c, { campaignId, adsetId });
+const SITE_BG_INTO = { id: 'site-blackgold-into-2026-12-03', why: 'Negru-auriu (rama aurie) în cele 4 campanii de pe site care rulează, fără buget în plus', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
+  placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+  campaigns: [
+    intoSet(Object.assign(g190('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), { ads: bgAds('gusa', 'tm', G190_TEXT('TIMIȘOARA', 'Timișoara', '4,9'), ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'MAI SUNT DOAR 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅']) }), '120252280398190103', '120252280398420103'),
+    intoSet(Object.assign(g190('ar', 'ARAD', 'Arad', 'arad', '5,0'), { ads: bgAds('gusa', 'ar', G190_TEXT('ARAD', 'Arad', '5,0'), ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'MAI SUNT DOAR 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅']) }), '120252280424100103', '120252280424640103'),
+    intoSet(Object.assign(o145('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), { ads: bgAds('ochi', 'tm', O145_TEXT('TIMIȘOARA', 'Timișoara', '4,9'), ['HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉', '-50% LA PLATA ONLINE, MAI SUNT 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅']) }), '120252284814520103', '120252284815580103'),
+    intoSet(Object.assign(o145('ar', 'ARAD', 'Arad', 'arad', '5,0'), { ads: bgAds('ochi', 'ar', O145_TEXT('ARAD', 'Arad', '5,0'), ['HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉', '-50% LA PLATA ONLINE, MAI SUNT 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅']) }), '120252285065970103', '120252285066240103'),
+  ],
+} };
+// HIFU laba gâștei by lead form (George 3.12), on the new forms of form-o145-tm/ar (c.formJob: they wait for them), 70 lei/zi each
+const LO145_TEXT = (up, rating) => up + '! 📍 HIFU pe laba gâștei (zona ochilor): 145 lei în loc de 290.\n\n' +
+  '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Rezultate reale, fotografiate la noi în clinică\n✅ ' + rating + ' pe Google\n\n' +
+  '👉 Apasă pe „Înscrie-te”, lasă-ne numărul și te sunăm să-ți alegem ora împreună.\n\nRezultatele diferă de la o persoană la alta.';
+const lo145 = (k, up, city, rating) => ({ name: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · formular', adsetName: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · formular',
+  city, radiusKm: 10, budget: 70, formJob: 'form-o145-' + k + '-2026-12-03',
+  ads: [{ name: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · formular', image: 'g145-hifu-ochi-' + k + '.jpg', text: LO145_TEXT(up, rating),
+    headlines: ['HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'TE SUNĂM NOI 👉'], description: '145 lei în loc de 290' }] });
+const LEADS_O145 = { id: 'leads-hifu-o145-2026-12-03', why: 'George 3.12: HIFU laba gâștei cu formular, Timișoara și Arad, câte 70 lei pe zi, doar femei', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [lo145('tm', 'TIMIȘOARA', 'Timișoara', '4,9'), lo145('ar', 'ARAD', 'Arad', '5,0')],
+} };
 // B3, Timișoara: the iPad video with the real case (case 16 on the clinic's iPad, HIFU gușă 190; she says „hifu” and
 // „mai avem doar 5 locuri săptămâna aceasta”, so the text says 5), cut to 4:5, on the simple form
 const B3_TEXT = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
@@ -1201,6 +1236,10 @@ const JOBS = [
   RT2_DUP_OFF,
   FORM_O145_TM,
   FORM_O145_AR,
+  SITE_CTA_LEARN,
+  BG_SEPARATE_OFF,
+  SITE_BG_INTO,
+  LEADS_O145,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
@@ -2506,6 +2545,32 @@ async function run(opts) {
         await save();
       } else { st.error = failed; await save(); problems.push(failed); console.error('ads-once audiences:', failed); }
     }
+    // the button of running ads changed (3.12, George: „în loc de Cumpără, Află mai multe”): each ad's creative edited in
+    // place (its texts, titles and descriptions as they are, with the words from → to in the texts), one ad at a time
+    for (const j of todo.filter((x) => x.ctaEdit)) {
+      const E = j.ctaEdit, AE = require('./ads-edit');
+      doc.cta = doc.cta || {};
+      const st = doc.cta[j.id] = doc.cta[j.id] || { done: {}, err: {} };
+      let left = 0;
+      for (const adId of E.ads) {
+        if (st.done[adId]) continue;
+        if ((st.err[adId] || {}).tries >= 3) { left++; continue; }
+        const cr = await AE.creativeOf(conn, adId);
+        const fail = async (why) => { st.err[adId] = { why, tries: ((st.err[adId] || {}).tries || 0) + 1 }; left++; await save(); };
+        if (cr.error) { await fail(cr.error); continue; }
+        const p = AE.partsOf({ object_story_spec: cr.spec || {}, asset_feed_spec: cr.feed || null });
+        const fd = cr.feed || null;
+        const words = (k) => (fd && Array.isArray(fd[k]) ? fd[k].map((x) => x.text).filter(Boolean) : null);
+        const sw = (list) => (list || []).map((t) => (E.from ? String(t).split(E.from).join(E.to || '') : t));
+        const r = await AE.editAd(conn, { adId, texts: sw(words('bodies') || p.texts), headlines: words('titles') || p.headlines, descriptions: words('descriptions') || p.descriptions, cta: E.cta });
+        if (r.error) { await fail(r.error); continue; }
+        st.done[adId] = new Date().toISOString(); delete st.err[adId];
+        doc.log.push({ job: j.id, at: st.done[adId], adId, why: 'butonul: ' + E.cta });
+        await save();
+      }
+      if (!left) { doc.done[j.id] = new Date().toISOString(); await save(); }
+      else if (Object.values(st.err).every((e) => e.tries >= 3)) { doc.done[j.id] = new Date().toISOString(); doc.log.push({ job: j.id, at: doc.done[j.id], why: 'nefăcut la ' + left + ' reclame: ' + Object.values(st.err).map((e) => e.why).join('; ') }); await save(); }
+    }
     // a form's ending changed (23.11): the form copied with the new ending, registered like the old one (its leads come in
     // the same way), the offer's form for that city moved to it, then the ad switched to it (same texts and picture)
     for (const j of todo.filter((x) => x.formSite)) {
@@ -2709,6 +2774,8 @@ async function run(opts) {
         // a lead-form campaign (c.formJob): the form a formSite job above made, once it's there; else a page of the site
         const formId = c.formId || (c.formJob ? ((doc.forms || {})[c.formJob] || {}).newId || '' : '');
         if (c.formJob && !formId) { await campFail('formularul nu e gata încă'); continue; }
+        // c.adsetId (3.12): the ad goes into this ad set of a campaign already running (its budget and audience as they are)
+        if (c.adsetId && !sc.adsetId) { sc.adsetId = String(c.adsetId); sc.campaignId = String(c.campaignId || ''); sc.set = TA.setOf(c, j.site); await save(); }
         // c.path: another page of the site (the card's own page, 23.11), else the home page
         const link = formId ? '' : 'https://www.centrul360.com/' + (c.path || '') + '?utm_source=facebook&utm_medium=paid&utm_campaign=' + c.utm;
         // the audience of a running campaign (c.like), exactly (women only), for the new ad set; with the smallest lookalike
