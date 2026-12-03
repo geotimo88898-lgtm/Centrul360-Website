@@ -205,7 +205,9 @@
   var byId = function (id) { if (!D) return null; var ct = cardTier(id); if (ct) return cardProd(ct); var f = function (p) { return p.id === id; }; return D.products.filter(f)[0] || (D.packs || []).filter(f)[0] || (D.held || []).filter(f)[0]; };
   // the laser only in its packages (the owner, 2.12: „nu vreau să mai vindem ședințe singulare pe site… doar pachete”): its sessions
   // come as held (the packages name them), never into the cart (api/_lib/shop.js sold, the server refuses them too)
-  var sold = function (p) { return !!p && (!!p.card || p.need !== 'epilare' || (!!p.ladder && !epiOut())); };
+  // (and one Full Body session on its own, 490 lei, the owner 3.12; the stock of 30 is the packages' only)
+  var EPI_ONE = { 'epilare-full-body': 1, 'epilare-full-body-x6': 1 };
+  var sold = function (p) { return !!p && (!!p.card || p.need !== 'epilare' || !!EPI_ONE[p.id] || (!!p.ladder && !epiOut())); };
   // the laser's packages, a stock of 30 for both (the owner, 2.12: „doar 30 de pachete la prețurile astea”), the server's count
   var epiSt = function () { var s = D && D.terms && D.terms.epiStock; return s && s.max > 0 ? s : null; };
   var epiOut = function () { var s = epiSt(); return !!s && !(s.left > 0); };
@@ -322,7 +324,7 @@
   var xRule = function () { var x = D && D.terms && D.terms.extra; return x && x.steps && x.steps.length ? x : XDEF; };
   var roN = function (n, w) { return n + (n % 100 === 0 || n % 100 >= 20 ? ' de ' : ' ') + w; };
   function unitsOf(p, zone) {
-    if (!p || p.card || p.bundle) return [];
+    if (!p || p.card || p.bundle || p.need === 'epilare') return [];
     var b = p.pack ? byId(p.base) || p : p, root = RFULL[b.base || b.id] || b.base || b.id;
     return (b.allOf || b.covers || [zone || '']).map(function (z) { return root + '|' + z; });
   }
@@ -1651,7 +1653,7 @@
   // (and the laser's zones done in the same visit, inghinal total and axile × 8, 2.12: „8 ședințe · 100 lei ședința”)
   function oneLine(k) {
     var ps = k.parts || [], ns = ps.map(function (x) { var q = byId(x.id); return q && (ps.length === 1 || q.need === 'epilare') ? x.n * (q.pack || 1) : 0; }), n1 = ns[0] || 0;
-    return n1 > 1 && ns.every(function (n) { return n === n1; }) ? n1 + '\u00a0ședințe\u00a0· ' + lei(Math.round(k.price / n1)).replace(/ /g, '\u00a0') + ' ședința' : '';
+    return n1 > 1 && ns.every(function (n) { return n === n1; }) ? n1 + '\u00a0ședințe\u00a0· ' + lei(Math.round(k.price / n1)).replace(/ /g, '\u00a0') + '\u00a0/\u00a0ședință' : '';
   }
   // how many sessions in all and what one costs (the owner, 3.12: „să fie clar câte ședințe îs și care e prețul per ședință”);
   // the laser's zones done in the same visit count once; a package of several treatments: the average
@@ -1866,7 +1868,9 @@
   });
   // a package's own page (v2/pachete.py writes them, the owner, 3.12: „fiecare pachet să aibă pagina lui… mai multe detalii”):
   // /pachet-<id without scara->, its zone in ?zona=; '' for a package with no page
-  var pkUrl = function (k, z) { return /^scara-/.test(k.id) ? BASE + 'pachet-' + k.id.replace(/^scara-/, '') + (z && k.zones.indexOf(z) > -1 ? '?zona=' + encodeURIComponent(z) : '') : ''; };
+  // (the laser's packages, the owner 3.12: no page of their own, the laser's page from the menu, its package chosen there)
+  var EPI_PG = { 'scara-epilare': 'tratament-epilare', 'scara-epilare-ia': 'tratament-epilare?pachet=epilare-ia' };
+  var pkUrl = function (k, z) { return EPI_PG[k.id] ? BASE + EPI_PG[k.id] : /^scara-/.test(k.id) ? BASE + 'pachet-' + k.id.replace(/^scara-/, '') + (z && k.zones.indexOf(z) > -1 ? '?zona=' + encodeURIComponent(z) : '') : ''; };
   // a poster's button: the package in place of her session when it holds it (one line less), else next to it; then its own page
   // opens (3.12: the cart quietly, the page shows it „În coș”; in the cart already, only the page), its picture carried over;
   // a package with no page: the cart, as before
@@ -1874,6 +1878,12 @@
     var id = b.getAttribute('data-poster'), z = b.getAttribute('data-poster-z') || '', from = b.getAttribute('data-poster-from'), k = byId(id);
     if (!k) return;
     var url = pkUrl(k, z), go = function () { var f = b.closest('.pst'); f = f && $('.pst-fig', f); if (f) f.style.viewTransitionName = 'pk-' + k.id; location.href = url; };
+    // (the laser's: straight to its page, where she picks and books; on that page already, its buy box takes the package, v2/pp.js)
+    if (EPI_PG[k.id]) {
+      if (!(window.C360PP && typeof window.C360PP.epi === 'function')) { location.href = url; return; }
+      if (window.C360PP.epi(id, b)) return;
+      url = ''; // (on the laser page, a package not among its three choices, inghinal and axile: into the cart and the cart opens)
+    }
     if (lineOf(id, z)) { if (url) go(); else openSheet('cart', b); return; }
     var l = from && lineByKey(from), lp = l && byId(l.id), base = lp && (lp.base || lp.id).replace(/-toate$/, '');
     if (l && (k.parts || []).some(function (x) { var q = byId(x.id); return q && (q.base || q.id) === base; })) toPack(from, id);
@@ -1904,7 +1914,14 @@
   // ticked ones, each with its own sessions; the others one tap away, „Adaugă o zonă”, the card growing in place); the
   // recommended sessions. A treatment without zones: its sessions once, on its card. A package the same, its zones the places
   // it is done on. Untick the last zone: the card folds away.
-  var partsOf = function (k) { return k.ladder === 'epilare' && epiLeftW() ? oneLine(k) + ' · ' + epiLeftW() : oneLine(k) || (k.parts || []).map(function (x) { var q = byId(x.id); return q ? x.n * (q.pack || 1) + ' ' + partW(k, x, q) : ''; }).filter(Boolean).join(' · ') || k.inc || ''; };
+  // (a package of several treatments: its sessions in all and what one costs, as on its banner, the owner 3.12)
+  var sesW = function (k) { var o = pkSes(k); return o && o.n > 1 ? o.n + '\u00a0' + (o.n >= 20 ? 'de\u00a0ședințe' : 'ședințe') + ' · ' + (o.avg ? 'în medie ' : '') + lei(o.per).replace(/ /g, '\u00a0') + '\u00a0/\u00a0ședință' : ''; };
+  var partsOf = function (k) {
+    if (k.ladder === 'epilare' && epiLeftW()) return oneLine(k) + ' · ' + epiLeftW();
+    if (oneLine(k)) return oneLine(k);
+    var ps = (k.parts || []).map(function (x) { var q = byId(x.id); return q ? x.n * (q.pack || 1) + ' ' + partW(k, x, q) : ''; }).filter(Boolean).join(' · ') || k.inc || '';
+    return ps + (sesW(k) ? (ps ? ' · ' : '') + sesW(k) : '');
+  };
   // (a card with zones says nothing more under its name: its ticked zones and its sessions say it)
   var gSub = function (g) { var c = certOf(g.bp); return (c ? c + ' · ' : '') + (g.pack ? partsOf(g.bp) : g.bp.zones.length ? '' : (NEED[g.bp.need] || '') + ' · ' + g.bp.minutes + ' min'); };
   // (a package: another zone is another package, at its price, said on the button and on the row: „+990 lei”)

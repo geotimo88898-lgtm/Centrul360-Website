@@ -240,7 +240,9 @@ const priceOf = (full, at) => (bfOn(at) ? Math.round(full * (100 - BF.pct) / 100
 // a price of its own while Black Friday is on (the owner, 2.12: „la acesta nu o să mai fie 50% reducere”), shop-prices.json:
 // never above the list price; after Black Friday, the usual online price like every other
 const OWN = (() => { try { return require('./shop-prices.json').bf || {}; } catch (e) { return {}; } })();
-const ownPrice = (id, full, at) => (bfOn(at) && Number(OWN[id]) > 0 && Number(OWN[id]) < full ? Number(OWN[id]) : priceOf(full, at));
+// (and one that stays after it, shop-prices.json fixed: one laser Full Body session, 490 lei crossed 920, the owner 3.12)
+const FIXED = (() => { try { return require('./shop-prices.json').fixed || {}; } catch (e) { return {}; } })();
+const ownPrice = (id, full, at) => (Number(FIXED[id]) > 0 && Number(FIXED[id]) < full ? Number(FIXED[id]) : bfOn(at) && Number(OWN[id]) > 0 && Number(OWN[id]) < full ? Number(OWN[id]) : priceOf(full, at));
 // a zone's own price, during Black Friday and after it (shop-prices.json zones; the owner, 2.12: HIFU Gușă and Contur 190 from 290,
 // Gât 249 from 350, Decolteu 249 from 400; Pomeți and Frunte keep the product's price): product id → zone → { price, full }, never
 // above its crossed price. The catalog gives it to the pages as zp; the cart's quote and the payment take it, N sessions of the
@@ -278,7 +280,8 @@ const EXTRA = { steps: [[2, 10], [3, 15], [4, 20]], cap: 50 };
 const extraPct = (n) => EXTRA.steps.reduce((p, s) => (n >= s[0] ? s[1] : p), 0);
 // the zones a line holds, for the count: '<treatment>|<zone>'; none for a package
 function unitsOf(p, zone, by) {
-  if (!p || p.bundle) return [];
+  // (the laser's single session has its own price, 490, like its packages: it neither counts nor gets the extra)
+  if (!p || p.bundle || p.need === 'epilare') return [];
   const b = p.pack ? by.get(p.base) || p : p, root = FULL_OF[b.base || b.id] || b.base || b.id;
   return (b.allOf || b.covers || [zone || '']).map((z) => root + '|' + z);
 }
@@ -337,9 +340,10 @@ function catalog(city, at) {
     // never more than 50% off (the owner, 26.11, after a 2-session Liposonix sold at 490 in place of 640: „nu vreau să fie
     // reduceri mai mari de 50%”): the package's own list price is already lower than its sessions one by one, so during Black
     // Friday it costs half of its sessions' full price (the same as the sessions one by one), never -50% on top of it
-    const n = t.sessions, bf = bfOn(at);
-    const full = bf ? m.full * n : t.price;
-    const price = Math.min(Math.max(priceOf(t.price, at), Math.round(m.full * n * (100 - BF.pct) / 100)), n * coverSum(m));
+    const n = t.sessions, bf = bfOn(at), fx = Number(FIXED[m.id + '-x' + n]);
+    // (a price of its own that stays, shop-prices.json fixed: the laser's 6 Full Body sessions, 2.890 crossed their 5.520)
+    const full = bf || fx > 0 ? m.full * n : t.price;
+    const price = fx > 0 && fx < full ? fx : Math.min(Math.max(priceOf(t.price, at), Math.round(m.full * n * (100 - BF.pct) / 100)), n * coverSum(m));
     list.push(Object.assign({}, m, { id: m.id + '-x' + n, base: m.id, pack: n, name: m.name + ' · ' + n + ' ședințe', ref: t.id, cities: t.cities.slice(),
       minutes: t.minutes || m.minutes, full, price, half: undefined, zp: undefined, b: [n + ' ședințe, ' + Math.round(price / n) + ' lei ședința', m.b[0]] }));
   }
@@ -547,7 +551,10 @@ const REC_MIN = { liposonix: 2, cavitatie: 6, ems: 6, radiofrecventa: 6, biolift
 // They stay in the catalog, so a cart or a link made before still prices; the cart only stops offering them (api/shop.js `held`)
 // the laser only in its packages (the owner, 2.12: „la epilare laser nu vreau să mai vindem ședințe singulare pe site… să vindem
 // doar pachete”): its sessions and the price list's laser package stay in the catalog (the posters are priced from them), never sold
-const sold = (p) => !!p && (p.need !== 'epilare' || !!p.ladder);
+// (and one Full Body session on its own, the owner 3.12: „să se poată cumpăra și o singură ședință, 490 lei în loc de 920”)
+// (and 6 Full Body sessions, 2.890 lei crossed 5.520, the owner 3.12: the laser page's three choices, 1, 6 or 8 sessions)
+const EPI_ONE = new Set(['epilare-full-body', 'epilare-full-body-x6']);
+const sold = (p) => !!p && (p.need !== 'epilare' || !!p.ladder || EPI_ONE.has(p.id));
 // ---- the laser's packages, a true stock (the owner, 2.12: „doar 30 de pachete la prețurile astea”, both packages together): the
 // packages paid from their launch on (data/shop-epil-stock.json { orders: { <order id>: <its packages> } }, written once per order
 // when its payment is handled, api/_lib/pay.js KINDS.shop.paid); at 30 the quote refuses them (the cart, the hold, the payment) and
@@ -655,6 +662,6 @@ async function upQuote({ ref, input }) {
     bonusText: ('Ai plătit deja ' + f.credit.toLocaleString('ro-RO') + ' lei').slice(0, 80), upgrade: { from: f.from, pack: f.id, name: f.name, line: f.line, inc: f.inc, price: f.price, full: f.full, credit: f.credit, diff: f.diff } };
 }
 
-module.exports = { CERT, ZH_EYES_MOUTH, BFZ, DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, extraWords, extraLine, EXTRA, giftsOf, payQuote, productOf, priceOf, ownPrice, pctOf, OWN, ZONEP, COVERS, zoneUnit, cartFloor, ladderCart, REC_MIN, offered, sold, EPI_IA, EPI_STOCK, epiStock, epiMark, epiRecount, UP, upPackOf, upOffer, upQuote };
+module.exports = { EPI_ONE, FIXED, CERT, ZH_EYES_MOUTH, BFZ, DEPOSIT_ON, DEPOSIT, BIG, depositOf, BF, bfOn, TIERS_DEFAULT, tiers, NEEDS, catalog, terms, quote, clean, summary, extraWords, extraLine, EXTRA, giftsOf, payQuote, productOf, priceOf, ownPrice, pctOf, OWN, ZONEP, COVERS, zoneUnit, cartFloor, ladderCart, REC_MIN, offered, sold, EPI_IA, EPI_STOCK, epiStock, epiMark, epiRecount, UP, upPackOf, upOffer, upQuote };
 // the card and the treatments in one payment work on the server (payQuote above, api/_lib/pay.js shop.paid): the cart may mix them
 module.exports.CARD_MIX = true;

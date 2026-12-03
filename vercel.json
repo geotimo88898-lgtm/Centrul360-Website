@@ -6,6 +6,14 @@
     {"source": "/epilare-laser.html", "destination": "/tratament-epilare", "permanent": false},
     {"source": "/v2/epilare-laser", "destination": "/v2/tratament-epilare", "permanent": false},
     {"source": "/v2/epilare-laser.html", "destination": "/v2/tratament-epilare", "permanent": false},
+    {"source": "/pachet-epilare", "destination": "/tratament-epilare", "permanent": true},
+    {"source": "/pachet-epilare.html", "destination": "/tratament-epilare", "permanent": true},
+    {"source": "/pachet-epilare-ia", "destination": "/tratament-epilare?pachet=epilare-ia", "permanent": true},
+    {"source": "/pachet-epilare-ia.html", "destination": "/tratament-epilare?pachet=epilare-ia", "permanent": true},
+    {"source": "/v2/pachet-epilare", "destination": "/v2/tratament-epilare", "permanent": true},
+    {"source": "/v2/pachet-epilare.html", "destination": "/v2/tratament-epilare", "permanent": true},
+    {"source": "/v2/pachet-epilare-ia", "destination": "/v2/tratament-epilare?pachet=epilare-ia", "permanent": true},
+    {"source": "/v2/pachet-epilare-ia.html", "destination": "/v2/tratament-epilare?pachet=epilare-ia", "permanent": true},
     {
       "source": "/portal",
       "has": [

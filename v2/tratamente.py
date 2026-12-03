@@ -127,8 +127,20 @@ def epi_packs():
                     'n': max(n for i, n in ps), 'full': sum(row(i)['full'] * n for i, n in ps), 'price': int(ia.group(1)) if price == 'EPI_IA' else int(price)})
     return sorted(out, key=lambda k: -k['tier'])
 EPI_PK = epi_packs()
+# the buy box's three choices (the owner, 3.12), all Full Body: 1 session 490 lei crossed 920, 6 sessions 2.890 crossed 5.520, the
+# package of 8 (3.120, the recommended one, chosen first); inghinal and axile only among the packages lower on the page. The prices
+# the server's own (api/_lib/shop-prices.json fixed, api/_lib/shop.js EPI_ONE)
+_FX = _SP.get('fixed') or {}
+_FB1 = ([z for z in EPI if z['id'] == 'epilare-full-body' and z['g'] == 'f'] or [z for z in EPI if z['id'] == 'epilare-full-body'])[0]
+EPI_PICK = [{'id': 'epilare-full-body', 'label': '1 ședință', 'word': 'Full Body, o ședință', 'n': 1, 'full': _FB1['full'], 'price': int(_FX['epilare-full-body'])},
+            {'id': 'epilare-full-body-x6', 'label': '6 ședințe', 'word': 'Full Body, 6 ședințe', 'n': 6, 'full': _FB1['full'] * 6, 'price': int(_FX['epilare-full-body-x6'])},
+            dict([k for k in EPI_PK if k['id'] == 'scara-epilare'][0], label='8 ședințe', rec=True)]
 # its visits and what one costs, „8 ședințe · 390 lei ședința” (a count with its word, a sum with its words, when the line wraps)
-def epi_per(k, price): return '%d\u00a0ședințe · %s\u00a0ședința' % (k['n'], lei(price / k['n']).replace(' ', '\u00a0'))
+def epi_per(k, price, row=False):
+    per = '%s\u00a0/\u00a0ședință' % lei(price / k['n']).replace(' ', '\u00a0')
+    if k['n'] == 1: return 'în loc de ' + lei(k['full']).replace(' ', '\u00a0') if row else 'o ședință'
+    return per if row else '%d\u00a0ședințe · %s' % (k['n'], per)
+EPI_ALL = EPI_PICK + [k for k in EPI_PK if k['id'] != 'scara-epilare']
 def epi_keys():
     """[(key, label, genders)], Full Body first, then the price list's order"""
     seen = {}
@@ -185,6 +197,7 @@ def icon(k, cls='ic'):
     return '<svg class="%s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>' % (cls, IC.get(k, IC['spark']))
 STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg>'
 GLOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>'
+RATES = [('Timișoara', '4,9', 210), ('Arad', '5,0', 153)]  # each clinic's Google rating (3.12, api/_lib/gads-plan.js)
 REVIEWS = [  # the site's three Google reviews, word for word (v2/README.md)
     ('Maria Muntean', 'Timișoara', 'O experiență foarte plăcută, atmosfera relaxantă, iar rezultatul a fost exact pe măsura așteptărilor.'),
     ('Alina Galuțiu', 'Arad', 'O experiență minunată, d-na Andrea m-a abordat cu căldură și profesionalism.'),
@@ -711,7 +724,7 @@ def epi_cmp():
     """the zones bought one by one at the price list (one visit) next to a Full Body session in its package"""
     rows = [epi_row(i) for i in EPI_CMP]
     fb = [k for k in EPI_PK if k['label'] == 'Full Body'][0]
-    ia = [k for k in EPI_PK if k['label'] != 'Full Body'][0]
+    ia = [k for k in EPI_PK if k['id'] == 'scara-epilare-ia'][0]
     return {'rows': rows, 'three': sum(r['full'] for r in rows[:3]), 'four': sum(r['full'] for r in rows), 'fb': fb, 'ia': ia,
             'fbs': fb['price'] / fb['n'], 'ias': ia['price'] / ia['n']}
 try: RESCHED = re.search(r"<p>Nu mai poți ajunge\? ([^<]+)</p>", open(os.path.join(HERE, 'shop.js'), encoding='utf-8').read()).group(1)
@@ -751,7 +764,7 @@ def epi_block():
     table = ('<table class="tp-epc-t"><caption>Prețul de listă al unei vizite, pe zone</caption><tbody>%s</tbody></table>' % ''.join([
         tr(e(rs[0]['label']), nlei(rs[0]['full'])), tr(e(rs[1]['label']), nlei(rs[1]['full'])), tr(e(rs[2]['label']), nlei(rs[2]['full'])),
         tr('3 zone, o vizită', nlei(c['three']), 'sum'), tr('+ ' + e(rs[3]['label']), nlei(rs[3]['full'])), tr('4 zone, o vizită', nlei(c['four']), 'sum'),
-        tr('Full Body, în pachetul de %d' % fb['n'], nlei(c['fbs']) + ' ședința', 'fb')]))
+        tr('Full Body, în pachetul de %d' % fb['n'], nlei(c['fbs']) + '\u00a0/\u00a0ședință', 'fb')]))
     tick = '<i aria-hidden="true">%s</i>' % icon('check')
     return ('<section class="tp-s tp-epc" id="full-body-sau-zone"><div class="wrap"><div class="tp-epc-g">'
             '<article class="tp-epc-c rv"><h2>Full Body sau <em>mai multe zone?</em></h2>'
@@ -815,9 +828,11 @@ def buybox_opts(x, zones, sess, epi, full=0):
     if epi:
         # (the laser, 2.12: only its packages, one row each, as the zones' rows: its name, its visits and what one costs, its price;
         # one of them chosen, v2/pp.js)
-        out.append('<div class="tp-opt"><p class="tp-l">Alege pachetul <small data-tp-left></small></p><div class="tp-chips tp-ck tp-one" role="group" aria-label="Pachetul">%s</div></div>' % ''.join(
-            '<div class="tp-zr%s"><button type="button" data-tp-zone="%s" aria-pressed="%s"><i class="tp-box" aria-hidden="true"></i><span class="tp-zl">%s<small data-tp-zs>%s</small></span><span class="tp-zp" data-tp-zp>%s</span></button></div>' % (
-                ' on' if k == 0 else '', k_['id'], 'true' if k == 0 else 'false', e(k_['label']), epi_per(k_, k_['price']), lei(k_['price'])) for k, k_ in enumerate(EPI_PK)))
+        out.append('<div class="tp-opt"><p class="tp-l">Full Body, câte ședințe? <small data-tp-left></small></p><div class="tp-chips tp-ck tp-one" role="group" aria-label="Pachetul">%s</div></div>' % ''.join(
+            '<div class="tp-zr%s"><button type="button"%s data-tp-zone="%s" aria-pressed="%s"><i class="tp-box" aria-hidden="true"></i><span class="tp-zl">%s<small data-tp-zs>%s</small></span><span class="tp-zp" data-tp-zp>%s</span></button></div>' % (
+                ' on' if k_.get('rec') else '', ' class="rec"' if k_.get('rec') else '', k_['id'], 'true' if k_.get('rec') else 'false',
+                # (3.12: 1, 6 and 8 Full Body sessions, the 8 „Recomandat”; v2/pp.js epiRows)
+                e(k_['label']), epi_per(k_, k_['price'], True), lei(k_['price'])) for k, k_ in enumerate(EPI_PICK)))
         return '<div class="tp-opts">%s</div>' % ''.join(out)
     elif zones:
         # the zones as a checklist (the owner, 2.12: „vreau check box, în care să poți alege mai multe, iar dacă apasă cineva pe
@@ -1066,8 +1081,9 @@ def price_list_txt(x):
 def online_fixed_txt(x):
     """the online prices that do not end with Black Friday (a zone's own price, the laser's packages), in a sentence, or ''"""
     if x['id'] == 'epilare':
-        return ('Epilarea laser (Elysion Pro U, aparat certificat medical) se vinde doar în pachete de %d ședințe, cu plata online pe site: %s.' % (EPI_PK[0]['n'], '; '.join(
-            '%s, %s în loc de %s (%s ședința)' % (k['word'], nlei(k['price']), nlei(k['full']), nlei(k['price'] / k['n'])) for k in EPI_PK)))
+        return ('Epilarea laser (Elysion Pro U, aparat certificat medical) se vinde online pe site în pachete de %d ședințe sau o ședință Full Body: %s.' % (EPI_PK[0]['n'], '; '.join(
+            ('%s, %s în loc de %s' % (k['word'], nlei(k['price']), nlei(k['full']))) if k['n'] == 1 else
+            '%s, %s în loc de %s (%s ședința)' % (k['word'], nlei(k['price']), nlei(k['full']), nlei(k['price'] / k['n'])) for k in EPI_ALL)))
     zp = ZONEP.get(x.get('pp') or x['id']) or {}
     if not zp: return ''
     by = {}
@@ -1136,7 +1152,7 @@ def offers_of(x, c=None):
     o = lambda name, price: {'@type': 'Offer', 'name': name, 'price': '%d' % round(price), 'priceCurrency': 'RON', 'url': url,
                              'availability': 'https://schema.org/InStock', 'areaServed': area}
     if x['id'] == 'epilare':
-        return [o('Epilare laser %s, %d ședințe, plata online (Elysion Pro U, aparat certificat medical)' % (k['label'] if k['label'] == 'Full Body' else k['word'], k['n']), k['price']) for k in EPI_PK]
+        return [o('Epilare laser %s, plata online (Elysion Pro U, aparat certificat medical)' % (k['word'] if k['n'] == 1 else '%s, %d ședințe' % (k['label'] if k['label'] == 'Full Body' else k['word'], k['n'])), k['price']) for k in EPI_ALL]
     u = unit_of(x)
     out = [o('%s, o ședință%s (preț de listă)' % (x['name'], ', ' + u if u else ''), x['full'])]
     out += [o('%s, %d ședințe (preț de listă)' % (x['name'], n), p) for n, p in packs_of(x)]
@@ -1170,7 +1186,7 @@ GROUPS = [('Corp', ('liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'em
 def short_price(x):
     """„640 lei ședința, pe o zonă (preț de listă)”, the laser „pachet Full Body, 8 ședințe: 3.120 lei online”"""
     if x['id'] == 'epilare':
-        return CERT_LINE + ' · ' + ' · '.join('%s, %d ședințe: %s' % (k['word'], k['n'], nlei(k['price'])) for k in EPI_PK) + ', online'
+        return CERT_LINE + ' · ' + ' · '.join(('%s: %s' % (k['word'], nlei(k['price']))) if k['n'] == 1 else '%s, %d ședințe: %s' % (k['word'], k['n'], nlei(k['price'])) for k in EPI_ALL) + ', online'
     u = unit_of(x)
     return '%s ședința%s%s' % (nlei(x['full']), ' ' + u if u else '', ' · ' + ro_min(x.get('minutesLabel') or x['minutes']) if x.get('minutes') else '')
 def city_list(c):
@@ -1263,7 +1279,7 @@ def page(x):
     out = ['<!--meta\ntitle: %s -%d%% · Black Friday · Centrul360\ndescription: %s\ndock: off\n-->' % (x['name'], pct2(f0, p0), x['promise'] + ' ' + ' '.join(b + '.' for b in x['bullets'])),
            '<link rel="stylesheet" href="/v2/shop.css"><link rel="stylesheet" href="/v2/pp.css">']
     data = {'id': ppid, 'page': i, 'name': x['name'], 'zones': zones, 'sess': sess, 'full': full, 'minutes': x.get('minutes'), 'cities': x['cities'], 'pct': PCT,
-            'pairs': [p['id'] for p in x.get('pairs', [])], 'epi': EPI_PK if epi else None, 'px': px_of(x, zones)}
+            'pairs': [p['id'] for p in x.get('pairs', [])], 'epi': EPI_PICK if epi else None, 'px': px_of(x, zones)}
     zp = {z: list(zone_px(ppid, z, full)) for z in zones if (ZONEP.get(ppid) or {}).get(z) or (BFZ.get(ppid) or {}).get(z)}
     if zp: data['zp'] = {z: [int(round(a)), int(round(b))] for z, (a, b) in zp.items()}
     if cover(i): data['cov'], data['covText'] = cover(i)
@@ -1447,8 +1463,21 @@ def page(x):
             ''.join('<details><summary><span>%s</span><i aria-hidden="true"></i></summary><div class="a"><p>%s</p></div></details>' % (e(f['q']), e(f['a'])) for f in faq)))
 
     # ---- 10. the reviews (only the real ones) and the last call
-    out.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><b>4,9</b><span class="st">%s</span><p>360+ recenzii Google · Timișoara și Arad</p></div><div class="tp-revs">%s</div></div></section>' % (
-        GLOGO, STAR * 5, ''.join('<figure class="rv"><span class="st">%s</span><blockquote>„%s”</blockquote><figcaption><b>%s</b> · %s</figcaption></figure>' % (STAR * 5, e(t), e(n), e(c)) for n, c, t in REVIEWS)))
+    # (the owner, 3.12: each clinic's own Google rating, Timișoara 4,9 from 210, Arad 5,0 from 153, api/_lib/gads-plan.js; v2/pp.js
+    # keeps only the clinic she chose, ?oras= or the cart's)
+    rate = ''.join('<div class="tp-sc-c" data-tp-city="%s"><b>%s</b><span class="st">%s</span><p><b>%s</b> %d recenzii Google</p></div>' % (c, r, STAR * 5, c, n)
+                   for c, r, n in RATES if c in x['cities'])
+    out.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><div class="tp-sc%s">%s</div></div><div class="tp-revs">%s</div></div></section>' % (
+        GLOGO, ' two' if rate.count('tp-sc-c') > 1 else '', rate, ''.join('<figure class="rv"><span class="st">%s</span><blockquote>„%s”</blockquote><figcaption><b>%s</b> · %s</figcaption></figure>' % (STAR * 5, e(t), e(n), e(c)) for n, c, t in REVIEWS)))
+    # (the owner, 3.12: the buy box, the real results, the Google reviews, the packages, then the rest as it was; v2/pp.js order)
+    at = next(i for i, t in enumerate(out) if t.startswith('<section class="tp-hero'))
+    for cls in ('tp-res', 'tp-rev', 'tp-pk-s' if epi else 'tp-pairs-s'):
+        j = next((i for i, t in enumerate(out) if t.startswith('<section class="tp-s %s"' % cls)), None)
+        if j is None: continue
+        t = out.pop(j)
+        if j < at: at -= 1
+        at += 1
+        out.insert(at, t)
     out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Doar la plata online, cu cardul, până duminică 6.12, la 23:59. Alegi ziua și ora, apoi plătești.</p>'
                '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Programează online%s</button></div></div></section>' % (
                    eyebrow('Black Friday · -%d%%' % pct2(f0, p0), ' dk'), e(x['name']),

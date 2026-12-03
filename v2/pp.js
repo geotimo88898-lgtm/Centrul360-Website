@@ -27,13 +27,20 @@
   var lei = function (n) { return Math.round(Number(n) || 0).toLocaleString('ro-RO') + ' lei'; };
   // the laser (2.12: only its packages, „Full Body” and „inghinal total și axile”, 8 visits each): [{ id, label, word, n, full, price }]
   var EPI = CFG.epi && CFG.epi.length && CFG.epi[0].n ? CFG.epi : null;
+  // (3.12, the owner: exactly three choices, all Full Body: 1 session 490 lei crossed 920, 6 sessions 2.890 crossed 5.520, 8 sessions
+  // 3.120 crossed 7.360, the recommended one and the first chosen; inghinal and axile only among the packages lower on the page. The
+  // server's prices, api/_lib/shop.js EPI_ONE; v2/tratamente.py writes them, a page written before it gets them here)
+  var EPI3 = [{ id: 'epilare-full-body', label: '1 ședință', word: 'Full Body, o ședință', n: 1, full: 920, price: 490 },
+    { id: 'epilare-full-body-x6', label: '6 ședințe', word: 'Full Body, 6 ședințe', n: 6, full: 5520, price: 2890 },
+    { id: 'scara-epilare', label: '8 ședințe', word: 'Full Body', n: 8, full: 7360, price: 3120, rec: true }];
+  if (EPI) EPI = EPI3.map(function (k) { var o = CFG.epi.filter(function (x) { return x.id === k.id; })[0]; return Object.assign({}, k, o || {}, { label: k.label, rec: k.rec }); });
   var ZONED = !EPI && !!(CFG.zones && CFG.zones.length); // a treatment with zones: each zone its own sessions, no count for all
   var END = Date.parse('2026-12-06T21:59:59.000Z'), offset = 0;
   // zones: the zones she ticked (several at once, the owner 2.12), zq: each one's own sessions (the owner, 2.12: „poate vreau 2
   // ședințe de lipo abdomen și doar una de șolduri”), all: the all-zones option (Full Face / Full Body) ticked, qa: its sessions,
   // prev: the zones she had before it (unticked, it gives them back); zone: the one in focus (the last ticked: its photo, its
   // words, its packages); n: the sessions of a treatment without zones; cart: the cart's lines (v2/shop.js), inCart: their keys
-  var S = { zone: (CFG.zones && CFG.zones[0]) || '', zones: CFG.zones && CFG.zones.length ? [CFG.zones[0]] : [], zq: {}, all: false, qa: 1, prev: null, key: EPI ? EPI[0].id : '', n: 1, pct: CFG.pct || 50, inCart: {}, cart: [] };
+  var S = { zone: (CFG.zones && CFG.zones[0]) || '', zones: CFG.zones && CFG.zones.length ? [CFG.zones[0]] : [], zq: {}, all: false, qa: 1, prev: null, key: EPI ? 'scara-epilare' : '', n: 1, pct: CFG.pct || 50, inCart: {}, cart: [] };
   if (S.zones[0]) S.zq[S.zones[0]] = 1;
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   var qz = function (z) { return clamp(Math.floor(Number(S.zq[z])) || 1, 1, 10); };
@@ -69,7 +76,10 @@
   function pctOf(full, price) { return full > 0 && price < full ? Math.floor((full - price) * 100 / full + 1e-6) : 0; }
   function epiRow(id) { return (EPI || []).filter(function (k) { return k.id === id; })[0]; }
   // its visits and what one costs, „8 ședințe · 390 lei ședința” (kept together where the line wraps, v2/tratamente.py epi_per)
-  function epiPer(n, price) { return n + '\u00a0ședințe · ' + lei(Math.round(price / n)).replace(/ /g, '\u00a0') + '\u00a0ședința'; }
+  // (3.12: in the words of the laser's banners, „8 ședințe · 390 lei / ședință”)
+  // (under the total: „o ședință”, „6 ședințe · 482 lei / ședință”; on a row, row: true, its name says the sessions: „în loc de 920 lei”,
+  // „482 lei / ședință”)
+  function epiPer(n, price, full, row) { var per = lei(Math.round(price / n)).replace(/ /g, '\u00a0') + '\u00a0/\u00a0ședință'; return n === 1 ? (row ? 'în loc de ' + lei(full).replace(/ /g, '\u00a0') : 'o ședință') : row ? per : n + '\u00a0ședințe · ' + per; }
   function cur() {
     if (EPI) {
       var row = epiRow(S.key) || EPI[0], p = CAT && CAT[row.id];
@@ -203,6 +213,8 @@
     var one = function (id) { var q = CAT[id]; if (!q) return 0; var b = q.base ? CAT[q.base] : q; return b ? b.price * (q.pack || 1) : 0; };
     return k.bundle ? (k.parts || []).reduce(function (s, x) { return s + one(x.id) * x.n; }, 0) - k.price : one(k.id) - k.price;
   }
+  // a problem package's sessions in all (its parts, each a session or a package of sessions)
+  function pkN(k) { return (k.parts || []).reduce(function (s, x) { var q = CAT && CAT[x.id]; return s + (q ? x.n * (q.pack || 1) : 0); }, 0); }
   function pkSec() {
     // (the laser, 2.12: its two packages, as banners, in a section of their own under the buy box)
     var sec = $(EPI ? '.tp-pk-s' : '.tp-pairs-s');
@@ -251,7 +263,7 @@
         var kz = k.zones.length ? z || k.zones[0] : '', on = !!S.inCart[keyOf(k.id, kz)], sv = pkSave(k), home = k.home || k.base || CFG.id;
         return '<article class="tp-pair tp-pk"><span class="th" aria-hidden="true"><img src="/brand_asset/tratamente/' + esc(home) + '-300.webp?v=2" alt="" loading="lazy" decoding="async"></span>' +
           // the zone in the name only when she picked one here (Full Body, Full Face, a page without zones: none chosen for her)
-          '<div class="tx"><b>' + esc(pkName(k, z ? kz : '')) + '</b><p>' + esc(k.bundle ? k.inc : k.pack + ' ședințe, ' + lei(Math.round(k.price / k.pack)) + ' ședința') + '</p>' +
+          '<div class="tx"><b>' + esc(pkName(k, z ? kz : '')) + '</b><p>' + esc(k.bundle ? k.inc + (pkN(k) > 1 ? ' · ' + pkN(k) + ' ședințe · ' + lei(Math.round(k.price / pkN(k))) + ' / ședință' : '') : k.pack + ' ședințe · ' + lei(Math.round(k.price / k.pack)) + ' / ședință') + '</p>' +
           '<span class="pz"><b>' + lei(k.price) + '</b> <s>' + lei(k.full) + '</s></span></div>' +
           '<button type="button" class="tp-plus' + (on ? ' in' : '') + '" data-tp-pk="' + esc(k.id) + '" data-tp-pkz="' + esc(kz) + '" aria-label="' + (on ? 'În coș' : 'Adaugă ' + esc(pkName(k, kz)) + ' în coș') + '">' + (on ? CHECK : PLUS) + '</button></article>';
       }).join('') + '</div>';
@@ -288,6 +300,11 @@
   // the words of the zone she chose (25.11): the eyebrow, the promise and the three reasons follow the zone, like the picture
   var ZC = null;
   try { var zcEl = document.querySelector('[data-tp-zc]'); if (zcEl) ZC = JSON.parse(zcEl.textContent); } catch (e) { ZC = null; }
+  // (HIFU's eyes and mouth, 3.12: a page written before their words came gets them here, never the gușă's; v2/products-content.json)
+  if (ZC && CFG.id === 'hifu') [['Zona ochilor (laba gâștei)', 'Zona ochilor · riduri fine', 'Pentru ridurile fine din jurul ochilor, laba gâștei.', 'Pentru riduri fine în jurul ochilor'],
+    ['Zona gurii (riduri cod de bare)', 'Zona gurii · riduri fine', 'Pentru ridurile fine din jurul gurii, cod de bare.', 'Pentru riduri fine în jurul gurii']].forEach(function (r) {
+    if (!ZC[r[0]]) ZC[r[0]] = { kind: r[1], promise: r[2], bullets: [r[3], 'Fără ace, fără operație', 'Fără pauză, fără recuperare'] };
+  });
   function copyPaint() {
     if (!ZC || EPI) return;
     var c = ZC[S.zone] || ZC._; if (!c) return;
@@ -339,7 +356,7 @@
       if (EPI) {
         var r0 = b.closest('.tp-zr'), k0 = epiRow(bz), q0 = CAT && CAT[bz];
         if (r0) { r0.classList.toggle('on', on); r0.hidden = !!CAT && !q0; }
-        if (k0 && q0) { var zp0 = $('[data-tp-zp]', b), zs0 = $('[data-tp-zs]', b), t0 = lei(q0.price), s0 = epiPer(k0.n, q0.price); if (zp0 && zp0.textContent !== t0) zp0.textContent = t0; if (zs0 && zs0.textContent !== s0) zs0.textContent = s0; }
+        if (k0 && q0) { var zp0 = $('[data-tp-zp]', b), zs0 = $('[data-tp-zs]', b), t0 = lei(q0.price), s0 = epiPer(k0.n, q0.price, q0.full, true); if (zp0 && zp0.textContent !== t0) zp0.textContent = t0; if (zs0 && zs0.textContent !== s0) zs0.textContent = s0; }
       }
     });
     $$('.tp-map.pick [data-tp-region]').forEach(function (r) { var rz = r.getAttribute('data-tp-region'); r.classList.toggle('on', EPI ? rz === picked : (S.all && isCov(rz)) || S.zones.indexOf(rz) > -1); });
@@ -370,8 +387,9 @@
     $$('[data-tp-n]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-tp-n') === n)); });
     pairsPaint();
     // (the laser's packages: how many are left of the 30, the server's count; none: „S-au terminat”, 2.12)
-    var st = EPI && S.stock && S.stock.max > 0 ? S.stock : null, gone = !!st && !(st.left > 0);
-    $$('[data-tp-left]').forEach(function (el) { var t = st ? (gone ? 'S-au terminat' : 'Mai sunt ' + st.left + ' din ' + st.max) : ''; if (el.textContent !== t) el.textContent = t; });
+    // (the stock is the packages': a single session is never „S-au terminat”)
+    var st = EPI && S.stock && S.stock.max > 0 ? S.stock : null, gone = !!st && !(st.left > 0) && /^scara-/.test(S.key);
+    $$('[data-tp-left]').forEach(function (el) { var t = st && /^scara-/.test(S.key) ? (gone ? 'S-au terminat' : 'Mai sunt ' + st.left + ' din ' + st.max) : ''; if (el.textContent !== t) el.textContent = t; });
     // the buttons: what the cart holds of this treatment is what she chose → finish
     var mine = !none && (EPI ? !!S.inCart[keyOf(c.id, '')] : sameAsCart(ls));
     $$('[data-tp-add]').forEach(function (b) {
@@ -824,6 +842,74 @@
     var rz = 0; addEventListener('resize', function () { cancelAnimationFrame(rz); rz = requestAnimationFrame(layout); });
   }
   [].forEach.call(document.querySelectorAll('[data-tp-sl]'), slider);
+
+  // ---- the laser's three rows (3.12): 1, 6 and 8 Full Body sessions, the 8 „Recomandat”, under „Full Body, câte ședințe?”; a page
+  // written before them gets them here
+  (function epiRows() {
+    if (!EPI) return;
+    var ck = $('.tp-ck.tp-one'); if (!ck) return;
+    var l = ck.parentNode && $('.tp-l', ck.parentNode);
+    if (l && l.firstChild && l.firstChild.nodeType === 3 && l.firstChild.nodeValue !== 'Full Body, câte ședințe? ') l.firstChild.nodeValue = 'Full Body, câte ședințe? ';
+    var ids = $$('[data-tp-zone]', ck).map(function (b) { return b.getAttribute('data-tp-zone'); }).join();
+    if (ids === EPI.map(function (k) { return k.id; }).join()) return;
+    ck.innerHTML = EPI.map(function (k) {
+      var on = k.id === S.key;
+      return '<div class="tp-zr' + (on ? ' on' : '') + '"><button type="button"' + (k.rec ? ' class="rec"' : '') + ' data-tp-zone="' + k.id + '" aria-pressed="' + on + '"><i class="tp-box" aria-hidden="true"></i>' +
+        '<span class="tp-zl">' + k.label + '<small data-tp-zs>' + epiPer(k.n, k.price, k.full, true) + '</small></span><span class="tp-zp" data-tp-zp>' + lei(k.price) + '</span></button></div>';
+    }).join('');
+  })();
+  // ---- the order of the page (the owner, 3.12): the buy box, the real results, the Google reviews, the packages, then the rest as
+  // it was (v2/tratamente.py writes it so; a page written before it gets it here, before the reveals start)
+  (function order() {
+    var hero = $('.tp-hero', root); if (!hero) return;
+    var at = hero;
+    ['.tp-res', '.tp-rev', EPI ? '.tp-pk-s' : '.tp-pairs-s'].forEach(function (q) {
+      var el = $(q, root);
+      if (!el || el.parentNode !== hero.parentNode) return;
+      if (at.nextElementSibling !== el) at.parentNode.insertBefore(el, at.nextElementSibling);
+      at = el;
+    });
+  })();
+  // ---- the Google rating of her clinic (the owner, 3.12; each clinic's own, Timișoara 4,9 from 210 reviews, Arad 5,0 from 153,
+  // api/_lib/gads-plan.js): the clinic she chose (?oras=, the cart's), the only one that does this treatment, else both
+  (function score() {
+    var sc = $('.tp-rev .tp-score', root); if (!sc) return;
+    var city = '';
+    try {
+      var qo = new URLSearchParams(location.search).get('oras') || '';
+      city = /^arad$/i.test(qo) ? 'Arad' : /^tim/i.test(qo) ? 'Timișoara' : '';
+      if (!city) { var kc = JSON.parse(localStorage.getItem('c360-shop3') || 'null'); if (kc && (kc.city === 'Arad' || kc.city === 'Timișoara')) city = kc.city; }
+    } catch (e) { /* none */ }
+    var cs = CFG.cities || [];
+    if (cs.length === 1) city = cs[0];
+    if (!$('.tp-sc', sc)) {
+      var g = $('.g', sc), st = $('.st', sc);
+      var RATE = [['Timișoara', '4,9', 210], ['Arad', '5,0', 153]];
+      sc.innerHTML = (g ? g.outerHTML : '') + '<div class="tp-sc">' + RATE.map(function (r) {
+        return '<div class="tp-sc-c" data-tp-city="' + r[0] + '"><b>' + r[1] + '</b>' + (st ? st.outerHTML : '') + '<p><b>' + r[0] + '</b> ' + r[2] + ' recenzii Google</p></div>';
+      }).join('') + '</div>';
+    }
+    var cells = $$('.tp-sc-c', sc), mine = cells.filter(function (c) { return c.getAttribute('data-tp-city') === city; });
+    cells.forEach(function (c) { c.hidden = !!mine.length && mine.indexOf(c) < 0; });
+    $('.tp-sc', sc).classList.toggle('two', cells.filter(function (c) { return !c.hidden; }).length > 1);
+  })();
+  // the laser's package from a link (?pachet=epilare-ia: its banner, the old /pachet-epilare-ia) and from its banner on this page
+  // (v2/shop.js posterPick): the buy box takes it and comes into view
+  if (EPI) {
+    // (a package not among the three, inghinal and axile: the packages lower on the page come into view, once they are drawn)
+    try {
+      var pq = new URLSearchParams(location.search).get('pachet'), pid = pq ? 'scara-' + pq.replace(/^scara-/, '') : '';
+      if (pid && epiRow(pid)) S.key = pid;
+      else if (pid) { var tries = 0, look = setInterval(function () { var sec = $('.tp-pk-s'); if ((sec && !sec.hidden && $('.pst', sec)) || ++tries > 40) { clearInterval(look); if (sec && !sec.hidden) sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } }, 150); }
+    } catch (e) { /* the first */ }
+    window.C360PP = { epi: function (id) {
+      if (!epiRow(id)) return false;
+      S.key = id; paint();
+      var box = $('[data-tp-buy]');
+      if (box) box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      return true;
+    } };
+  }
 
   paint(); barCheck(); load();
 })();

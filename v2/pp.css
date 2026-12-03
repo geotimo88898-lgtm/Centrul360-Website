@@ -520,6 +520,15 @@
 .tp-score .st,.tp-revs .st{ display:flex; gap:3px; color:#fbbc05; }
 .tp-score .st svg{ width:22px; height:22px; }
 .tp-score p{ margin:4px 0 0; font-size:15px; color:var(--mu); }
+.tp-sc{ display:grid; gap:22px; width:100%; }
+.tp-sc.two{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.tp-sc-c{ display:grid; justify-items:start; gap:6px; min-width:0; }
+.tp-sc-c[hidden]{ display:none; }
+.tp-sc-c > b{ font-size:clamp(4.4rem,13vw,6.8rem); font-weight:700; letter-spacing:-.06em; line-height:.9; }
+.tp-sc.two .tp-sc-c > b{ font-size:clamp(3.4rem,11vw,5.4rem); }
+.tp-sc-c p b{ display:block; font-weight:600; color:var(--ink); }
+.tp-card[data-tp-buy]{ scroll-margin-top:84px; }
+@media (min-width:1100px){ .tp-sc.two{ grid-template-columns:minmax(0,1fr); gap:22px; } }
 .tp-revs{ display:grid; gap:12px; }
 .tp-revs figure{ display:grid; gap:14px; align-content:start; margin:0; padding:24px; border-radius:28px; background:var(--tint); }
 .tp-revs .st svg{ width:15px; height:15px; }
@@ -674,6 +683,8 @@ body.tp-buy-on .sh-bar{ transform:translateY(calc(100% + 40px)) !important; visi
   box-shadow:0 0 0 1.5px rgba(231,179,163,.55) inset; }
 .tp-ck .tp-zr.all.on{ box-shadow:0 0 0 2.5px #e7b3a3 inset; }
 .tp-ck .all[aria-pressed="true"] .tp-box{ background:#e7b3a3; }
+.tp-ck [data-tp-zone].rec .tp-zl::after{ content:'Recomandat'; display:inline-block; margin-top:7px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:700; color:#3b1c14;
+  background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); }
 .tp-ck [data-tp-zone].deal .tp-zl::after{ content:'Mai avantajos acum'; display:inline-block; margin-top:7px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:700; color:#3b1c14;
   background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); }
 /* a ticked row's sessions: they unfold from the row when it is ticked and fold back into it when it is not */

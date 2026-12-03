@@ -208,7 +208,7 @@ def page(k):
             {'@type': 'ListItem', 'position': 1, 'name': 'Acasă', 'item': SITE},
             {'@type': 'ListItem', 'position': 2, 'name': 'Oferte', 'item': SITE + 'oferte'},
             {'@type': 'ListItem', 'position': 3, 'name': k['name'], 'item': url}]}]}
-    data = {'id': k['id'], 'name': k['name'], 'zones': k['zones'], 'price': k['price'], 'full': k['full'], 'laser': laser}
+    data = {'id': k['id'], 'name': k['name'], 'zones': k['zones'], 'price': k['price'], 'full': k['full'], 'laser': laser, 'cities': k['cities']}
     o = []
     o.append('<!--meta\ntitle: %s · Pachet %s · Centrul360\ndescription: %s\ndock: off\npath: %s\n-->' % (k['name'], lei(k['price']), desc, slug(k)))
     o.append('<link rel="stylesheet" href="/v2/shop.css"><link rel="stylesheet" href="/v2/pp.css"><link rel="stylesheet" href="/v2/pk.css">')
@@ -278,8 +278,20 @@ def page(k):
     revs = [('O experiență foarte plăcută, atmosfera relaxantă, iar rezultatul a fost exact pe măsura așteptărilor.', 'Maria Muntean', 'Timișoara'),
             ('O experiență minunată, d-na Andrea m-a abordat cu căldură și profesionalism.', 'Alina Galuțiu', 'Arad'),
             ('Locație frumoasă, curată, liniștită. Domnișoara este minunată, rezultatul este vizibil.', 'Simona-Mihaela J.', 'Timișoara')]
-    o.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><b>%s</b><span class="st">%s</span><p>pe Google · %s recenzii · Timișoara și Arad</p></div>'
-             '<div class="tp-revs">%s</div></div></section>' % (G, RATE, STAR * 5, RATEN, ''.join('<figure class="rv"><span class="st">%s</span><blockquote>„%s”</blockquote><figcaption><b>%s</b> · %s</figcaption></figure>' % (STAR * 5, e(t), e(n), e(ci)) for t, n, ci in revs)))
+    # (the owner, 3.12: each clinic's own Google rating, Timișoara 4,9 from 210, Arad 5,0 from 153; v2/pk.js keeps her clinic's)
+    rate = ''.join('<div class="tp-sc-c" data-tp-city="%s"><b>%s</b><span class="st">%s</span><p><b>%s</b> %d recenzii Google</p></div>' % (c, r, STAR * 5, c, n)
+                   for c, r, n in (('Timișoara', '4,9', 210), ('Arad', '5,0', 153)) if c in k['cities'])
+    o.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><div class="tp-sc%s">%s</div></div>'
+             '<div class="tp-revs">%s</div></div></section>' % (G, ' two' if rate.count('tp-sc-c') > 1 else '', rate, ''.join('<figure class="rv"><span class="st">%s</span><blockquote>„%s”</blockquote><figcaption><b>%s</b> · %s</figcaption></figure>' % (STAR * 5, e(t), e(n), e(ci)) for t, n, ci in revs)))
+    # (the owner, 3.12: the buy box, the real results, the Google reviews, then the rest as it was; v2/pk.js order)
+    at = next(i for i, t in enumerate(o) if t.startswith('<section class="tp-hero'))
+    for cls in ('pk-res', 'tp-rev'):
+        j = next((i for i, t in enumerate(o) if t.startswith('<section class="tp-s %s"' % cls)), None)
+        if j is None: continue
+        t = o.pop(j)
+        if j < at: at -= 1
+        at += 1
+        o.insert(at, t)
     o.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c"><p class="tp-eye dk">Pachet · %s</p><h2>%s</h2><p>%s</p>'
              '<div class="tp-end-pr"><b>%s</b> <s>%s</s></div><p class="pk-left" data-pk-left hidden></p><button type="button" class="btn book gold tp-cta" data-pk-add>Aleg pachetul{{arrow}}</button></div></div></section>'
              % (e(AREA.get(k['area'], '')), e(k['name']), e('%s. %s.' % (sub, cities_w(k))), lei(k['price']), lei(k['full'])))
@@ -288,7 +300,12 @@ def page(k):
     if '—' in out or '–' in out: raise SystemExit(k['id'] + ': a long dash')
     return out
 
+# the laser's packages have no page of their own (the owner, 3.12): their banners open the laser's page from the menu,
+# /tratament-epilare (vercel.json sends /pachet-epilare and /pachet-epilare-ia there, the query kept)
+NO_PAGE = ('scara-epilare', 'scara-epilare-ia')
+
 if __name__ == '__main__':
     for k in PACKS:
+        if k['id'] in NO_PAGE: continue
         open(os.path.join(SRC, slug(k) + '.html'), 'w', encoding='utf-8').write(page(k))
         print('wrote', 'v2/src/' + slug(k) + '.html', '·', lei(k['price']), '/', lei(k['full']), '·', len(results(k)), 'cazuri')

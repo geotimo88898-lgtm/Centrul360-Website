@@ -115,7 +115,8 @@ async function route(request, env, ctx) {
   for (const r of REDIRECTS) {
     if (r.host && r.host !== host) continue;
     const m = p.match(r.re);
-    if (m) return new Response(null, { status: r.code, headers: { Location: r.to.replace(":path*", m[1] || "") } });
+    // (the query goes along, ?oras=, ?utm_*: an ad's link keeps its city and its source, as on Vercel)
+    if (m) { const to = r.to.replace(":path*", m[1] || ""), q = url.search.slice(1); return new Response(null, { status: r.code, headers: { Location: q ? to + (to.includes("?") ? "&" : "?") + q : to } }); }
   }
 
   if (p === "/creative" || p.startsWith("/creative/")) {

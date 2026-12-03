@@ -69,6 +69,39 @@
     busy = true;
     s.addMany([{ id: P.id, zone: zone, qty: 1 }], t).then(function () { busy = false; paint(); }, function () { busy = false; paint(); });
   });
+  // the order of the page (the owner, 3.12): the buy box, the real results, the Google reviews, then the rest as it was
+  // (v2/pachete.py writes it so; a page written before it gets it here)
+  (function order() {
+    var hero = root.querySelector('.tp-hero'); if (!hero) return;
+    var at = hero;
+    ['.pk-res', '.tp-rev'].forEach(function (s) {
+      var el = root.querySelector(s);
+      if (!el || el.parentNode !== hero.parentNode) return;
+      if (at.nextElementSibling !== el) at.parentNode.insertBefore(el, at.nextElementSibling);
+      at = el;
+    });
+  })();
+  // the Google rating of her clinic (the owner, 3.12; Timișoara 4,9 from 210 reviews, Arad 5,0 from 153): the clinic she chose
+  // (?oras=, the cart's), the only one that does the package, else both
+  (function score() {
+    var sc = root.querySelector('.tp-rev .tp-score'); if (!sc) return;
+    var city = '';
+    try {
+      var qo = new URLSearchParams(location.search).get('oras') || '';
+      city = /^arad$/i.test(qo) ? 'Arad' : /^tim/i.test(qo) ? 'Timișoara' : '';
+      if (!city) { var kc = JSON.parse(localStorage.getItem('c360-shop3') || 'null'); if (kc && (kc.city === 'Arad' || kc.city === 'Timișoara')) city = kc.city; }
+    } catch (e) { /* none */ }
+    if (P.cities && P.cities.length === 1) city = P.cities[0];
+    if (!sc.querySelector('.tp-sc')) {
+      var g = sc.querySelector('.g'), st = sc.querySelector('.st');
+      sc.innerHTML = (g ? g.outerHTML : '') + '<div class="tp-sc">' + [['Timișoara', '4,9', 210], ['Arad', '5,0', 153]].map(function (r) {
+        return '<div class="tp-sc-c" data-tp-city="' + r[0] + '"><b>' + r[1] + '</b>' + (st ? st.outerHTML : '') + '<p><b>' + r[0] + '</b> ' + r[2] + ' recenzii Google</p></div>';
+      }).join('') + '</div>';
+    }
+    var cells = [].slice.call(sc.querySelectorAll('.tp-sc-c')), mine = cells.filter(function (c) { return c.getAttribute('data-tp-city') === city; });
+    cells.forEach(function (c) { c.hidden = !!mine.length && mine.indexOf(c) < 0; });
+    sc.querySelector('.tp-sc').classList.toggle('two', cells.filter(function (c) { return !c.hidden; }).length > 1);
+  })();
   document.addEventListener('c360:cart', paint);
   document.addEventListener('c360:shop', live);
   paint();

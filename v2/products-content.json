@@ -1115,6 +1115,24 @@
      "10-15 minute, fără pauză"
     ]
    },
+   "Zona ochilor (laba gâștei)": {
+    "kind": "Zona ochilor · riduri fine",
+    "promise": "Pentru ridurile fine din jurul ochilor, laba gâștei.",
+    "bullets": [
+     "Pentru riduri fine în jurul ochilor",
+     "Fără ace, fără operație",
+     "Fără pauză, fără recuperare"
+    ]
+   },
+   "Zona gurii (riduri cod de bare)": {
+    "kind": "Zona gurii · riduri fine",
+    "promise": "Pentru ridurile fine din jurul gurii, cod de bare.",
+    "bullets": [
+     "Pentru riduri fine în jurul gurii",
+     "Fără ace, fără operație",
+     "Fără pauză, fără recuperare"
+    ]
+   },
    "Decolteu": {
     "kind": "Decolteu · fermitate",
     "promise": "Pentru pielea decolteului care și-a pierdut din fermitate.",
