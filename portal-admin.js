@@ -2428,13 +2428,14 @@
         esc(x.advanced ? 'Access Key ••••' + (x.akLast4 || '') : 'opțional') + '</span></summary>' +
         '<div class="st-manual">' +
         K.field('Access Key', '<input name="accessKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="' + esc(x.akLast4 ? 'salvată, lasă gol ca să rămână' : '') + '">', 'full') +
-        K.field('Secret Key', '<input name="secretKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="' + esc(x.hasSecret ? 'salvată, lasă gol ca să rămână' : '') + '">', 'full',
-          'Doar pentru modul vechi (JWT). Cu cheia API nu mai trebuie.') +
+        K.field('Secret Key', '<input name="secretKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="' + esc(x.hasSecret ? 'salvată, lasă gol ca să rămână' : '') + '">', 'full') +
+        '<small class="k-muted">Doar pentru modul vechi (JWT). Cu cheia API nu mai trebuie.</small>' +
         (x.advanced ? '<button type="button" class="k-btn is-ghost is-sm" data-ai-off-adv>Șterge Access Key și Secret Key</button>' : '') + '</div></details>' : '';
     const use = aiUse(A, d.usage);
     box.innerHTML = '<div class="st-fb-status ' + head[0] + '">' + icon(head[1]) + '<div><b>' + esc(head[2]) + '</b><span>' + esc(head[3]) + '</span></div></div>' +
       '<form class="st-manual" data-ai-form autocomplete="off">' +
-        K.field('API Key', '<input name="apiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="' + esc(x.last4 ? 'salvată, lipește alta ca s-o schimbi' : A.ph) + '">', 'full', A.help) +
+        K.field('API Key', '<input name="apiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="' + esc(x.last4 ? 'salvată, lipește alta ca s-o schimbi' : A.ph) + '">', 'full') +
+        '<small class="k-muted">' + esc(A.help) + '</small>' +
         adv +
         '<div class="st-int-row"><button type="submit" class="k-btn is-primary is-sm">' + icon('check') + 'Salvează</button>' +
           (x.saved ? '<button type="button" class="k-btn is-outline is-sm" data-ai-test>' + icon('refresh') + 'Testează</button>' +
