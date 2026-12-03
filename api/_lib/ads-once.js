@@ -1305,6 +1305,16 @@ const GADS_IMG_V8 = gx(GX.IMG_V8, 'Google Ads: Liposonix cu „Vezi rezultatele 
 const GADS_BID = gx('gads-bid-' + GX.DAY, 'Google Ads: căutări Timișoara 300 lei pe zi, Arad 100, cel mult 5 lei pe clic', GX.bidOps());
 const GADS_BUDGET_LAUNCH = gx('gads-budget-launch-' + GX.DAY, 'Google Ads: bugetele căutărilor (300 / 100 lei) puse din nou după lansare', GX.budgetAfterLaunchOps());
 const GADS_STRENGTH = gx('gads-strength-2026-12-03', 'Google Ads: PMax primește titlurile lungi și descrierile care lipseau (puterea reclamelor era „slabă”), căutarea din Timișoara până la 9 lei pe clic (pierdea 30% din afișări la licitație)', GX.strengthOps());
+// 3.12 evening, George in Google Ads (the Arad HIFU ad „Nesatisfăcător”, „Apelează-ne” to an old number, the laser ad with no
+// reduction, no buttons, not shown on „epilare laser timișoara”): what the account held and why, gads-push.js „the fix”. The new
+// ads go through Transit (his rule of 2.12); the number, the buttons, the keywords and the pictures are corrections, no transit
+const GADS_FIX_ADS = gx(GX.FIX_ADS, 'Google Ads: reclamele de căutare refăcute (erau toate „Nesatisfăcător”): 15 titluri, „Epilare Laser Timișoara” + prețul tăiat, -50% și numărătoarea în reclama reducerii; cele 50 vechi oprite', GX.fixAdsOps(), { transit: true });
+const GADS_FIX_CALL = gx(GX.FIX_CALL, 'Google Ads: butonul de apel cu numerele de acum (Timișoara 0750 452 002, Arad 0750 277 394); numărul vechi scos din cont', GX.callOps());
+const GADS_FIX_LINKS = gx(GX.FIX_LINKS, 'Google Ads: linkuri (sitelinks) și avantaje (callouts) pe Performance Max și HIFU Full Face, Red Sculpt, 40K Slim pe căutări; adresa clinicii', GX.linksOps());
+const GADS_FIX_SNIP = gx(GX.FIX_SNIP, 'Google Ads: lista tratamentelor („Servicii”) lângă reclame, pe toate cele 5 campanii', GX.snippetOps());
+const GADS_FIX_KW = gx(GX.FIX_KW, 'Google Ads: „epilare laser timișoara”, „epilare definitivă timișoara” și altele la exact și frază în grupul laserului', GX.kwLaserOps());
+const GADS_FIX_IMG = gx(GX.FIX_IMG, 'Google Ads: pozele clinicii și ale tratamentelor (fără text, fără înainte/după) lângă reclamele de căutare, pe grupuri', GX.searchImgOps());
+const GADS_FIX_BRAND = gx(GX.FIX_BRAND, 'Google Ads: numele Centrul360 și logo-ul lângă reclamele de căutare (TM și AR)', GX.searchBrandOps());
 // Search: the laser, the other salons' and clinics' names, the prices with the countdown and the new groups (after the launch)
 const GADS_EPIL = gx('gads-epil-tm-' + GX.DAY, 'Google Ads: grupul „Epilare laser” în căutările din Timișoara: 390 lei ședința la Full Body, garanție scrisă, doar 30 de pachete', GX.epilOps(), { transit: true });
 const GADS_ALT = gx('gads-alt-tm-' + GX.DAY, 'Google Ads: căutările pe numele altor saloane și clinici din Timișoara (doar cuvinte cheie), cu motivul să ne aleagă', GX.altOps(), { transit: true });
@@ -1330,7 +1340,7 @@ const bfEnd1h = new Date(Date.parse(require('./shop').BF.end) - 3599e3).toISOStr
 // (3.12 night: Performance Max has no line of the discount any more, so its after jobs are made only if one comes back; the
 // search ads of the discount, those with the countdown, are paused by the job that follows each job that made them)
 const GADS_AFTER = Object.keys(GX.PMAX).map((j) => gx(j.replace(GX.DAY, 'after-bf-2026-12-06'), 'Google Ads: liniile reducerii scoase din ' + GX.PMAX[j].name + ' la final', GX.pmaxAfterOps(j), { notBefore: bfEnd1h }))
-  .concat(['gads-alt-tm-', 'gads-more-tm-', 'gads-more-ar-', 'gads-epil-tm-'].map((p) => gx(p + 'after-bf-2026-12-06', 'Google Ads: reclamele cu „-50%” și numărătoarea oprite cu o oră înainte de finalul reducerii (' + p.replace(/^gads-|-$/g, '') + ')',
+  .concat(['gads-alt-tm-', 'gads-more-tm-', 'gads-more-ar-', 'gads-epil-tm-', 'gads-ads-fix-'].map((p) => gx(p + 'after-bf-2026-12-06', 'Google Ads: reclamele cu „-50%” și numărătoarea oprite cu o oră înainte de finalul reducerii (' + p.replace(/^gads-|-$/g, '') + ')',
     GX.searchAfterOps(p + GX.DAY), { notBefore: bfEnd1h })))
   .filter((j) => j.gads.ops.length);
 // the Card de Sărbători stops selling on 24.12 (card-sarbatori.js DEADLINE): an hour before, its search group, asset group and
@@ -1368,6 +1378,13 @@ const JOBS = [
   SITE_LASER_EL,
   LEADS_LASER_EL,
   GADS_STRENGTH,
+  GADS_FIX_CALL,
+  GADS_FIX_ADS,
+  GADS_FIX_LINKS,
+  GADS_FIX_SNIP,
+  GADS_FIX_KW,
+  GADS_FIX_IMG,
+  GADS_FIX_BRAND,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,

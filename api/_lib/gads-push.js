@@ -58,6 +58,8 @@ function prices(k, at) {
   ['gusa', 'fata', 'corp'].forEach((a) => [1, 2, 3].forEach((t) => pack(a + t, 'scara-' + a + '-' + t)));
   const one = (n, id) => { const p = f(id); v[n] = p.price; v[n + '~'] = p.full; };
   one('ff', 'hifu-full-face'); one('40k', 'cavitatie'); one('rs', 'radiofrecventa'); one('restart', 'restart');
+  // the laser's single session and its 6 sessions (3.12 evening, sold on /tratament-epilare; the same after the discount)
+  one('ep1', 'epilare-full-body'); one('ep6', 'epilare-full-body-x6'); v.ep1_pct = cut(v.ep1, v['ep1~']); v.ep6_pct = cut(v.ep6, v['ep6~']);
   v.lipoMin = zmin(f('liposonix')); v['lipo~'] = f('liposonix').full; v.lipo = f('liposonix').price;
   PV.set(key, v);
   return v;
@@ -316,7 +318,7 @@ function moreOps(k) {
 }
 // the jobs that make search ads, and the ads of the discount they make (a countdown title): paused an hour before the discount
 // ends (a job of its own per job, so one he never approves holds nothing back), by their place in the job
-const SEARCH_JOBS = () => ({ ['gads-epil-tm-' + DAY]: epilOps(), ['gads-alt-tm-' + DAY]: altOps(), ['gads-more-tm-' + DAY]: moreOps('tm'), ['gads-more-ar-' + DAY]: moreOps('ar') });
+const SEARCH_JOBS = () => ({ ['gads-epil-tm-' + DAY]: epilOps(), ['gads-alt-tm-' + DAY]: altOps(), ['gads-more-tm-' + DAY]: moreOps('tm'), ['gads-more-ar-' + DAY]: moreOps('ar'), [FIX_ADS]: fixAdsOps() });
 const isBfAd = (o) => { const c = o.adGroupAdOperation && o.adGroupAdOperation.create; return !!(c && c.ad.responsiveSearchAd && c.ad.responsiveSearchAd.headlines.some((h) => /COUNTDOWN/.test(h.text))); };
 function searchAfterOps(job) {
   const ops = SEARCH_JOBS()[job] || [];
@@ -562,6 +564,13 @@ const isKw = (o) => { const c = o.adGroupCriterionOperation && o.adGroupCriterio
 const isNeg = (o) => { const a = o.adGroupCriterionOperation && o.adGroupCriterionOperation.create, c = o.campaignCriterionOperation && o.campaignCriterionOperation.create; return !!((a && a.negative) || (c && c.negative)); };
 const host = (u) => u.replace(/^https:\/\/www\./, '');
 function show(job) {
+  if (job === FIX_ADS) {
+    const n = (k, bf) => fixAds(k).filter((x) => !!x.spec.bf === bf).length;
+    return ['Căutări: în fiecare din cele ' + de(Object.keys(FIX_AG.tm).length + Object.keys(FIX_AG.ar).length) + 'grupuri o reclamă nouă de 15 titluri și 4 descrieri (puterea era „Nesatisfăcător” la toate cele ' + de(FIX_OLD.length) + 'reclame): titlul 1 ce caută ea și orașul („Epilare Laser Timișoara”), titlul 2 oferta cu prețul tăiat („Full Body: ' + tx('{$ep} Lei, Nu {$ep~}', 'tm') + '”)',
+      'Plus reclama reducerii (' + (n('tm', true) + n('ar', true)) + '): titlul 2 „-50% la Toate Tratamentele”, „Se Termină în” cu numărătoarea sau „Doar Online, Până Duminică”; se oprește singură cu o oră înainte de final',
+      'Laserul: 8 ședințe ' + tx('{$ep}', 'tm') + ' lei în loc de ' + tx('{$ep~}', 'tm') + ' (-' + tx('{$ep_pct}', 'tm') + '%), o ședință ' + tx('{$ep1}', 'tm') + ' în loc de ' + tx('{$ep1~}', 'tm') + ', 6 ședințe ' + tx('{$ep6}', 'tm') + ' în loc de ' + tx('{$ep6~}', 'tm'),
+      'Cele ' + de(FIX_OLD.length) + 'reclame de acum se opresc în același pas'];
+  }
   if (job === 'gads-epil-tm-' + DAY) {
     const o = epilOps();
     return ['Timișoara, căutări: grupul „Epilare laser” spre ' + host(landing(NEW_GROUPS[0], 'tm')) + ', ' + de(count(o, isKw)) + 'cuvinte cheie (frază și exacte), ' + de(count(o, isNeg)) + 'negative (ceară, epilatoare, bărbați, față)',
@@ -772,6 +781,8 @@ function check() {
       VIDEOS.forEach((x) => { if (!fs.existsSync(path.join(__dirname, '../../brand_asset/ads', x.thumb))) bad.push('thumbnail missing: brand_asset/ads/' + x.thumb); });
     } catch (e2) { /* no files where the Worker runs */ }
   }
+  // the fix of 3.12 evening (the ads, the calls, the buttons, the laser keywords, the pictures)
+  fixCheck(bad, copy, ad);
   // the card's end: each job that sells it pauses it
   CARD_END_JOBS().forEach((job) => { if (cardEndOps(job).length !== 1) bad.push(job + ': the card’s end pauses ' + cardEndOps(job).length + ' things (1)'); });
   // 5.12, the owner: no Google ad leads to the Card de Sărbători
@@ -817,5 +828,262 @@ function strengthOps() {
   ops.push({ campaignOperation: { update: { resourceName: R('campaigns', IDS.tm.campaign), targetSpend: { cpcBidCeilingMicros: String(STRENGTH_CPC_TM * 1e6) } }, updateMask: 'targetSpend.cpcBidCeilingMicros' } });
   return ops;
 }
-module.exports = { strengthOps, DAY, IMG, IMG_V2, IMG_V3, IMG_V5, IMG_V6, IMG_V7, IMG_V8, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
+
+// ---------------------------------------------------------------- 3.12 evening, the fix (George, in Google Ads: the Arad HIFU gușă
+// ad shows „-50% la Toate Tratamentele - Se Termină în {COUNTDOWN(2026…” with strength „Nesatisfăcător”, „Apelează-ne” dials a
+// number he no longer has, the laser ad says no discount, few buttons). What the account held (GAQL, 3.12 17:49 UTC):
+//  - the countdown is right: Google's syntax is {COUNTDOWN(yyyy-MM-dd HH:mm:ss,daysBefore)} (developers.google.com „Customize
+//    responsive search ads”, support.google.com/google-ads/answer/6193743), ours {COUNTDOWN(2026-12-06 23:59:59,5)}, Sunday 6.12,
+//    every ad APPROVED. Google Ads lists a customizer as it is written; the searcher sees the time left („3 zile”)
+//  - all 50 search ads POOR („Nesatisfăcător”): a title pinned alone (the countdown alone on title 2, the rating alone on title 2),
+//    7-14 titles, 3-4 descriptions, few of the searched words in the titles. Now (FIX_ADS): in each of the 25 groups an ad of 15
+//    titles and 4 descriptions that stays, only title 1 pinned, with 3 choices of the group's offer, the searched words in the
+//    titles; in each group that had one, the discount's ad, title 1 pinned with 3 choices (-50%, the countdown, „Doar Online, Până
+//    Duminică”), paused an hour before the end (searchAfterOps). The 50 ads of before paused in the same job
+//  - the call: a single call asset, on the account, 0750 263 054 (an old number); none made by Google. Now (FIX_CALL): Timișoara's
+//    number on the account and on the Timișoara search and Performance Max campaigns, Arad's on the two Arad ones (a campaign's own
+//    wins over the account's; with ours on every level Google adds no call asset of its own)
+//  - the promotion „până la 50%” (gads-promo-2026-12-02, made before the end moved) ends 4.12: gads-promo-2026-12-04 (ads-once.js)
+//    links it again until 6.12 on Friday night, nothing to add here
+//  - Performance Max had no sitelink, callout or call; the search no HIFU Full Face, Red Sculpt or 40K Slim sitelink (FIX_LINKS);
+//    the treatments as a structured snippet („Servicii”, Google's Romanian header) on all five (FIX_SNIP, apart: a refused header
+//    holds nothing else back)
+const FIX_DAY = '2026-12-03';
+const FIX_ADS = 'gads-ads-fix-' + FIX_DAY, FIX_CALL = 'gads-call-' + FIX_DAY, FIX_LINKS = 'gads-links-' + FIX_DAY, FIX_SNIP = 'gads-snippets-' + FIX_DAY;
+// the search ad groups (GAQL 3.12) and the ads enabled in them then (adGroupId~adId), all POOR
+const FIX_AG = {
+  tm: { epilare: '203200495192', 'alt-epilare': '205485467431', 'alt-clinici': '205313817569', faciale: '202277231749', 'hifu-gusa': '208282481171', lifting: '209365137824',
+    riduri: '209365138744', grasime: '209365076104', liposonix: '209365076824', '40k-slim': '209365078504', 'red-sculpt': '209365143824', celulita: '209365077104',
+    ems: '209365145664', brand: '203266710395', clinica: '208303491571' },
+  ar: { 'hifu-gusa': '209365160384', lifting: '203303476780', riduri: '201289744294', grasime: '209365162504', liposonix: '209365163424', '40k-slim': '209365166104',
+    'red-sculpt': '209365165424', celulita: '209365164464', brand: '203303477660', clinica: '202250720123' },
+};
+const FIX_OLD = ['203200495192~833490222429', '203200495192~833490222432', '209365077104~833490223908', '209365077104~833549241772', '202277231749~833493553668',
+  '202277231749~833493553671', '209365160384~833494140210', '209365160384~833545235962', '203303476780~833494140213', '203303476780~833545235968', '201289744294~833494140216',
+  '201289744294~833545188649', '209365162504~833494140219', '209365162504~833625293477', '209365163424~833494140222', '209365163424~833625293480', '209365166104~833494140225',
+  '209365166104~833625293645', '209365165424~833494140228', '209365165424~833625293642', '209365164464~833494140231', '209365164464~833625293507', '203303477660~833494140234',
+  '203303477660~833625293648', '202250720123~833494140237', '202250720123~833625294644', '205485467431~833545235887', '205485467431~833625258683', '209365138744~833545235935',
+  '209365138744~833549241757', '208282481171~833545250131', '208282481171~833549241751', '209365137824~833545250143', '209365137824~833549241754', '209365076104~833549241760',
+  '209365076104~833625291101', '209365076824~833549241763', '209365076824~833625291104', '209365078504~833549241766', '209365078504~833625292790', '209365143824~833549241769',
+  '209365143824~833625292787', '209365145664~833549241775', '209365145664~833625293189', '203266710395~833549241778', '203266710395~833625293192', '208303491571~833549241781',
+  '208303491571~833625293204', '205313817569~833625276218', '205313817569~833625276221'];
+// title 1, pinned: three choices of the group's offer (prices of the page it lands on, the same after the discount)
+const FACE3 = ['Ten Luminos: {$fata2/s} Lei/Ședință', '6 Ședințe, -{$fata2_pct}%: {$fata2} Lei', 'Pachet Față: {$fata2} Lei, Nu {$fata2~}'];
+const CORP2 = ['Corp: {$corp2/s} Lei/Ședință, -{$corp2_pct}%', '6 Ședințe, -{$corp2_pct}%: {$corp2} Lei', 'Pachet Corp: {$corp2} Lei, Nu {$corp2~}'];
+const CORP1 = ['Primul Pas: {$corp1/s} Lei/Ședință', '3 Ședințe, -{$corp1_pct}%: {$corp1} Lei', 'Pachet Corp: {$corp1} Lei, Nu {$corp1~}'];
+const HG3 = ['HIFU Gușă: {$hg} Lei, Nu {$hg~}', 'HIFU Gușă, -{$hg_pct}%: {$hg} Lei', 'Pachet Gușă: {$gusa2/s} Lei/Ședință'];
+// the laser (George, 3.12: the ad must say the reduction): 8 sessions, one session, 6 sessions, each with its crossed price
+const EPIL_LINES = ['Full Body: {$ep} Lei, Nu {$ep~}', 'O Ședință: {$ep1} Lei, Nu {$ep1~}', '6 Ședințe: {$ep6} Lei, Nu {$ep6~}'];
+const EPIL_D = ['Full Body, 8 ședințe: {$ep} lei în loc de {$ep~} (-{$ep_pct}%), {$ep/8} lei/ședință.',
+  'O ședință Full Body: {$ep1} lei în loc de {$ep1~}. 6 ședințe: {$ep6} lei în loc de {$ep6~}.'];
+const FIX_H1 = {
+  'hifu-gusa': HG3, lifting: FACE3, riduri: FACE3, faciale: FACE3, grasime: CORP2, liposonix: CORP2, '40k-slim': CORP2, celulita: CORP1, 'red-sculpt': CORP1,
+  ems: ['EMS, Zero Efort', 'Până la 20.000 de Contracții', 'Zero Efort, Mușchi Tonifiați'], brand: ['Prețul Final, Afișat pe Site', 'Programare Online în 1 Minut', 'Ofertele Centrul360'],
+  clinica: ['HIFU, Liposonix, Red Sculpt', 'Pachet Gușă: {$gusa2/s} Lei/Ședință', 'HIFU Gușă: {$hg} Lei, Nu {$hg~}'],
+  epilare: ['Full Body: {$ep} Lei, Nu {$ep~}', 'Full Body 8 Ședințe, -{$ep_pct}%', T.fb], 'alt-epilare': ['Compară: {$ep/8} Lei/Ședință', 'Full Body: {$ep} Lei, Nu {$ep~}', T.fb],
+  'alt-clinici': ['HIFU Gușă: {$hg} Lei, Nu {$hg~}', 'HIFU Gușă, -{$hg_pct}%: {$hg} Lei', 'Compară Înainte să Alegi'],
+};
+// the searched words in the titles (first in the pool, so they are never cut)
+const FIX_ADD = {
+  'hifu-gusa': ['Tratament Gușă {C}', 'HIFU pe Gușă, Fără Bisturiu'], lifting: ['Lifting Facial în {C}', 'HIFU Facial Fără Operație'],
+  riduri: ['Tratament Riduri Fără Ace', 'Tratament Antirid {C}'], grasime: ['Grăsime Abdominală?', 'Slăbire Burtă Fără Operație'],
+  liposonix: ['Liposonix, Fără Operație', 'Liposonix Preț {C}'], '40k-slim': ['40K Slim Preț {C}', 'Ultrasunete pe Burtă'],
+  'red-sculpt': ['Piele Lăsată pe Abdomen?', 'Piele Lăsată pe Brațe'], celulita: ['Celulită pe Coapse și Fese', 'Anticelulitic Fără Ace'],
+  ems: ['Electrostimulare {C}', 'Tonifiere Abdomen și Fese', 'Electrostimulare Musculară'], brand: ['Centrul 360 {C}', 'Prețurile Centrul360', 'Programare Centrul360', 'Clinica Centrul360', 'Centrul360, Clinică Estetică'],
+  clinica: ['Centru Estetic {C}', 'Tratamente Estetice {C}', 'Medicină Estetică {C}'],
+  epilare: ['Epilare Laser {C}', 'Epilare Full Body {C}'],
+  'alt-epilare': ['Epilare Laser în {C}', 'O Ședință: {$ep1} Lei, Nu {$ep1~}', '6 Ședințe: {$ep6} Lei, Nu {$ep6~}'],
+  'alt-clinici': ['HIFU Gușă în {C}', 'Bărbie Dublă Fără Operație', 'Tratamente Estetice {C}', 'Ultrasunete Focalizate HIFU', 'Medicină Estetică {C}'],
+  faciale: ['Curățare Facială {C}', 'Tratament Ten {C}', 'Tratament Facial în {C}', 'Ten Tern? Ten Luminos', 'HIFU Full Face și Restart'],
+};
+const FIX_PROOF = (cases) => [T.proof].concat(cases ? [T.cases] : [], [T.noace, T.book, T.price, T.online]);
+const FIX_D_PRICE = 'Fără ace, fără operație. Prețul final e pe site; alegi ziua și ora în 1 minut.';
+const DISCOUNT_H1 = [T.all, T.cd, 'Doar Online, Până Duminică'];
+// title 1 as the competitors' rich ads (George, 3.12: „Epilare Laser Timișoara | Full Body 390 Lei/Ședință”): what she searched and
+// the city, three choices; title 2 the offer (FIX_H1, above) or, in the discount's ad, the discount (DISCOUNT_H1)
+const FIX_KWH = {
+  'hifu-gusa': ['HIFU Gușă {C}', 'Tratament Gușă {C}', 'Bărbie Dublă {C}'], lifting: ['HIFU Full Face {C}', 'Lifting Facial {C}', 'Lifting cu HIFU {C}'],
+  riduri: ['Tratament Riduri {C}', 'Tratament Antirid {C}', 'Riduri Fără Injecții {C}'], grasime: ['Slăbire Localizată {C}', 'Grăsime Abdominală {C}', 'Slăbire Burtă {C}'],
+  liposonix: ['Liposonix {C}', 'Liposonix Preț {C}', 'Liposonix Burtă {C}'], '40k-slim': ['40K Slim {C}', '40K Slim Preț {C}', 'Ultrasunete Burtă {C}'],
+  'red-sculpt': ['Red Sculpt {C}', 'Piele Lăsată {C}', 'Fermitate Corp {C}'], celulita: ['Tratament Celulită {C}', 'Celulită Coapse {C}', 'Anticelulitic {C}'],
+  ems: ['EMS {C}', 'Electrostimulare {C}', 'Tonifiere {C}'], brand: ['Centrul360 {C}', 'Centrul 360 {C}', 'Site Oficial Centrul360'],
+  clinica: ['Clinică Estetică {C}', 'Centru Estetic {C}', 'Medicină Estetică {C}'], epilare: ['Epilare Laser {C}', 'Epilare Full Body {C}', 'Laser Elysion Pro U {C}'],
+  'alt-epilare': ['Epilare Laser {C}', 'Epilare Full Body {C}', 'Laser Elysion Pro U {C}'], 'alt-clinici': ['Clinică Estetică {C}', 'HIFU Gușă {C}', 'Tratament Gușă {C}'],
+  faciale: ['Tratament Facial {C}', 'Curățare Facială {C}', 'Tratament Ten {C}'],
+};
+// one ad: h1 (3, pinned) and the pool, cut to 15 titles as Google would show them (filled, no two the same)
+function fixSpec(base, h1, h2, pool, d, k) {
+  const seen = new Set(h1.concat(h2).map((s) => tx(s, k))), h = [];
+  uniq(pool).forEach((s) => { const t = tx(s, k); if (!seen.has(t) && h.length < 15 - h1.length - h2.length) { seen.add(t); h.push(s); } });
+  return Object.assign({}, base, { h1, h2, h, d: uniq(d).filter((x) => !!x).slice(0, 4) });
+}
+// the ads of a city: { key, ag, url, p1, spec } (spec: rsaTexts's shape; bf: the discount's)
+function fixAds(k) {
+  const out = [];
+  for (const key of Object.keys(FIX_AG[k])) {
+    const g = GP.GROUPS.find((x) => x.key === key), n = NEW_GROUPS.find((x) => x.key === key);
+    const add = FIX_ADD[key] || [];
+    let stay, page, p1, bfUrl, bfPool, bfD, ctx;
+    if (g) {
+      ctx = { cases: g.cases !== false };
+      page = (g.o && g.o.url) || g.path; p1 = g.p1;
+      const pool = add.concat(g.h, g.o ? g.o.h1 : [], FIX_PROOF(ctx.cases));
+      stay = fixSpec(ctx, FIX_KWH[key], FIX_H1[key], pool, [g.o && g.o.d, g.d[0], ctx.cases ? D.proof : D.rate, FIX_D_PRICE, g.d[1]], k);
+      if (PX_IN[k].includes(key) && PX[key].bf) { bfUrl = PX[key].url || g.path; bfPool = PX[key].h.concat(pool); bfD = PX[key].d; }
+    } else {
+      const a0 = n.ads.find((a) => !a.bf), b = n.ads.find((a) => a.bf);
+      ctx = { cases: !!a0.cases, laser: !!a0.laser };
+      page = a0.url || n.path; p1 = n.p1;
+      const laser = key === 'epilare' || key === 'alt-epilare';
+      const pool = add.concat(laser ? EPIL_LINES : [], a0.h1 || [], a0.h2 || [], a0.h || [], laser ? [] : FIX_PROOF(ctx.cases));
+      const d = key === 'epilare' ? EPIL_D.concat([D.guar30, D.laserProof]) : key === 'alt-epilare' ? [a0.d[0], EPIL_D[1], D.guar, D.laserProof] : a0.d.concat([D.price, ctx.cases ? D.proof : D.rate]);
+      stay = fixSpec(ctx, FIX_KWH[key], FIX_H1[key], pool, d, k);
+      if (b) { bfUrl = b.url || n.path; bfPool = (b.h || []).concat(pool); bfD = b.d; }
+    }
+    out.push({ key, ag: FIX_AG[k][key], url: page, p1, spec: stay });
+    if (bfUrl) out.push({ key, ag: FIX_AG[k][key], url: bfUrl, p1, spec: fixSpec(Object.assign({ bf: true }, ctx), FIX_KWH[key], DISCOUNT_H1, bfPool.concat(FIX_H1[key]), bfD.concat([ctx.cases ? D.proof : D.rate, D.price]), k) });
+  }
+  return out;
+}
+const fixAdsOps = () => Object.keys(CITIES).flatMap((k) => fixAds(k).map((a) => rsa(R('adGroups', a.ag), rsaTexts(a.spec, k), url(a.url, k), a.p1, CITIES[k].slug)))
+  .concat(FIX_OLD.map((id) => ({ adGroupAdOperation: { update: { resourceName: R('adGroupAds', id), status: 'PAUSED' }, updateMask: 'status' } })));
+
+// the calls: the clinics' numbers (as on the site), the old account-level one off
+const PHONE = { tm: '0750 452 002', ar: '0750 277 394' };
+const OLD_CALL = '445080465661'; // 0750 263 054, the account's call asset (GAQL 3.12), source ADVERTISER
+const CAMPS = { tm: [IDS.tm.campaign, '24589047554', '24589165865'], ar: [IDS.ar.campaign, '24595363828'] }; // search, Performance Max (Demand Gen: the account's)
+function callOps() {
+  const ops = [{ customerAssetOperation: { remove: R('customerAssets', OLD_CALL + '~CALL') } }];
+  let tmp = -1;
+  for (const k of Object.keys(CITIES)) {
+    const a = R('assets', tmp--);
+    ops.push({ assetOperation: { create: { resourceName: a, callAsset: { countryCode: 'RO', phoneNumber: PHONE[k] } } } });
+    if (k === 'tm') ops.push({ customerAssetOperation: { create: { asset: a, fieldType: 'CALL' } } });
+    CAMPS[k].forEach((c) => ops.push({ campaignAssetOperation: { create: { campaign: R('campaigns', c), asset: a, fieldType: 'CALL' } } }));
+  }
+  return ops;
+}
+// the buttons: sitelinks and callouts on Performance Max, the treatments missing from the search sitelinks; every link a page of the
+// site that answers 200 (checked 3.12), with the clinic (?oras=)
+const SL = {
+  offers: { t: 'Toate Ofertele', d1: 'Tratamente și prețuri', d2: 'Prețul final, afișat pe site', path: 'oferte' },
+  book: { t: 'Programează-te Online', d1: 'Alegi ziua și ora în 1 minut', d2: 'Plătești online, cu cardul', path: 'programare' },
+  cases: { t: 'Rezultate Reale', d1: 'Înainte și după, din clinică', d2: '{PR}', full: SITE + '/#rezultate' },
+  clinic: { t: 'Clinica din {C}', d1: '{A}', d2: 'Nota {R} pe Google', path: '{c}' },
+  laser: { t: 'Epilare Laser Full Body', d1: '8 ședințe: {$ep} lei, nu {$ep~}', d2: 'O ședință: {$ep1} lei, nu {$ep1~}', path: 'tratament-epilare' },
+  gusa: { t: 'HIFU Gușă', d1: 'Frecvent o ședință, fără ace', d2: 'Contur definit al bărbiei', path: 'tratament-hifu' },
+  face: { t: 'HIFU Full Face', d1: 'Lifting fără operație', d2: 'Piele mai fermă, fără ace', path: 'tratament-hifu-full-face' },
+  lipo: { t: 'Liposonix', d1: 'Ultrasunete pe grăsime', d2: 'Burtă și talie, fără ace', path: 'tratament-liposonix' },
+  rs: { t: 'Red Sculpt', d1: 'Piele lăsată și celulită', d2: 'Burtă, brațe și coapse', path: 'tratament-radiofrecventa' },
+  k40: { t: '40K Slim', d1: 'Ultrasunete pe grăsime', d2: 'Fără durere, fără pauză', path: 'tratament-cavitatie' },
+};
+const CO = ['Fără Ace', 'Fără Operație', 'Rezervare Online', 'Plată Online cu Cardul', '{PN}', 'Nota {R} pe Google'];
+// the address, until the Business Profile is linked (Google shows the location asset only from it)
+const ADDR = '{A}, {C}';
+const LINKS = [
+  { k: 'tm', c: IDS.tm.campaign, sl: ['face', 'rs', 'k40'], co: [ADDR] },
+  { k: 'ar', c: IDS.ar.campaign, sl: ['face', 'rs', 'k40'], co: [ADDR] },
+  { k: 'tm', c: '24589047554', sl: ['laser', 'offers', 'book', 'cases', 'clinic'], co: CO.concat(['Aparat Certificat Medical', 'Garanție Scrisă la Laser', ADDR]), laser: true },
+  { k: 'tm', c: '24589165865', sl: ['gusa', 'face', 'lipo', 'rs', 'k40', 'offers', 'book', 'cases'], co: CO.concat(['Rezultate Reale', ADDR]) },
+  { k: 'ar', c: '24595363828', sl: ['gusa', 'face', 'lipo', 'rs', 'k40', 'offers', 'book', 'cases'], co: CO.concat(['Rezultate Reale', ADDR]) },
+];
+const slUrl = (s, k) => s.full || url(s.path, k);
+function linksOps() {
+  const ops = [];
+  let tmp = -1;
+  for (const L of LINKS) {
+    for (const key of L.sl) {
+      const s = SL[key], a = R('assets', tmp--);
+      ops.push({ assetOperation: { create: { resourceName: a, finalUrls: [slUrl(s, L.k)], sitelinkAsset: { linkText: tx(s.t, L.k), description1: tx(s.d1, L.k), description2: tx(s.d2, L.k) } } } });
+      ops.push({ campaignAssetOperation: { create: { campaign: R('campaigns', L.c), asset: a, fieldType: 'SITELINK' } } });
+    }
+    for (const t of L.co) {
+      const a = R('assets', tmp--);
+      ops.push({ assetOperation: { create: { resourceName: a, calloutAsset: { calloutText: tx(t, L.k) } } } });
+      ops.push({ campaignAssetOperation: { create: { campaign: R('campaigns', L.c), asset: a, fieldType: 'CALLOUT' } } });
+    }
+  }
+  return ops;
+}
+const SNIP = { tm: ['HIFU', 'Liposonix', 'Red Sculpt', '40K Slim', 'Epilare Laser', 'BioLifting', 'EMS'], ar: ['HIFU', 'Liposonix', 'Red Sculpt', '40K Slim', 'BioLifting'] };
+function snippetOps() {
+  const ops = [];
+  let tmp = -1;
+  for (const L of LINKS) {
+    const a = R('assets', tmp--), values = L.laser ? ['Epilare Laser Full Body', 'Inghinal și Axile', 'Picioare', 'Brațe', 'Spate'] : SNIP[L.k];
+    ops.push({ assetOperation: { create: { resourceName: a, structuredSnippetAsset: { header: 'Servicii', values } } } });
+    ops.push({ campaignAssetOperation: { create: { campaign: R('campaigns', L.c), asset: a, fieldType: 'STRUCTURED_SNIPPET' } } });
+  }
+  return ops;
+}
+// the laser searches (George searched „epilare laser timișoara” and saw only a competitor): the same words exact, and phrases
+// the group missed (phrase „epilare laser {c}” and „epilare definitiva {c}” were there; the TM ceiling went to 9 lei at 17:49)
+const FIX_KW = 'gads-kw-laser-' + FIX_DAY;
+const LASER_KW = { exact: ['epilare laser {c}', 'epilare definitiva {c}', 'epilare laser full body', 'epilare definitiva laser {c}', 'epilare laser definitiva {c}'],
+  phrase: ['epilare {c}', 'epilare laser definitiva', 'laser epilare {c}', 'epilare laser pret {c}'] };
+const kwLaserOps = () => [].concat(LASER_KW.exact.map((w) => kwOp(R('adGroups', FIX_AG.tm.epilare), fill(w, 'tm'), 'EXACT')), LASER_KW.phrase.map((w) => kwOp(R('adGroups', FIX_AG.tm.epilare), fill(w, 'tm'))));
+// the pictures and the name with the logo next to the search ads, as in the competitors' (George, 3.12): the clean pictures already in
+// the library (no text laid over, no before/after; Google's image rules), by group; the name and the logo on the two search
+// campaigns. Apart from the rest: Google allows them only to accounts it finds eligible, a refusal holds nothing else back
+const FIX_IMG = 'gads-search-img-' + FIX_DAY, FIX_BRAND = 'gads-search-brand-' + FIX_DAY;
+const P_LASER = ['gads6-laser-1x1.jpg', 'gads6-laser-191.jpg', 'gads3-elysion-1x1.jpg', 'gads3-elysion-191.jpg'];
+const P_GUSA = ['gads6-hifu-gusa-1x1.jpg', 'gads6-hifu-gusa-191.jpg', 'gads7-hifu-gusa-clean-1x1.jpg', 'gads7-hifu-gusa-clean-191.jpg'];
+const P_FATA = ['gads6-hifu-fata-1x1.jpg', 'gads6-hifu-fata-191.jpg', 'gads7-hifu-fata-clean-1x1.jpg', 'gads7-hifu-fata-clean-191.jpg'];
+const P_LIPO = ['gads6-liposonix-1x1.jpg', 'gads6-liposonix-191.jpg', 'gads3-corp-talie-1x1.jpg', 'gads3-corp-talie-191.jpg'];
+const P_CORP = ['gads3-corp-talie-1x1.jpg', 'gads3-corp-talie-191.jpg'];
+const P_ROOM = { tm: ['gads2-tm-sala-1x1.jpg', 'gads2-tm-sala-191.jpg', 'gads2-tm-receptie-1x1.jpg', 'gads2-tm-receptie-191.jpg'], ar: ['gads2-ar-camera-1x1.jpg', 'gads2-ar-camera-191.jpg', 'gads2-ar-sala-191.jpg'] };
+const SEARCH_PICS = { epilare: P_LASER, 'alt-epilare': P_LASER, 'hifu-gusa': P_GUSA, 'alt-clinici': P_GUSA, clinica: P_GUSA, lifting: P_FATA, riduri: P_FATA, faciale: P_FATA,
+  grasime: P_LIPO, liposonix: P_LIPO, '40k-slim': P_CORP, 'red-sculpt': P_CORP, celulita: P_CORP, ems: P_CORP, brand: null };
+const searchPics = (key, k) => SEARCH_PICS[key] || P_ROOM[k];
+const searchImgOps = () => Object.keys(CITIES).flatMap((k) => Object.entries(FIX_AG[k]).flatMap(([key, ag]) => searchPics(key, k).map((f) => ({ adGroupAssetOperation: { create: { adGroup: R('adGroups', ag), asset: pic(f), fieldType: 'AD_IMAGE' } } }))));
+function searchBrandOps() {
+  const ops = [{ assetOperation: { create: { resourceName: R('assets', -1), textAsset: { text: BUSINESS } } } }];
+  Object.keys(CITIES).forEach((k) => ops.push({ campaignAssetOperation: { create: { campaign: R('campaigns', IDS[k].campaign), asset: R('assets', -1), fieldType: 'BUSINESS_NAME' } } },
+    { campaignAssetOperation: { create: { campaign: R('campaigns', IDS[k].campaign), asset: pic(LOGO), fieldType: 'LOGO' } } }));
+  return ops;
+}
+// the checks of the fix (check() adds them): Google's counts for a strong ad, the pins, no group left without an ad that stays,
+// every old ad's group with a new one, the buttons by the rules
+function fixCheck(bad, copy, ad) {
+  const words = (x) => ' ' + String(x).toLowerCase().trim().split(/\s+/).join(' ') + ' ';
+  const campNeg = GP.NEGATIVES.filter((w) => !GP.NEG_OFF.includes(w) && w !== 'epilare').concat([CITIES.tm.other], GP.NEG_ADD, CITIES.tm.neg);
+  for (const k of Object.keys(CITIES)) {
+    const list = fixAds(k);
+    list.forEach((a) => {
+      const at = 'fix ' + k + ' ' + a.key + (a.spec.bf ? ' (discount)' : ''), t = rsaTexts(a.spec, k);
+      ad(at, a.spec, t, k, a.spec);
+      if (t.heads.length !== 15 || t.descs.length !== 4) bad.push(at + ': ' + t.heads.length + ' titles, ' + t.descs.length + ' descriptions (15 and 4 for a strong ad)');
+      const p1 = t.heads.filter((h) => h.pinnedField === 'HEADLINE_1').length, p2 = t.heads.filter((h) => h.pinnedField === 'HEADLINE_2').length;
+      if (p1 !== 3 || p2 !== 3 || t.heads.some((h) => h.pinnedField && !/^HEADLINE_[12]$/.test(h.pinnedField))) bad.push(at + ': pins ' + p1 + ' on title 1, ' + p2 + ' on title 2 (3 and 3)');
+      if (!t.heads.filter((h) => h.pinnedField === 'HEADLINE_1').every((h) => h.text.includes(CITIES[k].name) || /Centrul360/.test(h.text))) bad.push(at + ': a title 1 without the city');
+      if (/\{\$/.test(JSON.stringify(t))) bad.push(at + ': a price not filled');
+    });
+    Object.keys(FIX_AG[k]).forEach((key) => { if (!list.some((a) => a.key === key && !a.spec.bf)) bad.push('fix ' + k + ' ' + key + ': no ad that stays'); });
+  }
+  const ags = new Set(Object.values(FIX_AG).flatMap((m) => Object.values(m)));
+  FIX_OLD.forEach((id) => { if (!ags.has(id.split('~')[0])) bad.push('fix: the old ad ' + id + ' is in a group with no new ad'); });
+  if (uniq(FIX_OLD).length !== FIX_OLD.length) bad.push('fix: an old ad twice');
+  if (Object.values(PHONE).some((p) => !/^0\d{3} \d{3} \d{3}$/.test(p)) || PHONE.tm === PHONE.ar) bad.push('fix: the phone numbers');
+  if (/263 ?054/.test(JSON.stringify(callOps().filter((o) => o.assetOperation)))) bad.push('fix: the old number made again');
+  for (const L of LINKS) {
+    const urls = L.sl.map((key) => slUrl(SL[key], L.k));
+    if (uniq(urls).length !== urls.length) bad.push('fix links ' + L.c + ': two sitelinks to the same page');
+    L.sl.forEach((key) => { const s = SL[key]; copy('fix sitelink', tx(s.t, L.k), 25, { cases: true, laser: true }); [s.d1, s.d2].forEach((x) => copy('fix sitelink line', tx(x, L.k), 35, { cases: true, laser: true })); });
+    L.co.forEach((t) => copy('fix callout', tx(t, L.k), 25, { cases: true, laser: !!L.laser }));
+    if (!L.laser && L.co.some((t) => /garan/i.test(t))) bad.push('fix: the guarantee outside the laser');
+  }
+  // the laser keywords: new (not made by gads-epil-tm), by the rules, not blocked by the group's or the campaign's negatives
+  const ep = NEW_GROUPS[0], had = new Set(ep.kw.map((w) => fill(w, 'tm') + '|PHRASE').concat((ep.exact || []).map((w) => fill(w, 'tm') + '|EXACT')));
+  kwLaserOps().forEach((o) => { const c = o.adGroupCriterionOperation.create, w = c.keyword.text, m = c.keyword.matchType;
+    if (had.has(w + '|' + m)) bad.push('fix laser keyword made already: ' + w + ' ' + m); had.add(w + '|' + m);
+    if (!/^[a-z0-9 ]+$/.test(w)) bad.push('fix laser keyword „' + w + '”');
+    ep.neg.concat(NEG_MORE, campNeg).forEach((n) => { if (words(w).includes(words(n))) bad.push('fix laser keyword „' + w + '” blocked by „' + n + '”'); }); });
+  // the pictures: each one in the library (pic throws), a square and a landscape per group, at most 20
+  for (const k of Object.keys(CITIES)) Object.keys(FIX_AG[k]).forEach((key) => { const ps = searchPics(key, k), kinds = ps.map(kindOf);
+    ps.forEach((f) => { try { pic(f); } catch (e) { bad.push('fix pictures ' + key + ': ' + e.message); } if (/^gads[5-7]-.*-(tm|ar)-|^gads8-/.test(f)) bad.push('fix pictures ' + key + ': text laid over ' + f); });
+    if (!kinds.includes('MARKETING_IMAGE') || !kinds.includes('SQUARE_MARKETING_IMAGE')) bad.push('fix pictures ' + k + ' ' + key + ': a square and a landscape'); });
+  try { pic(LOGO); } catch (e) { bad.push('fix brand: ' + e.message); }
+  snippetOps().filter((o) => o.assetOperation).forEach((o) => { const v = o.assetOperation.create.structuredSnippetAsset.values; if (v.length < 3 || v.length > 10 || v.some((x) => [...x].length > 25)) bad.push('fix snippet ' + v.join(', ')); });
+}
+module.exports = { FIX_KW, FIX_IMG, FIX_BRAND, kwLaserOps, searchImgOps, searchBrandOps, FIX_ADS, FIX_CALL, FIX_LINKS, FIX_SNIP, fixAds, fixAdsOps, callOps, linksOps, snippetOps, strengthOps, DAY, IMG, IMG_V2, IMG_V3, IMG_V5, IMG_V6, IMG_V7, IMG_V8, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
   epilOps, altOps, moreOps, bidOps, budgetAfterLaunchOps, pmaxOps, pmaxAfterOps, searchAfterOps, cardEndOps, CARD_END_JOBS, cardEndAt, dgOps, dgStartOps, DG_VIDEO_JOB, DG_VIDEO, VIDEOS, dgVideoOps, show, picsOf, newTexts, pxTexts, tx, cdEnd, prices, launchAt, check };
