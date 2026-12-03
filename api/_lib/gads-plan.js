@@ -432,6 +432,12 @@ function cardOps(at) {
   let tmp = -1;
   return Object.keys(CITIES).flatMap((k) => sitelinkOps(R('campaigns', IDS[k].campaign), tmp--, s, k));
 }
+// 5.12, the owner: the Card de Sărbători out of every Google ad. gads-card-2026-12-02 linked its sitelink to both search campaigns
+// (each city: the asset, then its link): those links removed, by their place in that job (made at a moment the card was on sale)
+function cardOffOps() {
+  const ops = (() => { const s = cardSitelink(); let tmp = -1; return Object.keys(CITIES).flatMap((k) => sitelinkOps(R('campaigns', IDS[k].campaign), tmp--, s, k)); })();
+  return ops.map((o, i) => (o.campaignAssetOperation && o.campaignAssetOperation.create ? { campaignAssetOperation: { remove: '{made:gads-card-2026-12-02:' + i + '}' } } : null)).filter(Boolean);
+}
 
 // the prices next to the ads (2.12): per area, the entry treatments and the recommended package (tier 2 of LADDER), at the
 // site's price at `at` (api/_lib/shop.js catalog: the Black Friday price, after it the usual online price; a package at its
@@ -556,7 +562,7 @@ function check() {
     // the sitelinks that serve after the launch: 1.12's but the ones it swaps, the swapped ones, the added ones, the card
     const g1 = gsearch(k), at1 = madeAt(k);
     SITELINKS_FIX.forEach((f) => { const i = at1.sl[fill(f.was, k)]; if (i == null || !((g1[i + 1] || {}).campaignAssetOperation || {}).create) bad.push(k + ' sitelink „' + f.was + '”: not where 1.12 made it'); });
-    SITELINKS.filter((s) => !SITELINKS_FIX.some((f) => f.was === s.t)).concat(SITELINKS_FIX, SITELINKS_ADD, [card])
+    SITELINKS.filter((s) => !SITELINKS_FIX.some((f) => f.was === s.t)).concat(SITELINKS_FIX, SITELINKS_ADD)
       .forEach((s) => { copy('sitelink', PXF(s.t, k), LIMITS.sl); [s.d1, s.d2].forEach((x) => copy('sitelink line', PXF(x, k), LIMITS.sld)); });
     // 3.12 night: the launch's new lines by the push's rules (the offer, the guarantee only at the laser, results only where the
     // page shows cases, the discount only where it ends with it: a sitelink with its end date), each price the same after the discount
@@ -614,4 +620,4 @@ function check() {
 
 module.exports = { CALLOUTS_FIX, launchTexts, CITIES, IDS, GROUPS, NEGATIVES, NEG_ADD, NEG_OFF, BUYERS, SITELINKS_FIX, H_ALL, D_ALL, gsearch, conversions, madeAt, layoutLine, PIN, budgetOps, startOps, launchOps,
   launchShow, measureOps, acaOffOps,
-  promoOps, cardOps, PRICES, priceAssets, priceOps, priceSwitchOps, adTexts, check, url, fill, C };
+  promoOps, cardOps, cardOffOps, PRICES, priceAssets, priceOps, priceSwitchOps, adTexts, check, url, fill, C };

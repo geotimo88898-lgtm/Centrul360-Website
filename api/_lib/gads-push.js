@@ -218,14 +218,7 @@ const NEW_GROUPS = [
       { bf: true, url: 'tratament-restart', h1: [T.all], h2: [T.cd],
         h: ['Restart: {$restart} Lei, Nu {$restart~}', 'Tratamente Faciale {C}', T.proof, 'Fără Timp de Recuperare', T.book],
         d: ['Restart: {$restart} lei în loc de {$restart~}. Exfoliem blând și rehidratăm, pentru un ten luminos.', D.bf, D.rate] }] },
-  // the Card de Sărbători as the gift she looks for (what she pays first, then what she gets: one line, never apart)
-  { key: 'cadou', name: 'Card cadou', full: SITE + '/card-sarbatori', p1: 'card-cadou', job: { tm: 'gads-more-tm-' + DAY, ar: 'gads-more-ar-' + DAY }, card: true,
-    kw: ['voucher spa {c}', 'voucher cadou {c}', 'card cadou {c}', 'voucher masaj {c}', 'voucher salon {c}', 'cadou pentru ea {c}', 'cadou craciun pentru ea', 'cadou de sarbatori pentru ea',
-      'voucher cosmetica', 'card cadou cosmetica'],
-    ads: [
-      { h1: ['Plătești {$card}. Primești {$card+}.'], h2: ['BioLifting Cadou, Plată Online', T.proof],
-        h: ['Cardul de Sărbători', 'Cadou pentru Ea de Sărbători', 'Orice Tratament din Listă', 'Pentru Tine sau Cadou', 'Card Cadou de Tratamente', 'Plătești Online în 1 Minut'],
-        d: ['Plătești {$card} lei. Primești {$card+} lei în tratamente la Centrul360, în {C}.', 'Plătit online, cardul vine cu o ședință de BioLifting cadou.', D.rate] }] },
+  // (5.12, the owner: the Card de Sărbători out of every Google ad; its search group „Card cadou” is no longer made)
 ];
 const groupsIn = (k) => NEW_GROUPS.filter((g) => !g.only || g.only === k);
 const jobOf = (g, k) => (typeof g.job === 'string' ? g.job : g.job[k]);
@@ -460,7 +453,7 @@ function cardEndOps(job) {
     return null;
   }).filter(Boolean);
 }
-const CARD_END_JOBS = () => ['gads-more-tm-' + DAY, 'gads-more-ar-' + DAY];
+const CARD_END_JOBS = () => []; // 5.12: no Google ad sells the card any more
 const cardEndAt = () => new Date(Date.parse(require('./card-sarbatori').DEADLINE) - 3599e3).toISOString();
 
 // ---------------------------------------------------------------- Demand Gen
@@ -547,8 +540,8 @@ function show(job) {
   if (/^gads-more-(tm|ar)-/.test(job)) {
     const k = job.split('-')[2], o = moreOps(k), gs = groupsIn(k).filter((g) => jobOf(g, k) === job), bf = PX_IN[k].filter((x) => PX[x].bf);
     return [(k === 'tm' ? 'Timișoara' : 'Arad') + ', căutări: în fiecare grup (' + PX_IN[k].length + ') a doua reclamă: „-50% la Toate Tratamentele”, „Se Termină în” și numărătoarea, prețul grupului pe ședință și dovada (nota, rezultatele, fără ace); oprite singure cu o oră înainte de final',
-      'Grupuri noi: ' + gs.map((g) => '„' + g.name + '” spre ' + host(landing(g, k))).join(', '),
-      de(count(o, isKw)) + 'cuvinte cheie noi (' + Object.values(KW_ADD[k]).flat().map((w) => fill(w, k)).join(', ') + ' și ale grupurilor noi), negative noi: ' + NEG_MORE.join(', '),
+      ...(gs.length ? ['Grupuri noi: ' + gs.map((g) => '„' + g.name + '” spre ' + host(landing(g, k))).join(', ')] : []),
+      de(count(o, isKw)) + 'cuvinte cheie noi (' + Object.values(KW_ADD[k]).flat().map((w) => fill(w, k)).join(', ') + (gs.length ? ' și ale grupurilor noi' : '') + '), negative noi: ' + NEG_MORE.join(', '),
       'Așteaptă lansarea căutărilor (grupul „Clinică estetică” e făcut de ea)'];
   }
   if (PMAX[job]) {
@@ -715,6 +708,10 @@ function check() {
   if (uniq(DG_GEO).length !== DG_GEO.length) bad.push('dg: a place twice');
   // the card's end: each job that sells it pauses it
   CARD_END_JOBS().forEach((job) => { if (cardEndOps(job).length !== 1) bad.push(job + ': the card’s end pauses ' + cardEndOps(job).length + ' things (1)'); });
+  // 5.12, the owner: no Google ad leads to the Card de Sărbători
+  for (const [job, ops] of Object.entries(Object.assign(SEARCH_JOBS(), Object.fromEntries(Object.keys(PMAX).map((j) => [j, pmaxOps(j)])), { [DG_JOB]: dgOps() }))) {
+    if (/card-sarbatori/.test(JSON.stringify(ops))) bad.push(job + ': a final URL or a text of the Card de Sărbători');
+  }
   // the pictures: every file named exists, once in a job
   const all = Object.values(IMG).flat();
   if (uniq(all).length !== all.length) bad.push('a picture in two jobs');
