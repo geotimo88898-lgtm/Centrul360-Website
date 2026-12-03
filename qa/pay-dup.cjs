@@ -49,7 +49,10 @@ const order = { kind: 'shop', ref: 'h2' };
   // the same day: has_booking (the form's rule)
   mem.set('data/appointments.json', [{ id: 'a9', clientPhone: '0722000111', date: '2026-12-09', time: '09:00', status: 'programata', treatment: 'Altceva', createdAt: iso(now - 9 * 86400e3) }]);
   r = await P.bookedBefore(order, '0722000111');
-  ok(r.error === 'has_booking' && r.at && r.at.date === '2026-12-09', 'another booking that day: has_booking');
+  ok(!r.error, 'another treatment that day: opens (3.12: a sale, the desk fits it in)');
+  mem.set('data/appointments.json', [{ id: 'a9', clientPhone: '0722000111', date: '2026-12-09', time: '09:00', status: 'programata', treatment: 'EMS Coapse + EMS Abdomen', createdAt: iso(now - 9 * 86400e3) }]);
+  r = await P.bookedBefore(order, '0722000111');
+  ok(r.error === 'has_booking' && r.at && r.at.date === '2026-12-09', 'the same treatment that day: has_booking');
   // her own hold's booking (a sum paid in parts books at its first part): never counts
   mem.set('data/appointments.json', [{ id: 'a2', clientPhone: '0722000111', date: '2026-12-09', time: '12:00', status: 'programata', holdId: 'h2', treatment: 'EMS Coapse + EMS Abdomen', paidOnline: { orderId: 'C360-x2' }, createdAt: iso(now - 600e3) }]);
   ok(!(await P.bookedBefore(order, '0722000111')).error, 'her own hold\'s booking: opens (the next part)');

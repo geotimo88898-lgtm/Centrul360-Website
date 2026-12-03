@@ -701,9 +701,11 @@ async function bookedBefore(o, phone) {
   const k = d9(phone);
   const hers = (a) => a && d9(a.clientPhone) === k && !['anulata', 'concediu'].includes(a.status) && a.holdId !== h.id && a.id !== h.bookingId;
   const at = (a) => ({ date: a.date, time: a.time, location: a.location });
-  const same = (appts || []).find((a) => hers(a) && a.date === h.date);
-  if (same) return { error: 'has_booking', at: at(same), h };
   const title = h.svc && h.svc.title;
+  // the same treatment that day only (3.12: a client with a booking that day tried 6 times to pay another treatment, Hidratare,
+  // and was stopped each time; another treatment the same day is a sale, the desk fits it in)
+  const same = (appts || []).find((a) => hers(a) && a.date === h.date && (!title || !a.treatment || a.treatment === title));
+  if (same) return { error: 'has_booking', at: at(same), h };
   const dup = title && (appts || []).find((a) => hers(a) && (a.paidOnline || a.pay === 'online-paid') && a.treatment === title && Date.now() - Date.parse(a.createdAt || 0) < 24 * 3600e3);
   if (dup) return { error: 'paid_before', at: at(dup), h };
   return { h };
