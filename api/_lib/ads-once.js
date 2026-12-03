@@ -1009,6 +1009,22 @@ const WIN_TM_GREEN = { id: 'meta-win-tm-green-2026-12-03', act: 'act_45024945234
   { campaignId: '120251796512940103', name: 'TM HIFU G · copertă 50+', status: 'ACTIVE', why: 'cerut de George' },
   { campaignId: '120251796513640103', name: 'TM HIFU G · copertă 50+ (reclama)', status: 'ACTIVE', why: 'cerut de George' },
 ] };
+// 3.12 ~17:35 UTC, George („Asta îmi place, postează doar pe asta”): the HIFU gușă product page's own card as the ad (people land
+// on the same card), Timișoara and Arad, 70 lei/zi each, women 28-64, 10 km, 4:5 feeds + 9:16 stories, Purchase on the pixel
+const HP_TEXT = (up, city, rating) => up + '! 📍 HIFU gușă: 190 lei în loc de 290, la plata online.\n\n' +
+  '✅ Strânge pielea de sub bărbie\n✅ Fără ace, fără operație\n✅ 10-15 minute, fără pauză\n✅ ' + rating + ' pe Google\n\n' +
+  '👉 Apasă pe „Află mai multe”, alege ora la clinica din ' + city + ' și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
+const hpage = (k, up, city, slug, rating) => {
+  const n = 'C360 · ' + k.toUpperCase() + ' · HIFU G pagina · site';
+  return { name: n, adsetName: n, utm: 'c360-' + k + '-hifu-pagina-site', city, radiusKm: 10, budget: 70,
+    ads: [{ name: n, image: 'hifu-pagina-' + k + '.jpg', story: 'hifu-pagina-' + k + '-story.jpg', path: 'tratament-hifu?zona=gusa&oras=' + slug, utmContent: 'hifu-pagina',
+      text: HP_TEXT(up, city, rating), headlines: ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'ÎȚI ALEGI ORA ONLINE 👉'], description: 'Plătești online, alegi ora' }] };
+};
+const SITE_HIFU_PAGE = { id: 'site-hifu-pagina-2026-12-03', why: 'George 3.12 („postează doar pe asta”): cardul paginii HIFU gușă ca reclamă, TM și AR, 70 lei/zi', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
+  placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+  campaigns: [hpage('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), hpage('ar', 'ARAD', 'Arad', 'arad', '5,0')],
+} };
 const SITE_40K = { id: 'site-40k-slim-2026-12-03', why: 'George 3.12 („Publică-le așa”): 40K Slim, 3 video-uri × TM (70) și AR (50) lei/zi, pe site', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 60], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed'],
@@ -1312,6 +1328,7 @@ const JOBS = [
   WIN_AR,
   SITE_40K,
   WIN_TM_GREEN,
+  SITE_HIFU_PAGE,
   GADS_STRENGTH,
   GADS_BID,
   GADS_EPIL,
