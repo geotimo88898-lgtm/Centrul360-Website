@@ -426,3 +426,4 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.transit = transit; // (qa/api-checks.cjs reads it before it is sealed)
+module.exports.seal = seal; // (api/ai-media.js: a ticket for the tools, sealed the same way)

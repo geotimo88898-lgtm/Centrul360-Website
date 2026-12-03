@@ -3,7 +3,7 @@
 // Echipa: one card per person (role, salary, month numbers); a drawer to edit profile,
 // reset password, (de)activate, the net salary (what she sees in "Salariu"). Oferte: the ONE offer list (website + portal + Creative) as
 // site-like cards with live preview, toggles, drag-to-reorder and the marketing brief Creative
-// writes ads from. Integrări: Facebook Lead Ads, YouTube and TikTok (Conținut), WhatsApp, Creative, the site.
+// writes ads from. Integrări: Facebook Lead Ads, YouTube and TikTok (Conținut), WhatsApp, Creative, the site, ElevenLabs and Kling AI (keys for api/ai-media.js).
 (function () {
   'use strict';
   const K = window.K;
@@ -1152,6 +1152,7 @@
       const gh = open.querySelector('[data-ghl]'); if (gh && !ghlRun && !gh.contains(document.activeElement)) loadGhl(gh);
       const cp = open.querySelector('[data-capi]'); if (cp && !cp.contains(document.activeElement)) loadCapi(cp);
       ['yt', 'tt', 'ga'].forEach((k) => { const x = open.querySelector('[data-' + k + ']'); if (x && !x.contains(document.activeElement)) loadNet(x, k); });
+      ['eleven', 'kling'].forEach((k) => { const x = open.querySelector('[data-' + k + ']'); if (x && !x.contains(document.activeElement)) loadAi(x, k); });
     }
   });
   // The page: one tile per connection, with its state and one useful line. A tap opens everything about it
@@ -1164,6 +1165,8 @@
     { key: 'ga', title: 'Google Ads', ic: 'search', style: 'background:rgba(66,133,244,.12);color:#4285f4' },
     { key: 'wa', title: 'WhatsApp', ic: 'chat', cls: 'is-good' },
     { key: 'mypos', title: 'myPOS', ic: 'card', cls: 'is-warn' },
+    { key: 'eleven', title: 'ElevenLabs', ic: 'mic', style: 'background:rgba(127,127,127,.16)' },
+    { key: 'kling', title: 'Kling AI', ic: 'video', style: 'background:rgba(124,92,255,.14);color:#7c5cff' },
   ];
   const ST = { ok: 'Conectat', warn: 'De verificat', off: 'Neconectat' };
   function renderIntegrations() {
@@ -1224,6 +1227,7 @@
     K.api('/api/portal-ghl').then(ghlTile).catch(() => setTile('ghl', 'warn', 'Nu am putut verifica'));
     K.api('/api/portal-capi').then(capiTile).catch(() => setTile('capi', 'warn', 'Nu am putut verifica'));
     ['yt', 'tt', 'ga'].forEach((k) => K.api(NETS[k].api).then((d) => netTile(k, d)).catch(() => setTile(k, 'warn', 'Nu am putut verifica')));
+    K.api('/api/portal-ai-keys').then(aiTiles).catch(() => ['eleven', 'kling'].forEach((k) => setTile(k, 'warn', 'Nu am putut verifica')));
     setTile('creative', 'ok', 'Citește ofertele din Oferte');
     setTile('site', 'ok', 'Oferte și prețuri, în câteva secunde', 'Sincronizat');
   }
@@ -1240,7 +1244,8 @@
         const box = el.querySelector('[data-' + key + ']');
         // a link to another page closes the drawer first
         el.addEventListener('click', (e) => { if (e.target.closest('[data-goto]')) d.close(); }, true);
-        ({ fb: loadFb, capi: loadCapi, yt: (x) => loadNet(x, 'yt'), tt: (x) => loadNet(x, 'tt'), ga: (x) => loadNet(x, 'ga'), wa: (x) => window.C360Wa && paintWa(x), live: loadLive, mypos: loadMypos, ghl: loadGhl })[key](box);
+        ({ fb: loadFb, capi: loadCapi, yt: (x) => loadNet(x, 'yt'), tt: (x) => loadNet(x, 'tt'), ga: (x) => loadNet(x, 'ga'), wa: (x) => window.C360Wa && paintWa(x), live: loadLive, mypos: loadMypos, ghl: loadGhl,
+          eleven: (x) => loadAi(x, 'eleven'), kling: (x) => loadAi(x, 'kling') })[key](box);
       },
     });
   }
@@ -2386,6 +2391,82 @@
       if (!(await K.ui().confirm({ title: 'Deconectezi ' + N.name + '?', message: 'Postările pe ' + N.name + ' nu mai pleacă până reconectezi.', confirmText: 'Deconectează', danger: true }))) return;
       try { await K.api(N.api, { action: 'disconnect' }); K.ui().toast(N.name + ' deconectat.', 'success'); loadNet(box, k); } catch (err) { fail(err); }
     });
+  }
+  // ElevenLabs (voices) and Kling AI (video): only the API key, pasted once; the server keeps it encrypted and uses it for
+  // the tools (api/ai-media.js). The key never comes back: „Conectat”, its last 4 characters, the last test, today's use.
+  const AI = {
+    eleven: { id: 'elevenlabs', name: 'ElevenLabs', ph: 'sk_...', use: [['tts', 'voci'], ['sts', 'schimbări de voce']],
+      help: 'Din elevenlabs.io: Developers → API Keys → Create API Key. Rămâne doar pe server.' },
+    kling: { id: 'kling', name: 'Kling AI', ph: 'cheia API din Kling', use: [['kling', 'video']],
+      help: 'Din kling.ai/dev/api-key. Se vede o singură dată, copiaz-o imediat. Rămâne doar pe server.' },
+  };
+  const AI_ERR = { invalid_key: 'Cheia nu arată bine. Copiaz-o din nou.', invalid_access_key: 'Access Key nu arată bine.', invalid_secret_key: 'Secret Key nu arată bine.',
+    missing_key: 'Lipește întâi cheia.', no_secret: 'Serverul nu are cheia de criptare. Cheia nu s-a salvat.' };
+  const aiFail = (err) => K.ui().toast(AI_ERR[err.code] || K.errText(err), 'error');
+  const aiUse = (A, u) => A.use.map((x) => (u && u[x[0]] ? u[x[0]].used + ' din ' + u[x[0]].cap + ' ' + x[1] : '')).filter(Boolean).join(' · ');
+  function aiTiles(d) {
+    Object.keys(AI).forEach((k) => {
+      const x = d[AI[k].id] || {}, t = x.test;
+      if (x.unreadable) return setTile(k, 'warn', 'Lipește cheia din nou');
+      if (!x.connected) return setTile(k, 'off', x.saved ? 'Lipsește Secret Key' : 'Lipește cheia API');
+      if (t && !t.ok) return setTile(k, 'warn', t.msg || 'Testul n-a mers');
+      setTile(k, 'ok', (x.last4 ? '••••' + x.last4 : 'Access Key') + ' · azi ' + aiUse(AI[k], d.usage));
+    });
+  }
+  async function loadAi(box, k, given) {
+    if (!box) return;
+    const A = AI[k];
+    let d = given;
+    if (!d) { try { d = await K.api('/api/portal-ai-keys'); } catch (e) { box.innerHTML = '<span class="k-muted">Nu am putut verifica.</span>'; return; } }
+    const x = d[A.id] || {}, t = x.test;
+    const good = x.connected && !(t && !t.ok);
+    const head = x.unreadable ? ['is-wait', 'alert', 'Cheia salvată nu se mai poate citi', 'Lipește-o din nou și apasă Salvează.']
+      : !x.connected ? ['is-wait', 'pin', 'Neconectat', x.saved ? 'Mai trebuie Secret Key, sau o cheie API.' : 'Lipește cheia API și apasă Salvează.']
+      : [good ? 'is-ok' : 'is-wait', good ? 'checkCircle' : 'alert', 'Conectat' + (x.last4 ? ' · ••••' + x.last4 : ' cu Access Key'),
+        t ? (t.ok ? '' : 'Ultimul test: ') + t.msg + ' · ' + K.ago(t.at) : 'Salvată ' + K.ago(x.savedAt) + '. Apasă Testează.'];
+    const adv = k === 'kling' ? '<details class="st-fb-app"' + (x.advanced && !x.last4 ? ' open' : '') + '><summary>' + icon('key') + '<b>Avansat</b><span class="k-muted">' +
+        esc(x.advanced ? 'Access Key ••••' + (x.akLast4 || '') : 'opțional') + '</span></summary>' +
+        '<div class="st-manual">' +
+        K.field('Access Key', '<input name="accessKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="' + esc(x.akLast4 ? 'salvată, lasă gol ca să rămână' : '') + '">', 'full') +
+        K.field('Secret Key', '<input name="secretKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="' + esc(x.hasSecret ? 'salvată, lasă gol ca să rămână' : '') + '">', 'full',
+          'Doar pentru modul vechi (JWT). Cu cheia API nu mai trebuie.') +
+        (x.advanced ? '<button type="button" class="k-btn is-ghost is-sm" data-ai-off-adv>Șterge Access Key și Secret Key</button>' : '') + '</div></details>' : '';
+    const use = aiUse(A, d.usage);
+    box.innerHTML = '<div class="st-fb-status ' + head[0] + '">' + icon(head[1]) + '<div><b>' + esc(head[2]) + '</b><span>' + esc(head[3]) + '</span></div></div>' +
+      '<form class="st-manual" data-ai-form autocomplete="off">' +
+        K.field('API Key', '<input name="apiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="' + esc(x.last4 ? 'salvată, lipește alta ca s-o schimbi' : A.ph) + '">', 'full', A.help) +
+        adv +
+        '<div class="st-int-row"><button type="submit" class="k-btn is-primary is-sm">' + icon('check') + 'Salvează</button>' +
+          (x.saved ? '<button type="button" class="k-btn is-outline is-sm" data-ai-test>' + icon('refresh') + 'Testează</button>' +
+            '<button type="button" class="k-btn is-danger is-sm" data-ai-off>' + icon('trash') + 'Șterge</button>' : '') + '</div>' +
+      '</form>' +
+      (use ? '<p class="k-muted">' + esc('Azi: ' + use + '.') + '</p>' : '');
+    const f = box.querySelector('[data-ai-form]');
+    const done = (r) => {
+      const tt = r.test;
+      if (tt) K.ui().toast(tt.ok ? A.name + ': ' + tt.msg + '.' : tt.msg, tt.ok ? 'success' : 'error');
+      loadAi(box, k, r);
+    };
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = K.formValues(f);
+      K.busy(f.querySelector('[type="submit"]'), async () => {
+        try { done(await K.api('/api/portal-ai-keys', { action: 'save', provider: A.id, apiKey: v.apiKey || '', accessKey: v.accessKey || '', secretKey: v.secretKey || '' })); }
+        catch (err) { aiFail(err); }
+      });
+    });
+    const tb = box.querySelector('[data-ai-test]');
+    if (tb) tb.addEventListener('click', () => K.busy(tb, async () => {
+      try { done(await K.api('/api/portal-ai-keys', { action: 'test', provider: A.id })); } catch (err) { aiFail(err); }
+    }));
+    const off = async (part) => {
+      if (!(await K.ui().confirm({ title: part ? 'Ștergi Access Key și Secret Key?' : 'Ștergi cheia ' + A.name + '?', message: part ? 'Cheia API rămâne.' : 'Uneltele nu mai pot folosi ' + A.name + ' până lipești alta.', confirmText: 'Șterge', danger: true }))) return;
+      try { const r = await K.api('/api/portal-ai-keys', { action: 'delete', provider: A.id, part: part || '' }); K.ui().toast('Șters.', 'success'); loadAi(box, k, r); } catch (err) { aiFail(err); }
+    };
+    const ob = box.querySelector('[data-ai-off]');
+    if (ob) ob.addEventListener('click', () => off(''));
+    const oa = box.querySelector('[data-ai-off-adv]');
+    if (oa) oa.addEventListener('click', () => off('advanced'));
   }
   K.section('integrari', { mount: mountIntegrations, show() { setTab(I.tab); } });
 

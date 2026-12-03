@@ -40,7 +40,8 @@ const ROUTES = {
   'portal-academy': { area: 'Traininguri', go: 'traininguri' },
   'portal-nuki': { area: 'Traininguri', go: 'traininguri' },
   'yt-oauth': { area: 'Integrări', go: 'integrari' },
-  'tt-oauth': { area: 'Integrări', go: 'integrari' }, // only „Aplică” on a change Nuki proposed is a change
+  'tt-oauth': { area: 'Integrări', go: 'integrari' },
+  'portal-ai-keys': { area: 'Integrări', go: 'integrari' }, // ElevenLabs and Kling AI: saved or deleted, never the key // only „Aplică” on a change Nuki proposed is a change
   'portal-account': { area: 'Contul meu', go: '' },
   'ads-manager': { area: 'Reclame', go: 'reclame' },
   'ads-publish': { area: 'Reclame', go: 'reclame' },
@@ -72,7 +73,7 @@ const READS_IN = {
   'ads-transit': ['seen'], // his Transit page on screen (no change: his phone just doesn't ring for what he sees)
   'portal-manager': ['rules', 'today', 'ready'],
 };
-const SKIP = ['portal-prefs', 'portal-pulse', 'portal-impersonate', 'portal-creative-sso', 'portal-file', 'portal-leave-pdf', 'portal-avatar', 'portal-data', 'portal-login', 'portal-logout', 'portal-activity', 'portal-game'];
+const SKIP = ['portal-prefs', 'portal-pulse', 'portal-impersonate', 'portal-creative-sso', 'portal-file', 'portal-leave-pdf', 'portal-avatar', 'portal-data', 'portal-login', 'portal-logout', 'portal-activity', 'portal-game', 'ai-media'];
 
 // the words for each change (route:action; route: for the routes without actions)
 const VERBS = {
@@ -199,6 +200,7 @@ function describe(route, action, body, before, after, out) {
     subject = it.name || it.title || (a.remove ? 'un element' : '') || (a.manualId ? 'manualul ' + a.manualId : '') || (a.rules ? 'regulile ofertei' : '') || (a.paths ? 'drumul de început' : '') || 'Traininguri';
   }
   if (route === 'card-sarbatori' && b.code) subject = String(b.code);
+  if (route === 'portal-ai-keys') subject = { elevenlabs: 'cheia ElevenLabs', kling: 'cheia Kling AI' }[b.provider] || '';
   // Transit reclame: the ads decided now, by name (the answer's lists), and how many
   let verbN = '';
   if (route === 'ads-transit' && out && Array.isArray(out.done)) {
