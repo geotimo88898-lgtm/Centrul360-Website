@@ -20,8 +20,9 @@ module.exports = async (req, res) => {
     // the once-only fixes of 3.12 (each one read and done once finished): the new forms tied to their own offers, and the
     // new-lead message George asked to send again by hand
     const once = {};
-    for (const [k, m] of [['forms', './_lib/form-offer-once'], ['resend', './_lib/lead-resend-once']]) {
-      try { const r = await require(m).run(); if (r && !r.skipped) once[k] = true; } catch (e) { console.error('leads-tick ' + k, e.message); }
+    // (each module named in full: the Worker's bundle only holds what a plain require names)
+    for (const [k, m] of [['forms', () => require('./_lib/form-offer-once')], ['resend', () => require('./_lib/lead-resend-once')], ['catchup', () => require('./_lib/lead-welcome-catchup-once')]]) {
+      try { const r = await m().run(); if (r && !r.skipped) once[k] = true; } catch (e) { console.error('leads-tick ' + k, e.message); }
     }
     // the owner's WhatsApp for every lead (api/_lib/owner-alert.js): its template made and sent to Meta ahead of the leads
     if (req.query && req.query.full) await require('./_lib/owner-alert').template().catch((e) => console.error('owner-alert template', e.message));

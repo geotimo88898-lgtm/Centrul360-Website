@@ -44,12 +44,12 @@ function verdict(form, offers, tpls, cfg) {
 
 async function audit(opts) {
   const o = opts || {};
-  const [fdoc, poll, emps, subs, seen, notes, leads, offersAll, tdoc, cfg, oalert, once1, once2, pend, admin] = await Promise.all([
+  const [fdoc, poll, emps, subs, seen, notes, leads, offersAll, tdoc, cfg, oalert, once1, once2, pend, admin, once3] = await Promise.all([
     readJSON('data/fb-forms.json', {}), readJSON('data/fb-poll.json', {}), readJSON('data/employees.json', []), readJSON('data/push-subs.json', []),
     readJSON('data/push-seen.json', {}), readJSON('data/notifications.json', []), readJSON('data/leads.json', []),
     require('./offers').loadOffers(readJSON), require('./wa-templates').load(), require('./whatsapp').loadConfig(),
     readJSON('data/owner-alert.json', {}), readJSON('data/form-offer-once.json', {}), readJSON('data/lead-resend-once.json', {}),
-    readJSON('data/fb-leads-pending.json', {}), readJSON('data/admin-profile.json', {}),
+    readJSON('data/fb-leads-pending.json', {}), readJSON('data/admin-profile.json', {}), readJSON('data/lead-welcome-catchup.json', {}),
   ]);
   const offers = (offersAll || []).filter((x) => x && x.active !== false);
   const tpls = (tdoc && tdoc.templates) || [];
@@ -116,7 +116,7 @@ async function audit(opts) {
     at: new Date().toISOString(), day, problems, forms: formsOut, owners: ownersOut,
     ownerWhatsApp: { template: waState, log: ((oalert && oalert.log) || []).slice(0, 20) },
     leads: leadsOut, pendingLeads: Object.keys(pend || {}).length,
-    once: { formOffers: once1 || null, resend: once2 || null },
+    once: { formOffers: once1 || null, resend: once2 || null, catchup: once3 || null },
   };
 }
 
