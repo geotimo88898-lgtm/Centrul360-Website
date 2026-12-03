@@ -878,6 +878,11 @@ const SITE_VSL_STOP = { id: 'site-vsl-stop-2026-12-01', act: 'act_45024945234050
   { campaignId: '120252186728840103', name: 'C360 · AR · VSL · site', status: 'PAUSED', why: 'video-urile spun 145 lei și -50%, oferta se termină marți la 23:59' },
   { campaignId: '120252186989550103', name: 'C360 · TM · VSL · site', status: 'PAUSED', why: 'video-urile spun 145 lei și -50%, oferta se termină marți la 23:59' },
 ] };
+// the rt2 job made one more TM retargeting campaign (a second „C360 · TM · Retarget · site”, with rt1 gușă) before it was taken
+// out at 14:44 UTC: that duplicate off
+const RT2_DUP_OFF = { id: 'site-retarget2-dup-off-2026-12-03', act: 'act_4502494523405059', why: 'Campania de retargeting dublă (rt1, scoasă la cererea lui George) oprită', actions: [
+  { campaignId: '120252286252890103', name: 'C360 · TM · Retarget · site (dublură rt1)', status: 'PAUSED', why: 'dublură, reclamele rt1/rt2 respinse de George' },
+] };
 // 29.11 seara, George: „hai să facem niște reclame cu potențial real… video tip VSL 4:5, voce faină de femeie serioasă,
 // rapidă, cu animații clean… hook insane… simplu, ca pentru un copil de 5 ani”. Two VSLs per city, made by Claude (voice
 // Gemini TTS, every line heard back for exact words; frames rendered; only the approved real cases 16, 02, 24 as they are):
@@ -1175,6 +1180,7 @@ const JOBS = [
   LEADS_G190,
   SITE_BLACKGOLD,
   SITE_RETARGET,
+  RT2_DUP_OFF,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
