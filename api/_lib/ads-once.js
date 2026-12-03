@@ -768,6 +768,10 @@ const SITE_G190 = { id: 'site-hifu-g190-2026-12-03', why: 'George 3.12 („Da”
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
   campaigns: [g190('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), g190('ar', 'ARAD', 'Arad', 'arad', '5,0')],
 } };
+// 3.12 ~11:05 UTC, George: „Oprește video laser tm” (37,70 lei, 1.406 afișări, 0 clicuri pe site)
+const SITE_LASER_VIDEO_STOP = { id: 'site-laser-video-stop-2026-12-03', act: 'act_4502494523405059', why: 'George: oprește video-ul laser TM (0 clicuri pe site)', actions: [
+  { campaignId: '120252276623460103', name: 'C360 · TM · Laser video · site', status: 'PAUSED', why: 'cerut de George' },
+] };
 // the site's videos say 145 lei and -50% („mai sunt doar 2 zile”): they stop with the offer, Tuesday 1.12 at the run after
 // 23:00 Romania (the same as the Black Friday stop of 29.11, George's decision of 27.11). If George extends it, move this.
 const SITE_VSL_STOP = { id: 'site-vsl-stop-2026-12-01', act: 'act_4502494523405059', notBefore: '2026-12-01T21:00:00Z', why: 'Reducerea de pe site se termină marți 1.12 la 23:59', actions: [
@@ -1066,6 +1070,7 @@ const JOBS = [
   GADS_IMG_V8,
   SITE_LASER_VIDEO_TM,
   SITE_G190,
+  SITE_LASER_VIDEO_STOP,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
