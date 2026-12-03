@@ -26,7 +26,7 @@ PCT = 50
 _SP = json.load(open(os.path.join(ROOT, 'api', '_lib', 'shop-prices.json'), encoding='utf-8'))
 OWN = _SP.get('bf') or {}
 # a zone's own price, during Black Friday and after it (the owner, 2.12: HIFU Gușă and Contur 190 from 290, Gât 249 from 350,
-# Decolteu 249 from 400), and the zones an all-zones option holds (HIFU Full Face: gușa, conturul, pomeții și fruntea; Gât and
+# Decolteu 249 from 400), and the zones an all-zones option holds (HIFU Full Face: gușa, conturul, pomeții, fruntea, ochii și gura; Gât and
 # Decolteu apart), the same file as the server's (api/_lib/shop.js zonePrices, COVERS)
 ZONEP = _SP.get('zones') or {}
 # a zone's price while the discount lasts (the owner, 3.12, Liposonix and HIFU corporal: a price per zone, Full Body 2.100), crossed

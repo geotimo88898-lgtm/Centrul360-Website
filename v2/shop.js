@@ -411,7 +411,7 @@
   // what N sessions of a product cost, as the server prices them (a price list package when N sessions are one; else N × one
   // session on that zone, its zone's own price where it has one)
   function costOf(p, n, z) { var k = n > 1 && byId(p.id + '-x' + n); if (k && k.pack === n && k.base === p.id) return { a: k.price, f: k.full }; var u = zpr(p, z); return { a: u.a * n, f: u.f * n }; }
-  // the zones its „all zones” option holds: Full Body every zone; HIFU Full Face gușa, conturul, pomeții și fruntea (the owner,
+  // the zones its „all zones” option holds: Full Body every zone; HIFU Full Face gușa, conturul, pomeții, fruntea, ochii și gura (the owner,
   // 2.12: „HIFU Full Face nu include și gât sau decolteu, alea sunt separat”: Gât and Decolteu go on top of it, each with its own
   // sessions, at its own price)
   function covOf(bp) { var o = bp && !bp.bundle && allOpt(bp), c = o && o.p.covers; return !o ? [] : c && c.length ? bp.zones.filter(function (z) { return c.indexOf(z) > -1; }) : bp.zones.slice(); }
@@ -1266,7 +1266,7 @@
     }
     return out;
   }
-  // what Full Face / Full Body holds, under its name: „toată fața: gușa, conturul, pomeții și fruntea” (HIFU, the owner 2.12),
+  // what Full Face / Full Body holds, under its name: „toată fața: gușa, conturul, pomeții, fruntea, ochii și gura” (HIFU, the owner 2.12),
   // „toată fața, toate cele 5 zone”, „toate cele 7 zone”
   function covSub(bp, o) { return o.p.covers && o.p.coverText ? 'toată fața: ' + o.p.coverText : (o.label === 'Full Face' ? 'toată fața, ' : '') + 'toate cele ' + covOf(bp).length + ' zone'; }
   // the rows: its „all zones” option first, then the zones it holds, then the others (HIFU: Gât and Decolteu last, apart)

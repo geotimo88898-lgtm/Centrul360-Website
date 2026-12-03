@@ -17,6 +17,6 @@
     "hifu-corp": { "Abdomen inferior": 397, "Abdomen superior": 367, "Coapse interior": 359, "Coapse exterior": 409, "Brațe": 329, "Zona lombară": 349, "Full Body": 2100 }
   },
   "covers": {
-    "hifu-full-face": { "zones": ["Gușă", "Contur mandibular", "Pomeți", "Frunte"], "text": "gușa, conturul, pomeții și fruntea" }
+    "hifu-full-face": { "zones": ["Gușă", "Contur mandibular", "Pomeți", "Frunte", "Zona ochilor (laba gâștei)", "Zona gurii (riduri cod de bare)"], "text": "gușa, conturul, pomeții, fruntea, ochii și gura" }
   }
 }

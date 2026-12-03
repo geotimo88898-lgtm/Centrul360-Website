@@ -106,7 +106,7 @@
   function allName() { var b = $('[data-tp-zone].all'); return b && !b.hidden ? b.getAttribute('data-tp-zone') : ''; }
   function zonesNow() { return $$('.tp-chips [data-tp-zone]:not(.all)').filter(function (b) { return !b.hidden; }).map(function (b) { return b.getAttribute('data-tp-zone'); }); }
   // the zones its all-zones option holds (the owner, 2.12: „HIFU Full Face nu include și gât sau decolteu, alea sunt separat”):
-  // Full Body every zone; HIFU Full Face gușa, conturul, pomeții și fruntea (the server's covers, else the page's, CFG.cov). The
+  // Full Body every zone; HIFU Full Face gușa, conturul, pomeții, fruntea, ochii și gura (the server's covers, else the page's, CFG.cov). The
   // others (HIFU Gât, Decolteu) are ticked on top of it, each with its own sessions, at its own price
   function covInfo() {
     var A = allName(); if (!A) return null;
