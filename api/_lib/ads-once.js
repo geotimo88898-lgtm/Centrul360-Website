@@ -959,6 +959,14 @@ const BG_RT_OFF = { id: 'site-blackgold-rt-off-2026-12-03', act: 'act_4502494523
   { campaignId: '120252286148340103', name: 'C360 · TM · Retarget · HIFU G negru-auriu', status: 'PAUSED', why: 'cerut de George' },
   { campaignId: '120252286157050103', name: 'C360 · AR · Retarget · HIFU G negru-auriu', status: 'PAUSED', why: 'cerut de George' },
 ] };
+// 3.12 ~15:50 UTC, George: „Oprește toate reclamele care rulează pe Meta acum”: every C360 campaign running on Meta paused; the
+// laba gâștei lead ads and the button change taken out of JOBS (nothing new starts)
+const META_ALL_OFF = { id: 'meta-all-off-2026-12-03', act: 'act_4502494523405059', why: 'George: toate reclamele Meta oprite', actions: [
+  ['120252280398190103', 'TM · HIFU G 190 · site'], ['120252280424100103', 'AR · HIFU G 190 · site'],
+  ['120252284814520103', 'TM · HIFU Ochi 145 · site'], ['120252285065970103', 'AR · HIFU Ochi 145 · site'],
+  ['120252284906970103', 'TM · HIFU G 190 · formular'], ['120252284910100103', 'AR · HIFU G 190 · formular'],
+  ['120252286053680103', 'TM · Retarget · site'], ['120252286149070103', 'AR · Retarget · site'],
+].map(([id, n]) => ({ campaignId: id, name: 'C360 · ' + n, status: 'PAUSED', why: 'cerut de George' })) };
 const SITE_BG_INTO = { id: 'site-blackgold-into-2026-12-03', why: 'Negru-auriu (rama aurie) în cele 4 campanii de pe site care rulează, fără buget în plus', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
@@ -1242,10 +1250,9 @@ const JOBS = [
   RT2_DUP_OFF,
   FORM_O145_TM,
   FORM_O145_AR,
-  SITE_CTA_LEARN,
   BG_SEPARATE_OFF,
-  LEADS_O145,
   BG_RT_OFF,
+  META_ALL_OFF,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
