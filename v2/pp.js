@@ -40,8 +40,8 @@
   // ședințe de lipo abdomen și doar una de șolduri”), all: the all-zones option (Full Face / Full Body) ticked, qa: its sessions,
   // prev: the zones she had before it (unticked, it gives them back); zone: the one in focus (the last ticked: its photo, its
   // words, its packages); n: the sessions of a treatment without zones; cart: the cart's lines (v2/shop.js), inCart: their keys
-  var S = { zone: (CFG.zones && CFG.zones[0]) || '', zones: CFG.zones && CFG.zones.length ? [CFG.zones[0]] : [], zq: {}, all: false, qa: 1, prev: null, key: EPI ? 'scara-epilare' : '', n: 1, pct: CFG.pct || 50, inCart: {}, cart: [] };
-  if (S.zones[0]) S.zq[S.zones[0]] = 1;
+  // (3.12, the owner: no zone ticked for her; only the zone an ad sent her to, ?zona=, below)
+  var S = { zone: '', zones: [], zq: {}, all: false, qa: 1, prev: null, key: EPI ? 'scara-epilare' : '', n: 1, pct: CFG.pct || 50, inCart: {}, cart: [] };
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
   var qz = function (z) { return clamp(Math.floor(Number(S.zq[z])) || 1, 1, 10); };
   var ZONA = ''; // the zone an ad sent her to (?zona=)
@@ -272,7 +272,7 @@
   // ---- the photo of the zone she picked (the owner, 25.11: „dacă apăs pe gât, tot poza cu gușă apare; ca un e-commerce pe bune”):
   // brand_asset/tratamente/hero/<page>--<zone>.webp, the treatment's own hero/<page>.webp, as listed in hero/index.json (the photos
   // arrive one by one); a zone without its photo keeps the treatment's
-  var HX = null, heroImg = $('[data-tp-img]');
+  var HX = null, heroImg = $('[data-tp-img]'), WIDE = window.matchMedia ? matchMedia('(min-width:900px)') : null;
   var slug = function (z) { return String(z).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
   function heroName() {
     var z = S.zone, pg = CFG.page || CFG.id, k = pg + '--' + slug(z);
@@ -284,6 +284,8 @@
   function heroPaint() {
     if (!HX || !heroImg || EPI) return;
     var n = heroName(); if (!n) return;
+    // (on a computer the photo is a tall box: the zone's tall photo, <name>--tall, when hero/index.json lists it, 3.12)
+    if (WIDE && WIDE.matches && HX[n + '--tall']) n += '--tall';
     var u = '/brand_asset/tratamente/hero/' + n + '.webp?v=' + (HX._v || 1);
     if (heroImg.getAttribute('src') === u) return;
     var pre = new Image();
@@ -296,6 +298,8 @@
   }
   if (heroImg && !EPI) fetch('/brand_asset/tratamente/hero/index.json?t=' + Math.floor(Date.now() / 600000), { headers: { Accept: 'application/json' } })
     .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { HX = d && typeof d === 'object' ? d : null; heroPaint(); }).catch(function () { /* the treatment's picture stays */ });
+  // (across 900 px, a phone turned or a window made narrower: the photo for that box)
+  if (WIDE) { var wideCh = function () { heroPaint(); }; if (WIDE.addEventListener) WIDE.addEventListener('change', wideCh); else if (WIDE.addListener) WIDE.addListener(wideCh); }
 
   // the words of the zone she chose (25.11): the eyebrow, the promise and the three reasons follow the zone, like the picture
   var ZC = null;
@@ -315,7 +319,7 @@
   }
   // what the total covers, in words: „o ședință”, „pachet de 2 ședințe · 320 lei / ședință”, „2 zone · 3 ședințe în total”
   function perOf(ls, tot) {
-    if (!ls.length) return 'bifează o zonă';
+    if (!ls.length) return 'alege o zonă';
     // (a laser package: its visits and what one costs, „8 ședințe · 390 lei ședința”)
     if (EPI) return epiPer(ls[0].visits || 1, tot);
     var ns = ls.map(function (c) { return c.n || 1; }), n = ns[0];
@@ -385,6 +389,7 @@
       });
     }
     $$('[data-tp-n]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-tp-n') === n)); });
+    if (DD) DD.paint(none ? [] : A0 ? [A0].concat(ex0) : S.zones.slice());
     pairsPaint();
     // (the laser's packages: how many are left of the 30, the server's count; none: „S-au terminat”, 2.12)
     // (the stock is the packages': a single session is never „S-au terminat”)
@@ -398,7 +403,7 @@
       var st = (mine ? 'in' : 'out') + (bar || sm ? 's' : '');
       if (none) st = 'none';
       if (gone && !mine) st = 'gone';
-      if (b.getAttribute('data-st') !== st) { b.setAttribute('data-st', st); b.innerHTML = st === 'gone' ? 'S-au terminat' : none ? 'Bifează o zonă' : mine ? (bar || sm ? 'Finalizează' : '&#10003; În coș · Finalizează') + ARROW : (bar || sm ? 'Programează' : 'Programează online') + ARROW; }
+      if (b.getAttribute('data-st') !== st) { b.setAttribute('data-st', st); b.innerHTML = st === 'gone' ? 'S-au terminat' : none ? 'Alege o zonă' : mine ? (bar || sm ? 'Finalizează' : '&#10003; În coș · Finalizează') + ARROW : (bar || sm ? 'Programează' : 'Programează online') + ARROW; }
       b.disabled = st === 'gone' || (!none && ls.some(function (l) { return !l.ok; }));
     });
   }
@@ -433,6 +438,48 @@
     });
     var a = $('.tp-zr.all', ck); if (a && a !== ck.firstElementChild) ck.insertBefore(a, ck.firstElementChild);
     $$('[data-tp-n]').forEach(function (b) { var o = b.closest('.tp-opt'); if (o) o.style.display = 'none'; });
+  })();
+  // ---- the zones in a dropdown (the owner, 3.12: the list was very long): one button, „Alege zone”, the same rows unfold out of
+  // it and fold back into it; closed, it says what she ticked („Gușă”, „Gușă + 2”). Nothing ticked and „Programează”: it opens
+  // and asks for a zone. The laser's three rows (.tp-one) stay as they are
+  var DD = (function ddUp() {
+    var ck = $('.tp-chips.tp-ck:not(.tp-one)');
+    if (!ck || !ZONED) return null;
+    var dd = ck.closest('.tp-dd'), opt = ck.closest('.tp-opt') || ck.parentNode;
+    if (!dd) {
+      dd = document.createElement('div'); dd.className = 'tp-dd';
+      dd.innerHTML = '<button type="button" class="tp-dd-b" aria-expanded="false" aria-controls="tp-dd-p"><span class="tp-dd-t"><small></small><b>Alege zone</b></span>' +
+        '<svg class="tp-dd-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
+        '<div class="tp-dd-p" id="tp-dd-p"><div><div class="tp-dd-in"></div></div></div>';
+      ck.parentNode.insertBefore(dd, ck); $('.tp-dd-in', dd).appendChild(ck);
+    }
+    opt.classList.add('dd');
+    var b = $('.tp-dd-b', dd), p = $('.tp-dd-p', dd), tb = $('.tp-dd-t b', dd), ts = $('.tp-dd-t small', dd), last = null;
+    function set(on) {
+      dd.classList.toggle('open', on); b.setAttribute('aria-expanded', String(on));
+      if ('inert' in p) p.inert = !on; else p.setAttribute('aria-hidden', String(!on));
+    }
+    set(false);
+    b.addEventListener('click', function () { set(!dd.classList.contains('open')); });
+    return {
+      paint: function (names) {
+        if (names.length) dd.classList.remove('ask');
+        var ask = !names.length && dd.classList.contains('ask');
+        var t = names.length ? names[0] + (names.length > 1 ? ' + ' + (names.length - 1) : '') : ask ? 'Alege o zonă' : 'Alege zone';
+        var s = names.length ? (names.length > 1 ? andJoin(names) : 'Zona aleasă') : ask ? 'bifează una sau mai multe' : '';
+        var k = t + '|' + s; if (k === last) return; last = k;
+        tb.textContent = t; ts.textContent = s;
+        dd.classList.toggle('has', !!names.length);
+        b.setAttribute('aria-label', names.length ? 'Zonele alese: ' + andJoin(names) + '. Schimbă zonele' : 'Alege zone');
+      },
+      // („Programează” with nothing ticked: the list opens, comes into view and asks, softly)
+      ask: function () {
+        set(true);
+        dd.classList.remove('ask'); void dd.offsetWidth; dd.classList.add('ask');
+        last = null; paint();
+        setTimeout(function () { dd.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); }, reduce ? 0 : 60);
+      }
+    };
   })();
   // this treatment in the cart (v2/shop.js keeps a line per zone): its zones and their sessions, its Full Face / Full Body; the
   // page's choice in the same words, so the two can be compared
@@ -543,7 +590,7 @@
     var a = t.closest('[data-tp-add]');
     if (a) {
       var ls = lines();
-      if (!ls.length) { var ck = $('.tp-ck'); if (ck) ck.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); return; }
+      if (!ls.length) { if (DD) DD.ask(); else { var ck = $('.tp-ck'); if (ck) ck.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); } return; }
       // (what the cart holds of it is what she chose: the cart opens)
       if (EPI ? !!S.inCart[keyOf(ls[0].id, '')] : sameAsCart(ls)) { openCart(); return; }
       var items = ls.map(function (c) { var pk = packFor(c, c.n); return { id: pk ? pk.id : c.id, zone: c.zone, qty: pk ? 1 : c.n }; });
@@ -602,11 +649,11 @@
       var q = CAT[CFG.id];
       if (!EPI && q && q.zones && q.zones.length) {
         $$('[data-tp-zone]').forEach(function (b) { var z = b.getAttribute('data-tp-zone'), ok = q.zones.indexOf(z) > -1 || (z === ALLZ && !!CAT[CFG.id + '-toate']) || (z === FF && !!(FULLF[CFG.id] && CAT[FULLF[CFG.id]])); if (b.tagName === 'BUTTON') { b.hidden = !ok; var w = b.parentNode.classList.contains('tp-zr') ? b.parentNode : null; if (w) w.hidden = !ok; } else b.style.display = ok ? '' : 'none'; });
-        if (q.zones.indexOf(S.zone) < 0 && !(S.zone === ALLZ && CAT[CFG.id + '-toate']) && !(S.zone === FF && FULLF[CFG.id] && CAT[FULLF[CFG.id]])) S.zone = q.zones[0];
         S.zones = S.zones.filter(function (z) { return q.zones.indexOf(z) > -1; });
         Object.keys(S.zq).forEach(function (z) { if (S.zones.indexOf(z) < 0) delete S.zq[z]; });
         if (S.all && !allName()) S.all = false;
-        if (!S.all && !S.zones.length) { S.zones = [q.zones[0]]; S.zq = {}; S.zq[q.zones[0]] = 1; }
+        // (a zone the server does not sell: the last one ticked, else none; nothing is ticked for her, 3.12)
+        if (S.zone && q.zones.indexOf(S.zone) < 0 && !(S.zone === ALLZ && CAT[CFG.id + '-toate']) && !(S.zone === FF && FULLF[CFG.id] && CAT[FULLF[CFG.id]])) S.zone = S.all ? allName() : S.zones[S.zones.length - 1] || '';
       }
       // what goes well with it: the server's prices; a treatment it does not sell keeps only its link
       $$('[data-tp-pair]').forEach(function (el) {

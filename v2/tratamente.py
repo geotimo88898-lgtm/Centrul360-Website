@@ -852,7 +852,7 @@ def buybox_opts(x, zones, sess, epi, full=0):
         allz = ('Full Body', 'toate cele %d zone' % len(zones)) if x['id'] in ('liposonix', 'cavitatie', 'radiofrecventa', 'hifu-corp', 'ems') and len(zones) > 1 else ('Full Face', 'toată fața: ' + cv[1] if cv else 'toată fața, toate cele %d zone' % len(zones)) if x['id'] in ('hifu', 'biolifting') else None
         order = [z for z in zones if z in cv[0]] + [z for z in zones if z not in cv[0]] if cv else zones
         out.append('<div class="tp-opt"><p class="tp-l">Alege zonele <small>bifează una sau mai multe, fiecare cu ședințele ei</small></p><div class="tp-chips tp-ck" role="group" aria-label="Zonele">%s</div></div>' % (
-            (row(allz[0], False, True, allz[1], '') if allz else '') + ''.join(row(z, z == zones[0], False, '', lei(zone_px(x['id'], z, full)[1])) for z in order)))
+            (row(allz[0], False, True, allz[1], '') if allz else '') + ''.join(row(z, False, False, '', lei(zone_px(x['id'], z, full)[1])) for z in order)))
     if zones and not epi and x['id'] in ZONE_NOTE: out.append('<p class="tp-zdef">%s</p>' % e(ZONE_NOTE[x['id']]))
     # (the sessions for the whole choice: a treatment without zones, the laser; with zones each zone has its own, above)
     if epi or not zones:

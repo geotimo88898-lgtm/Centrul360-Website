@@ -758,3 +758,35 @@ body.tp-buy-on .sh-bar{ transform:translateY(calc(100% + 40px)) !important; visi
 .tp-ck .tp-zr.on:has(> button.rec){ box-shadow:0 0 0 2.5px #e2bd72 inset; }
 .tp-ck .tp-zr:has(> button.rec) .tp-zl::after{ position:absolute; top:0; right:16px; transform:translateY(-50%); margin:0; padding:3px 12px; font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
   color:#1a130a; background:linear-gradient(100deg,#d6b26a,#f6e3b4 50%,#d3ad66); box-shadow:0 2px 10px rgba(0,0,0,.35); }
+/* 3.12 (the owner): the zones in a dropdown, the list was very long. One button, „Alege zone”, in the rows' own frame; the same
+   rows unfold out of it (height and opacity) and fold back into it; closed, it says what she ticked („Gușă + 2”). Nothing
+   ticked and „Programează”: it opens and asks, „Alege o zonă”. The laser's three rows (.tp-one) stay as they are */
+.tp-opt.dd > .tp-l,.tp-opt:has(> .tp-dd) > .tp-l{ display:none; }
+.tp-dd-b{ display:flex; align-items:center; gap:12px; width:100%; min-height:56px; margin:0; padding:10px 16px; border:0; border-radius:16px; cursor:pointer; text-align:left;
+  font:inherit; font-size:17px; font-weight:600; line-height:1.2; color:#f5f5f7 !important; background:rgba(255,255,255,.06); box-shadow:0 0 0 1px rgba(255,255,255,.16) inset;
+  -webkit-appearance:none; appearance:none; -webkit-tap-highlight-color:transparent; transition:background-color .25s var(--e), box-shadow .25s var(--e); }
+.tp-dd-b:focus-visible{ outline:2px solid #f5f5f7; outline-offset:-5px; }
+.tp-dd.has .tp-dd-b{ background:rgba(255,255,255,.1); box-shadow:0 0 0 1.5px rgba(245,245,247,.7) inset; }
+.tp-dd.open .tp-dd-b{ background:rgba(255,255,255,.1); }
+.tp-dd-t{ display:grid; flex:1; min-width:0; gap:3px; }
+.tp-dd-t b{ display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; }
+.tp-dd-t small{ display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; font-weight:500; color:rgba(245,245,247,.62); }
+.tp-dd-t small:empty{ display:none; }
+.tp-dd-c{ flex:none; width:22px; height:22px; color:rgba(245,245,247,.8); transition:transform .45s var(--e); }
+.tp-dd.open .tp-dd-c{ transform:rotate(180deg); }
+.tp-dd-p{ display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .45s var(--e), opacity .2s var(--e), visibility 0s linear .45s; }
+.tp-dd-p > div{ min-height:0; overflow:hidden; }
+.tp-dd-in{ padding-top:8px; transform:translateY(-8px); transition:transform .45s var(--e); }
+.tp-dd.open .tp-dd-p{ grid-template-rows:1fr; opacity:1; visibility:visible; transition:grid-template-rows .45s var(--e), opacity .3s var(--e) .05s, visibility 0s; }
+.tp-dd.open .tp-dd-in{ transform:none; }
+/* (nothing ticked and „Programează”: the button asks, rose gold, once) */
+.tp-dd.ask:not(.has) .tp-dd-t b{ color:#f2c6b5; }
+.tp-dd.ask:not(.has) .tp-dd-b{ box-shadow:0 0 0 2px #e7b3a3 inset; animation:tpDdAsk .9s var(--e) 1; }
+@keyframes tpDdAsk{ 0%{ transform:none; } 25%{ transform:translateX(-5px); } 50%{ transform:translateX(4px); } 75%{ transform:translateX(-2px); } 100%{ transform:none; } }
+/* (before v2/pp.js runs: the button's place is kept, the long list never shows for a moment) */
+.tp-opt > .tp-chips.tp-ck:not(.tp-one){ display:none; }
+.tp-opt:has(> .tp-chips.tp-ck:not(.tp-one)) > .tp-l{ display:none; }
+.tp-opt:has(> .tp-chips.tp-ck:not(.tp-one))::after{ content:'Alege zone'; display:flex; align-items:center; min-height:56px; padding:10px 50px 10px 16px; border-radius:16px; font-size:17px; font-weight:700; line-height:1.2; color:#f5f5f7;
+  background:rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f7' stroke-opacity='.8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center / 22px 22px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.16) inset; box-sizing:border-box; }
+@media (prefers-reduced-motion:reduce){ .tp-dd-p,.tp-dd-in,.tp-dd-c,.tp-dd-b{ transition:none !important; } .tp-dd.ask .tp-dd-b{ animation:none; } }
