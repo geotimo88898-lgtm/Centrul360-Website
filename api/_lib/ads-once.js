@@ -974,6 +974,22 @@ const WINNERS_ON = { id: 'meta-winners-on-2026-12-03', act: 'act_450249452340505
   ['120251401215320103', 'TM HIFU G · sezon'], ['120251418098280103', 'AR HIFU G · sezon'],
   ['120251796512940103', 'TM HIFU G · copertă 50+'], ['120251400890520103', 'TM HIFU G · hifu gușă'],
 ].map(([id, n]) => ({ campaignId: id, name: n, status: 'ACTIVE', why: 'cerut de George' })) };
+// 3.12 ~16:05 UTC, George: „pentru cele 2 care sunt doar pentru Timișoara (femeia în verde și cea mai estetică) fă varianta de la
+// Arad și pornește-le”: the TM winners' Arad twins on the Arad HIFU gușă form, their own words with Arad (the cover's picture
+// with ARAD in place of TIMIȘOARA; the other has no city in the picture); „Consultație gratuită” left out (not public, 2.12)
+const WIN_AR = { id: 'leads-winners-ar-2026-12-03', why: 'George: variantele de Arad ale celor 2 câștigătoare din Timișoara (copertă 50+ și HIFU Gușă), formular', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    { name: 'C360 · AR · HIFU G · copertă 50+', adsetName: 'C360 · AR · HIFU G · copertă 50+', city: 'Arad', radiusKm: 10, budget: 70, formId: '2726705401061098', ads: [
+      { name: 'C360 · AR · HIFU G · copertă 50+', image: 'w-coperta-hifu-gusa-ar.jpg',
+        text: 'Hey, Arad! 🙊 Căutăm 8 doamne care își doresc o bărbie mai definită, fără ace.\n\nDe ce HIFU gușă?\n✔️ gușă redusă\n✔️ piele mai fermă sub bărbie\n✔️ bărbie și gât mai definite\n✔️ rezultate vizibile de la prima ședință\n\nDoar săptămâna asta: 190 lei în loc de 290 lei, pentru 8 programări.\n\n👉 Apasă butonul de mai jos și te sunăm noi.',
+        headlines: ['BĂRBIE MAI DEFINITĂ ÎNTR-O ȘEDINȚĂ 💨⏰'], description: '190 lei în loc de 290' }] },
+    { name: 'C360 · AR · HIFU G · hifu gușă', adsetName: 'C360 · AR · HIFU G · hifu gușă', city: 'Arad', radiusKm: 10, budget: 70, formId: '2726705401061098', ads: [
+      { name: 'C360 · AR · HIFU G · hifu gușă', image: 'w-hifu-gusa-ar.jpg',
+        text: 'Căutăm 8 doamne din Arad care doresc să scape de gușă, fără operație.\nBărbie și gât mai definite, într-o singură ședință.\n\n🔥 Fără ace\n🔥 Te întorci la treabă în aceeași zi\n🔥 O singură ședință\n\nHIFU gușă la 190 LEI în loc de 290 LEI, în Arad.\n\n👉 Completează formularul și te sunăm noi.',
+        headlines: ['VEZI DACĂ E PENTRU TINE 👉'], description: '190 lei în loc de 290' }] },
+  ],
+} };
 const SITE_BG_INTO = { id: 'site-blackgold-into-2026-12-03', why: 'Negru-auriu (rama aurie) în cele 4 campanii de pe site care rulează, fără buget în plus', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
@@ -1261,6 +1277,7 @@ const JOBS = [
   BG_RT_OFF,
   META_ALL_OFF,
   WINNERS_ON,
+  WIN_AR,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
