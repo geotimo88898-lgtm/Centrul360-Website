@@ -213,7 +213,8 @@ async function plan(account, v) {
   // the API path, when it works, makes the changes itself (ads-once.js); the script then only reports
   const GA = require('./google-ads');
   const st = await GA.summary().catch(() => ({}));
-  const apiOk = !!(st.connected && st.customerId && st.check && st.check.ok);
+  // (3.12: the Cloud login may see another account than the clinic's; the API takes over only on the clinic's own account)
+  const apiOk = !!(st.connected && st.customerId && st.check && st.check.ok) && String(st.customerId).replace(/\D/g, '') === String(account || '').replace(/\D/g, '');
   return { ok: true, at: now(), jobs: apiOk ? [] : await pendingJobs(account, { media: true }), reports: REPORTS, asks: (await asks()).map((a) => ({ id: a.id, query: a.query, max: 500, ask: true })) };
 }
 async function receive(body) {

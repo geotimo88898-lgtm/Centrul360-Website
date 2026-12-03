@@ -2629,6 +2629,8 @@ async function run(opts) {
       try {
         const st = await GA.summary();
         if (!(st.connected && st.customerId && st.check && st.check.ok)) continue; // the script in Google Ads takes it
+        // only on the clinic's own account (3.12: the Cloud login saw another account, 196-045-0464, not the clinic's 564-501-6241)
+        { const seen = ((await readJSON('data/gads-bridge.json', {})) || {}).seen || {}; if (!seen.account || String(st.customerId).replace(/\D/g, '') !== String(seen.account).replace(/\D/g, '')) continue; }
         r = await GA.mutate(ops, { validateOnly: true });
         if (!r.error) {
           if (!(await BR.claim(j.id, 'api'))) continue;
