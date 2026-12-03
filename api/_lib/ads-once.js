@@ -1374,6 +1374,11 @@ const GADS_BUDGET_LAUNCH = gx('gads-budget-launch-' + GX.DAY, 'Google Ads: buget
 // rebuilt like the best local competitor's): every Google campaign paused; the fixes already queued still apply to the paused ones
 const GADS_ALL_OFF = gx('gads-all-off-2026-12-03', 'Google Ads: toate campaniile oprite (George), refacem de la capăt',
   ['24592666276', '24586415201', '24589047554', '24589165865', '24595363828', '24595363855'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, status: 'PAUSED' }, updateMask: 'status' } })));
+// 3.12 ~21 UTC, George on Google Ads („ar trebui să înaintăm”, after all were paused above): from zero, like the best local
+// search ads (the treatment, the city and the price in the title, the real rating, sitelinks, the call button), one new Search
+// campaign per clinic (api/_lib/gads-local.js). Each campaign and the discount's ads wait for his „Aprobă” in Transit reclame
+// (made only then, already on); the discount's ads stop by themselves an hour before its end
+const GADS_LOCAL = require('./gads-local').jobs();
 const GADS_STRENGTH = gx('gads-strength-2026-12-03', 'Google Ads: PMax primește titlurile lungi și descrierile care lipseau (puterea reclamelor era „slabă”), căutarea din Timișoara până la 9 lei pe clic (pierdea 30% din afișări la licitație)', GX.strengthOps());
 // 3.12 evening, George in Google Ads (the Arad HIFU ad „Nesatisfăcător”, „Apelează-ne” to an old number, the laser ad with no
 // reduction, no buttons, not shown on „epilare laser timișoara”): what the account held and why, gads-push.js „the fix”. The new
@@ -1453,6 +1458,7 @@ const JOBS = [
   SITE_LASER_EL,
   LEADS_LASER_EL,
   GADS_ALL_OFF,
+  ...GADS_LOCAL,
   GADS_STRENGTH,
   GADS_FIX_CALL,
   GADS_FIX_ADS,

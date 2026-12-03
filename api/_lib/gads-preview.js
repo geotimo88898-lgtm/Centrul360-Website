@@ -57,10 +57,18 @@ function search(ops) {
   const extras = {}; // k → { sitelinks, callouts }
   const assets = new Map();
   const budgets = {};
-  const groupOf = (res) => { if (!groups.has(res)) groups.set(res, { res, name: '', kws: [], ads: [], k: '' }); return groups.get(res); };
+  // a group or a campaign another job of gads-local.js made ({made:…}): its name, city and keywords from that job
+  const GL = require('./gads-local');
+  const groupOf = (res) => { if (!groups.has(res)) { const m = GL.groupOfRef(res); groups.set(res, m ? { res, name: m.name, kws: m.kws, ads: [], k: m.k, local: true } : { res, name: '', kws: [], ads: [], k: '' }); } return groups.get(res); };
+  const made = {}, local = new Set(); // a budget this job makes → lei a day; the campaigns of gads-local.js
+  Object.keys(GP.CITIES).forEach((k) => { const r = '{made:' + GL.JOB(k) + ':' + GL.mainAt(k).camp + '}'; camps.set(r, k); local.add(r); });
   for (const o of ops) {
+    const bc = o.campaignBudgetOperation && o.campaignBudgetOperation.create;
+    if (bc) { made[bc.resourceName] = lei(bc.amountMicros); continue; }
+    const cc = o.campaignOperation && o.campaignOperation.create, ck = cc && GL.cityOfName(cc.name);
+    if (ck) { camps.set(cc.resourceName, ck); local.add(cc.resourceName); if (made[cc.campaignBudget]) budgets[ck] = made[cc.campaignBudget]; continue; }
     const ag = o.adGroupOperation && o.adGroupOperation.create;
-    if (ag) { const g = groupOf(ag.resourceName); g.name = ag.name; g.k = camps.get(ag.campaign) || ''; g.fresh = true; continue; }
+    if (ag) { const g = groupOf(ag.resourceName); g.name = ag.name; g.k = camps.get(ag.campaign) || ''; g.fresh = true; g.local = local.has(ag.campaign); continue; }
     const kc = o.adGroupCriterionOperation && o.adGroupCriterionOperation.create;
     if (kc && kc.keyword && !kc.negative) { groupOf(kc.adGroup).kws.push(kc.keyword.text); continue; }
     const ad = o.adGroupAdOperation && o.adGroupAdOperation.create, rsa = ad && ad.ad && ad.ad.responsiveSearchAd;
@@ -90,7 +98,7 @@ function search(ops) {
   const cities = [];
   for (const g of groups.values()) {
     if (!g.ads.length) continue;
-    const plan = known.find((x) => x.p1 === g.ads[0].p1 && (!g.name || x.name === g.name)) || null;
+    const plan = g.local ? null : known.find((x) => x.p1 === g.ads[0].p1 && (!g.name || x.name === g.name)) || null;
     const k = g.k || 'tm';
     // the group's own searches (as planned, for a group made before), else what this job gives it
     const own = plan && !GX.NEW_GROUPS.includes(plan) ? (plan.kw || []).filter((w) => !(plan.kwOff || []).includes(w)).map((w) => GP.fill(w, k)) : [];
@@ -102,7 +110,9 @@ function search(ops) {
   // the groups this job makes first (what is new), then the new ads in the groups there are
   cities.forEach((c) => { Object.assign(c, extras[c.k] || { sitelinks: [], callouts: [] }); c.groups.sort((a, b) => b.fresh - a.fresh); });
   cities.sort((a, b) => Object.keys(GP.CITIES).indexOf(a.k) - Object.keys(GP.CITIES).indexOf(b.k));
+  const onlyLocal = groups.size > 0 && [...groups.values()].filter((g) => g.ads.length).every((g) => g.local);
   const budget = cities.map((c) => (budgets[c.k] ? c.city + ' ' + budgets[c.k] + ' lei/zi' : '')).filter(Boolean).join(', ') ||
+    (onlyLocal ? cities.map((c) => 'din „' + GL.NAME(c.k) + '” (' + GL.BUDGET[c.k] + ' lei/zi)').join(', ') : '') ||
     (GX.SEARCH_BUDGET ? 'din căutările ' + cities.map((c) => c.city + (GX.SEARCH_BUDGET[c.k] ? ' (' + GX.SEARCH_BUDGET[c.k] + ' lei/zi)' : '')).join(', ') : '');
   return { type: 'search', cities, budget };
 }
