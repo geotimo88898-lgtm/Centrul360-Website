@@ -48,3 +48,10 @@ cerută pe o reclamă scoasă din job nu mai ține jobul deschis, iar raportul l
 
 Încărcările mari (fișierele din „Ce schimbăm?”, clipurile din Filmări, video-urile Academy) merg pe server ca pe Cloudflare:
 `/vendor/blob-upload.js` e `cf/blob-upload-r2.js`, iar bucățile de 8 MB se scriu în folderul de date.
+
+Cheile AI (Integrări → ElevenLabs și Kling AI) și proxy-ul uneltelor (`/api/ai-media`), fără server și fără rețea:
+
+```
+node qa/ai-media.cjs                 # salvare, test, ștergere; cheia niciodată într-un răspuns, în date ca text sau în jurnal;
+                                     # doar sesiunea de admin sau un bilet sigilat ca /api/claude-report; limitele pe zi
+```
