@@ -1372,6 +1372,15 @@ const GADS_BID = gx('gads-bid-' + GX.DAY, 'Google Ads: căutări Timișoara 300 
 const GADS_BUDGET_LAUNCH = gx('gads-budget-launch-' + GX.DAY, 'Google Ads: bugetele căutărilor (300 / 100 lei) puse din nou după lansare', GX.budgetAfterLaunchOps());
 // 3.12 ~19:20 UTC, George: „cred că trebuie să le stingem pe toate și să revenim, o luăm de la capăt” (Google Ads disappointing,
 // rebuilt like the best local competitor's): every Google campaign paused; the fixes already queued still apply to the paused ones
+// 3.12 ~22:40 UTC, George („hai să legăm tot să fie maxim optimizat și după aprindem”): the account's goals cleaned before the
+// new local Search campaigns start. The two YouTube actions (follow-on views, channel subscriptions) out of the primary goals
+// (Search learns from bookings, purchases and calls only); and a call from the ad that lasts 60 s or more counts as a goal.
+// Two jobs: one refused by Google does not hold the other back
+const GADS_CONV_YT = gx('gads-conv-yt-secondary-2026-12-03', 'Google Ads: acțiunile YouTube scoase din obiectivele principale (George: totul optimizat)',
+  ['7927317274', '7927317985'].map((id) => ({ conversionActionOperation: { update: { resourceName: 'customers/{cid}/conversionActions/' + id, primaryForGoal: false }, updateMask: 'primary_for_goal' } })));
+const GADS_CONV_CALL = gx('gads-conv-call-60s-2026-12-03', 'Google Ads: apelul din reclamă de 60 de secunde sau mai mult e obiectiv (George: totul optimizat)',
+  [{ conversionActionOperation: { create: { name: 'Apel din reclamă (60s+)', type: 'AD_CALL', category: 'PHONE_CALL_LEAD', status: 'ENABLED', primaryForGoal: true,
+    countingType: 'ONE_PER_CLICK', phoneCallDurationSeconds: 60, valueSettings: { defaultValue: 0, alwaysUseDefaultValue: true } } } }]);
 const GADS_ALL_OFF = gx('gads-all-off-2026-12-03', 'Google Ads: toate campaniile oprite (George), refacem de la capăt',
   ['24592666276', '24586415201', '24589047554', '24589165865', '24595363828', '24595363855'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, status: 'PAUSED' }, updateMask: 'status' } })));
 // 3.12 ~21 UTC, George on Google Ads („ar trebui să înaintăm”, after all were paused above): from zero, like the best local
@@ -1458,6 +1467,8 @@ const JOBS = [
   SITE_LASER_EL,
   LEADS_LASER_EL,
   GADS_ALL_OFF,
+  GADS_CONV_YT,
+  GADS_CONV_CALL,
   ...GADS_LOCAL,
   GADS_STRENGTH,
   GADS_FIX_CALL,
