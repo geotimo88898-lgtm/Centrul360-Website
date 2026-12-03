@@ -380,9 +380,9 @@ const AG = {
 };
 const agPics = (A, k) => uniq(A.pics.map((f) => f.split('{k}').join(k)).concat(A.rooms ? ROOMS[k] : [])).slice(0, 20);
 const PMAX = {
-  ['gads-pmax-epil-tm-' + DAY]: { k: 'tm', name: 'C360 · TM · PMax · Epilare', budget: 800, km: 25, groups: ['epil'], neg: PNEG.concat(PNEG_EPIL), utm: 'c360-tm-pmax-epilare' },
-  ['gads-pmax-corp-tm-' + DAY]: { k: 'tm', name: 'C360 · TM · PMax · Corp, Gușă, Față', budget: 600, km: 25, groups: ['corp', 'gusa', 'fata'], neg: PNEG, utm: 'c360-tm-pmax-corp' },
-  ['gads-pmax-corp-ar-' + DAY]: { k: 'ar', name: 'C360 · AR · PMax · Corp, Gușă, Față', budget: 300, km: 25, groups: ['corp', 'gusa', 'fata'], neg: PNEG, utm: 'c360-ar-pmax-corp' },
+  ['gads-pmax-epil-tm-' + DAY]: { k: 'tm', name: 'C360 · TM · PMax · Epilare', budget: 500, km: 25, groups: ['epil'], neg: PNEG.concat(PNEG_EPIL), utm: 'c360-tm-pmax-epilare' },
+  ['gads-pmax-corp-tm-' + DAY]: { k: 'tm', name: 'C360 · TM · PMax · Corp, Gușă, Față', budget: 400, km: 25, groups: ['corp', 'gusa', 'fata'], neg: PNEG, utm: 'c360-tm-pmax-corp' },
+  ['gads-pmax-corp-ar-' + DAY]: { k: 'ar', name: 'C360 · AR · PMax · Corp, Gușă, Față', budget: 200, km: 25, groups: ['corp', 'gusa', 'fata'], neg: PNEG, utm: 'c360-ar-pmax-corp' },
 };
 const BUSINESS = 'Centrul360', LOGO = 'gads-logo-1x1.jpg', LANG_RO = 'languageConstants/1032';
 const suffix = (utm) => 'utm_source=google&utm_medium=cpc&utm_campaign=' + utm;
@@ -466,7 +466,7 @@ const DG_JOB = 'gads-dg-tm-' + DAY, DG_START = 'gads-dg-tm-start-' + DAY;
 // (an ad's lines can't be taken off one by one)
 // 5.12 audit: the Card de Sărbători out (people did not understand it), the body in its place; the client and the treatment in
 // every picture, never the machine alone (the owner, 5.12); the poster with the city's band first
-const DG = { k: 'tm', name: 'C360 · TM · Demand Gen · Epilare și Corp', budget: 600, utm: 'c360-tm-dg',
+const DG = { k: 'tm', name: 'C360 · TM · Demand Gen · Epilare și Corp', budget: 300, utm: 'c360-tm-dg',
   ads: [
     { name: 'Epilare Full Body', path: 'tratament-epilare', laser: true,
       pics: ['gads6-laser-tm-1x1.jpg', 'gads6-laser-tm-191.jpg', 'gads6-laser-tm-4x5.jpg', 'gads6-laser-1x1.jpg', 'gads6-laser-191.jpg', 'gads6-laser-4x5.jpg', 'gads2-laser-picior-1x1.jpg'],

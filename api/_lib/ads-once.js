@@ -989,10 +989,10 @@ const GADS_ALT = gx('gads-alt-tm-' + GX.DAY, 'Google Ads: căutările pe numele 
 const GADS_MORE_TM = gx('gads-more-tm-' + GX.DAY, 'Google Ads: Timișoara, a doua reclamă „-50% la Toate Tratamentele” cu numărătoarea în fiecare grup, grupul nou „Tratamente faciale”', GX.moreOps('tm'), { transit: true });
 const GADS_MORE_AR = gx('gads-more-ar-' + GX.DAY, 'Google Ads: Arad, a doua reclamă „-50% la Toate Tratamentele” cu numărătoarea în fiecare grup', GX.moreOps('ar'), { transit: true });
 // Performance Max (on at his yes) and Demand Gen (made paused; its start, right after, with its audience)
-const GADS_PMAX_EPIL = gx('gads-pmax-epil-tm-' + GX.DAY, 'Google Ads: Performance Max „Epilare TM”, 800 lei pe zi', GX.pmaxOps('gads-pmax-epil-tm-' + GX.DAY), { transit: true });
-const GADS_PMAX_TM = gx('gads-pmax-corp-tm-' + GX.DAY, 'Google Ads: Performance Max Timișoara „Corp, Gușă, Față”, 600 lei pe zi, cu „-50% la Toate Tratamentele” până duminică', GX.pmaxOps('gads-pmax-corp-tm-' + GX.DAY), { transit: true });
-const GADS_PMAX_AR = gx('gads-pmax-corp-ar-' + GX.DAY, 'Google Ads: Performance Max Arad „Corp, Gușă, Față”, 300 lei pe zi, cu „-50% la Toate Tratamentele” până duminică', GX.pmaxOps('gads-pmax-corp-ar-' + GX.DAY), { transit: true });
-const GADS_DG = gx(GX.DG_JOB, 'Google Ads: Demand Gen „Epilare și Corp TM”, 600 lei pe zi (YouTube Shorts, Discover, Gmail)', GX.dgOps(), { transit: true });
+const GADS_PMAX_EPIL = gx('gads-pmax-epil-tm-' + GX.DAY, 'Google Ads: Performance Max „Epilare TM”, 500 lei pe zi', GX.pmaxOps('gads-pmax-epil-tm-' + GX.DAY), { transit: true });
+const GADS_PMAX_TM = gx('gads-pmax-corp-tm-' + GX.DAY, 'Google Ads: Performance Max Timișoara „Corp, Gușă, Față”, 400 lei pe zi, cu „-50% la Toate Tratamentele” până duminică', GX.pmaxOps('gads-pmax-corp-tm-' + GX.DAY), { transit: true });
+const GADS_PMAX_AR = gx('gads-pmax-corp-ar-' + GX.DAY, 'Google Ads: Performance Max Arad „Corp, Gușă, Față”, 200 lei pe zi, cu „-50% la Toate Tratamentele” până duminică', GX.pmaxOps('gads-pmax-corp-ar-' + GX.DAY), { transit: true });
+const GADS_DG = gx(GX.DG_JOB, 'Google Ads: Demand Gen „Epilare și Corp TM”, 300 lei pe zi (YouTube Shorts, Discover, Gmail)', GX.dgOps(), { transit: true });
 const GADS_DG_START = gx(GX.DG_START, 'Google Ads: pornește Demand Gen TM cu publicul de femei 18-54 (după ce e făcut)', GX.dgStartOps());
 // an hour before the discount ends (shop.js BF.end): the Liposonix title with the discount's price off the Performance Max groups
 const bfEnd1h = new Date(Date.parse(require('./shop').BF.end) - 3599e3).toISOString();
