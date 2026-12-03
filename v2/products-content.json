@@ -505,7 +505,32 @@
     "s": "Aspectul de celulită scade pe parcursul curei."
    }
   ],
-  "results": [],
+  "results": [
+   {
+    "case": "35",
+    "src": "/brand_asset/catalog/cazul-35-rf-sculpt-tm.webp",
+    "w": 1283,
+    "h": 1400,
+    "title": "Red Sculpt gușă",
+    "sub": "Timișoara · 6 ședințe"
+   },
+   {
+    "case": "40",
+    "src": "/brand_asset/catalog/cazul-40-rf-sculpt-tm-3.webp",
+    "w": 1286,
+    "h": 1400,
+    "title": "Red Sculpt gușă",
+    "sub": "Timișoara · 6 ședințe"
+   },
+   {
+    "case": "37",
+    "src": "/brand_asset/catalog/cazul-37-rf-sculpt-tm-2.webp",
+    "w": 1400,
+    "h": 945,
+    "title": "Red Sculpt gușă",
+    "sub": "Timișoara · 3 ședințe"
+   }
+  ],
   "how": {
    "h": "Celulita nu e doar grăsime. <em>E și fermitate.</em>",
    "text": "Red Sculpt duce energie termică controlată în piele și stimulează colagenul și elastina, pentru fermitate și reducerea celulitei.",
@@ -1255,24 +1280,7 @@
     "s": "Ridul se estompează treptat."
    }
   ],
-  "results": [
-   {
-    "case": "35",
-    "src": "/brand_asset/catalog/cazul-35-rf-sculpt-tm.webp",
-    "w": 1283,
-    "h": 1400,
-    "title": "BioLifting + masaj",
-    "sub": "Timișoara · 6 ședințe"
-   },
-   {
-    "case": "37",
-    "src": "/brand_asset/catalog/cazul-37-rf-sculpt-tm-2.webp",
-    "w": 1400,
-    "h": 945,
-    "title": "BioLifting + masaj",
-    "sub": "Timișoara · 3 ședințe"
-   }
-  ],
+  "results": [],
   "how": {
    "h": "Pielea fermă <em>înseamnă colagen.</em>",
    "text": "BioLifting duce energie termică controlată în dermă și stimulează colagenul și elastina. Fibrele de colagen se contractă și pielea se strânge, iar colagenul nou estompează treptat ridul.",

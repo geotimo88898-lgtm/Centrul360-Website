@@ -981,7 +981,8 @@ BODY_IDS = ('liposonix', 'cavitatie', 'ems', 'radiofrecventa', 'hifu-corp', 'imp
 SKIN_IDS = ('restart', 'hidratare', 'antirid', 'redness', 'sebum-off', 'masaj-facial')
 # (3.12, George: his HIFU gușă cases on the face's pages too, „pune-le peste tot”, each with its own treatment under the photo)
 GUSA = ['18', '36', '29', '03', '33', '27', '42']
-FILL = {'body': ['05', '08', '39'], 'skin': ['11', '35', '37', '23', '02', '16', '24'] + GUSA, 'lift': ['02', '16', '24', '23', '35', '37', '11'] + GUSA}
+# (3.12, George: 35, 37 and 40 are Red Sculpt on the gușă, as his PDF catalog says, not BioLifting: the Red Sculpt page's own cases)
+FILL = {'body': ['05', '08', '39'], 'skin': ['11', '35', '40', '37', '23', '02', '16', '24'] + GUSA, 'lift': ['02', '16', '24', '23', '35', '40', '37', '11'] + GUSA}
 def slides(x):
     if x['id'] == 'epilare': return []
     own = list(x.get('results') or [])

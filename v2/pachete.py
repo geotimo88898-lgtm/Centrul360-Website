@@ -67,7 +67,7 @@ LASER = 'Elysion Pro U · aparat certificat medical'                            
 RATE, RATEN, RATE_LD = '4,9', '360+', {'@type': 'AggregateRating', 'ratingValue': '4.9', 'reviewCount': '363', 'bestRating': '5'}
 # the approved before/after set (the owner, 21.11): only these cases, only a package's own treatments' (products-content results)
 # (3.12, George: also his HIFU gușă cases, „pune-le peste tot”: 03 (its first pair), 18, 27, 29, 33, 36, 42)
-OK_CASES = {'02', '05', '08', '11', '16', '23', '24', '35', '37', '39', '03', '18', '27', '29', '33', '36', '42'}
+OK_CASES = {'02', '05', '08', '11', '16', '23', '24', '35', '37', '39', '03', '18', '27', '29', '33', '36', '42', '40'}
 # a Full Face part's results are its procedure's (HIFU Full Face: the HIFU cases of the face; BioLifting Full Face: BioLifting's)
 FULL_OF = {'hifu-full-face': 'hifu', 'biolifting-full-face': 'biolifting'}
 
@@ -101,10 +101,12 @@ def thumb(pid):
     return src, re.sub(r'[^0-9% .a-z]', '', str(a.get('pos') or '50% 40%'))
 
 # what each approved case shows (its treatment, and for HIFU on the face the place), so a package shows only its own treatments' cases
-CASE_T = {'02': ('hifu', 'gusa'), '16': ('hifu', 'gusa'), '24': ('hifu', 'gat'), '23': ('hifu', 'fata'), '35': ('biolifting', ''), '37': ('biolifting', ''),
+CASE_T = {'02': ('hifu', 'gusa'), '16': ('hifu', 'gusa'), '24': ('hifu', 'gat'), '23': ('hifu', 'fata'), '35': ('radiofrecventa', ''), '37': ('radiofrecventa', ''),
           '11': ('restart', ''), '39': ('hifu-corp', ''), '05': ('liposonix', ''), '08': ('liposonix', ''),
           '03': ('hifu', 'gusa'), '18': ('hifu', 'gusa'), '27': ('hifu', 'gusa'), '29': ('hifu', 'gusa'), '33': ('hifu', 'gusa'),
-          '36': ('hifu', 'gusa'), '42': ('hifu', 'gusa')}
+          '36': ('hifu', 'gusa'), '42': ('hifu', 'gusa'),
+          # (3.12, George: 35, 37 and 40 are Red Sculpt on the gușă, as his PDF says, not BioLifting)
+          '40': ('radiofrecventa', '')}
 assert set(CASE_T) == OK_CASES
 CASES = {}
 for _x in BY.values():
@@ -120,7 +122,7 @@ def results(k):
         elif p['id'] == 'hifu': w = {{'Gușă': 'gusa', 'Gât': 'gat'}.get(p['z'], '')} if p['z'] else {'gusa', 'gat'}
         else: w = {''}
         have.setdefault(t, set()).update(w)
-    return [CASES[c] for c in sorted(CASES, key=lambda c: ['02', '16', '18', '36', '29', '03', '33', '27', '42', '24', '23', '39', '05', '08', '35', '37', '11'].index(c))
+    return [CASES[c] for c in sorted(CASES, key=lambda c: ['02', '16', '18', '36', '29', '03', '33', '27', '42', '24', '23', '39', '05', '08', '35', '40', '37', '11'].index(c))
             if CASE_T[c][0] in have and (CASE_T[c][1] in have[CASE_T[c][0]] or not CASE_T[c][1])]
 
 def rhythm(c):
