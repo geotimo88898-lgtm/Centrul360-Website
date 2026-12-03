@@ -324,3 +324,4 @@ html.c360-reduce .atx-c, html.c360-reduce .atx-gt, html.c360-reduce .atx-selbar{
 .gpv-more > summary{ justify-self:start; }
 .gpv-money{ margin:0; padding-top:.75rem; border-top:1px solid var(--line); font-size:.86rem; font-weight:650; color:var(--muted); overflow-wrap:anywhere; }
 .gpv-bad{ padding:0 2px; border-radius:3px; background:#fce8e6; color:#c5221f; font-weight:700; }
+.gpv-new{ display:inline-block; margin-left:.2rem; padding:0 .4rem; border-radius:999px; font-style:normal; font-size:.66rem; font-weight:700; color:var(--accent); background:var(--accent-soft); vertical-align:1px; }

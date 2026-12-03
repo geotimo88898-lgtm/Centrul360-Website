@@ -252,7 +252,7 @@
   const nVar = (n) => (n > 1 ? '<small class="gpv-n">' + n + ' variante, glisează</small>' : '');
   function sGroup(g, ext) {
     const cs = combosOf(g.ads);
-    return '<section class="gpv-g"><div class="gpv-gh"><span class="gpv-who">Cineva caută</span><b>„' + esc(g.q || g.name) + '”</b>' + (g.q && g.name ? '<small>' + esc(g.name) + '</small>' : '') + nVar(cs.length) + '</div>' +
+    return '<section class="gpv-g"><div class="gpv-gh"><span class="gpv-who">Cineva caută</span><b>„' + esc(g.q || g.name) + '”</b>' + (g.q && g.name ? '<small>' + esc(g.name) + (g.fresh ? ' <i class="gpv-new">grup nou</i>' : '') + '</small>' : '') + nVar(cs.length) + '</div>' +
       gRow(cs.map((c, i) => sAd(c, i === 0 ? ext : null))) + '</section>';
   }
   // the groups of a city: the first ones in sight, the rest one tap away

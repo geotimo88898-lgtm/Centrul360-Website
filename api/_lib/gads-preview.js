@@ -48,7 +48,7 @@ function search(ops) {
   const groupOf = (res) => { if (!groups.has(res)) groups.set(res, { res, name: '', kws: [], ads: [], k: '' }); return groups.get(res); };
   for (const o of ops) {
     const ag = o.adGroupOperation && o.adGroupOperation.create;
-    if (ag) { const g = groupOf(ag.resourceName); g.name = ag.name; g.k = camps.get(ag.campaign) || ''; continue; }
+    if (ag) { const g = groupOf(ag.resourceName); g.name = ag.name; g.k = camps.get(ag.campaign) || ''; g.fresh = true; continue; }
     const kc = o.adGroupCriterionOperation && o.adGroupCriterionOperation.create;
     if (kc && kc.keyword && !kc.negative) { groupOf(kc.adGroup).kws.push(kc.keyword.text); continue; }
     const ad = o.adGroupAdOperation && o.adGroupAdOperation.create, rsa = ad && ad.ad && ad.ad.responsiveSearchAd;
@@ -85,9 +85,10 @@ function search(ops) {
     const kws = own.length ? own : g.kws;
     let c = cities.find((x) => x.k === k);
     if (!c) { c = { k, city: GP.CITIES[k].name, groups: [] }; cities.push(c); }
-    c.groups.push({ name: g.name || (plan && plan.name) || '', q: sample(kws, k), ads: g.ads.map(({ heads, descs, url }) => ({ heads, descs, url })) });
+    c.groups.push({ name: g.name || (plan && plan.name) || '', fresh: !!g.fresh, q: sample(kws, k), ads: g.ads.map(({ heads, descs, url }) => ({ heads, descs, url })) });
   }
-  cities.forEach((c) => Object.assign(c, extras[c.k] || { sitelinks: [], callouts: [] }));
+  // the groups this job makes first (what is new), then the new ads in the groups there are
+  cities.forEach((c) => { Object.assign(c, extras[c.k] || { sitelinks: [], callouts: [] }); c.groups.sort((a, b) => b.fresh - a.fresh); });
   cities.sort((a, b) => Object.keys(GP.CITIES).indexOf(a.k) - Object.keys(GP.CITIES).indexOf(b.k));
   const budget = cities.map((c) => (budgets[c.k] ? c.city + ' ' + budgets[c.k] + ' lei/zi' : '')).filter(Boolean).join(', ') ||
     (GX.SEARCH_BUDGET ? 'din căutările ' + cities.map((c) => c.city + (GX.SEARCH_BUDGET[c.k] ? ' (' + GX.SEARCH_BUDGET[c.k] + ' lei/zi)' : '')).join(', ') : '');
