@@ -70,7 +70,9 @@ async function leadAlert(lead, returning, deps) {
   try {
     if (!lead || !lead.id) return { sent: 0 };
     const cfg = await readJSON('data/owner-alert-settings.json', {}).catch(() => ({}));
-    if (cfg && cfg.whatsapp === false) return { sent: 0, why: 'oprit' };
+    // OFF (George, 3.12 seara: „nu-mi trimite notificările pe WhatsApp, că le primesc pe normal”): the push alone; on again
+    // only with data/owner-alert-settings.json { whatsapp: true }
+    if (!cfg || cfg.whatsapp !== true) return { sent: 0, why: 'oprit' };
     const phones = await ownerPhones();
     if (!phones.length) { await note({ lead: String(lead.id).slice(0, 8), sent: 0, why: 'fără numărul proprietarului (Contul meu → telefon)' }); return { sent: 0, why: 'no_phone' }; }
     const WF = require('./workflows'), WT = require('./wa-templates'), WA = require('./whatsapp');
