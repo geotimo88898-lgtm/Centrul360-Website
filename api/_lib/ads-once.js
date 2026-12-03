@@ -1017,6 +1017,15 @@ const WINNERS_ON_2 = { id: 'meta-winners-on-2-2026-12-03', act: 'act_45024945234
   ['120251418098280103', 'AR HIFU G · sezon'], ['120251418099810103', 'AR HIFU G · sezon (reclama)'],
   ['120251796512940103', 'TM HIFU G · copertă 50+'], ['120251796513640103', 'TM HIFU G · copertă 50+ (reclama)'],
 ].map(([id, n]) => ({ campaignId: id, name: n, status: 'ACTIVE', why: 'cerut de George' })) };
+// 3.12 ~20:00 UTC, George switched two site campaigns back on in Ads Manager („bubuie”): AR VSL and AR HIFU Full Face. The Full
+// Face one shows „Finalizată”: its ad set had an end date (29.11 23:59). The end date taken off both (they run on, no end), and
+// both kept on; nothing of ours stops them (the guard's hands are off)
+const AR_SITE_BACK = { id: 'meta-ar-site-back-2026-12-03', act: 'act_4502494523405059', why: 'George: AR VSL și AR HIFU Full Face (site) repornite, fără dată de final', actions: [
+  { campaignId: '120252163439480103', name: 'C360 · AR · HIFU Full Face · site', clearEnd: true, why: 'setul avea data de final 29.11 (Finalizată)' },
+  { campaignId: '120252186728840103', name: 'C360 · AR · VSL · site', clearEnd: true, why: 'fără dată de final' },
+  { campaignId: '120252163439480103', name: 'C360 · AR · HIFU Full Face · site', status: 'ACTIVE', why: 'repornită de George' },
+  { campaignId: '120252186728840103', name: 'C360 · AR · VSL · site', status: 'ACTIVE', why: 'repornită de George' },
+] };
 // and Meta's own automated rules (Ads Manager → Reguli) in centru pls that act on our campaigns: DISABLED (a rule that only
 // notifies is left as it is). Only a rule scoped to campaigns, ad sets or ads that are all ours (by id, or by a name filter
 // that isn't another business's prefix); one on the whole account or mixed with ARANCA / BRAZI is not touched, only listed
@@ -1421,6 +1430,7 @@ const JOBS = [
   WINNERS_ON_2,
   META_RULES_OFF,
   SITE_HIFU_PAGE,
+  AR_SITE_BACK,
   // ELYSION_U, (George 3.12: vrea să-l vadă înainte; repus după „da”)
   FORM_LASER_TM,
   SITE_LASER_EL,
@@ -2647,6 +2657,22 @@ async function run(opts) {
           const r = await ads.call('POST', '/' + a.campaignId, cn.userToken, { targeting: JSON.stringify(t) });
           if (!r.ok) { const e = (r.j && r.j.error) || {}; failed.push(short(a.name) + ': ' + (e.error_user_msg || e.message || 'Meta')); continue; }
           doc.log.push(Object.assign(base, { targeting: a.targeting }));
+          out.push(a.campaignId);
+        } else if (a.clearEnd) {
+          // an ad set's end date taken off (3.12: George switched a finished campaign back on): every ad set of the campaign
+          // with an end date runs on with none (Meta: end_time 0); if Meta refuses that, the end moves a year out
+          const g = await ads.call('GET', '/' + a.campaignId, cn.userToken, { fields: 'account_id,name,adsets{id,end_time}' });
+          if (!g.ok || !g.j) { failed.push(short(a.name) + ': campania nu se citește'); continue; }
+          if ('act_' + g.j.account_id !== cn.adAccountId || !ads.ours(cn, g.j.name || '')) { failed.push(short(a.name) + ': campania nu e a noastră'); continue; }
+          const sets = ((g.j.adsets || {}).data || []).filter((x) => x.end_time);
+          let bad = '';
+          for (const x of sets) {
+            let r = await ads.call('POST', '/' + x.id, cn.userToken, { end_time: '0' });
+            if (!r.ok) r = await ads.call('POST', '/' + x.id, cn.userToken, { end_time: new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 19) + '+0000' });
+            if (!r.ok) { const e = (r.j && r.j.error) || {}; bad = e.error_user_msg || e.message || 'Meta'; }
+          }
+          if (bad) { failed.push(short(a.name) + ': ' + bad); continue; }
+          doc.log.push(Object.assign(base, { endCleared: sets.map((x) => x.id + ' ' + x.end_time) }));
           out.push(a.campaignId);
         } else {
           const b = await ads.budgetOf(cn, a.campaignId);
