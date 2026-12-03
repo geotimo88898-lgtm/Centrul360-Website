@@ -750,3 +750,8 @@ body.tp-buy-on .sh-bar{ transform:translateY(calc(100% + 40px)) !important; visi
 /* the last call's timer fits the card on the narrowest phones (320): four equal cells, at most 64px each */
 .tp-end .tp-cells{ display:grid; grid-template-columns:repeat(4,minmax(0,64px)); justify-content:center; width:100%; }
 .tp-end .tp-cells i{ width:auto; }
+/* 3.12 (George): the recommended row has a gold border and its „Recomandat” badge sits on that border, gold, not rose gold */
+.tp-ck .tp-zr:has(> button.rec){ position:relative; margin-top:12px; box-shadow:0 0 0 1.5px #d6b26a inset; background:linear-gradient(125deg,rgba(214,178,106,.14),rgba(246,227,180,.05) 50%,rgba(211,173,102,.14)); }
+.tp-ck .tp-zr.on:has(> button.rec){ box-shadow:0 0 0 2.5px #e2bd72 inset; }
+.tp-ck .tp-zr:has(> button.rec) .tp-zl::after{ position:absolute; top:0; right:16px; transform:translateY(-50%); margin:0; padding:3px 12px; font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+  color:#1a130a; background:linear-gradient(100deg,#d6b26a,#f6e3b4 50%,#d3ad66); box-shadow:0 2px 10px rgba(0,0,0,.35); }
