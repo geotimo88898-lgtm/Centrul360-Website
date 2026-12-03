@@ -279,6 +279,11 @@
   var sessOf = function (p) { return /^(hifu|hifu-full-face|hifu-corp|liposonix)$/.test(p.id) ? [1, 2, 3] : [1, 3, 6]; };
   var nOf = function (p) { var n = S.n[p.id]; return sessOf(p).indexOf(n) > -1 ? n : 1; };
   var urlOf = function (p) { return BASE + 'tratament-' + (p.need === 'epilare' ? 'epilare' : p.home || p.base || p.id); };
+  // where a treatment's card takes her (the owner, 3.12: its „Programează” put a zone she never chose into the cart and she got
+  // lost): its page, never the cart; the zone when the card names one (?zona=, v2/pp.js), the clinic when the page has one (?oras=)
+  var slug = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+  var QCITY = /^arad$/i.test(qs.get('oras') || '') ? 'Arad' : /^tim/i.test(qs.get('oras') || '') ? 'Timișoara' : '';
+  var goOf = function (p, zone, city) { var q = []; if (zone) q.push('zona=' + slug(zone)); if (city || QCITY) q.push('oras=' + slug(city || QCITY)); return urlOf(p) + (q.length ? '?' + q.join('&') : ''); };
   var artOf = function (p) { return ART[p.id] || (p.base && ART[p.base]) || (p.home && ART[p.home]) || (p.need === 'epilare' && ART.epilare) || null; };
   // „Toate zonele”: a treatment with zones has a twin <id>-toate (one session on every zone, its own price)
   var ALLZ = '__toate', twinOf = function (p) { return p && !p.base ? byId(p.id + '-toate') : null; };
@@ -649,12 +654,14 @@
     return '<div class="ses' + (light ? ' l' : '') + '" role="radiogroup" aria-label="Câte ședințe" style="--n:' + list.length + ';--i:' + Math.max(0, list.indexOf(n)) + '">' +
       list.map(function (k) { return '<button type="button" role="radio" data-n="' + k + '" aria-checked="' + (k === n) + '" aria-label="' + sesWord(k) + '">' + k + '×</button>'; }).join('') + '</div>';
   }
-  function ctaHtml(mine) { return mine ? I.check + '<span>În coș</span>' : '<span>Programează</span>' + I.arrow; }
+  // the card's call to action: a big arrow alone, to the treatment's page (the card grows into it, openCard)
+  var GO_AR = '<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 5l7 7-7 7"/></svg>';
+  var arrowGo = function (u) { return '<a class="btn book gold bfc-cta go" href="' + u + '" data-go aria-label="Vezi detalii">' + GO_AR + '</a>'; };
   // o.wait: the picture waits (data-src) until the card comes near the front of the slider; o.first: the slider's first picture
   function cardHtml(p, o) {
-    var z = zoneOf(p), n = nOf(p), mine = has(p), u = urlOf(p), zp = zpr(p, z);
     o = o || {};
-    return '<article class="slip has-pic bfc' + (mine ? ' in' : '') + '" data-p="' + esc(p.id) + '" data-href="' + u + '" data-w="1">' +
+    var z = zoneOf(p), n = nOf(p), u = goOf(p, z, o.city), zp = zpr(p, z);
+    return '<article class="slip has-pic bfc" data-p="' + esc(p.id) + '" data-href="' + u + '" data-w="1">' +
       '<span class="pic' + (fullOf(p) ? ' full' : '') + '" aria-hidden="true"><img ' + (o.wait ? 'data-src' : 'src') + '="' + esc(picOf(p)) + '" alt=""' + (o.first ? ' fetchpriority="high"' : ' decoding="async"') + posOf(p) + '></span>' +
       '<span class="pct">-' + pctOf(zp.f, zp.a) + '%</span>' + onlyHtml(p, 'bfc-c') +
       '<span class="k"><b>' + (bfOn() ? 'Black Friday' : 'Oferta online') + '</b> · ' + esc(NEED[p.need] || '') + '</span>' +
@@ -662,20 +669,21 @@
       '<ul class="bfc-b">' + p.b.slice(0, 2).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
       sesHtml(p) +
       '<div class="pr"><b data-pr>' + lei(zp.a * n) + '</b><s data-full>' + lei(zp.f * n) + '</s></div>' +
-      '<button type="button" class="btn book gold bfc-cta" data-add>' + ctaHtml(mine) + '</button></article>';
+      arrowGo(u) + '</article>';
   }
   // a card changes in place (the thumb slides, the price rolls; nothing is drawn again)
   function paintCard(card) {
     var p = byId(card.getAttribute('data-p'));
     if (!p) return;
-    var n = nOf(p), mine = has(p), list = sessOf(p), ses = $('.ses', card), zp = zpr(p, zoneOf(p));
+    var n = nOf(p), list = sessOf(p), ses = $('.ses', card), zp = zpr(p, zoneOf(p));
     if (ses) { ses.style.setProperty('--i', Math.max(0, list.indexOf(n))); $$('[data-n]', ses).forEach(function (b) { b.setAttribute('aria-checked', String(+b.getAttribute('data-n') === n)); }); }
     // (an Oferte tile: the lowest zone, „de la”, 3.12)
     var tp = card.classList.contains('bft') ? tilePx(p) : { a: zp.a * n, f: zp.f * n };
     roll($('[data-pr]', card), tilePr(tp));
     var f = $('[data-full]', card); if (f) f.textContent = lei(tp.f);
     var a = $('h3 a', card); if (a) a.textContent = card.classList.contains('bft') ? cardName(p) : nameOf(p, zoneOf(p));
-    if (card.classList.contains('in') !== mine) { card.classList.toggle('in', mine); $('[data-add]', card).innerHTML = ctaHtml(mine); }
+    // (a card that names a zone: its zone may have changed, and where it goes with it)
+    if (!card.classList.contains('bft')) { var cb = card.closest('[data-city]'), u = goOf(p, zoneOf(p), cb && cb.getAttribute('data-city')); card.setAttribute('data-href', u); $$('h3 a, [data-go]', card).forEach(function (x) { x.setAttribute('href', u); }); }
   }
   function repaint(pid) { $$('.bfc[data-p="' + pid + '"]').forEach(paintCard); ppBuy(); }
   var repaintAll = function () { $$('.bfc[data-p]').forEach(paintCard); ppBuy(); };
@@ -815,7 +823,7 @@
         .filter(function (p) { return sold(p) && (!city || p.cities.indexOf(city) > -1); }).slice(0, 3);
       if (!list.length) return;
       box.setAttribute('data-on', '');
-      box.innerHTML = '<div class="shop-ng">' + list.map(cardHtml).join('') + '</div>' +
+      box.innerHTML = '<div class="shop-ng">' + list.map(function (p) { return cardHtml(p, { city: city }); }).join('') + '</div>' +
         '<a class="shop-ng-all" href="' + OFFERS + '">Vezi toate ofertele' + I.arrow + '</a>';
       watch(box);
     });
@@ -952,13 +960,13 @@
   }
   var tilePr = function (t) { return (t.from ? 'de la ' : '') + lei(t.a); };
   function tileHtml(p, k) {
-    var mine = has(p), u = urlOf(p), tp = tilePx(p);
-    return '<article class="bfc bft' + (mine ? ' in' : '') + '" data-p="' + esc(p.id) + '" data-href="' + u + '" data-w="1">' +
+    var u = goOf(p, '', F.city), tp = tilePx(p);
+    return '<article class="bfc bft" data-p="' + esc(p.id) + '" data-href="' + u + '" data-w="1">' +
       '<span class="pic" aria-hidden="true"><img ' + tileImg(p) + ' alt=""' + (k === 0 ? ' fetchpriority="high"' : k < 4 ? '' : ' loading="lazy"') + ' decoding="async"' + (PROB[p.id] ? '' : posOf(p)) + '></span>' +
       '<span class="pct">-' + pctOf(tp.f, tp.a) + '%</span>' + onlyHtml(p, 'bft-c') +
       '<div class="bft-b"><h3><a href="' + u + '">' + esc(cardName(p)) + '</a></h3>' + why2Html(p) +
       '<div class="pr"><b data-pr>' + tilePr(tp) + '</b><s data-full>' + lei(tp.f) + '</s></div>' +
-      '<button type="button" class="btn book gold bfc-cta" data-add>' + ctaHtml(mine) + '</button></div></article>';
+      arrowGo(u) + '</div></article>';
   }
   function grid(anim) {
     var g = $('[data-grid]');
@@ -2451,13 +2459,12 @@
       }
       return;
     }
-    var a = t.closest('[data-add]');
-    if (a && card) { var p = byId(card.getAttribute('data-p')), z = zoneOf(p); pause(); if (has(p)) { openSheet('cart', a); return; } if (add(p.id, z, nOf(p))) openPop(p.id, z, a); else openSheet('cart', a); return; }
     var ppa = t.closest('[data-ppadd]');
     if (ppa) { var pp = byId($('[data-pp]').getAttribute('data-pp')); if (has(pp)) { openSheet('cart', ppa); return; } add(pp.id, zoneOf(pp), nOf(pp)); openPop(pp.id, zoneOf(pp), ppa); return; }
     var ppz = t.closest('[data-ppz]'); if (ppz) { S.zone[$('[data-pp]').getAttribute('data-pp')] = ppz.getAttribute('data-ppz'); ppBuy(); return; }
     if (card && !t.closest('a, button')) { openCard(card, card.getAttribute('data-href')); return; }
-    if (card && t.closest('h3 a')) { e.preventDefault(); openCard(card, t.closest('a').getAttribute('href')); return; }
+    // (the name and the arrow: the treatment's page too, never the cart; the card grows into it)
+    if (card && t.closest('h3 a, [data-go]')) { e.preventDefault(); pause(); openCard(card, t.closest('a').getAttribute('href')); return; }
     // a zone's row (the popover, a card in the cart): ticked → in the cart at once, unticked → out; the sums follow
     var ck = t.closest('[data-zc]');
     if (ck) {
