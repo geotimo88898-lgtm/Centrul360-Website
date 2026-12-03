@@ -757,14 +757,14 @@ const SITE_LASER_VIDEO_TM = { id: 'site-laser-video-tm-2026-12-03', // approved 
 const G190_TEXT = (up, city, rating) => up + '! 📍 HIFU gușă: 190 lei în loc de 290, plătit online.\n\n' +
   '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Rezultate reale, fotografiate la noi în clinică\n' +
   '✅ ' + rating + ' pe Google\n\n' +
-  '👉 Apasă pe „Rezervă”, alege ora la clinica din ' + city + ' și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
+  '👉 Apasă pe „Cumpără acum”, alege ora la clinica din ' + city + ' și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
 const g190 = (k, up, city, slug, rating) => ({ name: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · site', adsetName: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · site',
   utm: 'c360-' + k + '-hifu-g190-site', city, radiusKm: 10, budget: 100,
   ads: [{ name: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · site', image: 'g190-hifu-gusa-' + k + '.jpg', story: 'g190-hifu-gusa-' + k + '-story.jpg',
     path: 'tratament-hifu?zona=gusa&oras=' + slug, utmContent: 'g190', text: G190_TEXT(up, city, rating),
     headlines: ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'ÎȚI ALEGI ORA ONLINE 👉'], description: 'Plătești online, alegi ora' }] });
 const SITE_G190 = { id: 'site-hifu-g190-2026-12-03', why: 'George 3.12 („Da”): HIFU gușă 190 lei pe site, Timișoara și Arad, câte 100 lei pe zi, doar femei', site: {
-  pixelId: '2276074362800484', goal: 'purchase', cta: 'BOOK_NOW', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'SHOP_NOW' /* Meta refuses BOOK_NOW for sales with a 4:5 + 9:16 pair (3.12) */, ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
   campaigns: [g190('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), g190('ar', 'ARAD', 'Arad', 'arad', '5,0')],
 } };
