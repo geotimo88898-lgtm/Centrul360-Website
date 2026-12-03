@@ -1003,6 +1003,12 @@ const k40 = (k, up, city, slug, rating, budget, kind, file) => {
   return { name: n, adsetName: n, utm: 'c360-' + k + '-40k-' + file.replace(/^(tm|ar)-/, '') + '-site', city, radiusKm: 10, budget,
     ads: [vslAd(n, '40k-slim-' + file, 'tratament-cavitatie?oras=' + slug, '40k-' + file.replace(/^(tm|ar)-/, ''), K40_TEXT(up, city, rating), K40_H, 'Plătești online, alegi ora')] };
 };
+// 3.12 ~16:55 UTC, George: „asta cu femeia verde nu o văd la Timișoara” (5 reclame cu formular active din 6): copertă 50+
+// TM was not running after WINNERS_ON; switched on again, the campaign and its ad
+const WIN_TM_GREEN = { id: 'meta-win-tm-green-2026-12-03', act: 'act_4502494523405059', why: 'George: femeia în verde (TM copertă 50+) nu rulează', actions: [
+  { campaignId: '120251796512940103', name: 'TM HIFU G · copertă 50+', status: 'ACTIVE', why: 'cerut de George' },
+  { campaignId: '120251796513640103', name: 'TM HIFU G · copertă 50+ (reclama)', status: 'ACTIVE', why: 'cerut de George' },
+] };
 const SITE_40K = { id: 'site-40k-slim-2026-12-03', why: 'George 3.12 („Publică-le așa”): 40K Slim, 3 video-uri × TM (70) și AR (50) lei/zi, pe site', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 60], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed'],
@@ -1304,6 +1310,7 @@ const JOBS = [
   WINNERS_ON,
   WIN_AR,
   SITE_40K,
+  WIN_TM_GREEN,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
