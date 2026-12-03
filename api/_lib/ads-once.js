@@ -963,15 +963,18 @@ const gx = (id, why, ops, extra) => Object.assign({ id, why, gads: Object.assign
 // the site when the script is served the job (gads-bridge.js withMedia)
 const GADS_IMG_EPIL = gx('gads-img-epil-' + GX.DAY, 'Google Ads: pozele pentru epilare, card și logo, încărcate în cont (fără reclamă)', GX.imgOps('gads-img-epil-' + GX.DAY));
 const GADS_IMG_CORP = gx('gads-img-corp-' + GX.DAY, 'Google Ads: pozele pentru corp și gușă, încărcate în cont (fără reclamă)', GX.imgOps('gads-img-corp-' + GX.DAY));
+// 3.12 night (the owner: „poze generice, fără legătură cu oferta”): the real ones, the laser in the clinic, the rooms of each
+// clinic, the treatment photos of the site, uploaded too (the two above are made: new files, a new job)
+const GADS_IMG_V2 = gx(GX.IMG_V2, 'Google Ads: pozele reale (laserul din clinică, sălile, tratamentele de pe site), încărcate în cont (fără reclamă)', GX.imgOps(GX.IMG_V2));
 // the search budgets (300 / 100 lei a day) and at most 5 lei a click, while the campaigns are paused (nothing switched on); and
 // again right after the launch, whose own step sets 75 / 50 (it names the launch's results, so it waits for it)
 const GADS_BID = gx('gads-bid-' + GX.DAY, 'Google Ads: căutări Timișoara 300 lei pe zi, Arad 100, cel mult 5 lei pe clic', GX.bidOps());
 const GADS_BUDGET_LAUNCH = gx('gads-budget-launch-' + GX.DAY, 'Google Ads: bugetele căutărilor (300 / 100 lei) puse din nou după lansare', GX.budgetAfterLaunchOps());
 // Search: the laser, the other salons' and clinics' names, the prices with the countdown and the new groups (after the launch)
-const GADS_EPIL = gx('gads-epil-tm-' + GX.DAY, 'Google Ads: grupul „Epilare laser” în căutările din Timișoara, cu prețurile pachetelor', GX.epilOps(), { transit: true });
-const GADS_ALT = gx('gads-alt-tm-' + GX.DAY, 'Google Ads: căutările pe numele altor saloane și clinici din Timișoara (doar cuvinte cheie)', GX.altOps(), { transit: true });
-const GADS_MORE_TM = gx('gads-more-tm-' + GX.DAY, 'Google Ads: Timișoara, reclame cu prețurile reale și numărătoarea până duminică, grupuri noi (faciale, card cadou)', GX.moreOps('tm'), { transit: true });
-const GADS_MORE_AR = gx('gads-more-ar-' + GX.DAY, 'Google Ads: Arad, reclame cu prețurile reale și numărătoarea până duminică, grupul card cadou', GX.moreOps('ar'), { transit: true });
+const GADS_EPIL = gx('gads-epil-tm-' + GX.DAY, 'Google Ads: grupul „Epilare laser” în căutările din Timișoara: 390 lei ședința la Full Body, garanție scrisă, doar 30 de pachete', GX.epilOps(), { transit: true });
+const GADS_ALT = gx('gads-alt-tm-' + GX.DAY, 'Google Ads: căutările pe numele altor saloane și clinici din Timișoara (doar cuvinte cheie), cu motivul să ne aleagă', GX.altOps(), { transit: true });
+const GADS_MORE_TM = gx('gads-more-tm-' + GX.DAY, 'Google Ads: Timișoara, a doua reclamă cu prețul în primul titlu (numărătoarea doar unde prețul se termină duminică), grupuri noi (faciale, card cadou)', GX.moreOps('tm'), { transit: true });
+const GADS_MORE_AR = gx('gads-more-ar-' + GX.DAY, 'Google Ads: Arad, a doua reclamă cu prețul în primul titlu (numărătoarea doar unde prețul se termină duminică), grupul card cadou', GX.moreOps('ar'), { transit: true });
 // Performance Max (on at his yes) and Demand Gen (made paused; its start, right after, with its audience)
 const GADS_PMAX_EPIL = gx('gads-pmax-epil-tm-' + GX.DAY, 'Google Ads: Performance Max „Epilare TM”, 800 lei pe zi', GX.pmaxOps('gads-pmax-epil-tm-' + GX.DAY), { transit: true });
 const GADS_PMAX_TM = gx('gads-pmax-corp-tm-' + GX.DAY, 'Google Ads: Performance Max Timișoara „Corp, Gușă, Card”, 600 lei pe zi', GX.pmaxOps('gads-pmax-corp-tm-' + GX.DAY), { transit: true });
@@ -980,11 +983,20 @@ const GADS_DG = gx(GX.DG_JOB, 'Google Ads: Demand Gen „Epilare și Card TM”,
 const GADS_DG_START = gx(GX.DG_START, 'Google Ads: pornește Demand Gen TM cu publicul de femei 18-54 (după ce e făcut)', GX.dgStartOps());
 // an hour before the discount ends (shop.js BF.end): the Liposonix title with the discount's price off the Performance Max groups
 const bfEnd1h = new Date(Date.parse(require('./shop').BF.end) - 3599e3).toISOString();
-const GADS_PMAX_TM_AFTER = gx('gads-pmax-corp-tm-after-bf-2026-12-06', 'Google Ads: prețul Liposonix de reducere scos din Performance Max TM la final', GX.pmaxAfterOps('gads-pmax-corp-tm-' + GX.DAY), { notBefore: bfEnd1h });
-const GADS_PMAX_AR_AFTER = gx('gads-pmax-corp-ar-after-bf-2026-12-06', 'Google Ads: prețul Liposonix de reducere scos din Performance Max AR la final', GX.pmaxAfterOps('gads-pmax-corp-ar-' + GX.DAY), { notBefore: bfEnd1h });
+// (3.12 night: Performance Max has no line of the discount any more, so its after jobs are made only if one comes back; the
+// search ads of the discount, those with the countdown, are paused by the job that follows each job that made them)
+const GADS_AFTER = Object.keys(GX.PMAX).map((j) => gx(j.replace(GX.DAY, 'after-bf-2026-12-06'), 'Google Ads: liniile reducerii scoase din ' + GX.PMAX[j].name + ' la final', GX.pmaxAfterOps(j), { notBefore: bfEnd1h }))
+  .concat(['gads-alt-tm-', 'gads-more-tm-', 'gads-more-ar-', 'gads-epil-tm-'].map((p) => gx(p + 'after-bf-2026-12-06', 'Google Ads: reclamele cu „-50%” și numărătoarea oprite cu o oră înainte de finalul reducerii (' + p.replace(/^gads-|-$/g, '') + ')',
+    GX.searchAfterOps(p + GX.DAY), { notBefore: bfEnd1h })))
+  .filter((j) => j.gads.ops.length);
+// the Card de Sărbători stops selling on 24.12 (card-sarbatori.js DEADLINE): an hour before, its search group, asset group and
+// Demand Gen ad paused, each after the job that made it
+const GADS_CARD_END = GX.CARD_END_JOBS().map((j) => gx(j.replace(GX.DAY, 'card-end-2026-12-24'), 'Google Ads: Cardul de Sărbători oprit cu o oră înainte să se termine vânzarea (' + j.replace(/^gads-|-2026-12-03$/g, '') + ')',
+  GX.cardEndOps(j), { notBefore: GX.cardEndAt() }));
 const JOBS = [
   GADS_IMG_EPIL,
   GADS_IMG_CORP,
+  GADS_IMG_V2,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
@@ -996,8 +1008,8 @@ const JOBS = [
   GADS_MORE_TM,
   GADS_MORE_AR,
   GADS_BUDGET_LAUNCH,
-  GADS_PMAX_TM_AFTER,
-  GADS_PMAX_AR_AFTER,
+  ...GADS_AFTER,
+  ...GADS_CARD_END,
   AUD_SITE2,
   GADS_PROMO2,
   AUD_SITE,
