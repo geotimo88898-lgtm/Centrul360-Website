@@ -1069,7 +1069,7 @@ def ld_of(x, zones, faq=None):
     url = SITE + 'tratament-' + x['id']
     s = SEO.get('tratament-' + x['id']) or {}
     cs = cities_of(x)
-    proc = {'@type': 'MedicalProcedure', 'name': x['name'], 'url': url, 'description': s.get('description') or x.get('promise', ''),
+    proc = {'@type': 'MedicalProcedure', 'name': x['name'], 'url': url, 'description': re.sub(r' (Alegi [^.]*online|Programare online)\.$', '', s.get('description') or '') or x.get('promise', ''),
             'procedureType': 'https://schema.org/NoninvasiveProcedure', 'image': SITE + 'brand_asset/og/tratament-' + x['id'] + '.jpg',
             'provider': [{'@id': SITE + CLINICS[c]['slug'] + '#clinica'} for c in cs]}
     if zones: proc['bodyLocation'] = ', '.join(zones)
