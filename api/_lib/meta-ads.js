@@ -41,6 +41,9 @@ const PERIODS = { today: 'today', yesterday: 'yesterday', '7d': 'last_7d', '30d'
 const LIVE = ['ACTIVE', 'PAUSED', 'PENDING_REVIEW', 'DISAPPROVED', 'PREAPPROVED', 'PENDING_BILLING_INFO', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED', 'IN_PROCESS', 'WITH_ISSUES'];
 // what Meta counts for every row (the rest is worked out from these on the page)
 const RESULTS = 'spend,actions,action_values,impressions,reach,clicks,inline_link_clicks';
+// and Meta's own rates of a row for Reclame (3.12, the site ads' clicks): CTR link (in %), cost per link click (the account's
+// currency), the purchases' ROAS; a row without link clicks or purchases has none (the page works them out then)
+const RATES = 'inline_link_click_ctr,cost_per_inline_link_click,purchase_roas';
 const LEAD_ACTIONS = ['onsite_conversion.lead_grouped', 'lead', 'leadgen_grouped', 'onsite_conversion.lead'];
 
 const DEFAULTS = {
@@ -614,6 +617,17 @@ const siteOf = (conn, row) => ({
   schedules: firstOf(row.actions, SITE_ACTIONS.schedules), pixelLeads: firstOf(row.actions, SITE_ACTIONS.pixelLeads),
   purchaseValue: inLei(conn, firstOf(row.action_values, SITE_ACTIONS.purchases)),
 });
+// a row's numbers for Reclame (campaign, ad set or ad): spend in lei, Meta's leads, its delivery and clicks, the website's
+// steps (siteOf) and Meta's own rates when it gave them (RATES: null otherwise, never 0 read as a real rate)
+const rateOf = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+function rowResults(conn, r) {
+  const roas = rateOf(firstOf(r.purchase_roas, SITE_ACTIONS.purchases) || null), cpc = rateOf(r.cost_per_inline_link_click);
+  return {
+    spend: inLei(conn, r.spend), leads: leadsOf(r), impressions: Number(r.impressions) || 0, reach: Number(r.reach) || 0,
+    clicks: Number(r.clicks) || 0, linkClicks: Number(r.inline_link_clicks) || 0, ...siteOf(conn, r),
+    linkCtrMeta: rateOf(r.inline_link_click_ctr), cpcMeta: cpc == null ? null : inLei(conn, cpc), roasMeta: roas,
+  };
+}
 // the objectives whose ads send to a website, when the ad sets don't say where they send
 const SITE_OBJECTIVES = ['OUTCOME_SALES', 'OUTCOME_TRAFFIC', 'LINK_CLICKS', 'CONVERSIONS', 'PRODUCT_CATALOG_SALES'];
 function nearCity(lat, lng) {
@@ -674,7 +688,7 @@ async function childrenOf(conn, edge, fields, ids, limit) {
 async function overview(conn, period, range, recentIds) {
   const tok = conn.userToken, act = conn.adAccountId;
   const when = range ? { time_range: JSON.stringify({ since: range.since, until: range.until }) } : { date_preset: PERIODS[period] || 'last_7d' };
-  const iC = await all('/' + act + '/insights', tok, Object.assign({ level: 'campaign', fields: 'campaign_id,' + RESULTS, limit: '500' }, when), 3);
+  const iC = await all('/' + act + '/insights', tok, Object.assign({ level: 'campaign', fields: 'campaign_id,' + RESULTS + ',' + RATES, limit: '500' }, when), 3);
   // Meta saying "too many calls" to the first reading: nothing more is asked now
   if (iC.error) return { error: iC.error };
   const camps = await campaignsOf(conn, (iC.data || []).map((r) => r.campaign_id).concat(recentIds || []));
@@ -684,22 +698,21 @@ async function overview(conn, period, range, recentIds) {
   const [sets, ads, iS, iA, acc] = await Promise.all([
     childrenOf(conn, 'adsets', 'id,name,campaign_id,status,effective_status,daily_budget,lifetime_budget,targeting,destination_type,created_time', ids, '200'),
     childrenOf(conn, 'ads', 'id,name,adset_id,campaign_id,status,effective_status,created_time,ad_review_feedback,creative{thumbnail_url,image_url,body,title}', ids, '200'),
-    all('/' + act + '/insights', tok, Object.assign({ level: 'adset', fields: 'adset_id,' + RESULTS, limit: '500' }, when), 3),
-    all('/' + act + '/insights', tok, Object.assign({ level: 'ad', fields: 'ad_id,' + RESULTS, limit: '500' }, when), 3),
+    all('/' + act + '/insights', tok, Object.assign({ level: 'adset', fields: 'adset_id,' + RESULTS + ',' + RATES, limit: '500' }, when), 3),
+    all('/' + act + '/insights', tok, Object.assign({ level: 'ad', fields: 'ad_id,' + RESULTS + ',' + RATES, limit: '500' }, when), 3),
     call('GET', '/' + act, tok, { fields: 'name,currency,account_status,amount_spent,created_time' }),
   ]);
   // the ad sets or the ads refused (often Meta's "too many calls"): no half picture (campaigns without their ads) that
   // could be kept as if whole; the last whole one is shown instead (ads-cache.js)
   // (the same for the ad sets' or the ads' numbers: zeros under real campaign numbers would read as real)
   if (sets.error || ads.error || iS.error || iA.error) return { error: sets.error || ads.error || iS.error || iA.error };
-  const res = (rows, key) => new Map((rows.data || []).map((r) => [r[key], {
-    spend: inLei(conn, r.spend), leads: leadsOf(r), impressions: Number(r.impressions) || 0, reach: Number(r.reach) || 0,
-    clicks: Number(r.clicks) || 0, linkClicks: Number(r.inline_link_clicks) || 0, ...siteOf(conn, r),
-  }]));
+  const res = (rows, key) => new Map((rows.data || []).map((r) => [r[key], rowResults(conn, r)]));
   const rC = res(iC, 'campaign_id'), rS = res(iS, 'adset_id'), rA = res(iA, 'ad_id');
-  const zero = { spend: 0, leads: 0, impressions: 0, reach: 0, clicks: 0, linkClicks: 0, visits: 0, carts: 0, checkouts: 0, purchases: 0, purchaseValue: 0, schedules: 0, pixelLeads: 0 };
+  const zero = { spend: 0, leads: 0, impressions: 0, reach: 0, clicks: 0, linkClicks: 0, visits: 0, carts: 0, checkouts: 0, purchases: 0, purchaseValue: 0, schedules: 0, pixelLeads: 0,
+    linkCtrMeta: null, cpcMeta: null, roasMeta: null };
   const results = (r) => ({ spend: r.spend, leads: r.leads, impressions: r.impressions, reach: r.reach, clicks: r.clicks, linkClicks: r.linkClicks,
-    visits: r.visits, carts: r.carts, checkouts: r.checkouts, purchases: r.purchases, purchaseValue: r.purchaseValue, schedules: r.schedules, pixelLeads: r.pixelLeads });
+    visits: r.visits, carts: r.carts, checkouts: r.checkouts, purchases: r.purchases, purchaseValue: r.purchaseValue, schedules: r.schedules, pixelLeads: r.pixelLeads,
+    linkCtrMeta: r.linkCtrMeta, cpcMeta: r.cpcMeta, roasMeta: r.roasMeta });
   const money = (v) => budLei(conn, v);
   const adsBySet = new Map();
   (ads.data || []).forEach((a) => {
@@ -944,4 +957,4 @@ async function delivery(conn, id) {
 }
 // whether the account is shared (some campaigns are left out), so its own totals can't be used as ours
 const scoped = (conn) => { const s = scopeOf(conn); return !!(s.include || (s.exclude || []).length); };
-module.exports = { leadsOf, LIVE, RESULTS, SITE_OBJECTIVES, siteOf, adLinks, tagsOfLink, inLei, budLei, cents, FX, port, audienceCreate, audienceList, lookalikeCreate, reachEstimate, targetingOf, ours, scoped, call, delivery, accountStatus, CITIES, PLACEMENTS, CTAS, PERIODS, DEFAULTS, DEFAULTS_KEY, tokenInfo, cleanDefaults, loadDefaults, accountInfo, listAdsets, cleanSettings, publish, videoUpload, overview, recentCampaigns, adResults, campaignDays, campaignReach, budgetOf, runningAdsOf, act, adsManagerUrl, adSpend, adStats, adStatsDaily, adForms, adDays };
+module.exports = { leadsOf, LIVE, RESULTS, RATES, SITE_OBJECTIVES, siteOf, rowResults, adLinks, tagsOfLink, inLei, budLei, cents, FX, port, audienceCreate, audienceList, lookalikeCreate, reachEstimate, targetingOf, ours, scoped, call, delivery, accountStatus, CITIES, PLACEMENTS, CTAS, PERIODS, DEFAULTS, DEFAULTS_KEY, tokenInfo, cleanDefaults, loadDefaults, accountInfo, listAdsets, cleanSettings, publish, videoUpload, overview, recentCampaigns, adResults, campaignDays, campaignReach, budgetOf, runningAdsOf, act, adsManagerUrl, adSpend, adStats, adStatsDaily, adForms, adDays };

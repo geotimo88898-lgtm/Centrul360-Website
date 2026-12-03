@@ -285,6 +285,15 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     check(18, 'KPI „Reclamele”: adsError clean', !/http|offline|graph|token/i.test(k.adsError || '') && (k.adsState !== 'error' || !!k.adsError), { state: k.adsState, err: k.adsError });
     const am = await api('admin', 'ads-manager', null, 'period=7d');
     check(18, 'Reclame: message clean', !/http|offline|graph|access_token/i.test(String(am.message || '') + String(am.staleWhy || '')), { reason: am.reason, message: am.message });
+    // the website ads' numbers (the owner, 3.12): link clicks, Meta's CTR link and CPC (in lei), the site's steps and the
+    // purchases' value and ROAS; a row without them has no rate (null, never a 0 read as real)
+    const MA = require('../api/_lib/meta-ads'), cad = { adAccountId: 'act_x', fx: 3.3 };
+    const rw = MA.rowResults(cad, { spend: '10', impressions: '1000', inline_link_clicks: '25', inline_link_click_ctr: '2.5', cost_per_inline_link_click: '0.4', purchase_roas: [{ action_type: 'omni_purchase', value: '6' }],
+      actions: [{ action_type: 'landing_page_view', value: '20' }, { action_type: 'omni_add_to_cart', value: '4' }, { action_type: 'omni_initiated_checkout', value: '3' }, { action_type: 'omni_purchase', value: '2' }, { action_type: 'offsite_conversion.fb_pixel_purchase', value: '2' }],
+      action_values: [{ action_type: 'omni_purchase', value: '60' }] });
+    const r0 = MA.rowResults(cad, { spend: '10', impressions: '1000' });
+    check(18, 'Reclame: a website row: link clicks, CTR link, CPC in lei, visits, cart, checkout, purchases, value in lei, ROAS', rw.spend === 33 && rw.linkClicks === 25 && rw.linkCtrMeta === 2.5 && rw.cpcMeta === 1.32 && rw.visits === 20 &&
+      rw.carts === 4 && rw.checkouts === 3 && rw.purchases === 2 && rw.purchaseValue === 198 && rw.roasMeta === 6 && r0.linkCtrMeta === null && r0.cpcMeta === null && r0.roasMeta === null && /inline_link_click_ctr/.test(MA.RATES) && /purchase_roas/.test(MA.RATES), { rw, r0 });
   }
 
   // 19. the seed: real stage, 07… numbers, today's leads already in

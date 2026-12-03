@@ -1374,6 +1374,7 @@ html[data-role="cosmetician"] .cal-col{ cursor:default; }
 .ad-sx-row small{ font-size:.6rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted-2); overflow-wrap:anywhere; line-height:1.25; }
 .ad-sx-row b{ font-size:.92rem; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ad-sx-px{ margin:.5rem 0 0; font-size:.76rem; color:var(--muted); overflow-wrap:anywhere; }
+.ad-sx-h{ margin:0 0 .45rem; font-size:.7rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); overflow-wrap:anywhere; }
 .ad-sx.is-sum{ margin-bottom:1rem; }
 .ad-sxc{ padding:0 1rem .85rem; }
 /* a wide table scrolls sideways: a campaign's tiles stay as wide as what is in view, and in view (cqw: .ad-scroll) */

@@ -96,6 +96,7 @@ async function readAccount(c, when, whenNew, noNew) {
       status: a.effective_status || (adm && adm.error ? '' : 'ARCHIVED'), created: a.created_time || '', thumb: (a.creative && (a.creative.thumbnail_url || a.creative.image_url)) || '',
       spend, spendNew: noNew ? 0 : whenNew ? r2(spentNew.get(String(x.ad_id)) || 0) : spend,
       leads: ads.leadsOf(x), impressions: Number(x.impressions) || 0, reach: Number(x.reach) || 0, clicks: Number(x.clicks) || 0, linkClicks: Number(x.inline_link_clicks) || 0, visits: st.visits, purchases: st.purchases,
+      carts: st.carts, checkouts: st.checkouts, purchaseValue: st.purchaseValue,
     };
   });
   return { ok: true, act, name: acc.j.name || act, currency: acc.j.currency || '', rate: ads.FX(c), accountStatus: acc.j.account_status, created: acc.j.created_time || '',
@@ -169,6 +170,9 @@ async function top(conn, period, range) {
       spend: r2(a.spend), spendNew: r2(a.spendNew), leads, booked: n(a.oBooked), showed: n(a.oShowed), clients: n(a.oClients),
       cashed: r2(a.oCashed), cardsPaid: n(a.oCardPaid), cardsPaidLei: r2(a.oCardPaidLei), cardsReserved: n(a.oCardRes),
       impressions: n(a.impressions), linkClicks: n(a.linkClicks), visits: n(a.visits),
+      // the website's steps as Meta counts them (pixel), and the site's own paid orders and cards with the ad's tags (c360_ad)
+      carts: n(a.carts), checkouts: n(a.checkouts), purchases: n(a.purchases), purchaseValue: r2(a.purchaseValue),
+      sitePaid: n(a.sPay) + n(a.sCardPaid), sitePaidLei: r2(n(a.sPayLei) + n(a.sCardPaidLei)),
       cpl: div(n(a.spend), leads), cpb: div(n(a.spendNew), n(a.oBooked)), cps: div(n(a.spendNew), n(a.oShowed)), cpc: div(n(a.spendNew), n(a.oClients)), roas: div(n(a.oCashed), n(a.spendNew)),
     });
   })));
