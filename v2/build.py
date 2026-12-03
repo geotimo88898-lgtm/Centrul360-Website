@@ -82,7 +82,7 @@ def build(name):
     dock = '' if meta.get('dock') == 'off' else (
         # no free consultation any more (the owner, 25.11): the phone's dock leads to the offers, paid online at -50%
         '<div class="dock"><div class="t"><b>-50%% la plata online</b>până duminică, 6 decembrie</div>'
-        '<a class="btn book gold" href="%soferte">Programează online</a></div>' % BASE)
+        '<a class="btn book gold" href="%soferte">Programează</a></div>' % BASE)
     path = meta.get('path', name)
     s = SEO.get(path)
     if isinstance(s, dict):
