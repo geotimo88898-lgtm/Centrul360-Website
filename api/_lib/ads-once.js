@@ -1431,7 +1431,7 @@ const JOBS = [
   META_RULES_OFF,
   SITE_HIFU_PAGE,
   AR_SITE_BACK,
-  // ELYSION_U, (George 3.12: vrea să-l vadă înainte; repus după „da”)
+  ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
   SITE_LASER_EL,
   LEADS_LASER_EL,

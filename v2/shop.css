@@ -1299,9 +1299,10 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .bfc .btn.book.go{ display:flex; align-items:center; justify-content:center; gap:0; padding:0; }
 .bfc .btn.book.go svg.ar{ width:28px; height:28px; flex:none; }
 @media (hover:hover){ .bfc:hover .btn.book.go svg.ar{ transform:translateX(4px); } }
-/* the arrow as a short pill in the middle (the owner, 3.12: too wide, heavy for so little): about 120px, the arrow stays big */
-.bfc .btn.book.go.bfc-cta,.bft .btn.book.go.bfc-cta,.bft .pr + .btn.book.go.bfc-cta{ width:min(120px,100%); max-width:100%; height:44px; align-self:center; justify-self:center; margin-left:auto; margin-right:auto; padding:0; border-radius:999px; }
-.bfc .btn.book.go.bfc-cta svg.ar,.bft .btn.book.go.bfc-cta svg.ar{ width:26px; height:26px; }
+/* the arrow as a short pill in the middle (the owner, 3.12: too wide, heavy for so little): about 120px; then (3.12 seara) too tall:
+   a low pill, the arrow still plain to see (the whole card is the tap) */
+.bfc .btn.book.go.bfc-cta,.bft .btn.book.go.bfc-cta,.bft .pr + .btn.book.go.bfc-cta{ width:min(120px,100%); max-width:100%; height:32px; min-height:0; align-self:center; justify-self:center; margin-left:auto; margin-right:auto; padding:0; border-radius:999px; }
+.bfc .btn.book.go.bfc-cta svg.ar,.bft .btn.book.go.bfc-cta svg.ar{ width:22px; height:22px; }
 /* Reducerile de Crăciun (the owner, 3.12, after Black Friday): a small snowflake before the words, nothing more */
 .xs{ flex:none; display:inline-block; width:1.15em; height:1.15em; margin-right:.6em; vertical-align:-.2em; background:currentColor;
   -webkit-mask:var(--xs-snow) center / contain no-repeat; mask:var(--xs-snow) center / contain no-repeat; }

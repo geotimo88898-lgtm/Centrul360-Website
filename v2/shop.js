@@ -2121,7 +2121,8 @@
     foot('<div class="sh-ft-t"><small data-ft-c>' + esc(S.city ? 'Centrul360 ' + S.city : 'Clinica') + '</small><b class="sm" data-when>' + esc(whenLine()) + '</b></div><button type="button" class="sh-go" data-go="pay" disabled>Spre plată' + I.arrow + '</button>');
     whenSync();
   }
-  function visitNote() { var f = firstVisit(); return f ? 'Prima ședință: ' + gName(f.g) + ', ' + f.min + ' min.' : ''; }
+  // the visit starts with a consultation, then the treatment (the owner, 3.12 seara: „să scrie că se programează inițial la consultație, după se face procedura”)
+  function visitNote() { var f = firstVisit(); return 'Te programezi întâi la consultație: specialista îți vede zona și îți spune ce se potrivește. După consultație se face procedura' + (f ? ' (' + gName(f.g) + ', ' + f.min + ' min).' : '.'); }
   // after the clinic changed or a line went: the address, what her clinic does not do, the hours
   function whenSync() {
     var el = pane('when');
@@ -2334,7 +2335,7 @@
       return;
     }
     var left = totals().cards[0];
-    el.innerHTML = '<div class="sh-done"><div class="ok">' + I.check + '</div><h2>' + (p.rest > 0 ? 'Rezervat' : 'Plătit') + '. Ne vedem ' + esc(nice(p.date)) + '.</h2><p>' + (p.confirmed ? 'Programarea e confirmată. Îți trimitem confirmarea și pe WhatsApp.' : 'Banca mai confirmă plata câteva clipe. Îți scriem pe WhatsApp imediat ce vine.') + '</p>' +
+    el.innerHTML = '<div class="sh-done"><div class="ok">' + I.check + '</div><h2>' + (p.rest > 0 ? 'Rezervat' : 'Plătit') + '. Ne vedem ' + esc(nice(p.date)) + '.</h2><p>' + (p.confirmed ? 'Programarea e confirmată: întâi consultația, apoi procedura. Îți trimitem confirmarea și pe WhatsApp.' : 'Banca mai confirmă plata câteva clipe. Îți scriem pe WhatsApp imediat ce vine.') + '</p>' +
       '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(p.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(p.time) + '</b><small>' + (p.visit === 'consult' ? 'Consultația gratuită' : 'Prima ședință') + '</small></span></div>' +
       '<div><i>' + I.bag + '</i><span><b>' + lei(p.amount) + (p.rest > 0 ? ' avans, plătit online' : ', plătit online') + '</b><small>' + (p.rest > 0 ? 'Restul de ' + lei(p.rest) + ' îl plătești la clinică.<br>' : '') + p.lines.map(esc).join('<br>') + '</small></span></div>' +
       '<div><i>' + I.pin + '</i><span><b>Centrul360 ' + esc(p.city) + '</b><small>' + esc(ADDR[p.city]) + ' · <a href="' + MAPS[p.city] + '" target="_blank" rel="noopener">Vezi pe hartă</a></small></span></div></div>' +
