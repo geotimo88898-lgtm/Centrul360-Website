@@ -473,11 +473,11 @@ const DG = { k: 'tm', name: 'C360 · TM · Demand Gen · Epilare și Corp', budg
   ads: [
     { name: 'Epilare Full Body', path: 'tratament-epilare', laser: true,
       pics: ['gads6-laser-tm-1x1.jpg', 'gads6-laser-tm-191.jpg', 'gads6-laser-tm-4x5.jpg', 'gads6-laser-1x1.jpg', 'gads6-laser-191.jpg', 'gads6-laser-4x5.jpg', 'gads2-laser-picior-1x1.jpg'],
-      h: ['Full Body: {$ep/8} Lei/Ședință', 'Dacă Părul Crește, Continuăm Gratuit', 'Gata cu Ras și Ceară. Laser -{$ep_pct}%', 'Picioare Netede Fără Ras, -{$ep_pct}%', T.thirty],
+      h: ['Full Body: {$ep/8} Lei/Ședință', 'Laser Full Body, -{$ep_pct}%. Doar 30 Locuri', 'Gata cu Ras și Ceară. Laser -{$ep_pct}%', 'Picioare Netede Fără Ras, -{$ep_pct}%', '{P}'],
       d: [D.laser, D.guar, '{PD} Doar 30 de pachete la acest preț. Alegi ora online.'] },
     { name: 'Epilare inghinal și axile', path: 'tratament-epilare', laser: true,
       pics: ['gads6-laser-tm-1x1.jpg', 'gads6-laser-191.jpg', 'gads6-laser-4x5.jpg', 'gads5-epil-ochelari-1x1.jpg', 'gads2-epil-axila-191.jpg', 'gads4-axila-1x1.jpg', 'gads5-epil-ochelari-4x5.jpg'],
-      h: ['Inghinal și Axile: {$epia/8} Lei/Ședință', 'Dacă Părul Crește, Continuăm Gratuit', 'Gata cu Ras și Ceară. Laser -{$epia_pct}%', T.thirty, '{P}'],
+      h: ['Inghinal și Axile: {$epia/8} Lei/Ședință', 'Inghinal și Axile -{$epia_pct}%. Doar 30 Locuri', 'Gata cu Ras și Ceară. Laser -{$epia_pct}%', '{P}'],
       d: ['Inghinal și axile la {$epia/8} lei/ședință, cu aparat certificat medical și garanție scrisă.', D.guar, D.laserProof] },
     { name: 'Corp', path: 'pachet-corp-2', cases: true,
       pics: ['gads8-liposonix-tm-1x1.jpg', 'gads8-liposonix-tm-191.jpg', 'gads8-liposonix-tm-4x5.jpg', 'gads6-liposonix-1x1.jpg', 'gads6-liposonix-191.jpg', 'gads6-liposonix-4x5.jpg', 'gads4-talie-1x1.jpg'],

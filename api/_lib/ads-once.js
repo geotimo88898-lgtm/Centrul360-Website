@@ -729,6 +729,27 @@ const SITE_VSL = { id: 'site-vsl-2026-11-30', why: 'George 30.11: două campanii
   pixelId: '2276074362800484', goal: 'purchase', cta: 'BOOK_NOW', ages: [28, 64], placements: ['fb_feed', 'ig_feed'], urlTags: 'c360_ad={{ad.id}}',
   campaigns: [siteVsl('ar', 'ARAD', 'Arad', 'arad'), siteVsl('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara')],
 } };
+// 3.12, George: „videoul acesta cu aparatul pune-l și pe Meta Ads, 250 de lei pe zi doar pe el, pe Timișoara, pe site, cu
+// pixel, audiența cea bună”. The laser pilot (the copy of a proven ad, Thérapie #5), its 9:16 with the red band moved to y 300 so
+// it stays inside the feeds' 4:5 crop and under the Reels bar; one campaign, one ad set, one ad, Purchase on the site's pixel,
+// women 22-55 around Timișoara (12 km: Dumbrăvița, Giroc, Moșnița), feeds, stories and reels. It leads to the package's own page
+// (Full Body, 8 ședințe, 3.120 lei), the same offer the video says; the price stays after the discount ends (shop.js scara-epilare)
+const LASER_VIDEO_TM_TEXT = 'TIMIȘOARA! 📍 Epilare laser Full Body: 390 lei/ședință, în loc de 920.\n\n' +
+  '✅ Plătești 3.120 lei pentru 8 ședințe pe tot corpul (în loc de 7.360)\n' +
+  '✅ Gata cu ras și ceară: laser Elysion Pro U, aparat certificat medical\n' +
+  '✅ Garanție scrisă: dacă părul crește la loc după protocol, continuăm gratuit\n' +
+  '✅ 4,9 pe Google, din peste 360 de recenzii\n\n' +
+  '⏰ Doar 30 de pachete la acest preț.\n\n' +
+  '👉 Apasă pe „Rezervă”, alege ora la clinica din Timișoara și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
+const SITE_LASER_VIDEO_TM = { id: 'site-laser-video-tm-2026-12-03', transit: true,
+  why: 'George 3.12: video-ul cu laserul (copia reclamei dovedite) pe Meta, pe site, Timișoara, 250 lei pe zi, doar femei 22-55', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'BOOK_NOW', ages: [22, 55], urlTags: 'c360_ad={{ad.id}}',
+  placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+  campaigns: [{ name: 'C360 · TM · Laser video · site', adsetName: 'C360 · TM · Laser video · site', utm: 'c360-tm-laser-video-site',
+    city: 'Timișoara', radiusKm: 12, budget: 250,
+    ads: [vslAd('C360 · TM · Laser video · site', 'laser-video-tm-meta', 'pachet-epilare?oras=timisoara', 'laser-video', LASER_VIDEO_TM_TEXT,
+      ['LASER FULL BODY, -57%. DOAR 30 LOCURI 👉', 'FULL BODY: 390 LEI/ȘEDINȚĂ 👉', 'ÎȚI ALEGI ORA ONLINE 👉'], 'Garanție scrisă, aparat certificat medical')] }],
+} };
 // the site's videos say 145 lei and -50% („mai sunt doar 2 zile”): they stop with the offer, Tuesday 1.12 at the run after
 // 23:00 Romania (the same as the Black Friday stop of 29.11, George's decision of 27.11). If George extends it, move this.
 const SITE_VSL_STOP = { id: 'site-vsl-stop-2026-12-01', act: 'act_4502494523405059', notBefore: '2026-12-01T21:00:00Z', why: 'Reducerea de pe site se termină marți 1.12 la 23:59', actions: [
@@ -1020,6 +1041,7 @@ const JOBS = [
   GADS_IMG_V6,
   GADS_IMG_V7,
   GADS_IMG_V8,
+  SITE_LASER_VIDEO_TM,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
