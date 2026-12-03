@@ -1073,6 +1073,34 @@ const SITE_LASER_EL = { id: 'site-laser-el-2026-12-03', why: 'George 3.12: epila
 const LEADS_LASER_EL = { id: 'leads-laser-el-2026-12-03', why: 'George 3.12: epilarea laser (pachetul și o ședință) cu formular, Timișoara, 70 lei/zi fiecare', site: {
   cta: 'SIGN_UP', ages: [22, 55], placements: ['fb_feed', 'ig_feed'],
   campaigns: [elCamp('p', '8 ședințe', 'el-pachet-tm-191.jpg', EL_PACHET, false), elCamp('s', '1 ședință', 'el-sedinta-tm-191.jpg', EL_SEDINTA, false)] } };
+// 3.12 ~20:00 UTC, George: the laser for salons again, only for leads („doar reclama, încă nu luăm decizii”): 18.900 € în loc de
+// 23.000 €, the only bonus 20 clients on it, his phone; one CBO campaign, 100 lei/zi, all Romania, the 2 creatives in one ad set
+const ELYSION_U_TEXT = 'Ai un salon sau o clinică? 📍 Adaugă epilarea laser.\n\n' +
+  'Laser Elysion Pro U, certificat medical: 18.900 € în loc de 23.000 €.\n\n' +
+  '🎁 Îți aducem noi primii 20 de clienți pe aparat, cu reclamele noastre.\n\n' +
+  '📞 Sună acum: 0726 088 115 sau completează formularul și te sunăm azi.';
+const ELYSION_U = { id: 'elysion-u-sale-2026-12-03', why: 'George 3.12: laserul Elysion Pro U pentru saloane, 18.900 €, formular, CBO 100 lei/zi, toată România', b2b: {
+  interest: 'Vânzare laser Elysion Pro',
+  form: {
+    name: 'Elysion Pro U · vânzare · saloane · 18.900 €',
+    intro: { title: 'Laser Elysion Pro U · 18.900 €', text: 'Certificat medical. În loc de 23.000 €. Îți aducem noi primii 20 de clienți pe aparat. Răspunde la 4 întrebări și te sunăm azi.' },
+    questions: [
+      { type: 'CUSTOM', key: 'are_salon', label: 'Ai deja un salon sau o clinică?', options: choices('are_salon', ['Da, am salon sau clinică', 'Îmi deschid unul în curând', 'Nu, cumpăr pentru mine']) },
+      { type: 'CUSTOM', key: 'face_epilare', label: 'Faceți deja epilare laser?', options: choices('face_epilare', ['Da, cu alt aparat', 'Nu încă, vreau să încep']) },
+      { type: 'CUSTOM', key: 'cand_cumpara', label: 'Când vrei să cumperi?', options: choices('cand_cumpara', ['Luna asta', 'În 1-3 luni', 'Doar mă informez']) },
+      { type: 'CUSTOM', key: 'cum_plateste', label: 'Cum ai plăti?', options: choices('cum_plateste', ['Integral', 'Leasing sau credit', 'Încă nu știu']) },
+      { type: 'CUSTOM', key: 'oras_salon', label: 'În ce oraș e salonul?' },
+      { type: 'FULL_NAME' }, { type: 'PHONE' },
+    ],
+    ending: { title: 'Mulțumim! 🤍', body: 'Te sunăm azi cu toate detaliile despre aparat și cum îți aducem primii 20 de clienți. Vrei să vorbim acum?', button_type: 'CALL_BUSINESS', button_text: 'Sună acum', business_phone_number: '+40726088115' },
+  },
+  campaign: { name: 'C360 · Vânzare laser Elysion Pro U · formular · CBO', adsetName: 'România · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · Ai un salon?',
+    cbo: true, budget: 100, ages: [25, 60], image: 'elysion-u-a.jpg', cta: 'APPLY_NOW', text: ELYSION_U_TEXT,
+    more: [{ adName: 'Elysion Pro U · Laser pentru salonul tău', image: 'elysion-u-b.jpg' }],
+    headlines: ['Laser Elysion Pro U · 18.900 €', '+ 20 de clienți aduși de noi pe aparat', 'Epilare laser pentru salonul tău'],
+    description: 'Certificat medical · în loc de 23.000 €',
+    interests: ['Beauty salon', 'Cosmetics', 'Aesthetics', 'Laser hair removal'], behaviors: ['Small business owners'] },
+} };
 const SITE_40K = { id: 'site-40k-slim-2026-12-03', why: 'George 3.12 („Publică-le așa”): 40K Slim, 3 video-uri × TM (70) și AR (50) lei/zi, pe site', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 60], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed'],
@@ -1393,6 +1421,7 @@ const JOBS = [
   WINNERS_ON_2,
   META_RULES_OFF,
   SITE_HIFU_PAGE,
+  ELYSION_U,
   FORM_LASER_TM,
   SITE_LASER_EL,
   LEADS_LASER_EL,
@@ -3349,7 +3378,8 @@ async function run(opts) {
           const twin = (ex.j.data || []).find((x) => x.name === c.name && !(st.old || []).includes(String(x.id)));
           if (twin) st.campaignId = String(twin.id);
           else {
-            const r = await ads.call('POST', '/' + act + '/campaigns', tok, { name: c.name, objective: 'OUTCOME_LEADS', status: 'PAUSED', special_ad_categories: [], buying_type: 'AUCTION', is_adset_budget_sharing_enabled: false });
+            const r = await ads.call('POST', '/' + act + '/campaigns', tok, Object.assign({ name: c.name, objective: 'OUTCOME_LEADS', status: 'PAUSED', special_ad_categories: [], buying_type: 'AUCTION', is_adset_budget_sharing_enabled: false },
+              c.cbo ? { daily_budget: ads.cents(conn, c.budget), bid_strategy: 'LOWEST_COST_WITHOUT_CAP' } : {})); // c.cbo: the budget on the campaign (George 3.12)
             if (!r.ok || !r.j.id) { delete st.making; await fail('campania: ' + words(r)); continue; }
             st.campaignId = String(r.j.id);
           }
@@ -3368,8 +3398,8 @@ async function run(opts) {
             const tries = [];
             for (const tv of [0, 1, 2, 3]) {
               const t = b2bTargeting(c, st.hints, tv);
-              const r = await ads.call('POST', '/' + act + '/adsets', tok, Object.assign({ name: c.adsetName, campaign_id: st.campaignId, daily_budget: ads.cents(conn, c.budget), billing_event: 'IMPRESSIONS',
-                bid_strategy: 'LOWEST_COST_WITHOUT_CAP', targeting: t, status: 'PAUSED', optimization_goal: 'LEAD_GENERATION', destination_type: 'ON_AD', promoted_object: { page_id: conn.pageId } }, dsa));
+              const r = await ads.call('POST', '/' + act + '/adsets', tok, Object.assign({ name: c.adsetName, campaign_id: st.campaignId, billing_event: 'IMPRESSIONS' },
+                c.cbo ? {} : { daily_budget: ads.cents(conn, c.budget), bid_strategy: 'LOWEST_COST_WITHOUT_CAP' }, { targeting: t, status: 'PAUSED', optimization_goal: 'LEAD_GENERATION', destination_type: 'ON_AD', promoted_object: { page_id: conn.pageId } }, dsa));
               if (r.ok && r.j.id) { st.adsetId = String(r.j.id); st.targetingVariant = tv; st.targeting = t; break; }
               tries.push('v' + tv + ': ' + words(r));
             }
@@ -3423,6 +3453,29 @@ async function run(opts) {
           doc.log.push({ job: j.id, at: new Date().toISOString(), campaignId: st.campaignId, campaignName: c.name, adId: st.adId, why: 'reclama făcută (' + (st.titles || '?') + ' titluri)' });
           await save();
           await renew();
+        }
+        // c.more: more ads in the same ad set (each its picture, the same texts and form), made once each
+        for (const m of (c.more || [])) {
+          st.more = st.more || {};
+          if (st.more[m.adName]) continue;
+          const pic = await sitePicture(m.image);
+          if (pic.error) { st.moreError = m.adName + ': ' + pic.error; continue; }
+          const img = await ads.call('POST', '/' + act + '/adimages', tok, { bytes: pic.base64, name: m.image });
+          const imgs = (img.ok && img.j.images) || {}, hash = (imgs[Object.keys(imgs)[0]] || {}).hash || '';
+          if (!hash) { st.moreError = m.adName + ': ' + words(img); continue; }
+          const spec = { page_id: conn.pageId, link_data: { image_hash: hash, link: 'https://fb.me/', message: c.text, name: c.headlines[0], description: c.description,
+            call_to_action: { type: c.cta, value: { lead_gen_form_id: st.formId } } } };
+          const ig = await ads.call('GET', '/' + conn.pageId, conn.pageAccessToken, { fields: 'instagram_business_account' });
+          if (ig.ok && ig.j.instagram_business_account) spec.instagram_user_id = ig.j.instagram_business_account.id;
+          const feed = { bodies: [{ text: c.text }], titles: c.headlines.map((text) => ({ text })), descriptions: [{ text: c.description }], optimization_type: 'DEGREES_OF_FREEDOM' };
+          let cr = await ads.call('POST', '/' + act + '/adcreatives', tok, { name: m.adName, object_story_spec: spec, asset_feed_spec: feed });
+          if (!cr.ok || !cr.j.id) cr = await ads.call('POST', '/' + act + '/adcreatives', tok, { name: m.adName, object_story_spec: spec });
+          if (!cr.ok || !cr.j.id) { st.moreError = m.adName + ': ' + words(cr); continue; }
+          const ad = await ads.call('POST', '/' + act + '/ads', tok, { name: m.adName, adset_id: st.adsetId, creative: { creative_id: String(cr.j.id) }, status: 'ACTIVE' });
+          if (!ad.ok || !ad.j.id) { st.moreError = m.adName + ': ' + words(ad); continue; }
+          st.more[m.adName] = String(ad.j.id); delete st.moreError;
+          doc.log.push({ job: j.id, at: new Date().toISOString(), campaignId: st.campaignId, campaignName: c.name, adId: st.more[m.adName], why: 'reclama ' + m.adName + ' făcută' });
+          await save();
         }
         // the ad is there: the ad set on, then the campaign
         for (const id of [st.adsetId, st.campaignId]) {
