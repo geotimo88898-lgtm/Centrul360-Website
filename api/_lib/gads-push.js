@@ -193,7 +193,7 @@ const NEW_GROUPS = [
     ads: [
       { url: 'pachet-fata-2', h1: ['Ten Luminos: {$fata2/s} Lei/Ședință', '6 Ședințe, -{$fata2_pct}%: {$fata2} Lei'], h2: [T.proof, 'Fără Timp de Recuperare'],
         h: ['Tratamente Faciale {C}', T.noace, T.book, T.price],
-        d: ['Ten luminos și ferm în 4 săptămâni: 6 ședințe, {$fata2/s} lei/ședință, {$fata2} lei.', D.noace, 'HIFU Full Face, Restart și BioLifting într-un singur pachet, -{$fata2_pct}%.'] },
+        d: ['6 ședințe pentru ten luminos și ferm, {$fata2/s} lei/ședință în loc de {$fata2~/s}.', D.noace, 'HIFU Full Face, Restart și BioLifting într-un singur pachet, -{$fata2_pct}%.'] },
       { bf: true, url: 'tratament-restart', h1: [T.all], h2: [T.cd],
         h: ['Restart: {$restart} Lei, Nu {$restart~}', 'Tratamente Faciale {C}', T.proof, 'Fără Timp de Recuperare', T.book],
         d: ['-50% la toate tratamentele online. Restart: {$restart} lei în loc de {$restart~}.', D.rate, 'Exfoliem blând și rehidratăm în profunzime, pentru un ten luminos.'] }] },
@@ -514,7 +514,7 @@ function show(job) {
   }
   if (/^gads-more-(tm|ar)-/.test(job)) {
     const k = job.split('-')[2], o = moreOps(k), gs = groupsIn(k).filter((g) => jobOf(g, k) === job), bf = PX_IN[k].filter((x) => PX[x].bf);
-    return [(k === 'tm' ? 'Timișoara' : 'Arad') + ', căutări: a doua reclamă în ' + PX_IN[k].length + ' grupuri, fiecare cu prețul ei în primul titlu, spre pagina care arată prețul; cu numărătoarea până duminică doar unde prețul chiar se termină atunci (' + bf.map((x) => GP.GROUPS.find((g) => g.key === x).name).join(', ') + '), oprite singure cu o oră înainte',
+    return [(k === 'tm' ? 'Timișoara' : 'Arad') + ', căutări: în fiecare grup (' + PX_IN[k].length + ') a doua reclamă: „-50% la Toate Tratamentele”, „Se Termină în” și numărătoarea, prețul grupului pe ședință și dovada (nota, rezultatele, fără ace); oprite singure cu o oră înainte de final',
       'Grupuri noi: ' + gs.map((g) => '„' + g.name + '” spre ' + host(landing(g, k))).join(', '),
       de(count(o, isKw)) + 'cuvinte cheie noi (' + Object.values(KW_ADD[k]).flat().map((w) => fill(w, k)).join(', ') + ' și ale grupurilor noi), negative noi: ' + NEG_MORE.join(', '),
       'Așteaptă lansarea căutărilor (grupul „Clinică estetică” e făcut de ea)'];

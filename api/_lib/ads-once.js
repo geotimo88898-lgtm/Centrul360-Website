@@ -976,8 +976,8 @@ const GADS_BUDGET_LAUNCH = gx('gads-budget-launch-' + GX.DAY, 'Google Ads: buget
 // Search: the laser, the other salons' and clinics' names, the prices with the countdown and the new groups (after the launch)
 const GADS_EPIL = gx('gads-epil-tm-' + GX.DAY, 'Google Ads: grupul „Epilare laser” în căutările din Timișoara: 390 lei ședința la Full Body, garanție scrisă, doar 30 de pachete', GX.epilOps(), { transit: true });
 const GADS_ALT = gx('gads-alt-tm-' + GX.DAY, 'Google Ads: căutările pe numele altor saloane și clinici din Timișoara (doar cuvinte cheie), cu motivul să ne aleagă', GX.altOps(), { transit: true });
-const GADS_MORE_TM = gx('gads-more-tm-' + GX.DAY, 'Google Ads: Timișoara, a doua reclamă cu prețul în primul titlu (numărătoarea doar unde prețul se termină duminică), grupuri noi (faciale, card cadou)', GX.moreOps('tm'), { transit: true });
-const GADS_MORE_AR = gx('gads-more-ar-' + GX.DAY, 'Google Ads: Arad, a doua reclamă cu prețul în primul titlu (numărătoarea doar unde prețul se termină duminică), grupul card cadou', GX.moreOps('ar'), { transit: true });
+const GADS_MORE_TM = gx('gads-more-tm-' + GX.DAY, 'Google Ads: Timișoara, a doua reclamă „-50% la Toate Tratamentele” cu numărătoarea în fiecare grup, grupuri noi (faciale, card cadou)', GX.moreOps('tm'), { transit: true });
+const GADS_MORE_AR = gx('gads-more-ar-' + GX.DAY, 'Google Ads: Arad, a doua reclamă „-50% la Toate Tratamentele” cu numărătoarea în fiecare grup, grupul card cadou', GX.moreOps('ar'), { transit: true });
 // Performance Max (on at his yes) and Demand Gen (made paused; its start, right after, with its audience)
 const GADS_PMAX_EPIL = gx('gads-pmax-epil-tm-' + GX.DAY, 'Google Ads: Performance Max „Epilare TM”, 800 lei pe zi', GX.pmaxOps('gads-pmax-epil-tm-' + GX.DAY), { transit: true });
 const GADS_PMAX_TM = gx('gads-pmax-corp-tm-' + GX.DAY, 'Google Ads: Performance Max Timișoara „Corp, Gușă, Card”, 600 lei pe zi', GX.pmaxOps('gads-pmax-corp-tm-' + GX.DAY), { transit: true });
