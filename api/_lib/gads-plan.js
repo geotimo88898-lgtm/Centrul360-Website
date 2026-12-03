@@ -350,7 +350,7 @@ function launchOps() {
       ops.push(...calloutOps(cr, tmp--, fill(f.t, k)));
     }
     for (const s of SITELINKS_ADD) ops.push(...sitelinkOps(cr, tmp--, s, k));
-    for (const t of CALLOUTS_ADD) ops.push(...calloutOps(cr, tmp--, t));
+    for (const t of CALLOUTS_ADD) ops.push(...calloutOps(cr, tmp--, fill(t, k)));
   }
   return ops.concat(startOps());
 }
