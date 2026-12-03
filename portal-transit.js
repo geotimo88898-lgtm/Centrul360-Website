@@ -221,7 +221,7 @@
   // a combination as Google draws it on a phone: 2-3 titles joined with „ | ” (the third only where it fits on two lines),
   // one or two descriptions (the second where it fits)
   function combo(ad, v) {
-    const H = [[0, 1, 2], [1, 3, 4], [2, 5, 6]][v % 3], D = [[0, 1], [1, 2], [2, 0]][v % 3];
+    const H = (ad.tri ? [[0, 1, 2], [3, 4, 5], [6, 7, 8]] : [[0, 1, 2], [1, 3, 4], [2, 5, 6]])[v % 3], D = [[0, 1], [1, 2], [2, 0]][v % 3];
     let hs = pick(ad.heads || [], H, 3), ds = pick(ad.descs || [], D, 2);
     if (hs.length > 2 && len(hs) + 6 > 64) hs = hs.slice(0, 2);
     if (ds.length > 1 && len(ds) > 140) ds = ds.slice(0, 1);

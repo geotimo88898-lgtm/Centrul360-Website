@@ -15,6 +15,18 @@ const CD_SAMPLE = '3 zile';
 const plain = (s) => String(s || '').replace(/\{COUNTDOWN\([^)]*\)\}/g, CD_SAMPLE);
 const texts = (list) => (list || []).map((x) => plain(x && x.text)).filter(Boolean);
 const uniq = (a) => [...new Set(a)];
+// a responsive ad's titles as Google joins them, three at a time: one pinned first (the offer), one pinned second (or a free
+// one), a free one; three such looks in a row, then the rest (the card shows looks 0-2 as titles 0-2, 3-5, 6-8)
+function pinned(list) {
+  const all = list || [], p1 = all.filter((x) => x && x.pinnedField === 'HEADLINE_1'), p2 = all.filter((x) => x && x.pinnedField === 'HEADLINE_2');
+  const free = all.filter((x) => x && !x.pinnedField);
+  if (!p1.length && !p2.length) return texts(all);
+  let f = 0;
+  const nextFree = () => (free.length ? free[f++ % free.length] : null);
+  const out = [];
+  for (let i = 0; i < 3; i++) out.push(p1.length ? p1[i % p1.length] : nextFree(), p2.length ? p2[i % p2.length] : nextFree(), nextFree());
+  return out.map((x) => plain(x && x.text)).concat(texts(free));
+}
 const CITY_OF = Object.fromEntries(Object.entries(GP.CITIES).map(([k, c]) => [c.slug, k]));
 // a picture named by the job that uploaded it ({made:gads-img-…:n}) → its file
 function fileOf(ref) {
@@ -54,7 +66,7 @@ function search(ops) {
     const ad = o.adGroupAdOperation && o.adGroupAdOperation.create, rsa = ad && ad.ad && ad.ad.responsiveSearchAd;
     if (rsa) {
       const g = groupOf(ad.adGroup), url = (ad.ad.finalUrls || [])[0] || '';
-      g.ads.push({ heads: texts(rsa.headlines), descs: texts(rsa.descriptions), url: shownUrl(rsa.path1, rsa.path2), p1: rsa.path1 || '' });
+      g.ads.push({ heads: pinned(rsa.headlines), tri: true, descs: texts(rsa.descriptions), url: shownUrl(rsa.path1, rsa.path2), p1: rsa.path1 || '' });
       g.k = g.k || CITY_OF[rsa.path2] || cityOfUrl(url);
       continue;
     }
@@ -85,7 +97,7 @@ function search(ops) {
     const kws = own.length ? own : g.kws;
     let c = cities.find((x) => x.k === k);
     if (!c) { c = { k, city: GP.CITIES[k].name, groups: [] }; cities.push(c); }
-    c.groups.push({ name: g.name || (plan && plan.name) || '', fresh: !!g.fresh, q: sample(kws, k), ads: g.ads.map(({ heads, descs, url }) => ({ heads, descs, url })) });
+    c.groups.push({ name: g.name || (plan && plan.name) || '', fresh: !!g.fresh, q: sample(kws, k), ads: g.ads.map(({ heads, descs, url, tri }) => ({ heads, descs, url, tri })) });
   }
   // the groups this job makes first (what is new), then the new ads in the groups there are
   cities.forEach((c) => { Object.assign(c, extras[c.k] || { sitelinks: [], callouts: [] }); c.groups.sort((a, b) => b.fresh - a.fresh); });

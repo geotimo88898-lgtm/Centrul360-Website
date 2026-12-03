@@ -184,8 +184,8 @@ const NEW_GROUPS = [
   { key: 'faciale', name: 'Tratamente faciale', only: 'tm', path: 'ten-lipsit-de-stralucire', p1: 'faciale', job: 'gads-more-tm-' + DAY,
     kw: ['curatare faciala {c}', 'curatare faciala', 'curatare ten {c}', 'tratament ten {c}', 'tratament ten', 'tratament facial {c}', 'tratamente faciale {c}', 'ten tern', 'ten fara stralucire'],
     ads: [
-      { url: 'pachet-fata-2', h1: ['Ten Luminos și Ferm: {$fata2} Lei', 'Pachet Față -{$fata2_pct}%: {$fata2} Lei'],
-        h: ['Tratamente Faciale {C}', 'Ten Ferm, 6 Ședințe: {$fata2} Lei', 'Fără Timp de Recuperare', 'HIFU Full Face și Restart', T.price, T.book, T.online, T.rate],
+      { url: 'pachet-fata-2', h1: ['Ten Luminos și Ferm: {$fata2} Lei', 'Pachet Față -{$fata2_pct}%: {$fata2} Lei'], h2: [T.price, 'Fără Timp de Recuperare'],
+        h: ['Tratamente Faciale {C}', 'Ten Ferm, 6 Ședințe: {$fata2} Lei', 'HIFU Full Face și Restart', T.price, T.book, T.online, T.rate],
         d: ['Ten luminos și ferm în 4 săptămâni: 6 ședințe, {$fata2} lei în loc de {$fata2~}.', 'HIFU Full Face, Restart și BioLifting într-un singur pachet. Fără recuperare.', D.price, D.rate] },
       { bf: true, url: 'tratament-restart', h1: ['Restart: {$restart} Lei, Nu {$restart~}'], h2: [T.cd],
         h: [T.upto, 'Tratamente Faciale {C}', 'Ten Luminos, Fără Recuperare', T.price, T.book, T.rate],
