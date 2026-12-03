@@ -1421,7 +1421,7 @@ const JOBS = [
   WINNERS_ON_2,
   META_RULES_OFF,
   SITE_HIFU_PAGE,
-  ELYSION_U,
+  // ELYSION_U, (George 3.12: vrea să-l vadă înainte; repus după „da”)
   FORM_LASER_TM,
   SITE_LASER_EL,
   LEADS_LASER_EL,
