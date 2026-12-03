@@ -967,6 +967,13 @@ const META_ALL_OFF = { id: 'meta-all-off-2026-12-03', act: 'act_4502494523405059
   ['120252284906970103', 'TM · HIFU G 190 · formular'], ['120252284910100103', 'AR · HIFU G 190 · formular'],
   ['120252286053680103', 'TM · Retarget · site'], ['120252286149070103', 'AR · Retarget · site'],
 ].map(([id, n]) => ({ campaignId: id, name: 'C360 · ' + n, status: 'PAUSED', why: 'cerut de George' })) };
+// 3.12 ~16:00 UTC, George (with the screenshots of the four): „Aprind reclamele astea 4”: the proven lead-form winners on again
+// (TM „Până la sărbători” 1.157 lei → 12.275 lei, AR „Până la sărbători” 720 → 4.138, TM copertă 50+ 600 → 7.332, TM „HIFU
+// Gușă” 645 → 3.240), each with its own ad set and budget as they were
+const WINNERS_ON = { id: 'meta-winners-on-2026-12-03', act: 'act_4502494523405059', why: 'George: cele 4 reclame câștigătoare cu formular repornite', actions: [
+  ['120251401215320103', 'TM HIFU G · sezon'], ['120251418098280103', 'AR HIFU G · sezon'],
+  ['120251796512940103', 'TM HIFU G · copertă 50+'], ['120251400890520103', 'TM HIFU G · hifu gușă'],
+].map(([id, n]) => ({ campaignId: id, name: n, status: 'ACTIVE', why: 'cerut de George' })) };
 const SITE_BG_INTO = { id: 'site-blackgold-into-2026-12-03', why: 'Negru-auriu (rama aurie) în cele 4 campanii de pe site care rulează, fără buget în plus', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
@@ -1253,6 +1260,7 @@ const JOBS = [
   BG_SEPARATE_OFF,
   BG_RT_OFF,
   META_ALL_OFF,
+  WINNERS_ON,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
