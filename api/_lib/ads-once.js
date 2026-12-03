@@ -1022,7 +1022,9 @@ const GADS_DG_START = gx(GX.DG_START, 'Google Ads: pornește Demand Gen TM cu pu
 // 3.12, the owner approved the laser video for Google: a Demand Gen video ad in the Demand Gen group and the same videos in the
 // Performance Max laser group. Its YouTube videos ({ytv:…}, uploaded unlisted by /api/ai-media yt-upload) are read when it is
 // served: it waits for the upload, for his yes, and for the Demand Gen and Performance Max jobs it names
-const GADS_DG_VIDEO = gx(GX.DG_VIDEO_JOB, 'Google Ads: video-ul epilării laser (TIMIȘOARA!, 390 lei/ședință) ca reclamă video în Demand Gen TM și în Performance Max „Epilare TM”', GX.dgVideoOps());
+// waits for the fixed last cut (the same handpiece as the shot before), uploaded under the same keys once YouTube's quota
+// resets at 08:00 UTC; it takes the videos' ids when it is served
+const GADS_DG_VIDEO = gx(GX.DG_VIDEO_JOB, 'Google Ads: video-ul epilării laser (TIMIȘOARA!, 390 lei/ședință) ca reclamă video în Demand Gen TM și în Performance Max „Epilare TM”', GX.dgVideoOps(), { notBefore: '2026-12-03T09:30:00Z' });
 // an hour before the discount ends (shop.js BF.end): the Liposonix title with the discount's price off the Performance Max groups
 const bfEnd1h = new Date(Date.parse(require('./shop').BF.end) - 3599e3).toISOString();
 // (3.12 night: Performance Max has no line of the discount any more, so its after jobs are made only if one comes back; the

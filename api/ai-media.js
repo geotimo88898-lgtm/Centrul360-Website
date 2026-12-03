@@ -42,7 +42,7 @@ const AK = require('./_lib/ai-keys');
 
 const DOC = 'data/ai-media.json';
 const TICKETS = 'data/ai-media-tickets.json';
-const CAPS = { tts: 60, sts: 30, kling: 40, yt: 6 };
+const CAPS = { tts: 60, sts: 30, kling: 40, yt: 9 }; // yt 9 (3.12): three re-uploads of the same keys in a day (a fixed cut)
 const TICKET_TTL = 6 * 3600e3, TICKETS_LIVE = 10, TICKETS_DAY = 40;
 const MAX_AUDIO = 20 * 1024 * 1024;
 const FORMATS = { mp3_22050_32: 32, mp3_44100_64: 64, mp3_44100_96: 96, mp3_44100_128: 128, mp3_44100_192: 192 };
