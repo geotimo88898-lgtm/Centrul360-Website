@@ -285,9 +285,9 @@ const OWNER = { employeeId: 'admin', role: 'admin' };
   ok(r.statusCode === 200 && r.body.id === 'vid4abcdefgh' && mem.get(YA.DOC).videos['laser-tm-169'].by === 'claude', 'with a ticket: the upload, written as Claude\'s');
   ok((await up(mp4(3000, 12), { key: 'laser-tm-169' })).statusCode === 401, 'no session, no ticket: 401');
   SESSION = OWNER;
-  const d2 = mem.get('data/ai-media.json'); d2.days[Object.keys(d2.days)[0]].yt = 6; mem.set('data/ai-media.json', d2);
+  const d2 = mem.get('data/ai-media.json'); d2.days[Object.keys(d2.days)[0]].yt = media.CAPS.yt; mem.set('data/ai-media.json', d2);
   r = await up(mp4(3000, 13), { key: 'laser-tm-x' });
-  ok(r.statusCode === 429 && r.body.cap === 6 && YT.sessions === 4, 'yt-upload: 6 a day, then 429');
+  ok(r.statusCode === 429 && r.body.cap === media.CAPS.yt && YT.sessions === 4, 'yt-upload: the day\'s cap, then 429');
   ok(YT.meta.every((m) => m.status.privacyStatus === 'unlisted') && !calls.some((c) => /"privacyStatus":"public"/.test(String(c.body || ''))), 'never public: every session asked for unlisted');
   ok(!JSON.stringify(mem.get('data/ai-media.json').log.filter((x) => x.action === 'yt-upload')).includes(YT_TOKEN), 'the log of the uploads: no token');
   // a refused session (the quota): 409, said
