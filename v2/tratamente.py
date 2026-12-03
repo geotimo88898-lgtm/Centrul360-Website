@@ -716,8 +716,8 @@ def epi_cmp():
             'fbs': fb['price'] / fb['n'], 'ias': ia['price'] / ia['n']}
 try: RESCHED = re.search(r"<p>Nu mai poți ajunge\? ([^<]+)</p>", open(os.path.join(HERE, 'shop.js'), encoding='utf-8').read()).group(1)
 except (OSError, AttributeError): RESCHED = ''
-EPI_SKIN = ('Echipament medical certificat, pentru orice fototip de piele', 'Răcire activă: senzație mult mai blândă',
-            'La prima ședință, test pe o porțiune mică', 'Îți spunem sincer dacă ești un caz potrivit')
+EPI_SKIN = ('Echipament medical certificat', 'Răcire activă: senzație mult mai blândă',
+            'Parametrii setați pe pielea și firul tău', 'Îți spunem sincer dacă ești un caz potrivit')
 def epi_zw(r): return '%s (%s)' % (r['label'].lower(), nlei(r['full']))
 def epi_qa():
     """the laser's plain questions (the page's FAQ and FAQPage, /llms.txt)"""
@@ -758,9 +758,8 @@ def epi_block():
             '<p class="tp-epc-a">De la 3 zone în sus, Full Body costă mai puțin pe vizită: %s ședința, tot corpul, fără față.</p>%s'
             '<p class="tp-epc-n">Full Body: %d ședințe, %s. Doar %s: %d ședințe, %s (%s ședința).</p></article>'
             '<article class="tp-epc-c rv"><h2>Piele <em>sensibilă?</em></h2>'
-            '<p class="tp-epc-a">Elysion Pro U e echipament medical certificat, pentru orice fototip de piele, cu răcire activă.</p>'
-            '<ul class="tp-gar-l">%s</ul>'
-            '<p class="tp-epc-n">La prima ședință verificăm pielea și firul și setăm parametrii pe pielea ta.</p></article>'
+            '<p class="tp-epc-a">Da. Elysion Pro U e pentru orice fototip de piele, iar la prima ședință facem un test pe o porțiune mică.</p>'
+            '<ul class="tp-gar-l">%s</ul></article>'
             '</div></div></section>') % (
         nlei(c['fbs']), table, fb['n'], nlei(fb['price']), ia['word'], ia['n'], nlei(ia['price']), nlei(c['ias']),
         ''.join('<li>%s<span>%s</span></li>' % (tick, e(t)) for t in EPI_SKIN))
