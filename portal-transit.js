@@ -203,14 +203,26 @@
   // The settings only under „Detalii”, the money in one line.
   const GKIND = { search: 'Căutare', pmax: 'Performance Max', dg: 'Demand Gen' };
   const FAV = '/brand_asset/favicon-32.png';
+  // ad text, escaped; a placeholder Google would print as it is („{N}”) marked, so it is seen before „Aprobă”
+  const gt = (t) => esc(t).replace(/\{[\w$~+/]+\}/g, (m) => '<mark class="gpv-bad" title="Necompletat: apare așa în reclamă">' + m + '</mark>');
   const gTitle = (x) => { const t = String(x.title || '').replace(/^Google Ads:\s*/i, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
   const len = (a) => a.reduce((n, s) => n + s.length, 0);
-  const pick = (list, idx) => { const out = []; idx.forEach((i) => { const v = list.length ? list[i % list.length] : ''; if (v && !out.includes(v)) out.push(v); }); return out; };
+  // up to n lines, these first then the rest in order; never one that repeats another („HIFU Gușă” next to „HIFU Gușă: 190 Lei”)
+  const fold = (t) => String(t).toLowerCase();
+  const pick = (list, idx, n) => {
+    const out = [], order = idx.concat(list.map((_, i) => i));
+    for (const i of order) {
+      const v = list[i % (list.length || 1)];
+      if (out.length >= n) break;
+      if (v && !out.some((o) => fold(o).includes(fold(v)) || fold(v).includes(fold(o)))) out.push(v);
+    }
+    return out;
+  };
   // a combination as Google draws it on a phone: 2-3 titles joined with „ | ” (the third only where it fits on two lines),
   // one or two descriptions (the second where it fits)
   function combo(ad, v) {
     const H = [[0, 1, 2], [1, 3, 4], [2, 5, 6]][v % 3], D = [[0, 1], [1, 2], [2, 0]][v % 3];
-    let hs = pick(ad.heads || [], H), ds = pick(ad.descs || [], D);
+    let hs = pick(ad.heads || [], H, 3), ds = pick(ad.descs || [], D, 2);
     if (hs.length > 2 && len(hs) + 6 > 64) hs = hs.slice(0, 2);
     if (ds.length > 1 && len(ds) > 140) ds = ds.slice(0, 1);
     return { hs, ds, url: ad.url };
@@ -229,8 +241,8 @@
   function sAd(c, ext) {
     const e = ext || {}, co = (e.callouts || []).slice(0, 4), sl = (e.sitelinks || []).slice(0, 4);
     return '<div class="gpv-s"><span class="gpv-sp">Sponsorizat</span>' + site('Centrul360', c.url) +
-      '<p class="gpv-t">' + esc(c.hs.join(' | ')) + '</p><p class="gpv-d">' + esc(c.ds.join(' ')) + (co.length ? ' <span class="gpv-co">' + esc(co.join(' · ')) + '</span>' : '') + '</p>' +
-      (sl.length ? '<ul class="gpv-sl">' + sl.map((s) => '<li><span><b>' + esc(s.t) + '</b>' + (s.d1 ? '<small>' + esc([s.d1, s.d2].filter(Boolean).join(' · ')) + '</small>' : '') + '</span>' + gChev + '</li>').join('') + '</ul>' : '') + '</div>';
+      '<p class="gpv-t">' + gt(c.hs.join(' | ')) + '</p><p class="gpv-d">' + gt(c.ds.join(' ')) + (co.length ? ' <span class="gpv-co">' + gt(co.join(' · ')) + '</span>' : '') + '</p>' +
+      (sl.length ? '<ul class="gpv-sl">' + sl.map((s) => '<li><span><b>' + gt(s.t) + '</b>' + (s.d1 ? '<small>' + gt([s.d1, s.d2].filter(Boolean).join(' · ')) + '</small>' : '') + '</span>' + gChev + '</li>').join('') + '</ul>' : '') + '</div>';
   }
   // the search box on top of the results, with what she typed
   const gLogo = '<span class="gpv-glogo" aria-hidden="true"><i>G</i><i>o</i><i>o</i><i>g</i><i>l</i><i>e</i></span>';
@@ -254,21 +266,21 @@
   const btn = '<span class="gpv-btn">Rezervă</span>';
   const img = (src, cls) => (src ? '<img class="' + cls + '" src="' + esc(src) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '<span class="' + cls + ' is-none"></span>');
   function discover(p) {
-    return '<div class="gpv-dc">' + img(p.land, 'gpv-im') + '<div class="gpv-dcb"><p class="gpv-dt">' + esc(p.long || p.head) + '</p><p class="gpv-dd">' + esc(p.desc) + '</p>' +
+    return '<div class="gpv-dc">' + img(p.land, 'gpv-im') + '<div class="gpv-dcb"><p class="gpv-dt">' + gt(p.long || p.head) + '</p><p class="gpv-dd">' + gt(p.desc) + '</p>' +
       '<div class="gpv-dcf"><span class="gpv-fav"><img src="' + esc(p.logo || FAV) + '" alt="" draggable="false"></span><span class="gpv-by"><b>' + esc(p.business) + '</b><small>Sponsorizat</small></span>' + btn + '</div></div></div>';
   }
   function youtube(p) {
-    return '<div class="gpv-yt">' + img(p.land2 || p.land, 'gpv-im') + '<div class="gpv-ytb"><span class="gpv-fav"><img src="' + esc(p.logo || FAV) + '" alt="" draggable="false"></span><span class="gpv-by"><b>' + esc(p.head) + '</b><small><em>Sponsorizat</em> · ' + esc(p.business) + '</small></span>' + gDots + '</div>' +
-      '<div class="gpv-ytc"><span>' + esc(p.desc) + '</span>' + btn + '</div></div>';
+    return '<div class="gpv-yt">' + img(p.land2 || p.land, 'gpv-im') + '<div class="gpv-ytb"><span class="gpv-fav"><img src="' + esc(p.logo || FAV) + '" alt="" draggable="false"></span><span class="gpv-by"><b>' + gt(p.head) + '</b><small><em>Sponsorizat</em> · ' + esc(p.business) + '</small></span>' + gDots + '</div>' +
+      '<div class="gpv-ytc"><span>' + gt(p.desc) + '</span>' + btn + '</div></div>';
   }
   function shorts(p) {
     return '<div class="gpv-sh">' + img(p.portrait || p.square, 'gpv-im') + '<div class="gpv-shb"><span class="gpv-by"><span class="gpv-fav"><img src="' + esc(p.logo || FAV) + '" alt="" draggable="false"></span><b>' + esc(p.business) + '</b><small>Sponsorizat</small></span>' +
-      '<p>' + esc(p.head) + '</p><span class="gpv-btn is-w">Rezervă</span></div></div>';
+      '<p>' + gt(p.head) + '</p><span class="gpv-btn is-w">Rezervă</span></div></div>';
   }
   function gmail(p) {
-    return '<div class="gpv-gm"><div class="gpv-gmr"><span class="gpv-fav is-lg"><img src="' + esc(p.logo || FAV) + '" alt="" draggable="false"></span><span class="gpv-gmt"><span><i>Sponsorizat</i><b>' + esc(p.business) + '</b></span><strong>' + esc(p.head) + '</strong><small>' + esc(p.desc) + '</small></span>' +
+    return '<div class="gpv-gm"><div class="gpv-gmr"><span class="gpv-fav is-lg"><img src="' + esc(p.logo || FAV) + '" alt="" draggable="false"></span><span class="gpv-gmt"><span><i>Sponsorizat</i><b>' + esc(p.business) + '</b></span><strong>' + gt(p.head) + '</strong><small>' + gt(p.desc) + '</small></span>' +
       '<svg class="gpv-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' +
-      (p.square ? '<div class="gpv-gmo">' + img(p.square, 'gpv-im') + '<span><strong>' + esc(p.long || p.head) + '</strong>' + btn + '</span></div>' : '') + '</div>';
+      (p.square ? '<div class="gpv-gmo">' + img(p.square, 'gpv-im') + '<span><strong>' + gt(p.long || p.head) + '</strong>' + btn + '</span></div>' : '') + '</div>';
   }
   const strip = (list) => (list.length ? '<div class="gpv-pics">' + list.map((s) => '<img src="' + esc(s) + '" alt="" loading="lazy" decoding="async" draggable="false">').join('') + '</div>' : '');
   // the look of one asset group (Performance Max) or one ad (Demand Gen)
@@ -279,10 +291,10 @@
   }
   function pGroup(g, G) {
     const p = look(g, G, 0), s = combo({ heads: g.heads, descs: g.descs, url: g.url }, 0);
-    const slides = [sAd(s), discover(p), youtube(look(g, G, 1)), gmail(look(g, G, 2))];
+    const slides = [discover(p), sAd(s), youtube(look(g, G, 1)), gmail(look(g, G, 2))];
     const pics = [].concat(g.land, g.square, g.portrait);
     return '<section class="gpv-g"><div class="gpv-gh"><span class="gpv-who">Grupul</span><b>' + esc(g.name) + '</b><small>spre ' + esc(g.url) + '</small>' + nVar(slides.length) + '</div>' +
-      gRow(slides, ['Pe Google', 'Discover și site-uri', 'YouTube', 'Gmail']) + (pics.length ? '<small class="gpv-pl">Toate pozele (' + pics.length + ')</small>' + strip(pics) : '') + '</section>';
+      gRow(slides, ['Discover și site-uri', 'Pe Google', 'YouTube', 'Gmail']) + (pics.length ? '<small class="gpv-pl">Toate pozele (' + pics.length + ')</small>' + strip(pics) : '') + '</section>';
   }
   function dAd(a, G) {
     const p = look(a, G, 0), slides = [discover(p)], labels = ['Discover'];
