@@ -126,7 +126,8 @@ function rsaTexts(a, k, at) {
 // legătură cu oferta”): real photos of the site, the laser in the clinic, the rooms of each clinic, the treatment photos of
 // the site's pages, cropped (1.91:1, 1:1, 4:5), never upscaled, no text, logo or button laid over them, no before/after
 const R3 = (s) => ['191', '1x1', '4x5'].map((r) => 'gads2-' + s + '-' + r + '.jpg');
-const IMG_V2 = 'gads-img-v2-' + DAY, IMG_V3 = 'gads-img-v3-' + DAY, IMG_V5 = 'gads-img-v5-' + DAY, IMG_V6 = 'gads-img-v6-' + DAY;
+const IMG_V2 = 'gads-img-v2-' + DAY, IMG_V3 = 'gads-img-v3-' + DAY, IMG_V5 = 'gads-img-v5-' + DAY, IMG_V6 = 'gads-img-v6-' + DAY,
+  IMG_V7 = 'gads-img-v7-' + DAY;
 const IMG = {
   'gads-img-epil-2026-12-03': ['gads-logo-1x1.jpg', 'gads-card-191.jpg', 'gads-card-1x1.jpg'].concat(...['fb-a', 'fb-b', 'ia-a', 'ia-b', 'ambele'].map((s) => ['191', '1x1', '4x5'].map((r) => 'gads-epil-' + s + '-' + r + '.jpg'))),
   'gads-img-corp-2026-12-03': ['gads-corp-a-191.jpg', 'gads-corp-a-1x1.jpg', 'gads-corp-b-1x1.jpg', 'gads-corp-b-4x5.jpg', 'gads-corp-c-4x5.jpg',
@@ -155,6 +156,10 @@ const IMG = {
   // arrows on white with the band on top; each also clean
   [IMG_V6]: ['tm-1x1', 'tm-191', 'tm-4x5', '1x1', '191', '4x5'].map((r) => 'gads6-laser-' + r + '.jpg')
     .concat(...['liposonix', 'hifu-gusa', 'hifu-fata'].map((g) => ['tm', 'ar', ''].flatMap((c) => ['1x1', '191', '4x5'].map((r) => 'gads6-' + g + '-' + (c ? c + '-' : '') + r + '.jpg')))),
+  // 5.12, the owner: HIFU in the same photo series as the approved laser and Liposonix scenes (not the site's cutouts): the white
+  // room, the client on the bed, the specialist in the white tunic with our HIFU handpiece under the chin (gușă) and on the jaw
+  // (față), our console with its screen behind; the city's red band on top, and clean
+  [IMG_V7]: ['gusa', 'fata'].flatMap((g) => ['tm', 'ar', 'clean'].flatMap((c) => ['1x1', '191', '4x5'].map((r) => 'gads7-hifu-' + g + '-' + c + '-' + r + '.jpg'))),
 };
 const imgOps = (job) => IMG[job].map((f, i) => ({ assetOperation: { create: { resourceName: R('assets', -(i + 1)), name: 'C360 Google · ' + f.replace(/\.jpg$/, ''), imageAsset: { data: '{img:' + f + '}' } } } }));
 function pic(f) {
@@ -366,7 +371,7 @@ const AG = {
     lh: ['HIFU pe gușă: {$hg} lei în loc de {$hg~}, frecvent o singură ședință, fără ace', 'Bărbia dublă tratată cu HIFU, fără operație. {PD}'],
     d: ['HIFU Gușă: {$hg} lei în loc de {$hg~}, fără ace.', 'Frecvent o singură ședință HIFU, fără ace și fără operație.', D.proof, D.bf],
     themes: ['hifu gusa {c}', 'barbie dubla', 'tratament gusa', 'gusa fara operatie', 'hifu {c}', 'lipoliza barbie', 'hifu pret'],
-    pics: ['gads6-hifu-gusa-{k}-1x1.jpg', 'gads6-hifu-gusa-{k}-191.jpg', 'gads6-hifu-gusa-1x1.jpg', 'gads6-hifu-gusa-191.jpg', 'gads6-hifu-gusa-{k}-4x5.jpg', 'gads6-hifu-gusa-4x5.jpg', 'gads4-gusa-1x1.jpg', 'gads3-gusa-profil-1x1.jpg', 'gads3-gusa-femeie-4x5.jpg'], rooms: true,
+    pics: ['gads7-hifu-gusa-{k}-1x1.jpg', 'gads7-hifu-gusa-{k}-191.jpg', 'gads7-hifu-gusa-clean-1x1.jpg', 'gads7-hifu-gusa-clean-191.jpg', 'gads7-hifu-gusa-{k}-4x5.jpg', 'gads7-hifu-gusa-clean-4x5.jpg', 'gads4-gusa-1x1.jpg', 'gads3-gusa-profil-1x1.jpg', 'gads3-gusa-femeie-4x5.jpg'], rooms: true,
     bf: ['-50% la Toate Tratamentele', D.bf] },
   // 5.12 audit (the Card de Sărbători failed: people did not understand it): the face in its place, HIFU Full Face with the
   // discount's price (bf, taken off at its end) and the Ten luminos package that stays (its page shows both)
@@ -377,7 +382,7 @@ const AG = {
       'HIFU Full Face la {$ff} lei în loc de {$ff~}: -50% online, până duminică'],
     d: ['Ten luminos: {$fata2/s} lei/ședință, fără ace.', '6 ședințe: {$fata2} lei în loc de {$fata2~}. HIFU Full Face, Restart și BioLifting.', D.proof, D.bf],
     themes: ['hifu fata {c}', 'hifu full face', 'lifting fara operatie', 'lifting facial {c}', 'lifting non chirurgical', 'tratament riduri {c}', 'riduri fara injectii', 'tratament ten {c}'],
-    pics: ['gads6-hifu-fata-{k}-1x1.jpg', 'gads6-hifu-fata-{k}-191.jpg', 'gads6-hifu-fata-1x1.jpg', 'gads6-hifu-fata-191.jpg', 'gads6-hifu-fata-{k}-4x5.jpg', 'gads6-hifu-fata-4x5.jpg', 'gads5-fata2-1x1.jpg', 'gads5-fata2-191.jpg'], rooms: true,
+    pics: ['gads7-hifu-fata-{k}-1x1.jpg', 'gads7-hifu-fata-{k}-191.jpg', 'gads7-hifu-fata-clean-1x1.jpg', 'gads7-hifu-fata-clean-191.jpg', 'gads7-hifu-fata-{k}-4x5.jpg', 'gads7-hifu-fata-clean-4x5.jpg', 'gads5-fata2-1x1.jpg', 'gads5-fata2-191.jpg'], rooms: true,
     bf: ['-50% la Toate Tratamentele', 'HIFU Full Face: {$ff} Lei, -50%', 'HIFU Full Face la {$ff} lei în loc de {$ff~}: -50% online, până duminică', D.bf] },
 };
 const agPics = (A, k) => uniq(A.pics.map((f) => f.split('{k}').join(k)).concat(A.rooms ? ROOMS[k] : [])).slice(0, 20);
@@ -551,7 +556,7 @@ function show(job) {
     return [P.name + ': ' + P.budget + ' lei pe zi, Maximizare valoare conversii (cumpărarea plătită, fără țintă), pornește la aprobare',
       (P.k === 'tm' ? 'Timișoara' : 'Arad') + ' ' + P.km + ' km, doar cine e în zonă; fără extinderea adreselor și fără texte scrise de Google; numele nostru exclus (rămâne la căutări)',
       ...P.groups.map((key) => 'Grupul „' + AG[key].name + '” spre ' + host(AG[key].full || url(AG[key].path, P.k)) + ': ' + AG[key].h.length + ' titluri, ' + AG[key].lh.length + ' lungi, ' + AG[key].d.length + ' descrieri, ' + agPics(AG[key], P.k).length + ' poze'),
-      'Poze pe alb, doar trei proceduri (epilarea laser, Liposonix, HIFU), clienta și tratamentul; primele cu banda roșie a orașului sus (un test: dacă Google refuză textul pe poză, cad doar acelea); fără înainte/după',
+      'Poze pe alb, doar trei proceduri (epilarea laser, Liposonix, HIFU), clienta pe pat și tratamentul (HIFU cu aparatul nostru, sub bărbie și pe contur); primele cu banda roșie a orașului sus (un test: dacă Google refuză textul pe poză, cad doar acelea); fără înainte/după',
       ...(P.groups.some((key) => AG[key].bf) ? ['„-50% la Toate Tratamentele” (titlu și descriere) scos singur din grupuri cu o oră înainte de final'] : [])];
   }
   if (job === DG_JOB) {
@@ -720,5 +725,5 @@ function check() {
   return bad;
 }
 
-module.exports = { DAY, IMG, IMG_V2, IMG_V3, IMG_V5, IMG_V6, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
+module.exports = { DAY, IMG, IMG_V2, IMG_V3, IMG_V5, IMG_V6, IMG_V7, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
   epilOps, altOps, moreOps, bidOps, budgetAfterLaunchOps, pmaxOps, pmaxAfterOps, searchAfterOps, cardEndOps, CARD_END_JOBS, cardEndAt, dgOps, dgStartOps, show, picsOf, newTexts, pxTexts, tx, cdEnd, prices, launchAt, check };

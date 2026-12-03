@@ -974,6 +974,9 @@ const GADS_IMG_V3 = gx(GX.IMG_V3, 'Google Ads: Elysion Pro U pe alb și pozele d
 const GADS_IMG_V5 = gx(GX.IMG_V5, 'Google Ads: pozele pe alb (HIFU pe gușă și pe față, cu banda roșie a orașului și curate; clienta cu ochelarii la epilare), încărcate în cont (fără reclamă)', GX.imgOps(GX.IMG_V5));
 // 5.12, the owner: only three procedures in the pictures (the laser, Liposonix, HIFU), the city's band on top; a new job (v5 may be made)
 const GADS_IMG_V6 = gx(GX.IMG_V6, 'Google Ads: pozele noi pe alb (epilarea laser, Liposonix, HIFU pe gușă și față), cu banda roșie a orașului sus și curate, încărcate în cont (fără reclamă)', GX.imgOps(GX.IMG_V6));
+// 5.12, the owner: HIFU in the same series as the approved laser and Liposonix scenes (the client on the bed, our handpiece under
+// the chin and on the jaw, our console behind), the city's band on top and clean; a new job (v6 may be made)
+const GADS_IMG_V7 = gx(GX.IMG_V7, 'Google Ads: pozele noi HIFU (gușă și față) în clinică, clienta pe pat, aparatul nostru, cu banda roșie a orașului sus și curate, încărcate în cont (fără reclamă)', GX.imgOps(GX.IMG_V7));
 // the search budgets (300 / 100 lei a day) and at most 5 lei a click, while the campaigns are paused (nothing switched on); and
 // again right after the launch, whose own step sets 75 / 50 (it names the launch's results, so it waits for it)
 const GADS_BID = gx('gads-bid-' + GX.DAY, 'Google Ads: căutări Timișoara 300 lei pe zi, Arad 100, cel mult 5 lei pe clic', GX.bidOps());
@@ -1008,6 +1011,7 @@ const JOBS = [
   GADS_IMG_V3,
   GADS_IMG_V5,
   GADS_IMG_V6,
+  GADS_IMG_V7,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
