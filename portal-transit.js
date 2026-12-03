@@ -372,15 +372,38 @@
       '<button type="button" class="k-icon-btn" data-atx-selx aria-label="Renunță la alegere">' + icon('x') + '</button></div>' : '';
     return '<section class="atx-q is-grid">' + bar + '<div class="atx-g" role="list">' + q.map(tile).join('') + '</div>' + selbar + '</section>';
   }
+  // a Google tile: what it looks like, not a settings icon. Search: a mini result (the first pinned title, one line of text);
+  // Performance Max / Demand Gen: its first picture (already ordered, the strongest first) with the first title under it
+  function gTile(x) {
+    const G = x.gprev;
+    if (!G) return null;
+    const city = x.cityShort || '', quoted = (/„([^”]+)”/.exec(x.title || '') || [])[1] || '';
+    const withCity = (n) => (!city || new RegExp('\\b' + city + '$').test(n) ? n : n + ' ' + city);
+    if (G.type === 'search') {
+      const gs = [].concat(...(G.cities || []).map((c) => c.groups || [])), g = gs[0], a = g && g.ads && g.ads[0];
+      if (!a) return null;
+      const label = gs.length === 1 ? 'Căutare · ' + withCity(g.name || 'Căutări') : 'Căutare · ' + gs.length + ' grupuri' + (city ? ' ' + city : (G.cities || []).length > 1 ? ' ' + G.cities.map((c) => (/^Timi/.test(c.city) ? 'TM' : /^Arad/.test(c.city) ? 'AR' : c.city)).join(' + ') : '');
+      const cap = (a.descs || [])[0] || '';
+      return { label, sub: 'Google Ads · Căutare', mock: '<span class="atx-gs"><i class="atx-gs-sp">Sponsorizat</i><span class="atx-gs-site"><span class="atx-gs-fav"><img src="' + esc(FAV) + '" alt="" draggable="false"></span><b>Centrul360</b></span>' +
+        '<span class="atx-gs-t">' + gt((a.heads || [])[0] || '') + '</span><span class="atx-gs-d">' + gt(cap) + '</span></span>' };
+    }
+    const grp = G.type === 'pmax' ? (G.groups || [])[0] : (G.ads || [])[0];
+    if (!grp) return null;
+    const pic = (grp.portrait || [])[0] || (grp.square || [])[0] || (grp.land || [])[0] || x.creative && x.creative.src || '';
+    const head = (grp.heads || [])[0] || '';
+    const name = G.type === 'pmax' ? 'Performance Max · ' + withCity(quoted || grp.name || '') : 'Demand Gen · ' + withCity(quoted && quoted.replace(/\s+(TM|AR)$/, '') || '') ;
+    return { label: name.replace(/ · $/, ''), sub: 'Google Ads · ' + (G.type === 'pmax' ? 'Performance Max' : 'Demand Gen'), pic, cap: head };
+  }
   function tile(x) {
-    const id = esc(x.id), img = cover(x), on = S.sel.has(x.id);
+    const id = esc(x.id), g = x.kind === 'changes' ? gTile(x) : null, img = g ? (g.pic || '') : cover(x), on = S.sel.has(x.id);
     const tags = (x.cityShort ? '<i>' + esc(x.cityShort) + '</i>' : '') + (x.budget ? '<i>' + x.budget + ' lei/zi</i>' : '') +
       (x.redone || S.changed.has(x.id) ? '<i class="is-re" title="' + (S.changed.has(x.id) ? 'S-a schimbat' : 'Refăcută') + '">' + icon('refresh') + '</i>' : '');
-    const sub = x.kind === 'changes' ? 'Schimbări în cont' : (x.dest && x.dest.kind === 'site' ? 'Pe site' : 'Pe formular') + (x.newCampaign ? ' · campanie nouă' : '');
-    return '<div class="atx-gt' + (on ? ' is-sel' : '') + '" role="listitem" data-atx-gt="' + id + '" data-atx-fp="' + esc(x.fp || '') + '"><button type="button" class="atx-gt-b" data-atx-open="' + id + '" aria-label="' + esc(x.title) + '"><span class="atx-gt-c' + (img ? '' : ' is-plain') + '">' +
-      (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '<span class="atx-gt-ph">' + icon(x.kind === 'changes' ? 'sliders' : 'image') + '</span>') +
+    const sub = g ? g.sub : x.kind === 'changes' ? 'Schimbări în cont' : (x.dest && x.dest.kind === 'site' ? 'Pe site' : 'Pe formular') + (x.newCampaign ? ' · campanie nouă' : '');
+    return '<div class="atx-gt' + (on ? ' is-sel' : '') + '" role="listitem" data-atx-gt="' + id + '" data-atx-fp="' + esc(x.fp || '') + '"><button type="button" class="atx-gt-b" data-atx-open="' + id + '" aria-label="' + esc(x.title) + '"><span class="atx-gt-c' + (img || g ? '' : ' is-plain') + (g && g.mock ? ' is-gsearch' : '') + (g && g.cap && img ? ' has-cap' : '') + '">' +
+      (g && g.mock ? g.mock : img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '<span class="atx-gt-ph">' + icon(x.kind === 'changes' ? 'sliders' : 'image') + '</span>') +
+      (g && g.cap && img ? '<span class="atx-gt-cap">' + gt(g.cap) + '</span>' : '') +
       (tags ? '<span class="atx-gt-tags">' + tags + '</span>' : '') + (x.creative && x.creative.type === 'video' ? '<span class="atx-gt-v">' + mi('play') + '</span>' : '') + '</span>' +
-      '<span class="atx-gt-i"><b>' + esc(x.title) + '</b><small>' + esc(sub) + '</small></span></button>' +
+      '<span class="atx-gt-i"><b>' + esc(g ? g.label : x.title) + '</b><small>' + esc(sub) + '</small></span></button>' +
       '<button type="button" class="atx-gt-s' + (on ? ' is-on' : '') + '" data-atx-sel="' + id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Scoate din alese' : 'Alege') + '">' + icon('check') + '</button></div>';
   }
 
