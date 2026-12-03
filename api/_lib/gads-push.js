@@ -103,6 +103,9 @@ const D = {
   laser: 'Full Body costă {$ep/8} lei/ședință în pachetul de 8, cu aparat certificat medical.',
   laserProof: '{PS}. Elysion Pro U, certificat medical. Doar 30 de pachete.',
   price: 'Prețul final e afișat pe site. Plătești online și alegi ziua și ora în 1 minut.',
+  // 5.12 audit: the discount's urgency once, the variety and the price shown once (no two descriptions saying the same)
+  bf: '-50% la toate tratamentele, doar online, până duminică. Plătești sigur cu cardul.',
+  variety: 'HIFU, Liposonix, Red Sculpt, 40K Slim: prețul pe ședință e afișat pe site.',
 };
 const H_CD = T.cd;
 // the lines that only exist while the discount is on
@@ -123,7 +126,7 @@ function rsaTexts(a, k, at) {
 // legătură cu oferta”): real photos of the site, the laser in the clinic, the rooms of each clinic, the treatment photos of
 // the site's pages, cropped (1.91:1, 1:1, 4:5), never upscaled, no text, logo or button laid over them, no before/after
 const R3 = (s) => ['191', '1x1', '4x5'].map((r) => 'gads2-' + s + '-' + r + '.jpg');
-const IMG_V2 = 'gads-img-v2-' + DAY, IMG_V3 = 'gads-img-v3-' + DAY;
+const IMG_V2 = 'gads-img-v2-' + DAY, IMG_V3 = 'gads-img-v3-' + DAY, IMG_V5 = 'gads-img-v5-' + DAY;
 const IMG = {
   'gads-img-epil-2026-12-03': ['gads-logo-1x1.jpg', 'gads-card-191.jpg', 'gads-card-1x1.jpg'].concat(...['fb-a', 'fb-b', 'ia-a', 'ia-b', 'ambele'].map((s) => ['191', '1x1', '4x5'].map((r) => 'gads-epil-' + s + '-' + r + '.jpg'))),
   'gads-img-corp-2026-12-03': ['gads-corp-a-191.jpg', 'gads-corp-a-1x1.jpg', 'gads-corp-b-1x1.jpg', 'gads-corp-b-4x5.jpg', 'gads-corp-c-4x5.jpg',
@@ -139,6 +142,13 @@ const IMG = {
     'gads3-gusa-femeie-4x5.jpg', 'gads3-gusa-femeie-1x1.jpg', 'gads3-gusa-profil-4x5.jpg', 'gads3-gusa-profil-1x1.jpg',
     // the device as a hero shot on a soft light, the site's close photos a touch brighter
     'gads4-elysion-1x1.jpg', 'gads4-elysion-4x5.jpg', 'gads4-elysion-191.jpg', 'gads4-elysion-fata-1x1.jpg', 'gads4-gusa-1x1.jpg', 'gads4-gusa-191.jpg', 'gads4-talie-1x1.jpg', 'gads4-axila-1x1.jpg'],
+  // 5.12 (the owner: white, the client and the treatment the subject, never the machine alone; the city in a red band, nothing
+  // else written): real photos only, the client lying on the bed with the Elysion Pro U behind her (a frame of the site's
+  // epilare-pas-cu-pas video), the site's cutouts on white (HIFU on the chin and on the jaw, 40K Slim and HIFU on the belly).
+  // -tm- / -ar-: the poster with the city's band (a test: if Google refuses text on a picture, only those drop); the rest clean
+  [IMG_V5]: ['gads5-epil-pat-tm-1x1.jpg', 'gads5-epil-pat-tm-4x5.jpg', 'gads5-epil-pat-1x1.jpg', 'gads5-epil-pat-4x5.jpg', 'gads5-epil-ochelari-1x1.jpg', 'gads5-epil-ochelari-4x5.jpg']
+    .concat(...['gusa', 'corp', 'fata'].map((g) => ['191', '1x1', '4x5'].flatMap((r) => ['gads5-' + g + '-' + r + '.jpg', 'gads5-' + g + '-tm-' + r + '.jpg', 'gads5-' + g + '-ar-' + r + '.jpg'])),
+      ['gads5-corp2-191.jpg', 'gads5-corp2-1x1.jpg', 'gads5-fata2-191.jpg', 'gads5-fata2-1x1.jpg']),
 };
 const imgOps = (job) => IMG[job].map((f, i) => ({ assetOperation: { create: { resourceName: R('assets', -(i + 1)), name: 'C360 Google · ' + f.replace(/\.jpg$/, ''), imageAsset: { data: '{img:' + f + '}' } } } }));
 function pic(f) {
@@ -153,7 +163,7 @@ const ROOMS = { tm: ['gads2-tm-sala-1x1.jpg', 'gads2-tm-sala-191.jpg', 'gads2-tm
 // kw / exact / neg: the group's keywords and own negatives; ads: its responsive ads (rsaTexts), url a path of the site ({c}: the
 // city) or full; full: the group's landing with no city
 const LASER = { laser: true };
-const LASER_H = [T.med, T.guar, T.thirty, T.fb, T.proof, T.ely, 'Full Body 8 Ședințe, -{$ep_pct}%', 'Inghinal și Axile: {$epia/8} Lei', 'Pentru Orice Fototip', 'Test la Prima Ședință', T.book, T.proof];
+const LASER_H = [T.med, T.guar, T.thirty, T.fb, T.proof, T.ely, 'Full Body 8 Ședințe, -{$ep_pct}%', 'Inghinal și Axile, -{$epia_pct}%', 'Pentru Orice Fototip', 'Test pe Piele la Prima Ședință', T.book, T.proof];
 const NEW_GROUPS = [
   { key: 'epilare', name: 'Epilare laser', only: 'tm', path: 'tratament-epilare', p1: 'epilare-laser', job: 'gads-epil-tm-' + DAY,
     kw: ['epilare laser {c}', 'epilare definitiva {c}', 'epilare cu laser {c}', 'salon epilare {c}', 'epilare definitiva pret', 'epilare laser full body', 'epilare full body', 'epilare definitiva laser',
@@ -163,7 +173,7 @@ const NEW_GROUPS = [
       'fata', 'față', 'mustata', 'mustață', 'barba', 'barbă', 'cosmeticiana', 'cosmeticiană', 'franciza', 'inchiriere', 'închiriere', 'leasing'],
     ads: [
       Object.assign({ h1: [T.fb], h2: [T.med, T.guar, T.thirty], h: LASER_H.concat(['Epilare Laser în {C}']),
-        d: [D.laser, D.guar30, D.laserProof, 'Inghinal și axile: {$epia/8} lei/ședință în loc de {$epia~/s}, 8 ședințe.'] }, LASER),
+        d: [D.laser, D.guar30, D.laserProof, 'Inghinal și axile, 8 ședințe: {$epia} lei în loc de {$epia~}, {$epia/8} lei/ședință.'] }, LASER),
       Object.assign({ h1: ['Laser cu Garanție Scrisă', 'Epilare cu Garanție Scrisă'], h2: [T.fb, T.thirty], h: LASER_H.concat(['Dacă Crește, Continuăm Gratuit']),
         d: [D.guar, D.laser, D.laserProof, 'Full Body, 8 ședințe: {$ep} lei în loc de {$ep~}. Doar 30 de pachete.'] }, LASER)] },
   // the women of Timișoara who search another salon or clinic by its name: the names as keywords only (Google's trademark rules:
@@ -187,16 +197,16 @@ const NEW_GROUPS = [
         d: ['HIFU pe gușă: {$hg} lei în loc de {$hg~}, frecvent o singură ședință, fără ace.', D.proof, 'Înainte să alegi: la noi prețul final e pe site, iar programarea durează un minut.'] },
       { bf: true, cases: true, h1: [T.all], h2: [T.cd],
         h: [T.proof, T.cases, T.noace, T.book, 'Compară Înainte să Alegi', 'Clinică Estetică în {C}', T.price],
-        d: [D.all, D.proof, 'Înainte să alegi: la noi prețul final e pe site, iar programarea durează un minut.'] }] },
+        d: [D.bf, D.variety, D.proof, 'Înainte să alegi: la noi prețul final e pe site, iar programarea durează un minut.'] }] },
   { key: 'faciale', name: 'Tratamente faciale', only: 'tm', path: 'ten-lipsit-de-stralucire', p1: 'faciale', job: 'gads-more-tm-' + DAY,
     kw: ['curatare faciala {c}', 'curatare faciala', 'curatare ten {c}', 'tratament ten {c}', 'tratament ten', 'tratament facial {c}', 'tratamente faciale {c}', 'ten tern', 'ten fara stralucire'],
     ads: [
       { url: 'pachet-fata-2', h1: ['Ten Luminos: {$fata2/s} Lei/Ședință', '6 Ședințe, -{$fata2_pct}%: {$fata2} Lei'], h2: [T.proof, 'Fără Timp de Recuperare'],
         h: ['Tratamente Faciale {C}', T.noace, T.book, T.price],
-        d: ['6 ședințe pentru ten luminos și ferm, {$fata2/s} lei/ședință în loc de {$fata2~/s}.', D.noace, 'HIFU Full Face, Restart și BioLifting într-un singur pachet, -{$fata2_pct}%.'] },
+        d: ['6 ședințe pentru ten luminos și ferm: {$fata2} lei în loc de {$fata2~}, {$fata2/s} lei/ședință.', D.noace, 'HIFU Full Face, Restart și BioLifting într-un singur pachet, -{$fata2_pct}%.'] },
       { bf: true, url: 'tratament-restart', h1: [T.all], h2: [T.cd],
         h: ['Restart: {$restart} Lei, Nu {$restart~}', 'Tratamente Faciale {C}', T.proof, 'Fără Timp de Recuperare', T.book],
-        d: ['-50% la toate tratamentele online. Restart: {$restart} lei în loc de {$restart~}.', D.rate, 'Exfoliem blând și rehidratăm în profunzime, pentru un ten luminos.'] }] },
+        d: ['Restart: {$restart} lei în loc de {$restart~}. Exfoliem blând și rehidratăm, pentru un ten luminos.', D.bf, D.rate] }] },
   // the Card de Sărbători as the gift she looks for (what she pays first, then what she gets: one line, never apart)
   { key: 'cadou', name: 'Card cadou', full: SITE + '/card-sarbatori', p1: 'card-cadou', job: { tm: 'gads-more-tm-' + DAY, ar: 'gads-more-ar-' + DAY }, card: true,
     kw: ['voucher spa {c}', 'voucher cadou {c}', 'card cadou {c}', 'voucher masaj {c}', 'voucher salon {c}', 'cadou pentru ea {c}', 'cadou craciun pentru ea', 'cadou de sarbatori pentru ea',
@@ -214,7 +224,7 @@ const adUrl = (a, g, k) => (a.url ? url(a.url, k) : g.full ? g.full : url(g.path
 // the second ad in every group made on 1.12 or by the launch (gads-more): the discount's (4.12 night, the owner: „-50% la toate
 // tratamentele”, then „Se termină în” and the countdown, pinned), the group's own price framed (a session, the cut), the proof
 const bfAd = (url, cases, h, d0) => ({ bf: true, url, cases, h1: [T.all], h2: [T.cd], h: h.concat([T.proof], cases ? [T.cases] : [], [T.noace, T.book]),
-  d: [d0, cases ? D.bfCases : D.bfNoace, D.all, cases ? D.proof : D.noace] });
+  d: [d0, D.bf, cases ? D.proof : D.noace, D.variety] });
 const PX = {
   'hifu-gusa': bfAd('tratament-hifu', true, ['HIFU Gușă: {$hg} Lei, Nu {$hg~}', 'Bărbie Definită Fără Operație', 'Pachet Gușă: {$gusa2/s} Lei/Ședință', 'Frecvent o Singură Ședință'],
     'HIFU pe gușă la {$hg} lei în loc de {$hg~}: bărbia se conturează fără ace și fără operație.'),
@@ -234,8 +244,8 @@ const PX = {
     'Red Sculpt pe celulită la {$rs} lei în loc de {$rs~}: piele mai netedă, fără ace.'),
   ems: bfAd('tratament-ems', false, ['EMS în {C}', 'Până la 20.000 de Contracții', 'Zero Efort, Mușchi Tonifiați'],
     'EMS: până la 20.000 de contracții într-o ședință. Tu stai întinsă, mușchii lucrează.'),
-  brand: bfAd('oferte', false, ['Centrul360 {C}', 'Site Oficial Centrul360', 'Prețul Final, Afișat pe Site'], D.all),
-  clinica: bfAd('oferte', false, ['Clinică Estetică în {C}', 'HIFU, Liposonix, Red Sculpt', 'Prețul Final, Afișat pe Site'], D.all),
+  brand: bfAd('oferte', false, ['Centrul360 {C}', 'Site Oficial Centrul360', 'Prețul Final, Afișat pe Site'], D.variety),
+  clinica: bfAd('oferte', false, ['Clinică Estetică în {C}', 'HIFU, Liposonix, Red Sculpt', 'Prețul Final, Afișat pe Site'], D.variety),
 };
 const PX_IN = { tm: ['hifu-gusa', 'lifting', 'riduri', 'grasime', 'liposonix', '40k-slim', 'red-sculpt', 'celulita', 'ems', 'brand', 'clinica'], ar: ['hifu-gusa', 'lifting', 'riduri', 'grasime', 'liposonix', '40k-slim', 'red-sculpt', 'celulita', 'brand', 'clinica'] };
 const pxTexts = (key, k, at) => rsaTexts(PX[key], k, at);
@@ -323,7 +333,7 @@ const PNEG = ['centrul360', 'centrul 360', 'centru 360', 'curs', 'cursuri', 'apa
 const PNEG_EPIL = ['ceara', 'ceară', 'epilator', 'epilatoare', 'ipl', 'philips', 'lumea', 'braun', 'barbati', 'bărbați', 'barbat', 'bărbat', 'masculin', 'fata', 'față'];
 const AG = {
   epil: { name: 'Epilare laser', path: 'tratament-epilare', laser: true,
-    h: ['Epilare Laser', T.fb, T.med, T.guar, T.thirty, T.ely, 'Full Body 8 Ședințe, -{$ep_pct}%', 'Inghinal și Axile: {$epia/8} Lei', 'Pentru Orice Fototip', 'Test la Prima Ședință',
+    h: ['Epilare Laser', T.fb, T.med, T.guar, T.thirty, T.ely, 'Full Body 8 Ședințe, -{$ep_pct}%', 'Inghinal și Axile, -{$epia_pct}%', 'Pentru Orice Fototip', 'Test pe Piele la Prima Ședință',
       'Dacă Crește, Continuăm Gratuit', T.book, T.proof, 'Epilare Laser în {C}'],
     lh: ['Full Body la {$ep/8} lei/ședință, cu aparat certificat medical și garanție scrisă', 'Elysion Pro U, aparat certificat medical. Doar 30 de pachete la acest preț',
       'Garanție scrisă: dacă părul crește la loc după protocolul complet, continuăm gratuit', 'Inghinal total și axile: {$epia/8} lei/ședință. {PD}'],
@@ -332,34 +342,46 @@ const AG = {
     themes: ['epilare laser {c}', 'epilare definitiva {c}', 'epilare laser full body', 'epilare full body pret', 'epilare laser inghinal', 'epilare inghinal si axile', 'epilare axile',
       'pret epilare laser', 'salon epilare {c}', 'epilare definitiva pret', 'lovely skin', 'eva salon', 'epilux', 'laserty', 'noelle beauty', 'nomasvello'],
     // the device first, clean, then the women, then the device in the clinic
-    pics: ['gads4-elysion-1x1.jpg', 'gads4-elysion-191.jpg', 'gads4-elysion-4x5.jpg', 'gads3-epil-picioare-191.jpg', 'gads4-axila-1x1.jpg', 'gads3-epil-fb-4x5.jpg', 'gads3-epil-ia-4x5.jpg', 'gads3-epil-picioare-1x1.jpg', 'gads4-elysion-fata-1x1.jpg', 'gads2-laser-aparat-4x5.jpg', 'gads2-laser-aparat-1x1.jpg', 'gads3-epil-fb-1x1.jpg'], rooms: false },
+    // 5.12, the owner: the client on the bed first (the laser behind her), the treatment on the skin; never the machine alone
+    pics: ['gads5-epil-pat-tm-1x1.jpg', 'gads5-epil-pat-1x1.jpg', 'gads2-laser-picior-191.jpg', 'gads5-epil-pat-tm-4x5.jpg', 'gads5-epil-ochelari-1x1.jpg', 'gads2-epil-axila-191.jpg',
+      'gads5-epil-pat-4x5.jpg', 'gads5-epil-ochelari-4x5.jpg', 'gads2-laser-picior-1x1.jpg', 'gads4-axila-1x1.jpg', 'gads2-laser-picior-4x5.jpg', 'gads3-epil-fb-4x5.jpg', 'gads3-epil-ia-4x5.jpg'], rooms: false },
   corp: { name: 'Corp', path: 'pachet-corp-2', cases: true,
-    h: ['Zonă Mai Suplă', 'Corp: {$corp2/s} Lei/Ședință, -{$corp2_pct}%', '6 Ședințe, -{$corp2_pct}%: {$corp2} Lei', 'Liposonix și 40K Slim', T.noace, 'Fără Diete Stricte', T.proof, T.cases, T.book,
-      'Grăsimea Care Nu Pleacă', 'Liposonix în {C}', T.price],
+    h: ['Zonă Mai Suplă', 'Corp: {$corp2/s} Lei/Ședință, -{$corp2_pct}%', '6 Ședințe: {$corp2} Lei, Nu {$corp2~}', 'Liposonix și 40K Slim', T.noace, 'Fără Diete Stricte', T.proof, T.cases, T.book,
+      'Grăsimea Care Nu Pleacă', 'Liposonix în {C}', T.price, '-50% la Toate Tratamentele'],
     lh: ['Zonă mai suplă în 4 săptămâni: {$corp2/s} lei/ședință, 6 ședințe, -{$corp2_pct}%, fără ace', 'Liposonix și 40K Slim: {$corp2} lei în loc de {$corp2~}. {PD}',
       'Grăsimea care nu pleacă cu dieta, fără ace și fără operație. Rezultate reale pe site'],
-    d: ['Corp: {$corp2/s} lei/ședință, fără ace.', '6 ședințe pe zona ta, {$corp2} lei în loc de {$corp2~}. Fără ace, fără operație.', D.proof, 'Prețul final e afișat pe site. Plătești online, în 1 minut.'],
+    d: ['Corp: {$corp2/s} lei/ședință, fără ace.', '6 ședințe pe zona ta, {$corp2} lei în loc de {$corp2~}. Fără ace, fără operație.', D.proof, 'Prețul final e afișat pe site. Plătești online, în 1 minut.', D.bf],
     themes: ['liposonix {c}', 'slabire localizata {c}', 'grasime abdominala', 'slabire burta fara operatie', 'criolipoliza {c}', 'coolsculpting {c}', 'remodelare corporala {c}', 'cavitatie {c}',
       'liposuctie fara operatie', 'tratament slabire {c}'],
-    pics: ['gads4-talie-1x1.jpg', 'gads3-corp-talie-191.jpg', 'gads3-corp-femeie-4x5.jpg', 'gads3-corp-silueta-1x1.jpg', 'gads3-corp-silueta-191.jpg', 'gads3-corp-talie-4x5.jpg', 'gads3-corp-femeie-1x1.jpg', 'gads3-corp-femeie2-4x5.jpg'], rooms: true },
+    pics: ['gads5-corp-{k}-1x1.jpg', 'gads5-corp-1x1.jpg', 'gads5-corp-{k}-191.jpg', 'gads5-corp-191.jpg', 'gads5-corp2-1x1.jpg', 'gads5-corp2-191.jpg', 'gads5-corp-4x5.jpg', 'gads5-corp-{k}-4x5.jpg',
+      'gads4-talie-1x1.jpg', 'gads3-corp-talie-191.jpg', 'gads3-corp-femeie-4x5.jpg'], rooms: true,
+    bf: ['-50% la Toate Tratamentele', D.bf] },
   gusa: { name: 'Gușă', path: 'tratament-hifu', cases: true,
-    h: ['HIFU Gușă', 'HIFU Gușă: {$hg} Lei, Nu {$hg~}', 'HIFU Gușă, -{$hg_pct}%: {$hg} Lei', 'Bărbie Dublă Fără Operație', 'Frecvent o Singură Ședință', T.noace, T.proof, T.cases, T.book, 'HIFU Gușă în {C}', T.price],
+    h: ['HIFU Gușă', 'HIFU Gușă: {$hg} Lei, Nu {$hg~}', 'Pachet Gușă: {$gusa2/s} Lei/Ședință', 'Bărbie Dublă Fără Operație', 'Frecvent o Singură Ședință', T.noace, T.proof, T.cases, T.book, 'HIFU Gușă în {C}', T.price,
+      '-50% la Toate Tratamentele'],
     lh: ['HIFU pe gușă: {$hg} lei în loc de {$hg~}, frecvent o singură ședință, fără ace', 'Bărbia dublă tratată cu HIFU, fără operație. {PD}'],
-    d: ['HIFU Gușă: {$hg} lei în loc de {$hg~}, fără ace.', 'Frecvent o singură ședință HIFU, fără ace și fără operație.', D.proof],
+    d: ['HIFU Gușă: {$hg} lei în loc de {$hg~}, fără ace.', 'Frecvent o singură ședință HIFU, fără ace și fără operație.', D.proof, D.bf],
     themes: ['hifu gusa {c}', 'barbie dubla', 'tratament gusa', 'gusa fara operatie', 'hifu {c}', 'lipoliza barbie', 'hifu pret'],
-    pics: ['gads4-gusa-1x1.jpg', 'gads4-gusa-191.jpg', 'gads3-gusa-femeie-4x5.jpg', 'gads3-gusa-profil-1x1.jpg', 'gads3-gusa-profil-4x5.jpg', 'gads3-gusa-femeie-1x1.jpg'], rooms: true },
-  card: { name: 'Cardul de Sărbători', full: SITE + '/card-sarbatori', card: true,
-    h: ['Card Cadou', 'Plătești {$card}. Primești {$card+}.', 'BioLifting Cadou, Plată Online', 'Cardul de Sărbători', 'Cadou pentru Ea de Sărbători', 'Orice Tratament din Listă', 'Pentru Tine sau Cadou', T.proof],
-    lh: ['Plătești {$card} lei. Primești {$card+} lei în tratamente la Centrul360, în {C}', 'Plătit online, Cardul de Sărbători vine cu o ședință de BioLifting cadou'],
-    d: ['Plătești {$card} lei. Primești {$card+} lei.', 'BioLifting cadou la plata online. {PD}', 'Pentru orice tratament din lista de prețuri, pentru tine sau cadou.'],
-    themes: ['voucher spa {c}', 'card cadou {c}', 'voucher cadou {c}', 'cadou pentru ea', 'cadou craciun pentru ea', 'voucher masaj {c}'],
-    pics: ['gads-card-191.jpg', 'gads-card-1x1.jpg'], rooms: true },
+    pics: ['gads5-gusa-{k}-1x1.jpg', 'gads5-gusa-1x1.jpg', 'gads5-gusa-{k}-191.jpg', 'gads5-gusa-191.jpg', 'gads5-gusa-4x5.jpg', 'gads5-gusa-{k}-4x5.jpg', 'gads4-gusa-1x1.jpg', 'gads3-gusa-profil-1x1.jpg',
+      'gads3-gusa-femeie-4x5.jpg'], rooms: true,
+    bf: ['-50% la Toate Tratamentele', D.bf] },
+  // 5.12 audit (the Card de Sărbători failed: people did not understand it): the face in its place, HIFU Full Face with the
+  // discount's price (bf, taken off at its end) and the Ten luminos package that stays (its page shows both)
+  fata: { name: 'Față', path: 'tratament-hifu-full-face', cases: true,
+    h: ['HIFU Full Face', 'Lifting Fără Operație', 'Ten Luminos: {$fata2/s} Lei/Ședință', '6 Ședințe: {$fata2} Lei, Nu {$fata2~}', 'Riduri Fără Injecții', T.noace, 'Fără Timp de Recuperare', T.proof,
+      T.cases, T.book, 'HIFU Full Face în {C}', T.price, '-50% la Toate Tratamentele', 'HIFU Full Face: {$ff} Lei, -50%'],
+    lh: ['Ten luminos și ferm în 4 săptămâni: {$fata2/s} lei/ședință, 6 ședințe, fără ace', 'Lifting pe toată fața cu HIFU, fără operație și fără ace. {PD}',
+      'HIFU Full Face la {$ff} lei în loc de {$ff~}: -50% online, până duminică'],
+    d: ['Ten luminos: {$fata2/s} lei/ședință, fără ace.', '6 ședințe: {$fata2} lei în loc de {$fata2~}. HIFU Full Face, Restart și BioLifting.', D.proof, D.bf],
+    themes: ['hifu fata {c}', 'hifu full face', 'lifting fara operatie', 'lifting facial {c}', 'lifting non chirurgical', 'tratament riduri {c}', 'riduri fara injectii', 'tratament ten {c}'],
+    pics: ['gads5-fata-{k}-1x1.jpg', 'gads5-fata-1x1.jpg', 'gads5-fata-{k}-191.jpg', 'gads5-fata-191.jpg', 'gads5-fata2-1x1.jpg', 'gads5-fata2-191.jpg', 'gads5-fata-4x5.jpg', 'gads5-fata-{k}-4x5.jpg'], rooms: true,
+    bf: ['-50% la Toate Tratamentele', 'HIFU Full Face: {$ff} Lei, -50%', 'HIFU Full Face la {$ff} lei în loc de {$ff~}: -50% online, până duminică', D.bf] },
 };
-const agPics = (A, k) => uniq(A.pics.concat(A.rooms ? ROOMS[k] : [])).slice(0, 20);
+const agPics = (A, k) => uniq(A.pics.map((f) => f.split('{k}').join(k)).concat(A.rooms ? ROOMS[k] : [])).slice(0, 20);
 const PMAX = {
   ['gads-pmax-epil-tm-' + DAY]: { k: 'tm', name: 'C360 · TM · PMax · Epilare', budget: 800, km: 25, groups: ['epil'], neg: PNEG.concat(PNEG_EPIL), utm: 'c360-tm-pmax-epilare' },
-  ['gads-pmax-corp-tm-' + DAY]: { k: 'tm', name: 'C360 · TM · PMax · Corp, Gușă, Card', budget: 600, km: 25, groups: ['corp', 'gusa', 'card'], neg: PNEG, utm: 'c360-tm-pmax-corp' },
-  ['gads-pmax-corp-ar-' + DAY]: { k: 'ar', name: 'C360 · AR · PMax · Corp, Gușă, Card', budget: 300, km: 25, groups: ['corp', 'gusa', 'card'], neg: PNEG, utm: 'c360-ar-pmax-corp' },
+  ['gads-pmax-corp-tm-' + DAY]: { k: 'tm', name: 'C360 · TM · PMax · Corp, Gușă, Față', budget: 600, km: 25, groups: ['corp', 'gusa', 'fata'], neg: PNEG, utm: 'c360-tm-pmax-corp' },
+  ['gads-pmax-corp-ar-' + DAY]: { k: 'ar', name: 'C360 · AR · PMax · Corp, Gușă, Față', budget: 300, km: 25, groups: ['corp', 'gusa', 'fata'], neg: PNEG, utm: 'c360-ar-pmax-corp' },
 };
 const BUSINESS = 'Centrul360', LOGO = 'gads-logo-1x1.jpg', LANG_RO = 'languageConstants/1032';
 const suffix = (utm) => 'utm_source=google&utm_medium=cpc&utm_campaign=' + utm;
@@ -430,7 +452,7 @@ function cardEndOps(job) {
     return null;
   }).filter(Boolean);
 }
-const CARD_END_JOBS = () => ['gads-more-tm-' + DAY, 'gads-more-ar-' + DAY, 'gads-pmax-corp-tm-' + DAY, 'gads-pmax-corp-ar-' + DAY, DG_JOB];
+const CARD_END_JOBS = () => ['gads-more-tm-' + DAY, 'gads-more-ar-' + DAY];
 const cardEndAt = () => new Date(Date.parse(require('./card-sarbatori').DEADLINE) - 3599e3).toISOString();
 
 // ---------------------------------------------------------------- Demand Gen
@@ -441,20 +463,22 @@ const DG_GEO = ['1011845', '9249444', '9232233', '9226109', '9240266', '9231973'
 const DG_JOB = 'gads-dg-tm-' + DAY, DG_START = 'gads-dg-tm-start-' + DAY;
 // three ads, each one offer, its own pictures (the laser in the clinic, the treatment, the card itself); no line of the discount
 // (an ad's lines can't be taken off one by one)
-const DG = { k: 'tm', name: 'C360 · TM · Demand Gen · Epilare și Card', budget: 600, utm: 'c360-tm-dg',
+// 5.12 audit: the Card de Sărbători out (people did not understand it), the body in its place; the client and the treatment in
+// every picture, never the machine alone (the owner, 5.12); the poster with the city's band first
+const DG = { k: 'tm', name: 'C360 · TM · Demand Gen · Epilare și Corp', budget: 600, utm: 'c360-tm-dg',
   ads: [
     { name: 'Epilare Full Body', path: 'tratament-epilare', laser: true,
-      pics: ['gads4-elysion-191.jpg', 'gads4-elysion-1x1.jpg', 'gads4-elysion-4x5.jpg', 'gads3-epil-picioare-191.jpg', 'gads3-epil-fb-4x5.jpg', 'gads3-epil-fb-1x1.jpg', 'gads2-laser-aparat-4x5.jpg'],
-      h: ['Aparat Certificat, Garanție Scrisă', T.fb, T.thirty, 'Full Body 8 Ședințe, -{$ep_pct}%', '{P}'],
-      d: [D.laser, '{PD} Doar 30 de pachete la acest preț. Alegi ora online.', D.guar] },
+      pics: ['gads5-epil-pat-tm-1x1.jpg', 'gads5-epil-pat-tm-4x5.jpg', 'gads2-laser-picior-191.jpg', 'gads5-epil-pat-1x1.jpg', 'gads5-epil-pat-4x5.jpg', 'gads2-laser-picior-1x1.jpg', 'gads3-epil-fb-4x5.jpg'],
+      h: ['Full Body: {$ep/8} Lei/Ședință', 'Aparat Certificat, Garanție Scrisă', T.thirty, 'Full Body 8 Ședințe, -{$ep_pct}%', '{P}'],
+      d: [D.laser, D.guar, '{PD} Doar 30 de pachete la acest preț. Alegi ora online.'] },
     { name: 'Epilare inghinal și axile', path: 'tratament-epilare', laser: true,
-      pics: ['gads4-elysion-191.jpg', 'gads4-axila-1x1.jpg', 'gads3-epil-ia-4x5.jpg', 'gads4-elysion-fata-1x1.jpg', 'gads3-epil-ia-1x1.jpg'],
+      pics: ['gads5-epil-ochelari-1x1.jpg', 'gads5-epil-ochelari-4x5.jpg', 'gads2-epil-axila-191.jpg', 'gads4-axila-1x1.jpg', 'gads2-epil-axila-4x5.jpg', 'gads3-epil-ia-4x5.jpg'],
       h: ['Inghinal și Axile: {$epia/8} Lei/Ședință', 'Aparat Certificat, Garanție Scrisă', T.thirty, 'Laser Elysion Pro U', '{P}'],
-      d: ['Inghinal și axile la {$epia/8} lei/ședință, cu aparat certificat medical și garanție scrisă.', D.laserProof, D.guar] },
-    { name: 'Cardul de Sărbători', full: SITE + '/card-sarbatori', card: true,
-      pics: ['gads-card-191.jpg', 'gads-card-1x1.jpg', 'gads2-tm-sala-4x5.jpg'],
-      h: ['Plătești {$card} Lei. Primești {$card+} Lei.', 'BioLifting Cadou, Plată Online', 'Cardul de Sărbători', 'Cadou pentru Ea de Sărbători', '{P}'],
-      d: ['Plătești {$card} lei. Primești {$card+} lei în tratamente la Centrul360.', 'BioLifting cadou la plata online. {PD}', 'Pentru orice tratament din lista de prețuri, în {C}.'] },
+      d: ['Inghinal și axile la {$epia/8} lei/ședință, cu aparat certificat medical și garanție scrisă.', D.guar, D.laserProof] },
+    { name: 'Corp', path: 'pachet-corp-2', cases: true,
+      pics: ['gads5-corp-tm-1x1.jpg', 'gads5-corp-tm-4x5.jpg', 'gads5-corp-tm-191.jpg', 'gads5-corp-1x1.jpg', 'gads5-corp-191.jpg', 'gads5-corp2-1x1.jpg', 'gads5-corp-4x5.jpg'],
+      h: ['Corp: {$corp2/s} Lei/Ședință, -{$corp2_pct}%', 'Zonă Mai Suplă, Fără Ace', 'Liposonix și 40K Slim', 'Fără Diete Stricte, Fără Efort', '{P}'],
+      d: ['Zonă mai suplă în 4 săptămâni: 6 ședințe, {$corp2/s} lei/ședință, fără ace.', '6 ședințe pe zona ta: {$corp2} lei în loc de {$corp2~}. Fără diete stricte.', D.proof] },
   ] };
 const dgPics = (a) => a.pics;
 // the campaign (paused: its start job switches it on with its audience), one ad group on YouTube Shorts, Discover and Gmail
@@ -524,12 +548,13 @@ function show(job) {
     return [P.name + ': ' + P.budget + ' lei pe zi, Maximizare valoare conversii (cumpărarea plătită, fără țintă), pornește la aprobare',
       (P.k === 'tm' ? 'Timișoara' : 'Arad') + ' ' + P.km + ' km, doar cine e în zonă; fără extinderea adreselor și fără texte scrise de Google; numele nostru exclus (rămâne la căutări)',
       ...P.groups.map((key) => 'Grupul „' + AG[key].name + '” spre ' + host(AG[key].full || url(AG[key].path, P.k)) + ': ' + AG[key].h.length + ' titluri, ' + AG[key].lh.length + ' lungi, ' + AG[key].d.length + ' descrieri, ' + agPics(AG[key], P.k).length + ' poze'),
-      'Poze reale: aparatul și sălile clinicii, pozele tratamentelor de pe site, cardul; fără text peste ele și fără înainte/după (regulile Google)'];
+      'Poze reale pe alb, clienta și tratamentul (niciodată aparatul singur); primele cu banda roșie a orașului (un test: dacă Google refuză textul pe poză, cad doar acelea); fără înainte/după',
+      ...(P.groups.some((key) => AG[key].bf) ? ['„-50% la Toate Tratamentele” (titlu și descriere) scos singur din grupuri cu o oră înainte de final'] : [])];
   }
   if (job === DG_JOB) {
     return [DG.name + ': ' + DG.budget + ' lei pe zi, Maximizare conversii (cumpărarea plătită)', 'YouTube Shorts, Discover și Gmail; Timișoara și localitățile din jur (25 km); femei 18-54',
-      'Trei reclame, câte o ofertă: Full Body ' + tx('{$ep/8}', 'tm') + ' lei/ședință, inghinal și axile ' + tx('{$epia}', 'tm') + ' lei, Cardul de Sărbători (plătești 990 lei, primești 2.500 lei)',
-      'Poze: laserul din clinică, tratamentul, cardul; se face oprită și pornește singură imediat după, cu publicul de femei'];
+      'Trei reclame, câte o ofertă: Full Body ' + tx('{$ep/8}', 'tm') + ' lei/ședință, inghinal și axile ' + tx('{$epia/8}', 'tm') + ' lei/ședință, corp ' + tx('{$corp2/s}', 'tm') + ' lei/ședință (6 ședințe)',
+      'Poze reale pe alb: clienta pe pat cu laserul în spate, tratamentul pe piele; prima cu banda roșie „TIMIȘOARA”; se face oprită și pornește singură imediat după, cu publicul de femei'];
   }
   return [];
 }
@@ -692,5 +717,5 @@ function check() {
   return bad;
 }
 
-module.exports = { DAY, IMG, IMG_V2, IMG_V3, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
+module.exports = { DAY, IMG, IMG_V2, IMG_V3, IMG_V5, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
   epilOps, altOps, moreOps, bidOps, budgetAfterLaunchOps, pmaxOps, pmaxAfterOps, searchAfterOps, cardEndOps, CARD_END_JOBS, cardEndAt, dgOps, dgStartOps, show, picsOf, newTexts, pxTexts, tx, cdEnd, prices, launchAt, check };

@@ -969,6 +969,9 @@ const GADS_IMG_V2 = gx(GX.IMG_V2, 'Google Ads: pozele reale (laserul din clinic�
 // 4.12 night (the owner: the laser seen clearly and beautifully, women not devices on the belly): the Elysion Pro U on white, the site's
 // photos of women; a new job (v2 may already be uploading)
 const GADS_IMG_V3 = gx(GX.IMG_V3, 'Google Ads: Elysion Pro U pe alb și pozele de pe site cu femei (epilare, corp, gușă), încărcate în cont (fără reclamă)', GX.imgOps(GX.IMG_V3));
+// 5.12 (the owner: white, the client and the treatment the subject, never the machine alone; the city in a red band): real
+// photos on white, the posters with the city's band and the same clean; a new job (v3 may already be made)
+const GADS_IMG_V5 = gx(GX.IMG_V5, 'Google Ads: pozele pe alb (clienta pe pat cu laserul în spate, HIFU pe gușă și pe față, 40K Slim pe burtă), cu banda roșie a orașului și curate, încărcate în cont (fără reclamă)', GX.imgOps(GX.IMG_V5));
 // the search budgets (300 / 100 lei a day) and at most 5 lei a click, while the campaigns are paused (nothing switched on); and
 // again right after the launch, whose own step sets 75 / 50 (it names the launch's results, so it waits for it)
 const GADS_BID = gx('gads-bid-' + GX.DAY, 'Google Ads: căutări Timișoara 300 lei pe zi, Arad 100, cel mult 5 lei pe clic', GX.bidOps());
@@ -980,9 +983,9 @@ const GADS_MORE_TM = gx('gads-more-tm-' + GX.DAY, 'Google Ads: Timișoara, a dou
 const GADS_MORE_AR = gx('gads-more-ar-' + GX.DAY, 'Google Ads: Arad, a doua reclamă „-50% la Toate Tratamentele” cu numărătoarea în fiecare grup, grupul card cadou', GX.moreOps('ar'), { transit: true });
 // Performance Max (on at his yes) and Demand Gen (made paused; its start, right after, with its audience)
 const GADS_PMAX_EPIL = gx('gads-pmax-epil-tm-' + GX.DAY, 'Google Ads: Performance Max „Epilare TM”, 800 lei pe zi', GX.pmaxOps('gads-pmax-epil-tm-' + GX.DAY), { transit: true });
-const GADS_PMAX_TM = gx('gads-pmax-corp-tm-' + GX.DAY, 'Google Ads: Performance Max Timișoara „Corp, Gușă, Card”, 600 lei pe zi', GX.pmaxOps('gads-pmax-corp-tm-' + GX.DAY), { transit: true });
-const GADS_PMAX_AR = gx('gads-pmax-corp-ar-' + GX.DAY, 'Google Ads: Performance Max Arad „Corp, Gușă, Card”, 300 lei pe zi', GX.pmaxOps('gads-pmax-corp-ar-' + GX.DAY), { transit: true });
-const GADS_DG = gx(GX.DG_JOB, 'Google Ads: Demand Gen „Epilare și Card TM”, 600 lei pe zi (YouTube Shorts, Discover, Gmail)', GX.dgOps(), { transit: true });
+const GADS_PMAX_TM = gx('gads-pmax-corp-tm-' + GX.DAY, 'Google Ads: Performance Max Timișoara „Corp, Gușă, Față”, 600 lei pe zi, cu „-50% la Toate Tratamentele” până duminică', GX.pmaxOps('gads-pmax-corp-tm-' + GX.DAY), { transit: true });
+const GADS_PMAX_AR = gx('gads-pmax-corp-ar-' + GX.DAY, 'Google Ads: Performance Max Arad „Corp, Gușă, Față”, 300 lei pe zi, cu „-50% la Toate Tratamentele” până duminică', GX.pmaxOps('gads-pmax-corp-ar-' + GX.DAY), { transit: true });
+const GADS_DG = gx(GX.DG_JOB, 'Google Ads: Demand Gen „Epilare și Corp TM”, 600 lei pe zi (YouTube Shorts, Discover, Gmail)', GX.dgOps(), { transit: true });
 const GADS_DG_START = gx(GX.DG_START, 'Google Ads: pornește Demand Gen TM cu publicul de femei 18-54 (după ce e făcut)', GX.dgStartOps());
 // an hour before the discount ends (shop.js BF.end): the Liposonix title with the discount's price off the Performance Max groups
 const bfEnd1h = new Date(Date.parse(require('./shop').BF.end) - 3599e3).toISOString();
@@ -1001,6 +1004,7 @@ const JOBS = [
   GADS_IMG_CORP,
   GADS_IMG_V2,
   GADS_IMG_V3,
+  GADS_IMG_V5,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
