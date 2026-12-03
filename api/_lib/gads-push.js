@@ -127,7 +127,8 @@ function rsaTexts(a, k, at) {
 // the site's pages, cropped (1.91:1, 1:1, 4:5), never upscaled, no text, logo or button laid over them, no before/after
 const R3 = (s) => ['191', '1x1', '4x5'].map((r) => 'gads2-' + s + '-' + r + '.jpg');
 const IMG_V2 = 'gads-img-v2-' + DAY, IMG_V3 = 'gads-img-v3-' + DAY, IMG_V5 = 'gads-img-v5-' + DAY, IMG_V6 = 'gads-img-v6-' + DAY,
-  IMG_V7 = 'gads-img-v7-' + DAY;
+  IMG_V7 = 'gads-img-v7-' + DAY,
+  IMG_V8 = 'gads-img-v8-' + DAY;
 const IMG = {
   'gads-img-epil-2026-12-03': ['gads-logo-1x1.jpg', 'gads-card-191.jpg', 'gads-card-1x1.jpg'].concat(...['fb-a', 'fb-b', 'ia-a', 'ia-b', 'ambele'].map((s) => ['191', '1x1', '4x5'].map((r) => 'gads-epil-' + s + '-' + r + '.jpg'))),
   'gads-img-corp-2026-12-03': ['gads-corp-a-191.jpg', 'gads-corp-a-1x1.jpg', 'gads-corp-b-1x1.jpg', 'gads-corp-b-4x5.jpg', 'gads-corp-c-4x5.jpg',
@@ -160,6 +161,8 @@ const IMG = {
   // room, the client on the bed, the specialist in the white tunic with our HIFU handpiece under the chin (gușă) and on the jaw
   // (față), our console with its screen behind; the city's red band on top, and clean
   [IMG_V7]: ['gusa', 'fata'].flatMap((g) => ['tm', 'ar', 'clean'].flatMap((c) => ['1x1', '191', '4x5'].map((r) => 'gads7-hifu-' + g + '-' + c + '-' + r + '.jpg'))),
+  // the Liposonix posters with „Vezi rezultatele →” in the empty top right (George, 3.12; plain text, no button shape)
+  [IMG_V8]: ['tm', 'ar'].flatMap((c) => ['1x1', '191', '4x5'].map((r) => 'gads8-liposonix-' + c + '-' + r + '.jpg')),
 };
 const imgOps = (job) => IMG[job].map((f, i) => ({ assetOperation: { create: { resourceName: R('assets', -(i + 1)), name: 'C360 Google · ' + f.replace(/\.jpg$/, ''), imageAsset: { data: '{img:' + f + '}' } } } }));
 function pic(f) {
@@ -356,7 +359,7 @@ const AG = {
     d: ['Corp: {$corp2/s} lei/ședință, fără ace.', '6 ședințe pe zona ta, {$corp2} lei în loc de {$corp2~}. Fără ace, fără operație.', D.proof, 'Prețul final e afișat pe site. Plătești online, în 1 minut.', D.bf],
     themes: ['liposonix {c}', 'slabire localizata {c}', 'grasime abdominala', 'slabire burta fara operatie', 'criolipoliza {c}', 'coolsculpting {c}', 'remodelare corporala {c}', 'cavitatie {c}',
       'liposuctie fara operatie', 'tratament slabire {c}'],
-    pics: ['gads6-liposonix-{k}-1x1.jpg', 'gads6-liposonix-{k}-191.jpg', 'gads6-liposonix-1x1.jpg', 'gads6-liposonix-191.jpg', 'gads6-liposonix-{k}-4x5.jpg', 'gads6-liposonix-4x5.jpg', 'gads4-talie-1x1.jpg', 'gads3-corp-talie-191.jpg', 'gads3-corp-silueta-1x1.jpg'], rooms: true,
+    pics: ['gads8-liposonix-{k}-1x1.jpg', 'gads8-liposonix-{k}-191.jpg', 'gads6-liposonix-1x1.jpg', 'gads6-liposonix-191.jpg', 'gads8-liposonix-{k}-4x5.jpg', 'gads6-liposonix-4x5.jpg', 'gads4-talie-1x1.jpg', 'gads3-corp-talie-191.jpg', 'gads3-corp-silueta-1x1.jpg'], rooms: true,
     bf: ['-50% la Toate Tratamentele', D.bf] },
   gusa: { name: 'Gușă', path: 'tratament-hifu', cases: true,
     h: ['HIFU Gușă', 'HIFU Gușă: {$hg} Lei, Nu {$hg~}', 'Pachet Gușă: {$gusa2/s} Lei/Ședință', 'Bărbie Dublă Fără Operație', 'Frecvent o Singură Ședință', T.noace, T.proof, T.cases, T.book, 'HIFU Gușă în {C}', T.price,
@@ -470,14 +473,14 @@ const DG = { k: 'tm', name: 'C360 · TM · Demand Gen · Epilare și Corp', budg
   ads: [
     { name: 'Epilare Full Body', path: 'tratament-epilare', laser: true,
       pics: ['gads6-laser-tm-1x1.jpg', 'gads6-laser-tm-191.jpg', 'gads6-laser-tm-4x5.jpg', 'gads6-laser-1x1.jpg', 'gads6-laser-191.jpg', 'gads6-laser-4x5.jpg', 'gads2-laser-picior-1x1.jpg'],
-      h: ['Full Body: {$ep/8} Lei/Ședință', 'Aparat Certificat, Garanție Scrisă', T.thirty, 'Full Body 8 Ședințe, -{$ep_pct}%', '{P}'],
+      h: ['Full Body: {$ep/8} Lei/Ședință', 'Dacă Părul Crește, Continuăm Gratuit', 'Gata cu Ras și Ceară. Laser -{$ep_pct}%', 'Picioare Netede Fără Ras, -{$ep_pct}%', T.thirty],
       d: [D.laser, D.guar, '{PD} Doar 30 de pachete la acest preț. Alegi ora online.'] },
     { name: 'Epilare inghinal și axile', path: 'tratament-epilare', laser: true,
       pics: ['gads6-laser-tm-1x1.jpg', 'gads6-laser-191.jpg', 'gads6-laser-4x5.jpg', 'gads5-epil-ochelari-1x1.jpg', 'gads2-epil-axila-191.jpg', 'gads4-axila-1x1.jpg', 'gads5-epil-ochelari-4x5.jpg'],
-      h: ['Inghinal și Axile: {$epia/8} Lei/Ședință', 'Aparat Certificat, Garanție Scrisă', T.thirty, 'Laser Elysion Pro U', '{P}'],
+      h: ['Inghinal și Axile: {$epia/8} Lei/Ședință', 'Dacă Părul Crește, Continuăm Gratuit', 'Gata cu Ras și Ceară. Laser -{$epia_pct}%', T.thirty, '{P}'],
       d: ['Inghinal și axile la {$epia/8} lei/ședință, cu aparat certificat medical și garanție scrisă.', D.guar, D.laserProof] },
     { name: 'Corp', path: 'pachet-corp-2', cases: true,
-      pics: ['gads6-liposonix-tm-1x1.jpg', 'gads6-liposonix-tm-191.jpg', 'gads6-liposonix-tm-4x5.jpg', 'gads6-liposonix-1x1.jpg', 'gads6-liposonix-191.jpg', 'gads6-liposonix-4x5.jpg', 'gads4-talie-1x1.jpg'],
+      pics: ['gads8-liposonix-tm-1x1.jpg', 'gads8-liposonix-tm-191.jpg', 'gads8-liposonix-tm-4x5.jpg', 'gads6-liposonix-1x1.jpg', 'gads6-liposonix-191.jpg', 'gads6-liposonix-4x5.jpg', 'gads4-talie-1x1.jpg'],
       h: ['Corp: {$corp2/s} Lei/Ședință, -{$corp2_pct}%', 'Zonă Mai Suplă, Fără Ace', 'Liposonix și 40K Slim', 'Fără Diete Stricte, Fără Efort', '{P}'],
       d: ['Zonă mai suplă în 4 săptămâni: 6 ședințe, {$corp2/s} lei/ședință, fără ace.', '6 ședințe pe zona ta: {$corp2} lei în loc de {$corp2~}. Fără diete stricte.', D.proof] },
   ] };
@@ -722,5 +725,5 @@ function check() {
   return bad;
 }
 
-module.exports = { DAY, IMG, IMG_V2, IMG_V3, IMG_V5, IMG_V6, IMG_V7, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
+module.exports = { DAY, IMG, IMG_V2, IMG_V3, IMG_V5, IMG_V6, IMG_V7, IMG_V8, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
   epilOps, altOps, moreOps, bidOps, budgetAfterLaunchOps, pmaxOps, pmaxAfterOps, searchAfterOps, cardEndOps, CARD_END_JOBS, cardEndAt, dgOps, dgStartOps, show, picsOf, newTexts, pxTexts, tx, cdEnd, prices, launchAt, check };
