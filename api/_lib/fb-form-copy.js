@@ -81,7 +81,8 @@ async function copyOne(store, id, over, opts) {
   T.LOCATIONS.forEach((c) => { const d = T.phoneOf(over && over[c]); if (d) nums[c] = d; });
   const reg = doc.forms || {};
   const r = reg[id] || {};
-  if (r.replacedBy && !(reg[r.replacedBy] || {}).archived) return { error: 'are deja copie: ' + ((reg[r.replacedBy] || {}).name || r.replacedBy) };
+  // opts.keep (3.12, a NEW form for another offer from this one: HIFU laba gâștei from the gușă form): the old form stays as it is
+  if (!(opts && opts.keep) && r.replacedBy && !(reg[r.replacedBy] || {}).archived) return { error: 'are deja copie: ' + ((reg[r.replacedBy] || {}).name || r.replacedBy) };
   const conn = await loadConnection(store.readJSON);
   if (!conn.pageAccessToken) return { error: 'Facebook nu e conectat (Integrări → Facebook).' };
   const j = await T.readForm(id, conn.pageAccessToken);
@@ -114,8 +115,9 @@ async function copyOne(store, id, over, opts) {
     follow_up_action_url: j.follow_up_action_url || SITE, block_display_for_non_targeted_viewer: true,
     is_optimized_for_quality: !!j.is_optimized_for_quality, thank_you_page: page,
   };
-  if (j.question_page_custom_headline) params.question_page_custom_headline = swapIn(j.question_page_custom_headline, old, num);
-  const cc = j.context_card;
+  if (opts && opts.headline) params.question_page_custom_headline = String(opts.headline);
+  else if (j.question_page_custom_headline) params.question_page_custom_headline = swapIn(j.question_page_custom_headline, old, num);
+  const cc = opts && opts.intro ? { title: opts.intro.title, style: 'PARAGRAPH_STYLE', content: [opts.intro.text] } : j.context_card;
   if (cc && (cc.title || (cc.content || []).length)) params.context_card = { title: swapIn(cc.title, old, num) || name.slice(0, 60), style: cc.style || 'PARAGRAPH_STYLE', content: (cc.content || []).map((x) => swapIn(x, old, num)), button_text: cc.button_text || 'Continuă' };
   const made = await postForm(store, params);
   if (!made.id) return { error: made.error };
@@ -127,8 +129,8 @@ async function copyOne(store, id, over, opts) {
   fresh.forms[made.id] = { name: params.name, offerId: o.offerId || '', location: (opts && opts.location) || o.location || city, detected: o.detected || null, leads: 0, createdHere: now, whatsapp: num, copyOf: id,
     questions: params.questions.map((q) => ({ key: q.key || q.type.toLowerCase(), label: q.label || '', type: q.type, options: q.options || [] })) };
   // what routes its leads the same way: a lead-filter or card form keeps its kind, zone and variant
-  ['kind', 'zone', 'variant', 'job'].forEach((k) => { if (o[k] !== undefined && o[k] !== '') fresh.forms[made.id][k] = o[k]; });
-  fresh.forms[id] = Object.assign(o, { replacedBy: made.id });
+  if (!(opts && opts.keep)) ['kind', 'zone', 'variant', 'job'].forEach((k) => { if (o[k] !== undefined && o[k] !== '') fresh.forms[made.id][k] = o[k]; });
+  if (!(opts && opts.keep)) fresh.forms[id] = Object.assign(o, { replacedBy: made.id });
   const p = await store.readJSON(POLL_KEY, {});
   p.forms = [{ id: made.id, name: params.name, status: 'ACTIVE', count: 0, created: now, lastAt: 0 }].concat((p.forms || []).filter((f) => f.id !== made.id));
   await Promise.all([store.writeJSON(FORMS_KEY, fresh), store.writeJSON(POLL_KEY, p)]);

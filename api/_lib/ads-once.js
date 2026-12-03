@@ -922,6 +922,24 @@ const LEADS_B2_AR = { id: 'leads-b2-lipo-ar-2026-11-30', why: 'Planul B: coperta
   cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
   campaigns: [leadAd('C360 · AR · Liposonix · B2 Copertă', 'Arad', 40, '3263864960468346', 'b2-lipo-coperta-ar.jpg', B2_TEXT, ['CĂUTĂM 10 DOAMNE DIN ARAD 👉', '2 ZONE LA PREȚ DE UNA ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], '640 lei în loc de 1.280')],
 } };
+// 3.12 ~15:30 UTC, George: „Aș vrea și pentru lead-uri la LABA GÂȘTEI”: a new form per city for HIFU laba gâștei, copied from the
+// city's HIFU gușă form with its own questions, intro and ending (keep: the gușă form stays as it is, nothing moves to the new
+// one); the lead ads come once their ids are known
+const choicesO = (key, list) => list.map((value, k) => ({ value, key: key + '_' + (k + 1) }));
+const O145_FORM_Q = [
+  { type: 'CUSTOM', key: 'ce_te_deranjeaza', label: 'Ce te deranjează cel mai mult? ❤️', options: choicesO('ce_te_deranjeaza', ['Ridurile de la coada ochilor (laba gâștei)', 'Pielea lăsată din jurul ochilor', 'Amândouă']) },
+  { type: 'CUSTOM', key: 'tratament_inainte', label: 'Ai mai făcut un tratament pentru riduri?', options: choicesO('tratament_inainte', ['Nu, ar fi primul', 'Da, botox sau filler', 'Da, alt tratament']) },
+  { type: 'CUSTOM', key: 'cand_incepi', label: 'Și tu când ai vrea să începi? 😊', options: choicesO('cand_incepi', ['Săptămâna asta', 'Luna asta', 'Doar mă informez']) },
+  { type: 'FULL_NAME' }, { type: 'PHONE' },
+];
+const o145Form = (k, city, slug, fromForm) => ({ id: 'form-o145-' + k + '-2026-12-03', why: 'Formular nou HIFU laba gâștei 145, ' + city + ' (copiat din cel de gușă, care rămâne la fel)', formSite: {
+  formId: fromForm, keep: true, name: 'HIFU Laba gâștei 145 · ' + city + ' · site', location: city, questions: O145_FORM_Q,
+  headline: 'HIFU pe laba gâștei: 145 lei în loc de 290',
+  intro: { title: 'HIFU laba gâștei · 145 lei', text: 'Fără ace și fără operație, 10-15 minute. Răspunde la 3 întrebări și te sunăm să-ți alegem ora.' },
+  page: { title: 'Mulțumim! 🤍', body: 'Te sunăm în cel mai scurt timp să-ți alegem ora. Vrei să rezervi direct? Alege ora online și plătește 145 lei în loc de 290.', button_type: 'VIEW_WEBSITE', button_text: 'Rezervă online 👉',
+    website_url: 'https://www.centrul360.com/tratament-hifu?zona=zona-ochilor&oras=' + slug + '&utm_source=facebook&utm_medium=leadform&utm_campaign=o145-form-' + k } } });
+const FORM_O145_TM = o145Form('tm', 'Timișoara', 'timisoara', '1649159630586598');
+const FORM_O145_AR = o145Form('ar', 'Arad', 'arad', '2726705401061098');
 // B3, Timișoara: the iPad video with the real case (case 16 on the clinic's iPad, HIFU gușă 190; she says „hifu” and
 // „mai avem doar 5 locuri săptămâna aceasta”, so the text says 5), cut to 4:5, on the simple form
 const B3_TEXT = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
@@ -1181,6 +1199,8 @@ const JOBS = [
   SITE_BLACKGOLD,
   SITE_RETARGET,
   RT2_DUP_OFF,
+  FORM_O145_TM,
+  FORM_O145_AR,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
@@ -2506,7 +2526,7 @@ async function run(opts) {
         if (reg.replacedBy && reg.replacedBy !== f.formId) st.newId = reg.replacedBy; // made on a run cut short
         else {
           const FCp = require('./fb-form-copy');
-          const more = { questions: f.questions, location: f.location }; // the card form (23.11): its own questions and city
+          const more = { questions: f.questions, location: f.location, keep: !!f.keep, intro: f.intro, headline: f.headline }; // the card form (23.11): its own questions and city; keep (3.12): a new form, the old one untouched
           let r = await FCp.copyOne(store, f.formId, null, Object.assign({ name: f.name, page: f.page }, more));
           // a button Meta doesn't take with the emoji: the same words without it
           if (r.error && !/are deja copie/.test(r.error)) r = await FCp.copyOne(store, f.formId, null, Object.assign({ name: f.name, page: Object.assign({}, f.page, { button_text: String(f.page.button_text).replace(/[^\p{L}\p{N} .,!?]/gu, '').trim() }) }, more));
@@ -2518,6 +2538,7 @@ async function run(opts) {
         doc.log.push({ job: j.id, at: new Date().toISOString(), formId: f.formId, newFormId: st.newId, why: 'formularul copiat, finalul pe site' });
         await save();
       }
+      if (!st.offers && f.keep) { st.offers = ['-']; await save(); } // a new form for another offer: nothing moves to it
       if (!st.offers) {
         // the offer's form for this city (the publish window offers it; the leads keep the procedure by the form's own offerId)
         const offers = await readJSON('data/offers.json', null);
