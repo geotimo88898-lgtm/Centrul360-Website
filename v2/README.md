@@ -23,7 +23,7 @@ Read REDESIGN.md ("Stilul") and the model page source before starting.
   no new claims, numbers, results or promises. Meta-safe wording ("rezultatele diferă").
 - Reviews: only the Google rating (5,0, 300+ recenzii Google) and these three texts, word for word, with
   these names: Maria Muntean (Timișoara) „O experiență foarte plăcută, atmosfera relaxantă, iar rezultatul a
-  fost exact pe măsura așteptărilor.” · Alina Galuțiu (Arad) „O experiență minunată, d-na Andreea m-a
+  fost exact pe măsura așteptărilor.” · Alina Galuțiu (Arad) „O experiență minunată, d-na Andrea m-a
   abordat cu căldură și profesionalism.” · Simona-Mihaela J. (Timișoara) „Locație frumoasă, curată,
   liniștită. Domnișoara este minunată, rezultatul este vizibil.” Copy the reviews block of the model page.
 - Before/after: only the owner's approved set (21.11), the cases of the home page's results: catalog cases 02, 05, 08, 11,

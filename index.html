@@ -396,26 +396,31 @@ a.home-li:hover{ color:var(--ink); }
   box-shadow:0 8px 20px -10px rgba(11,40,38,.45); }
 .home-cert svg{ width:16px; height:16px; flex:none; color:var(--teal2); }
 .home-dc{ font-weight:600; color:var(--teal2); }
-/* ---- Andreea (3.12): her photo large, a dedicated team, the way to Despre noi */
-.home-an{ grid-template-columns:.9fr 1.1fr; }
-.home-ap{ position:relative; margin:0; max-width:440px; justify-self:end; width:100%; }
-.home-ap img{ aspect-ratio:1; object-position:50% 40%; }
-.home-ap figcaption{ position:absolute; left:16px; bottom:16px; display:grid; gap:1px; padding:11px 18px; border-radius:18px; background:rgba(255,255,255,.9);
-  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); box-shadow:0 12px 28px -16px rgba(11,40,38,.45); }
-.home-ap figcaption b{ font-size:17px; letter-spacing:-.015em; }
-.home-ap figcaption span{ font-size:13.5px; color:var(--mute); }
-.home-an h2{ font-size:clamp(2rem,4.4vw,3.2rem); }
-@media (max-width:920px){
-  .home-cg{ grid-template-columns:1fr 1fr; }
-  .home-an{ grid-template-columns:1fr; gap:30px; }
-  .home-ap{ justify-self:center; }
-}
+/* static (the owner, 3.12): no reveal, no curtain, no hover zoom on this block; the arrow is always there */
+.home-cf .home-ph::after{ content:none; }
+.home-cf .home-ph img,.home-cf .home-go,.home-cf .home-go svg{ transition:none; }
+.home-cf .home-tc:hover .home-ph img,.home-cf .home-tc:hover .home-go svg{ transform:none; }
+.home-cf .home-go{ opacity:1; transform:none; }
+/* ---- Andrea (3.12, redone): one bordered card, her round portrait with the full face, a few words, the button under the text */
+.home-an{ max-width:940px; margin:0 auto; display:grid; grid-template-columns:auto minmax(0,1fr); gap:clamp(32px,5vw,60px); align-items:center;
+  padding:clamp(28px,4.4vw,52px); border-radius:var(--r); background:#fff; box-shadow:0 0 0 1px var(--line), 0 34px 70px -52px rgba(11,40,38,.45); }
+.home-ap{ margin:0; width:clamp(180px,22vw,236px); aspect-ratio:1; border-radius:50%; overflow:hidden; background:#f2f5f5; box-shadow:0 0 0 6px #fff, 0 0 0 7px var(--line); }
+.home-ap img{ display:block; width:100%; height:100%; object-fit:cover; }
+.home-at{ display:grid; gap:14px; justify-items:start; }
+.home-at h2{ font-size:clamp(1.9rem,3.4vw,2.6rem); letter-spacing:-.04em; line-height:1.05; }
+.home-aq{ margin:0; font-size:clamp(1.08rem,1.6vw,1.22rem); font-weight:600; letter-spacing:-.015em; line-height:1.45; color:var(--ink2); }
+.home-nw{ white-space:nowrap; }
+.home-aq cite{ display:block; margin-top:6px; font-size:14px; font-weight:500; font-style:normal; letter-spacing:0; color:var(--mute); }
+.home-at p{ margin:0; color:var(--mute); }
+.home-at .btn{ margin-top:10px; }
+@media (max-width:920px){ .home-cg{ grid-template-columns:1fr 1fr; } }
 @media (max-width:640px){
   .home-cg .home-tc b{ font-size:1rem; }
   .home-cert{ left:8px; top:8px; gap:5px; padding:5px 9px 5px 7px; font-size:11px; }
   .home-cert svg{ width:14px; height:14px; }
-  .home-ap{ max-width:340px; }
-  .home-an .home-tt{ justify-items:center; text-align:center; }
+  .home-an{ grid-template-columns:1fr; justify-items:center; gap:22px; padding:30px 22px 28px; text-align:center; }
+  .home-ap{ width:168px; }
+  .home-at{ justify-items:center; }
 }
 </style>
 
@@ -450,12 +455,12 @@ a.home-li:hover{ color:var(--ink); }
 <!-- what we do, very short (the owner, 3.12: „pe homepage ar trebui să explicăm ce facem… scurt, foarte scurt … Tratamente corporale,
      tratamente faciale și epilare laser Elysion Pro U certificată medical, HIFU”; „oriunde avem epilare laser … certificat medical”) -->
 <section class="s home-cf" id="ce-facem"><div class="wrap">
-  <div class="head rv"><span class="eye">Ce facem</span><h2>Pe scurt, <em>ce facem.</em></h2></div>
+  <div class="head"><span class="eye">Ce facem</span><h2>Pe scurt, <em>ce facem.</em></h2></div>
   <div class="home-tg home-cg">
-    <a class="home-tc rv" href="/oferte#corp"><span class="home-ph"><img src="/brand_asset/tratamente/liposonix-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>Tratamente corporale</b><span class="home-d">Grăsime localizată, celulită, tonifiere</span></a>
-    <a class="home-tc rv" href="/oferte#fata"><span class="home-ph"><img src="/brand_asset/tratamente/restart-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>Tratamente faciale</b><span class="home-d">Riduri, ten problematic, strălucire</span></a>
-    <a class="home-tc rv" href="/tratament-hifu"><span class="home-ph"><img src="/brand_asset/tratamente/hifu-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>HIFU</b><span class="home-d">Gușă și piele lăsată, fără operație</span></a>
-    <a class="home-tc home-lz rv" href="/tratament-epilare"><span class="home-ph"><img src="/brand_asset/tratamente/epilare-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><span class="home-cert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 3.5v6c0 5-3.4 8.4-8 9.9-4.6-1.5-8-4.9-8-9.9V6z" fill="currentColor"/><path d="M8.4 12.1l2.5 2.5 4.8-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Certificat medical</span><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>Epilare laser</b><span class="home-d home-dc">Elysion Pro U · aparat certificat medical</span></a>
+    <a class="home-tc" href="/oferte#corp"><span class="home-ph"><img src="/brand_asset/tratamente/liposonix-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>Tratamente corporale</b><span class="home-d">Grăsime localizată, celulită, tonifiere</span></a>
+    <a class="home-tc" href="/oferte#fata"><span class="home-ph"><img src="/brand_asset/tratamente/restart-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>Tratamente faciale</b><span class="home-d">Riduri, ten problematic, strălucire</span></a>
+    <a class="home-tc" href="/tratament-hifu"><span class="home-ph"><img src="/brand_asset/tratamente/hifu-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>HIFU</b><span class="home-d">Gușă și piele lăsată, fără operație</span></a>
+    <a class="home-tc home-lz" href="/tratament-epilare"><span class="home-ph"><img src="/brand_asset/tratamente/epilare-600.webp" alt="" width="600" height="745" loading="lazy" decoding="async"><span class="home-cert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l8 3.5v6c0 5-3.4 8.4-8 9.9-4.6-1.5-8-4.9-8-9.9V6z" fill="currentColor"/><path d="M8.4 12.1l2.5 2.5 4.8-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Certificat medical</span><i class="home-go"><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span><b>Epilare laser</b><span class="home-d home-dc">Elysion Pro U · aparat certificat medical</span></a>
   </div>
 </div></section>
 
@@ -488,7 +493,7 @@ a.home-li:hover{ color:var(--ink); }
   <div class="score"><span class="g"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.4 5.4 0 0 1-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.96-2.91l-3.86-3c-1.08.72-2.45 1.16-4.1 1.16-3.15 0-5.82-2.13-6.77-4.99H1.24v3.09A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.23 14.26a7.2 7.2 0 0 1 0-4.52V6.65H1.24a12 12 0 0 0 0 10.7l3.99-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.24 6.65l3.99 3.09C6.18 6.88 8.85 4.75 12 4.75z"/></svg><span>Google</span></span><div class="n">5,0</div><div class="st"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg></div><span><b>360+</b> recenzii · Timișoara și Arad</span></div>
   <div class="revs">
     <div class="card rev rv"><span class="stars">★★★★★</span><span class="h">„Rezultatul a fost exact pe măsura așteptărilor.”</span><p>„O experiență foarte plăcută, atmosfera relaxantă, iar rezultatul a fost exact pe măsura așteptărilor.”</p><small>Maria Muntean · Timișoara</small></div>
-    <div class="card rev rv"><span class="stars">★★★★★</span><span class="h">„Cu căldură și profesionalism.”</span><p>„O experiență minunată, d-na Andreea m-a abordat cu căldură și profesionalism.”</p><small>Alina Galuțiu · Arad</small></div>
+    <div class="card rev rv"><span class="stars">★★★★★</span><span class="h">„Cu căldură și profesionalism.”</span><p>„O experiență minunată, d-na Andrea m-a abordat cu căldură și profesionalism.”</p><small>Alina Galuțiu · Arad</small></div>
     <div class="card rev rv"><span class="stars">★★★★★</span><span class="h">„Rezultatul este vizibil.”</span><p>„Locație frumoasă, curată, liniștită. Domnișoara este minunată, rezultatul este vizibil.”</p><small>Simona-Mihaela J. · Timișoara</small></div>
   </div>
 </div></section>
@@ -521,16 +526,18 @@ a.home-li:hover{ color:var(--ink); }
   </div>
 </div></div></section>
 
-<!-- Andreea instead of the video (the owner, 3.12: „în loc de Centrul360 pe scurt … să o punem pe doamna Andreea … că suntem o
+<!-- Andrea instead of the video (the owner, 3.12: „în loc de Centrul360 pe scurt … să o punem pe doamna Andrea … că suntem o
      echipă dedicată și că de-abia așteptăm să ne cunoaștem, iar call to action o să te ducă la secțiunea despre noi”); the video
      is on Despre noi now -->
-<section class="s" id="echipa" style="padding-top:0"><div class="wrap home-team home-an">
-  <figure class="home-pp home-ap rv"><img src="/brand_asset/echipa/andreea.webp" alt="Andreea, Centrul360 Arad" width="520" height="520" loading="lazy" decoding="async"><figcaption><b>Andreea</b><span>Centrul360 · Arad</span></figcaption></figure>
-  <div class="home-tt rv">
-    <span class="eye">Echipa Centrul360</span>
-    <h2>Suntem o echipă <em>dedicată.</em></h2>
-    <p class="lead">Și abia așteptăm să ne cunoaștem.</p>
-    <a class="btn book" href="/echipa#andreea">Despre noi<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+<section class="s" id="echipa" style="padding-top:0"><div class="wrap">
+  <div class="home-an rv">
+    <figure class="home-ap"><img src="/brand_asset/echipa/andrea.webp" alt="Andrea, Centrul360 Arad" width="640" height="640" loading="lazy" decoding="async"></figure>
+    <div class="home-at">
+      <h2>Cunoaște-o pe <em>Andrea.</em></h2>
+      <blockquote class="home-aq">„Credem că frumusețea reală nu se forțează. <span class="home-nw">Se îngrijește.”</span><cite>Andrea, Centrul360 Arad</cite></blockquote>
+      <p>Suntem o echipă dedicată și abia așteptăm să ne cunoaștem.</p>
+      <a class="btn book" href="/echipa#andrea">Despre noi<svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
   </div>
 </div></section>
 

@@ -269,7 +269,7 @@ def page(k):
              % ''.join('<details><summary><span>%s</span><i aria-hidden="true"></i></summary><div class="a"><p>%s</p></div></details>' % (e(q), e(a)) for q, a in qs))
     # ---- the reviews (the site's three, word for word) and the last call
     revs = [('O experiență foarte plăcută, atmosfera relaxantă, iar rezultatul a fost exact pe măsura așteptărilor.', 'Maria Muntean', 'Timișoara'),
-            ('O experiență minunată, d-na Andreea m-a abordat cu căldură și profesionalism.', 'Alina Galuțiu', 'Arad'),
+            ('O experiență minunată, d-na Andrea m-a abordat cu căldură și profesionalism.', 'Alina Galuțiu', 'Arad'),
             ('Locație frumoasă, curată, liniștită. Domnișoara este minunată, rezultatul este vizibil.', 'Simona-Mihaela J.', 'Timișoara')]
     o.append('<section class="tp-s tp-rev" id="recenzii"><div class="wrap"><div class="tp-score rv"><span class="g">%s</span><b>%s</b><span class="st">%s</span><p>pe Google · %s recenzii · Timișoara și Arad</p></div>'
              '<div class="tp-revs">%s</div></div></section>' % (G, RATE, STAR * 5, RATEN, ''.join('<figure class="rv"><span class="st">%s</span><blockquote>„%s”</blockquote><figcaption><b>%s</b> · %s</figcaption></figure>' % (STAR * 5, e(t), e(n), e(ci)) for t, n, ci in revs)))
