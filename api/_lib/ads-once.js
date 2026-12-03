@@ -821,6 +821,27 @@ const SITE_BLACKGOLD = { id: 'site-blackgold-2026-12-03', notBefore: '2026-12-03
     Object.assign(o145('ar', 'ARAD', 'Arad', 'arad', '5,0'), { ads: bgAds('ochi', 'ar', O145_TEXT('ARAD', 'Arad', '5,0'), ['HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉', '-50% LA PLATA ONLINE, MAI SUNT 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅']) }),
   ],
 } };
+// 3.12 ~14:20 UTC, George: „sunt de acord cu sistemul complet… 2. da sigur”: retargeting, only the women who were on the site
+// in the last 60 days (audience aud-site-2026-12-03, the pixel's visitors; it fills itself as new women come), each city 50 lei/zi,
+// 15 km, the HIFU offers already running (white posters + the gold frame), Purchase on the pixel
+const rtAds = (k, up, city, slug, rating) => [
+  { name: 'C360 · ' + k.toUpperCase() + ' · Retarget · HIFU G 190', image: 'g190-hifu-gusa-' + k + '.jpg', story: 'g190-hifu-gusa-' + k + '-story.jpg',
+    path: 'tratament-hifu?zona=gusa&oras=' + slug, utmContent: 'rt-g190', text: G190_TEXT(up, city, rating),
+    headlines: ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'ÎȚI ALEGI ORA ONLINE 👉'], description: 'Plătești online, alegi ora' },
+  { name: 'C360 · ' + k.toUpperCase() + ' · Retarget · HIFU Ochi 145', image: 'g145-hifu-ochi-' + k + '.jpg', story: 'g145-hifu-ochi-' + k + '-story.jpg',
+    path: 'tratament-hifu?zona=zona-ochilor&oras=' + slug, utmContent: 'rt-o145', text: O145_TEXT(up, city, rating),
+    headlines: ['HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉', '-50% LA PLATA ONLINE, MAI SUNT 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅'], description: 'Plătești online, alegi ora' },
+  { name: 'C360 · ' + k.toUpperCase() + ' · Retarget · HIFU G negru-auriu', image: 'bg1-gusa-' + k + '.jpg', story: 'bg1-gusa-' + k + '-story.jpg',
+    path: 'tratament-hifu?zona=gusa&oras=' + slug, utmContent: 'rt-bg1-gusa', text: G190_TEXT(up, city, rating),
+    headlines: ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'MAI SUNT DOAR 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅'], description: 'Plătești online, alegi ora' },
+];
+const rtCamp = (k, up, city, slug, rating) => ({ name: 'C360 · ' + k.toUpperCase() + ' · Retarget · site', adsetName: 'C360 · ' + k.toUpperCase() + ' · Retarget · site 60z',
+  utm: 'c360-' + k + '-retarget-site', city, radiusKm: 15, budget: 50, audJob: 'aud-site-2026-12-03', ads: rtAds(k, up, city, slug, rating) });
+const SITE_RETARGET = { id: 'site-retarget-2026-12-03', why: 'George 3.12: retargeting pe vizitatorii site-ului (60 de zile), TM și AR, câte 50 lei pe zi, ofertele HIFU', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'SHOP_NOW', ages: [25, 65], urlTags: 'c360_ad={{ad.id}}',
+  placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+  campaigns: [rtCamp('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), rtCamp('ar', 'ARAD', 'Arad', 'arad', '5,0')],
+} };
 
 // the site's videos say 145 lei and -50% („mai sunt doar 2 zile”): they stop with the offer, Tuesday 1.12 at the run after
 // 23:00 Romania (the same as the Black Friday stop of 29.11, George's decision of 27.11). If George extends it, move this.
@@ -1124,6 +1145,7 @@ const JOBS = [
   SITE_O145,
   LEADS_G190,
   SITE_BLACKGOLD,
+  SITE_RETARGET,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
