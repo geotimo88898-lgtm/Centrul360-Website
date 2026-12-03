@@ -747,7 +747,7 @@ const SITE_LASER_VIDEO_TM = { id: 'site-laser-video-tm-2026-12-03', transit: tru
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
   campaigns: [{ name: 'C360 · TM · Laser video · site', adsetName: 'C360 · TM · Laser video · site', utm: 'c360-tm-laser-video-site',
     city: 'Timișoara', radiusKm: 12, budget: 250,
-    ads: [vslAd('C360 · TM · Laser video · site', 'laser-video-tm-meta2', 'pachet-epilare?oras=timisoara', 'laser-video', LASER_VIDEO_TM_TEXT,
+    ads: [vslAd('C360 · TM · Laser video · site', 'laser-video-tm-meta3', 'pachet-epilare?oras=timisoara', 'laser-video', LASER_VIDEO_TM_TEXT,
       ['LASER FULL BODY, -57%. DOAR 30 LOCURI 👉', 'FULL BODY: 390 LEI/ȘEDINȚĂ 👉', 'ÎȚI ALEGI ORA ONLINE 👉'], 'Aparat certificat medical, garanție scrisă')] }],
 } };
 // the site's videos say 145 lei and -50% („mai sunt doar 2 zile”): they stop with the offer, Tuesday 1.12 at the run after
