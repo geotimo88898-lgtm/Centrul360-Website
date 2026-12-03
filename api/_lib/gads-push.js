@@ -788,5 +788,34 @@ function check() {
   return bad;
 }
 
-module.exports = { DAY, IMG, IMG_V2, IMG_V3, IMG_V5, IMG_V6, IMG_V7, IMG_V8, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
+
+// 3.12 ~17:00 UTC, why Google barely spends: every campaign is in learning since this morning; Performance Max has „slabă”
+// (POOR) ad strength in all 7 asset groups (few long titles, no video except the laser) and Google hardly enters auctions with
+// it; the Timișoara search loses 30% of its impressions to rank under the 5 lei a click ceiling. The fix: the asset groups get
+// their 5 long titles and 5 descriptions (true without the discount), and the Timișoara search may pay up to 9 lei a click
+const AGS = { epilTm: '6780657583', corpTm: '6780674050', fataTm: '6780674053', gusaTm: '6780692900', corpAr: '6780674059', gusaAr: '6780674062', fataAr: '6780674065' };
+const MORE = {
+  epil: { LONG_HEADLINE: ['Epilare laser Full Body în Timișoara, 8 ședințe, cu aparat certificat medical'],
+    DESCRIPTION: ['Aparat certificat medical. Îți alegi ora online și plătești pe site.'] },
+  corp: { LONG_HEADLINE: ['Grăsime localizată redusă fără ace și fără operație, la Centrul360', 'Rezultate reale, fotografiate în clinică: Liposonix, 40K Slim și Red Sculpt'] },
+  gusa: { LONG_HEADLINE: ['Scapă de bărbia dublă fără operație: HIFU pe gușă la Centrul360', 'HIFU gușă: 10-15 minute, fără ace și fără pauză după ședință', 'Gușă redusă cu ultrasunete focalizate. Îți alegi ora online'],
+    DESCRIPTION: ['Fără ace și fără operație. Îți alegi ora online și plătești pe site.'] },
+  fata: { LONG_HEADLINE: ['HIFU Full Face: lifting fără operație și fără ace, la Centrul360', 'Piele mai fermă pe toată fața, cu ultrasunete focalizate. Îți alegi ora online'],
+    DESCRIPTION: ['Fără ace și fără operație. Îți alegi ora online și plătești pe site.'] },
+};
+const STRENGTH_CPC_TM = 9;
+function strengthOps() {
+  const ops = [], texts = new Map();
+  let tmp = -1;
+  const text = (t) => { if (!texts.has(t)) { const a = R('assets', tmp--); texts.set(t, a); ops.push({ assetOperation: { create: { resourceName: a, textAsset: { text: t } } } }); } return texts.get(t); };
+  const links = [];
+  for (const [key, ag] of Object.entries(AGS)) {
+    const M = MORE[key.replace(/(Tm|Ar)$/, '')];
+    for (const [fieldType, list] of Object.entries(M || {})) list.forEach((s) => links.push({ assetGroupAssetOperation: { create: { assetGroup: R('assetGroups', ag), asset: text(s), fieldType } } }));
+  }
+  ops.push(...links);
+  ops.push({ campaignOperation: { update: { resourceName: R('campaigns', IDS.tm.campaign), targetSpend: { cpcBidCeilingMicros: String(STRENGTH_CPC_TM * 1e6) } }, updateMask: 'targetSpend.cpcBidCeilingMicros' } });
+  return ops;
+}
+module.exports = { strengthOps, DAY, IMG, IMG_V2, IMG_V3, IMG_V5, IMG_V6, IMG_V7, IMG_V8, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
   epilOps, altOps, moreOps, bidOps, budgetAfterLaunchOps, pmaxOps, pmaxAfterOps, searchAfterOps, cardEndOps, CARD_END_JOBS, cardEndAt, dgOps, dgStartOps, DG_VIDEO_JOB, DG_VIDEO, VIDEOS, dgVideoOps, show, picsOf, newTexts, pxTexts, tx, cdEnd, prices, launchAt, check };

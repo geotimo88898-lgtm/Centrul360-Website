@@ -1253,6 +1253,7 @@ const GADS_IMG_V8 = gx(GX.IMG_V8, 'Google Ads: Liposonix cu „Vezi rezultatele 
 // again right after the launch, whose own step sets 75 / 50 (it names the launch's results, so it waits for it)
 const GADS_BID = gx('gads-bid-' + GX.DAY, 'Google Ads: căutări Timișoara 300 lei pe zi, Arad 100, cel mult 5 lei pe clic', GX.bidOps());
 const GADS_BUDGET_LAUNCH = gx('gads-budget-launch-' + GX.DAY, 'Google Ads: bugetele căutărilor (300 / 100 lei) puse din nou după lansare', GX.budgetAfterLaunchOps());
+const GADS_STRENGTH = gx('gads-strength-2026-12-03', 'Google Ads: PMax primește titlurile lungi și descrierile care lipseau (puterea reclamelor era „slabă”), căutarea din Timișoara până la 9 lei pe clic (pierdea 30% din afișări la licitație)', GX.strengthOps());
 // Search: the laser, the other salons' and clinics' names, the prices with the countdown and the new groups (after the launch)
 const GADS_EPIL = gx('gads-epil-tm-' + GX.DAY, 'Google Ads: grupul „Epilare laser” în căutările din Timișoara: 390 lei ședința la Full Body, garanție scrisă, doar 30 de pachete', GX.epilOps(), { transit: true });
 const GADS_ALT = gx('gads-alt-tm-' + GX.DAY, 'Google Ads: căutările pe numele altor saloane și clinici din Timișoara (doar cuvinte cheie), cu motivul să ne aleagă', GX.altOps(), { transit: true });
@@ -1311,6 +1312,7 @@ const JOBS = [
   WIN_AR,
   SITE_40K,
   WIN_TM_GREEN,
+  GADS_STRENGTH,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
