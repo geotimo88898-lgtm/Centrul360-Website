@@ -146,9 +146,10 @@ const IMG = {
   // else written): real photos only, the client lying on the bed with the Elysion Pro U behind her (a frame of the site's
   // epilare-pas-cu-pas video), the site's cutouts on white (HIFU on the chin and on the jaw, 40K Slim and HIFU on the belly).
   // -tm- / -ar-: the poster with the city's band (a test: if Google refuses text on a picture, only those drop); the rest clean
-  [IMG_V5]: ['gads5-epil-pat-tm-1x1.jpg', 'gads5-epil-pat-tm-4x5.jpg', 'gads5-epil-pat-1x1.jpg', 'gads5-epil-pat-4x5.jpg', 'gads5-epil-ochelari-1x1.jpg', 'gads5-epil-ochelari-4x5.jpg']
-    .concat(...['gusa', 'corp', 'fata'].map((g) => ['191', '1x1', '4x5'].flatMap((r) => ['gads5-' + g + '-' + r + '.jpg', 'gads5-' + g + '-tm-' + r + '.jpg', 'gads5-' + g + '-ar-' + r + '.jpg'])),
-      ['gads5-corp2-191.jpg', 'gads5-corp2-1x1.jpg', 'gads5-fata2-191.jpg', 'gads5-fata2-1x1.jpg']),
+  // (5.12 later: the video frame on the bed and the body cutouts out, too weak; those scenes are to be made with Kling)
+  [IMG_V5]: ['gads5-epil-ochelari-1x1.jpg', 'gads5-epil-ochelari-4x5.jpg']
+    .concat(...['gusa', 'fata'].map((g) => ['191', '1x1', '4x5'].flatMap((r) => ['gads5-' + g + '-' + r + '.jpg', 'gads5-' + g + '-tm-' + r + '.jpg', 'gads5-' + g + '-ar-' + r + '.jpg'])),
+      ['gads5-fata2-191.jpg', 'gads5-fata2-1x1.jpg']),
 };
 const imgOps = (job) => IMG[job].map((f, i) => ({ assetOperation: { create: { resourceName: R('assets', -(i + 1)), name: 'C360 Google · ' + f.replace(/\.jpg$/, ''), imageAsset: { data: '{img:' + f + '}' } } } }));
 function pic(f) {
@@ -343,8 +344,7 @@ const AG = {
       'pret epilare laser', 'salon epilare {c}', 'epilare definitiva pret', 'lovely skin', 'eva salon', 'epilux', 'laserty', 'noelle beauty', 'nomasvello'],
     // the device first, clean, then the women, then the device in the clinic
     // 5.12, the owner: the client on the bed first (the laser behind her), the treatment on the skin; never the machine alone
-    pics: ['gads5-epil-pat-tm-1x1.jpg', 'gads5-epil-pat-1x1.jpg', 'gads2-laser-picior-191.jpg', 'gads5-epil-pat-tm-4x5.jpg', 'gads5-epil-ochelari-1x1.jpg', 'gads2-epil-axila-191.jpg',
-      'gads5-epil-pat-4x5.jpg', 'gads5-epil-ochelari-4x5.jpg', 'gads2-laser-picior-1x1.jpg', 'gads4-axila-1x1.jpg', 'gads2-laser-picior-4x5.jpg', 'gads3-epil-fb-4x5.jpg', 'gads3-epil-ia-4x5.jpg'], rooms: false },
+    pics: ['gads5-epil-ochelari-1x1.jpg', 'gads2-laser-picior-191.jpg', 'gads2-laser-picior-1x1.jpg', 'gads5-epil-ochelari-4x5.jpg', 'gads2-epil-axila-191.jpg', 'gads4-axila-1x1.jpg', 'gads2-laser-picior-4x5.jpg', 'gads3-epil-fb-4x5.jpg', 'gads3-epil-ia-4x5.jpg'], rooms: false },
   corp: { name: 'Corp', path: 'pachet-corp-2', cases: true,
     h: ['Zonă Mai Suplă', 'Corp: {$corp2/s} Lei/Ședință, -{$corp2_pct}%', '6 Ședințe: {$corp2} Lei, Nu {$corp2~}', 'Liposonix și 40K Slim', T.noace, 'Fără Diete Stricte', T.proof, T.cases, T.book,
       'Grăsimea Care Nu Pleacă', 'Liposonix în {C}', T.price, '-50% la Toate Tratamentele'],
@@ -353,8 +353,7 @@ const AG = {
     d: ['Corp: {$corp2/s} lei/ședință, fără ace.', '6 ședințe pe zona ta, {$corp2} lei în loc de {$corp2~}. Fără ace, fără operație.', D.proof, 'Prețul final e afișat pe site. Plătești online, în 1 minut.', D.bf],
     themes: ['liposonix {c}', 'slabire localizata {c}', 'grasime abdominala', 'slabire burta fara operatie', 'criolipoliza {c}', 'coolsculpting {c}', 'remodelare corporala {c}', 'cavitatie {c}',
       'liposuctie fara operatie', 'tratament slabire {c}'],
-    pics: ['gads5-corp-{k}-1x1.jpg', 'gads5-corp-1x1.jpg', 'gads5-corp-{k}-191.jpg', 'gads5-corp-191.jpg', 'gads5-corp2-1x1.jpg', 'gads5-corp2-191.jpg', 'gads5-corp-4x5.jpg', 'gads5-corp-{k}-4x5.jpg',
-      'gads4-talie-1x1.jpg', 'gads3-corp-talie-191.jpg', 'gads3-corp-femeie-4x5.jpg'], rooms: true,
+    pics: ['gads4-talie-1x1.jpg', 'gads3-corp-talie-191.jpg', 'gads3-corp-femeie-4x5.jpg', 'gads3-corp-silueta-1x1.jpg', 'gads3-corp-silueta-191.jpg', 'gads3-corp-talie-4x5.jpg'], rooms: true,
     bf: ['-50% la Toate Tratamentele', D.bf] },
   gusa: { name: 'Gușă', path: 'tratament-hifu', cases: true,
     h: ['HIFU Gușă', 'HIFU Gușă: {$hg} Lei, Nu {$hg~}', 'Pachet Gușă: {$gusa2/s} Lei/Ședință', 'Bărbie Dublă Fără Operație', 'Frecvent o Singură Ședință', T.noace, T.proof, T.cases, T.book, 'HIFU Gușă în {C}', T.price,
@@ -468,7 +467,7 @@ const DG_JOB = 'gads-dg-tm-' + DAY, DG_START = 'gads-dg-tm-start-' + DAY;
 const DG = { k: 'tm', name: 'C360 · TM · Demand Gen · Epilare și Corp', budget: 600, utm: 'c360-tm-dg',
   ads: [
     { name: 'Epilare Full Body', path: 'tratament-epilare', laser: true,
-      pics: ['gads5-epil-pat-tm-1x1.jpg', 'gads5-epil-pat-tm-4x5.jpg', 'gads2-laser-picior-191.jpg', 'gads5-epil-pat-1x1.jpg', 'gads5-epil-pat-4x5.jpg', 'gads2-laser-picior-1x1.jpg', 'gads3-epil-fb-4x5.jpg'],
+      pics: ['gads2-laser-picior-191.jpg', 'gads2-laser-picior-1x1.jpg', 'gads2-laser-picior-4x5.jpg', 'gads3-epil-fb-4x5.jpg', 'gads3-epil-fb-1x1.jpg'],
       h: ['Full Body: {$ep/8} Lei/Ședință', 'Aparat Certificat, Garanție Scrisă', T.thirty, 'Full Body 8 Ședințe, -{$ep_pct}%', '{P}'],
       d: [D.laser, D.guar, '{PD} Doar 30 de pachete la acest preț. Alegi ora online.'] },
     { name: 'Epilare inghinal și axile', path: 'tratament-epilare', laser: true,
@@ -476,7 +475,7 @@ const DG = { k: 'tm', name: 'C360 · TM · Demand Gen · Epilare și Corp', budg
       h: ['Inghinal și Axile: {$epia/8} Lei/Ședință', 'Aparat Certificat, Garanție Scrisă', T.thirty, 'Laser Elysion Pro U', '{P}'],
       d: ['Inghinal și axile la {$epia/8} lei/ședință, cu aparat certificat medical și garanție scrisă.', D.guar, D.laserProof] },
     { name: 'Corp', path: 'pachet-corp-2', cases: true,
-      pics: ['gads5-corp-tm-1x1.jpg', 'gads5-corp-tm-4x5.jpg', 'gads5-corp-tm-191.jpg', 'gads5-corp-1x1.jpg', 'gads5-corp-191.jpg', 'gads5-corp2-1x1.jpg', 'gads5-corp-4x5.jpg'],
+      pics: ['gads4-talie-1x1.jpg', 'gads3-corp-talie-191.jpg', 'gads3-corp-talie-4x5.jpg', 'gads3-corp-femeie-4x5.jpg', 'gads3-corp-silueta-1x1.jpg'],
       h: ['Corp: {$corp2/s} Lei/Ședință, -{$corp2_pct}%', 'Zonă Mai Suplă, Fără Ace', 'Liposonix și 40K Slim', 'Fără Diete Stricte, Fără Efort', '{P}'],
       d: ['Zonă mai suplă în 4 săptămâni: 6 ședințe, {$corp2/s} lei/ședință, fără ace.', '6 ședințe pe zona ta: {$corp2} lei în loc de {$corp2~}. Fără diete stricte.', D.proof] },
   ] };
@@ -554,7 +553,7 @@ function show(job) {
   if (job === DG_JOB) {
     return [DG.name + ': ' + DG.budget + ' lei pe zi, Maximizare conversii (cumpărarea plătită)', 'YouTube Shorts, Discover și Gmail; Timișoara și localitățile din jur (25 km); femei 18-54',
       'Trei reclame, câte o ofertă: Full Body ' + tx('{$ep/8}', 'tm') + ' lei/ședință, inghinal și axile ' + tx('{$epia/8}', 'tm') + ' lei/ședință, corp ' + tx('{$corp2/s}', 'tm') + ' lei/ședință (6 ședințe)',
-      'Poze reale pe alb: clienta pe pat cu laserul în spate, tratamentul pe piele; prima cu banda roșie „TIMIȘOARA”; se face oprită și pornește singură imediat după, cu publicul de femei'];
+      'Poze reale: laserul pe piele, clienta cu ochelarii de protecție, corpul; se face oprită și pornește singură imediat după, cu publicul de femei'];
   }
   return [];
 }
