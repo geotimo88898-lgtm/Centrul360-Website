@@ -186,7 +186,7 @@ const SITELINKS_ADD = [
   { t: 'Rezultate Reale', d1: 'Înainte și după, din clinică', d2: '{PD}', full: SITE + '/#rezultate' },
   { t: 'Epilare cu Garanție', d1: 'Full Body: {$ep/8} lei/ședință', d2: 'Aparat certificat medical', path: 'tratament-epilare', only: ['tm'] },
 ]
-const CALLOUTS_ADD = ['Aparat Certificat Medical', 'Garanție Scrisă la Laser', '{PR}', '{PN}', 'Rezultate Reale', 'Programare în 1 Minut', 'Plată Online Sigură', '-50% Toate Tratamentele'];
+const CALLOUTS_ADD = ['Aparat Certificat Medical', 'Garanție Scrisă la Laser', '{PN}', 'Rezultate Reale', 'Programare în 1 Minut', 'Plată Online Sigură', '-50% Toate Tratamentele'];
 // (the laser's only in Timișoara; the discount's ends with it: its end date)
 const CALLOUT_ONLY = { 'Aparat Certificat Medical': ['tm'], 'Garanție Scrisă la Laser': ['tm'] }, CALLOUT_BF = ['-50% Toate Tratamentele'];
 // 2.12: a sitelink of 1.12 whose words the site doesn't hold as they are (tratament-hifu: „Frecvent o ședință HIFU”): the launch

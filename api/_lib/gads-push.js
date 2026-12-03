@@ -445,7 +445,7 @@ const DG = { k: 'tm', name: 'C360 · TM · Demand Gen · Epilare și Card', budg
   ads: [
     { name: 'Epilare Full Body', path: 'tratament-epilare', laser: true,
       pics: ['gads4-elysion-191.jpg', 'gads4-elysion-1x1.jpg', 'gads4-elysion-4x5.jpg', 'gads3-epil-picioare-191.jpg', 'gads3-epil-fb-4x5.jpg', 'gads3-epil-fb-1x1.jpg', 'gads2-laser-aparat-4x5.jpg'],
-      h: [T.fb, 'Aparat Certificat, Garanție Scrisă', T.thirty, 'Full Body 8 Ședințe, -{$ep_pct}%', '{P}'],
+      h: ['Aparat Certificat, Garanție Scrisă', T.fb, T.thirty, 'Full Body 8 Ședințe, -{$ep_pct}%', '{P}'],
       d: [D.laser, '{PD} Doar 30 de pachete la acest preț. Alegi ora online.', D.guar] },
     { name: 'Epilare inghinal și axile', path: 'tratament-epilare', laser: true,
       pics: ['gads4-elysion-191.jpg', 'gads4-axila-1x1.jpg', 'gads3-epil-ia-4x5.jpg', 'gads4-elysion-fata-1x1.jpg', 'gads3-epil-ia-1x1.jpg'],
