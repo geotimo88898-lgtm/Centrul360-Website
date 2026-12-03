@@ -1654,14 +1654,14 @@
   }
   // how many sessions in all and what one costs (the owner, 3.12: „să fie clar câte ședințe îs și care e prețul per ședință”);
   // the laser's zones done in the same visit count once; a package of several treatments: the average
-  function sesOf(k) {
+  function pkSes(k) {
     var ps = k.parts || [], one = 0, all = 0, ids = {};
     ps.forEach(function (x) { var q = byId(x.id); if (!q) return; var n = x.n * (q.pack || 1); ids[x.id] = 1; if (q.need === 'epilare') one = Math.max(one, n); else all += n; });
     var n = one + all, avg = Object.keys(ids).length > 1 && !one;
     return n > 0 ? { n: n, avg: avg, per: Math.round(k.price / n) } : null;
   }
   function sesHtml(k) {
-    var o = sesOf(k); if (!o) return '';
+    var o = pkSes(k); if (!o) return '';
     return '<p class="pst-ses"><b>' + o.n + '\u00a0' + (o.n === 1 ? 'ședință' : o.n >= 20 ? 'de\u00a0ședințe' : 'ședințe') + '</b><span>' + (o.avg ? 'în medie ' : '') + lei(o.per).replace(/ /g, '\u00a0') + '\u00a0/\u00a0ședință</span></p>';
   }
   function incLine(k) {
