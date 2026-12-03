@@ -1062,6 +1062,22 @@ const FORM_LASER_TM = { id: 'form-laser-tm-2026-12-03', why: 'Formular nou epila
   intro: { title: 'Epilare laser Full Body', text: 'Laser certificat medical, Elysion Pro U. 8 ședințe: 3.120 lei în loc de 7.360. O ședință: 490 lei în loc de 920. Răspunde la 3 întrebări și te sunăm să-ți alegem ora.' },
   page: { title: 'Mulțumim! 🤍', body: 'Te sunăm în cel mai scurt timp să-ți alegem ora. Vrei să rezervi direct? Alege pachetul și ora online.', button_type: 'VIEW_WEBSITE', button_text: 'Rezervă online 👉',
     website_url: 'https://www.centrul360.com/tratament-epilare?oras=timisoara&utm_source=facebook&utm_medium=leadform&utm_campaign=laser-form-tm' } } };
+// 3.12 ~21:10 UTC, George: „Nu e bun deloc formularul de la epilare laser. Vreau să-l faci asemănător unul la unul cu celelalte
+// la HIFU gușă, care merg foarte bine… doar întrebările axate pe epilare laser și finalul cam tot același”. A new copy of the
+// HIFU gușă TM form (1649159630586598, the winner) as it is: contact first (phone, name, email), then 3 questions in the
+// same words and order, about the laser; no intro (the gușă one has none), the same ending (ÎNCĂ NU AI TERMINAT!, the home
+// page). The two laser lead ads move into it; the first laser form is archived once nothing sends into it
+const EL_FORM_Q2 = [
+  { type: 'PHONE' }, { type: 'FULL_NAME' }, { type: 'EMAIL' },
+  { type: 'CUSTOM', key: 'q1_ce_zona_ai_vrea_sa_epilezi', label: 'Ce zonă ai vrea să epilezi cel mai mult? ❤️', options: choicesO('q1_ce_zona_ai_vrea_sa_epilezi', ['Tot corpul (Full Body)', 'Picioarele', 'Inghinal și axile', 'Nu sunt sigură, aș vrea o recomandare']) },
+  { type: 'CUSTOM', key: 'q2_ai_mai_facut_epilare_laser', label: 'Ai mai făcut până acum epilare laser?', options: choicesO('q2_ai_mai_facut_epilare_laser', ['Nu, ar fi prima dată', 'Da, am mai făcut laser', 'Am încercat alte metode']) },
+  { type: 'CUSTOM', key: 'q3_si_tu_cand_ai_vrea_sa_incepi', label: 'Și tu când ai vrea să începi? 😊', options: choicesO('q3_si_tu_cand_ai_vrea_sa_incepi', ['Cât mai curând', 'În următoarea săptămână', 'În următoarele 2-4 săptămâni', 'Momentan doar mă informez']) },
+];
+const FORM_LASER_TM2 = { id: 'form-laser-tm-v2-2026-12-03', why: 'Formularul de epilare laser TM refăcut după cel de HIFU gușă (George)', formSite: {
+  formId: '1649159630586598', keep: true, name: 'Epilare laser Full Body · Timișoara · site 2', location: 'Timișoara', questions: EL_FORM_Q2,
+  moveFrom: ['2897897367258806'], archive: '2897897367258806',
+  page: { title: '⚠️ ÎNCĂ NU AI TERMINAT!', body: 'Mai ai un pas 👇 Până pe 24 decembrie, ce plătești acum valorează de până la 3 ori mai mult în tratamente. După, revine la normal.', button_type: 'VIEW_WEBSITE', button_text: 'VEZI MAI MULTE 👉',
+    website_url: 'https://www.centrul360.com/?utm_source=facebook&utm_medium=leadform&utm_campaign=laser-form-tm' } } };
 const EL_TEXT = (offer, cta) => 'TIMIȘOARA! 📍 Epilare laser Full Body, cu laser certificat medical (Elysion Pro U).\n\n' + offer + '\n\n' +
   '✅ Gata cu ras și ceară\n✅ Răcire activă: senzație mult mai blândă\n✅ Garanție scrisă: dacă părul crește la loc, continuăm gratuit\n✅ 4,9 pe Google\n\n' + cta;
 const EL_PACHET = '💸 8 ședințe: 390 lei/ședință, adică 3.120 lei în loc de 7.360 (-57%).';
@@ -1431,6 +1447,7 @@ const JOBS = [
   META_RULES_OFF,
   SITE_HIFU_PAGE,
   AR_SITE_BACK,
+  FORM_LASER_TM2,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
   SITE_LASER_EL,
