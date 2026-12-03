@@ -273,12 +273,14 @@ async function form(formId) {
   const { conn, problem } = await AM.connection();
   if (problem) return { ok: false, reason: problem };
   const tok = conn.pageAccessToken || conn.userToken;
-  const r = await A.call('GET', '/' + formId, tok, { fields: 'id,name,status,locale,created_time,leads_count,expired_leads_count,is_optimized_for_quality,block_display_for_non_targeted_viewer,privacy_policy_url,follow_up_action_url,questions{key,type,label},page{id,name}' });
+  const r = await A.call('GET', '/' + formId, tok, { fields: 'id,name,status,locale,created_time,leads_count,expired_leads_count,is_optimized_for_quality,block_display_for_non_targeted_viewer,privacy_policy_url,follow_up_action_url,questions{key,type,label,options},page{id,name},context_card,thank_you_page,question_page_custom_headline' });
   if (!r.ok) return { ok: false, error: (r.j && r.j.error && r.j.error.message) || 'meta' };
   const j = r.j || {};
   return { ok: true, id: j.id, name: j.name || '', status: j.status || '', locale: j.locale || '', created: j.created_time || '', leads: Number(j.leads_count) || 0, expired: Number(j.expired_leads_count) || 0,
     quality: !!j.is_optimized_for_quality, onlyTargeted: !!j.block_display_for_non_targeted_viewer, privacy: j.privacy_policy_url || '', followUp: j.follow_up_action_url || '',
-    page: (j.page && j.page.name) || '', questions: ((j.questions && j.questions.data) || j.questions || []).map((q) => ({ type: q.type, label: q.label || '', key: q.key || '' })) };
+    page: (j.page && j.page.name) || '', questions: ((j.questions && j.questions.data) || j.questions || []).map((q) => ({ type: q.type, label: q.label || '', key: q.key || '', options: (q.options || []).map((o) => o.value) })),
+    intro: j.context_card ? { title: j.context_card.title || '', content: j.context_card.content || [] } : null, headline: j.question_page_custom_headline || '',
+    ending: j.thank_you_page ? { title: j.thank_you_page.title || '', body: j.thank_you_page.body || '', button: j.thank_you_page.button_text || '', type: j.thank_you_page.button_type || '', url: j.thank_you_page.website_url || '' } : null };
 }
 
 // the Card de Sărbători paid in the last days and its payment in Încasări (30.11, the desk: „a plătit cardul în 24 noiembrie,
