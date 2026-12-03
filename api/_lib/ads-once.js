@@ -750,6 +750,24 @@ const SITE_LASER_VIDEO_TM = { id: 'site-laser-video-tm-2026-12-03', // approved 
     ads: [vslAd('C360 · TM · Laser video · site', 'laser-video-tm-meta3', 'pachet-epilare?oras=timisoara', 'laser-video', LASER_VIDEO_TM_TEXT,
       ['LASER FULL BODY, -57%. DOAR 30 LOCURI 👉', 'FULL BODY: 390 LEI/ȘEDINȚĂ 👉', 'ÎȚI ALEGI ORA ONLINE 👉'], 'Aparat certificat medical, garanție scrisă')] }],
 } };
+// 3.12 ~08:05 UTC, George: „n-ai făcut reclame și la proceduri ieftine?” → my proposal (HIFU gușă 190 în loc de 290 on the
+// site, TM 100 + AR 100 lei/zi, women, white poster with the city's red band, a real before/after of the approved set, published
+// without Transit) → George: „Da”. TM: case 16, AR: case 02 (both of the approved set, as they are); 4:5 in the feeds, 9:16 in
+// stories and reels; Purchase on the site's pixel; it leads to the HIFU page with the gușă zone and the city
+const G190_TEXT = (up, city, rating) => up + '! 📍 HIFU gușă: 190 lei în loc de 290, plătit online.\n\n' +
+  '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Rezultate reale, fotografiate la noi în clinică\n' +
+  '✅ ' + rating + ' pe Google\n\n' +
+  '👉 Apasă pe „Rezervă”, alege ora la clinica din ' + city + ' și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
+const g190 = (k, up, city, slug, rating) => ({ name: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · site', adsetName: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · site',
+  utm: 'c360-' + k + '-hifu-g190-site', city, radiusKm: 10, budget: 100,
+  ads: [{ name: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · site', image: 'g190-hifu-gusa-' + k + '.jpg', story: 'g190-hifu-gusa-' + k + '-story.jpg',
+    path: 'tratament-hifu?zona=gusa&oras=' + slug, utmContent: 'g190', text: G190_TEXT(up, city, rating),
+    headlines: ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'ÎȚI ALEGI ORA ONLINE 👉'], description: 'Plătești online, alegi ora' }] });
+const SITE_G190 = { id: 'site-hifu-g190-2026-12-03', why: 'George 3.12 („Da”): HIFU gușă 190 lei pe site, Timișoara și Arad, câte 100 lei pe zi, doar femei', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'BOOK_NOW', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
+  placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+  campaigns: [g190('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), g190('ar', 'ARAD', 'Arad', 'arad', '5,0')],
+} };
 // the site's videos say 145 lei and -50% („mai sunt doar 2 zile”): they stop with the offer, Tuesday 1.12 at the run after
 // 23:00 Romania (the same as the Black Friday stop of 29.11, George's decision of 27.11). If George extends it, move this.
 const SITE_VSL_STOP = { id: 'site-vsl-stop-2026-12-01', act: 'act_4502494523405059', notBefore: '2026-12-01T21:00:00Z', why: 'Reducerea de pe site se termină marți 1.12 la 23:59', actions: [
@@ -1047,6 +1065,7 @@ const JOBS = [
   GADS_IMG_V7,
   GADS_IMG_V8,
   SITE_LASER_VIDEO_TM,
+  SITE_G190,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
