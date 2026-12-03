@@ -473,7 +473,9 @@ const H = require(path.join(LIB, 'booking-holds.js'));
     const f = path.join(__dirname, '..', 'v2', 'src', 'pachet-' + k.id.replace(/^scara-/, '') + '.html'), h = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
     const rows = [...h.matchAll(/<button type="button" role="radio"( class="rec")? data-tp-zone="([^"]+)" data-pk-pick="[^"]+" aria-pressed="(true|false)"[^>]*>.*?data-pk-zp>([^<]+)</g)].map((m) => ({ id: m[2], rec: !!m[1], on: m[3] === 'true', pr: m[4] }));
     const mates = pkLad.filter((x) => x.ladder === k.ladder).sort((a, b) => a.tier - b.tier);
-    return { id: k.id, ok: rows.length === mates.length && rows.every((r, i) => r.id === mates[i].id && r.on === (r.id === k.id) && r.rec === (mates[i].tier === 2) && r.pr.replace(/\D/g, '') === String(mates[i].price)) && /class="tp-tot pk-tot"/.test(h), rows };
+    return { id: k.id, ok: rows.length === mates.length && rows.every((r, i) => r.id === mates[i].id && r.on === (r.id === k.id) && r.rec === (mates[i].tier === 2) && r.pr.replace(/\D/g, '') === String(mates[i].price)) && /class="tp-tot pk-tot"/.test(h) &&
+      // (George, 3.12, variant A: a short name and one small line „6 ședințe · 160 lei/ședință”, no „în medie”)
+      h.includes('class="tp-zl">Primul pas<small>') && h.includes('class="tp-zl">90 de zile<small>') && !/class="tp-zl">[^<]*<small>[^<]*în medie/.test(h), rows };
   });
   check('every package page offers its area\'s whole ladder (cheapest, recommended, biggest) at the catalog prices, its own ticked, with a Total; v2/pk.js switches the page and its address, and draws the rows on a page without them',
     pkRows.length === 9 && pkRows.every((r) => r.ok) && PKJ.includes('[data-pk-pick]') && PKJ.includes('history.replaceState(null, \'\', urlOf(P.id)') && PKJ.includes("s.addMany([{ id: P.id, zone: zone, qty: 1 }]"), pkRows.filter((r) => !r.ok));

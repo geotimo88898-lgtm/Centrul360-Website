@@ -84,7 +84,17 @@
 /* the area's whole ladder in the buy box (the owner, 3.12): the laser's rows (v2/pp.css .tp-ck), the middle one in gold; v2/pk.js
    makes the page the package she taps, the new words come in softly, the row she tapped does not move */
 .pk-buy .pk-tot{ margin:2px 2px 0; }
-.pk-pick .tp-zl{ font-size:16.5px; }
+/* (George, 3.12, variant A) the rows lighter: no box around them (the labels line up with „Alege zona”), a short name on one line,
+   the price big on the right, one small line under the name (on the narrowest phones it breaks at „·”, never cut) */
+.pk-pick.tp-opts{ padding:0; background:none; box-shadow:none; }
+.pk-pick .tp-chips.tp-ck{ gap:10px; }
+.pk-pick .tp-chips.tp-ck [data-tp-zone]{ gap:10px; min-height:64px; padding:12px 12px 12px 10px; }
+.pk-pick .tp-ck .tp-box{ width:22px; height:22px; }
+.pk-pick .tp-ck [aria-pressed="true"] .tp-box::after{ left:7.5px; top:3px; width:6px; height:12px; border-width:0 2.5px 2.5px 0; }
+.pk-pick .tp-zl{ font-size:17.5px; font-weight:700; letter-spacing:-.01em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pk-pick .tp-zl small{ margin-top:4px; font-size:12.5px; font-weight:500; letter-spacing:0; line-height:1.3; white-space:normal; color:rgba(245,245,247,.55); }
+.pk-pick .tp-zp{ font-size:18px; font-weight:800; }
+.pk-pick .tp-ck .tp-zr:has(> button.rec){ margin-top:14px; }
 @keyframes pk-sw{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
 @keyframes pk-swi{ from{ opacity:.35; transform:scale(1.03); } to{ opacity:1; transform:none; } }
 .pk .pk-sw{ animation:pk-sw .45s var(--e) both; }

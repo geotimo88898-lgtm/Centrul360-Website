@@ -133,12 +133,16 @@
       .then(function (t) { var s = t && snap(new DOMParser().parseFromString(t, 'text/html')); return s && s.P.id === id ? s : null; }, function () { return null; });
     return SNAP[id];
   }
-  // a row: the package's name, its sessions and what one costs, its price; the middle one „Recomandat”
+  // a row (George, 3.12, variant A): only a short name, its price and one small line „6 ședințe · 160 lei/ședință”; the middle one
+  // „Recomandat”. The short name: the first step „Primul pas”, the others their real duration from the package's own name (as
+  // v2/pachete.py short_w), the long name and its words stay in the hero above
+  var shortOf = function (k) { if (tierOf(k.id) === 1) return 'Primul pas'; var m = /(\d+ (?:de )?(?:zile|săptămâni|luni)|o lună)/.exec(k.name); return m ? m[1] : k.name; };
   function rowHtml(s) {
-    var k = s.P, ses = s.inn.querySelector('.pk-ses'), b = ses && ses.querySelector('b'), sp = ses && ses.querySelector('span'), on = k.id === P.id;
-    var esc = function (x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+    var k = s.P, per = s.inn.querySelector('[data-pk-per]'), b = s.inn.querySelector('.pk-ses b'), n = per ? +per.getAttribute('data-n') : 0, on = k.id === P.id;
+    var esc = function (x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }, nb = function (x) { return x.replace(/ /g, '\u00a0'); };
+    var line = b && n > 0 ? nb(b.textContent) + ' · ' + nb(lei(Math.round(k.price / n))) + '/ședință' : '';
     return '<div class="tp-zr' + (on ? ' on' : '') + '"><button type="button" role="radio"' + (tierOf(k.id) === 2 ? ' class="rec"' : '') + ' data-tp-zone="' + esc(k.id) + '" data-pk-pick="' + esc(k.id) + '" aria-pressed="' + on + '" aria-checked="' + on + '">' +
-      '<i class="tp-box" aria-hidden="true"></i><span class="tp-zl">' + esc(k.name) + '<small>' + esc(b ? b.textContent + (sp ? ' · ' + sp.textContent.replace(/ (lei|\/|ședință)/g, '\u00a0$1') : '') : '') + '</small></span><span class="tp-zp" data-pk-zp>' + lei(k.price) + '</span></button></div>';
+      '<i class="tp-box" aria-hidden="true"></i><span class="tp-zl">' + esc(shortOf(k)) + '<small>' + esc(line) + '</small></span><span class="tp-zp" data-pk-zp>' + lei(k.price) + '</span></button></div>';
   }
   // the choice under the bullets, the zone under it, then the total and the button (the laser's order)
   function ensure() {

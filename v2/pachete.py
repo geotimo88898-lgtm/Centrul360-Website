@@ -182,6 +182,15 @@ def faq(k):
     return qs[:9 if k['area'] == 'epilare' else 6]
 
 def per_w(k): return '%s%s / ședință' % ('' if single(k) else 'în medie ', lei(round(k['price'] / k['ses'])))
+def short_w(k):
+    """a row's short name (George, 3.12, variant A): the first step „Primul pas”, the others their real duration from the
+    package's own name („4 săptămâni”, „45 de zile”, „90 de zile”), never one made up; the long name stays in the hero above"""
+    if k['tier'] == 1: return 'Primul pas'
+    m = re.search(r'(\d+ (?:de )?(?:zile|săptămâni|luni)|o lună)', k['name'])
+    return m.group(1) if m else k['name']
+def row_w(k):
+    """a row's one small line: „6 ședințe · 160 lei/ședință” (no „în medie”, no description)"""
+    return '%s · %s/ședință' % (nb(ses_w(k['ses'])), nb(lei(round(k['price'] / k['ses']))))
 def ladder(k):
     """the area's packages that have a page, the cheapest first (the owner, 3.12: the whole ladder on each package's page)"""
     return sorted((x for x in PACKS if x['area'] == k['area'] and x['id'] not in NO_PAGE), key=lambda x: (x['tier'], x['price']))
@@ -191,8 +200,9 @@ def pick_html(k):
     ks = ladder(k)
     if len(ks) < 2: return ''
     row = lambda x, on: ('<div class="tp-zr%s"><button type="button" role="radio"%s data-tp-zone="%s" data-pk-pick="%s" aria-pressed="%s" aria-checked="%s"><i class="tp-box" aria-hidden="true"></i>'
-                         '<span class="tp-zl">%s<small>%s · %s</small></span><span class="tp-zp" data-pk-zp>%s</span></button></div>'
-                         % (' on' if on else '', ' class="rec"' if x['tier'] == 2 else '', e(x['id']), e(x['id']), str(on).lower(), str(on).lower(), e(x['name']), e(ses_w(x['ses'])), e(re.sub(r' (lei|/|ședință)', '\u00a0\\1', per_w(x))), lei(x['price'])))
+                         '<span class="tp-zl">%s<small>%s</small></span><span class="tp-zp" data-pk-zp>%s</span></button></div>'
+                         % (' on' if on else '', ' class="rec"' if x['tier'] == 2 else '', e(x['id']), e(x['id']), str(on).lower(), str(on).lower(),
+                            e(short_w(x)), e(row_w(x)), lei(x['price'])))
     return ('<div class="tp-opts pk-pick"><div class="tp-opt"><p class="tp-l">Alege pachetul</p><div class="tp-chips tp-ck tp-one" role="radiogroup" aria-label="Pachetul">%s</div></div></div>'
             % ''.join(row(x, x['id'] == k['id']) for x in ks))
 def tot_html(k):
