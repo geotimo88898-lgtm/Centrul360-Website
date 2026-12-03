@@ -343,7 +343,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   const h = await H.add({ key: 'k', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix Abdomen · 2 ședințe + EMS Coapse', price: 793, old: 1530, minutes: 45, cat: 'corporale', treatment: lipo.ref },
     cart: { items: [{ id: 'liposonix', zone: 'Abdomen', qty: 2 }, { id: 'ems', zone: 'Coapse' }], visit: 'first' }, date: '2026-11-26', time: '10:00', endTime: '10:45' });
   const pq = await P.KINDS.shop.quote({ ref: h.id, input: { amount: 1 } });
-  check('pay quote: 793 lei, full 1.530, -47% Black Friday (EMS has its own price) and -17 lei for 2 zones, said', pq.amount === 793 && pq.full === 1530 && pq.bonus.type === 'pct' && pq.bonus.pct === 47 && pq.bonus.line === '-47% Black Friday, -17 lei pentru 2 zone' && pq.bonusText === '-47% Black Friday, -17 lei pentru 2 zone', pq);
+  check('pay quote: 793 lei, full 1.530, -47% Reduceri de Crăciun (EMS has its own price) and -17 lei for 2 zones, said', pq.amount === 793 && pq.full === 1530 && pq.bonus.type === 'pct' && pq.bonus.pct === 47 && pq.bonus.line === '-47% Reduceri de Crăciun, -17 lei pentru 2 zone' && pq.bonusText === '-47% Reduceri de Crăciun, -17 lei pentru 2 zone', pq);
   setNow('2026-11-25T10:20:00Z');
   check('the hold ran out (15 min): nothing to pay', (await P.KINDS.shop.quote({ ref: h.id })).error === 'expired');
   // ---- paid (myPOS's signed word, pay.js markPaid → the handler): the booking made from the hold, paid, in Încasări
@@ -441,8 +441,8 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   const hx = await H.add({ key: 'kx', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix Abdomen inferior + Liposonix Abdomen superior', price: 715, old: 1280, minutes: 90, cat: 'corporale', treatment: lipo.ref },
     cart: { items: [{ id: 'liposonix', zone: 'Abdomen inferior' }, { id: 'liposonix', zone: 'Abdomen superior' }], visit: 'first' }, date: '2026-12-04', time: '10:00', endTime: '11:30' });
   const px2 = await P.KINDS.shop.quote({ ref: hx.id, input: {} });
-  check('paid: Liposonix Abdomen inferior + superior (397 + 367), 688 lei in one payment (full 1.280), „-40% Black Friday, -76 lei pentru 2 zone”',
-    px2.amount === 688 && px2.full === 1280 && px2.bonusText === '-40% Black Friday, -76 lei pentru 2 zone' && px2.bonus.line === px2.bonusText && /Liposonix Abdomen inferior \+ Liposonix Abdomen superior/.test(px2.title), px2);
+  check('paid: Liposonix Abdomen inferior + superior (397 + 367), 688 lei in one payment (full 1.280), „-40% Reduceri de Crăciun, -76 lei pentru 2 zone”',
+    px2.amount === 688 && px2.full === 1280 && px2.bonusText === '-40% Reduceri de Crăciun, -76 lei pentru 2 zone' && px2.bonus.line === px2.bonusText && /Liposonix Abdomen inferior \+ Liposonix Abdomen superior/.test(px2.title), px2);
   const hxc = await H.add({ key: 'kxc', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix', price: 715, old: 1280, minutes: 90, cat: 'corporale', treatment: lipo.ref },
     cart: { items: [{ id: 'liposonix', zone: 'Abdomen inferior' }, { id: 'liposonix', zone: 'Abdomen superior' }], visit: 'first', card: { tier: 490, qty: 1 } }, date: '2026-12-04', time: '12:00', endTime: '13:30' });
   const pxc = await P.KINDS.shop.quote({ ref: hxc.id, input: {} }).catch((e) => ({ error: e.message }));

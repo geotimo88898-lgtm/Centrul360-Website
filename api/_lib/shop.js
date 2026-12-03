@@ -526,7 +526,7 @@ async function payQuote({ ref, input }) {
     return {
       amount: dep, full: dep, title: ('Avans · ' + summary(q)).slice(0, 120), city: h.city, deposit: { paid: dep, total: q.amount, rest: q.amount - dep },
       name: (h.contact || {}).name || '', phone: (h.contact || {}).phone || '', src: h.src, cookie: h.cookie, app: h.app,
-      bonus: { type: 'pct', pct: q.pct, line: (q.bf ? '-' + q.pct + '% Black Friday' : '-' + q.pct + '% la plata online') + extraWords(q) },
+      bonus: { type: 'pct', pct: q.pct, line: (q.bf ? '-' + q.pct + '% Reduceri de Crăciun' : '-' + q.pct + '% la plata online') + extraWords(q) },
       bonusText: 'Avans · restul de ' + (q.amount - dep).toLocaleString('ro-RO') + ' lei la clinică',
     };
   }
@@ -535,8 +535,8 @@ async function payQuote({ ref, input }) {
   return {
     amount: q.amount + (card ? card.amount : 0), full: q.full + (card ? card.full : 0), title: ('Comandă online: ' + summary(q) + (card ? ' + ' + card.title : '')).slice(0, 120), city: h.city,
     name: (h.contact || {}).name || '', phone: (h.contact || {}).phone || '', src: h.src, cookie: h.cookie, app: h.app,
-    bonus: gifts ? { type: 'gift', gift: gifts, line: (q.bf ? '-' + q.pct + '% Black Friday + cadouri' : '-' + q.pct + '% la plata online') + xw } : { type: 'pct', pct: q.pct, line: (q.bf ? '-' + q.pct + '% Black Friday' : '-' + q.pct + '% la plata online') + xw },
-    bonusText: (q.bf ? '-' + q.pct + '% Black Friday' + (xw ? '' : ', plătit online') : '-' + q.pct + '% la plata online') + xw,
+    bonus: gifts ? { type: 'gift', gift: gifts, line: (q.bf ? '-' + q.pct + '% Reduceri de Crăciun + cadouri' : '-' + q.pct + '% la plata online') + xw } : { type: 'pct', pct: q.pct, line: (q.bf ? '-' + q.pct + '% Reduceri de Crăciun' : '-' + q.pct + '% la plata online') + xw },
+    bonusText: (q.bf ? '-' + q.pct + '% Reduceri de Crăciun' + (xw ? '' : ', plătit online') : '-' + q.pct + '% la plata online') + xw,
     // her page may offer the 990 lei deposit if this whole payment is refused
     ...(!card && q.amount > BIG ? { canDeposit: true } : {}),
   };

@@ -875,7 +875,7 @@
     }
     const p = document.createElement('p');
     p.className = 'bk-news';
-    p.innerHTML = '<span><i>Nou</i><em class="bk-news-l">Plătești online și primești <b>încă ' + PAY_OFF + '% reducere</b>, peste prețul de Black Friday.</em>' +
+    p.innerHTML = '<span><i>Nou</i><em class="bk-news-l">Plătești online și primești <b>încă ' + PAY_OFF + '% reducere</b>, peste prețul de Crăciun.</em>' +
       '<em class="bk-news-s">Plătești online: <b>încă ' + PAY_OFF + '% reducere</b></em></span>';
     (first.closest('.ofr-grp') || first).before(p); // on Oferte: above the groups, under the filters
   }

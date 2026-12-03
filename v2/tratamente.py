@@ -677,7 +677,7 @@ ZONE_NOTE = {
 }
 def buybox(x, zones, sess, full, epi):
     out = ['<div class="tp-buy" data-tp-buy id="cumpara">',
-           '<div class="tp-buy-h"><span class="tp-bf"><i></i>Black Friday · -%d%%</span><span class="tp-cd-l">Oferta se încheie în</span></div>' % PCT,
+           '<div class="tp-buy-h"><span class="tp-bf"><i></i>Reduceri de Crăciun · -%d%%</span><span class="tp-cd-l">Oferta se încheie în</span></div>' % PCT,
            '<div class="tp-cells sm" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div>' % TM_CELLS]
     if epi:
         out.append('<div class="tp-opt"><p class="tp-l">Pentru</p><div class="tp-seg" role="group" aria-label="Pentru"><button type="button" data-tp-g="f" aria-pressed="true">Femei</button><button type="button" data-tp-g="m" aria-pressed="false">Bărbați</button></div></div>')
@@ -803,7 +803,7 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
         % (e(src), e(x['name']), re.sub(r'[^a-z0-9-]', '', ppid), pos),
         '<div class="tp-in">',
         # Black Friday and the time left, big (the owner, 2.12: „timerul e bun, poți să-l faci mai mare, să se vadă”)
-        '<div class="tp-top"><span class="tp-bf"><i></i>Black Friday · doar online</span></div>',
+        '<div class="tp-top"><span class="tp-bf"><i></i>Reduceri de Crăciun · doar online</span></div>',
         '<div class="tp-cells md" data-tp-tm role="timer" aria-label="Oferta se încheie în">%s</div>' % TM_CELLS,
         # the name, the price, the rating, three short reasons; no kicker, no promise, no second price line (2.12)
         '<h1>%s</h1>' % name_h,
@@ -1276,7 +1276,7 @@ def page(x):
     hasz = bool(zones) or epi
     z0 = EPI_PK[0]['word'] if epi else (zones[0] if zones else '')
     f0, p0 = (EPI_PK[0]['full'], EPI_PK[0]['price']) if epi else first_px(ppid, zones, full)
-    out = ['<!--meta\ntitle: %s -%d%% · Black Friday · Centrul360\ndescription: %s\ndock: off\n-->' % (x['name'], pct2(f0, p0), x['promise'] + ' ' + ' '.join(b + '.' for b in x['bullets'])),
+    out = ['<!--meta\ntitle: %s -%d%% · Reduceri de Crăciun · Centrul360\ndescription: %s\ndock: off\n-->' % (x['name'], pct2(f0, p0), x['promise'] + ' ' + ' '.join(b + '.' for b in x['bullets'])),
            '<link rel="stylesheet" href="/v2/shop.css"><link rel="stylesheet" href="/v2/pp.css">']
     data = {'id': ppid, 'page': i, 'name': x['name'], 'zones': zones, 'sess': sess, 'full': full, 'minutes': x.get('minutes'), 'cities': x['cities'], 'pct': PCT,
             'pairs': [p['id'] for p in x.get('pairs', [])], 'epi': EPI_PICK if epi else None, 'px': px_of(x, zones)}
@@ -1450,7 +1450,7 @@ def page(x):
     if prs:
         # „tot la -50%” only when every one of them is (2.12: some have a price of their own)
         half = all(pct2(*zone_px(p['id'], pz(BY[p['id']]), BY[p['id']].get('full', 0))) >= PCT for p in x.get('pairs', []) if BY.get(p['id']))
-        tot = 'tot la -%d%%.' % PCT if half else 'tot la preț de Black Friday.'
+        tot = 'tot la -%d%%.' % PCT if half else 'tot la preț de Crăciun.'
         lead = 'Procedurile se completează între ele. Le adaugi cu un tap, ' + tot
         out.append('<section class="tp-s tp-pairs-s"><div class="wrap">%s<div class="tp-pairs">%s</div></div></section>' % (
             head('Merge super în combinație cu', 'Mai bine <em>împreună.</em>', lead), ''.join(prs)))
@@ -1480,9 +1480,9 @@ def page(x):
         out.insert(at, t)
     out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Doar la plata online, cu cardul, până duminică 6.12, la 23:59. Alegi ziua și ora, apoi plătești.</p>'
                '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Programează online%s</button></div></div></section>' % (
-                   eyebrow('Black Friday · -%d%%' % pct2(f0, p0), ' dk'), e(x['name']),
+                   eyebrow('Reduceri de Crăciun · -%d%%' % pct2(f0, p0), ' dk'), e(x['name']),
                    # „la jumătate de preț” only when it is (2.12: some sessions and zones have a price of their own)
-                   'la jumătate de preț.' if pct2(f0, p0) >= PCT and not epi else 'la preț de Black Friday.', TM_CELLS, lei(p0), lei(f0), ARROW))
+                   'la jumătate de preț.' if pct2(f0, p0) >= PCT and not epi else 'la preț de Crăciun.', TM_CELLS, lei(p0), lei(f0), ARROW))
 
     # ---- the phone's buy bar
     # (with something in the cart, its bag and count sit in the bar: the shop's own cart bar stays away on the phone)

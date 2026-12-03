@@ -634,7 +634,7 @@
   var UNITS = [['zi', 'zile'], ['oră', 'ore'], ['min', 'min'], ['sec', 'sec']];
   function tmHtml(v) {
     var p = parts() || [0, 0, 0, 0];
-    return '<div class="tm' + (v ? ' ' + v : '') + '" data-tmx role="timer" aria-label="Timpul rămas până la final"><span class="tm-l">' + (v === 's' ? 'Reducerile se încheie în' : 'Oferta se încheie în') + '</span><span class="tm-c">' +
+    return '<div class="tm' + (v ? ' ' + v : '') + '" data-tmx role="timer" aria-label="Timpul rămas până la final"><span class="tm-l">' + (v === 's' ? 'Reducerile de Crăciun se termină în' : 'Oferta se încheie în') + '</span><span class="tm-c">' +
       UNITS.map(function (u, i) { return '<i><b data-tmv="' + i + '">' + two(p[i]) + '</b><small data-tmu="' + i + '">' + (p[i] === 1 ? u[0] : u[1]) + '</small></i>'; }).join('') + '</span></div>';
   }
   var ended = false;
@@ -664,7 +664,7 @@
     return '<article class="slip has-pic bfc" data-p="' + esc(p.id) + '" data-href="' + u + '" data-w="1">' +
       '<span class="pic' + (fullOf(p) ? ' full' : '') + '" aria-hidden="true"><img ' + (o.wait ? 'data-src' : 'src') + '="' + esc(picOf(p)) + '" alt=""' + (o.first ? ' fetchpriority="high"' : ' decoding="async"') + posOf(p) + '></span>' +
       '<span class="pct">-' + pctOf(zp.f, zp.a) + '%</span>' + onlyHtml(p, 'bfc-c') +
-      '<span class="k"><b>' + (bfOn() ? 'Black Friday' : 'Oferta online') + '</b> · ' + esc(NEED[p.need] || '') + '</span>' +
+      '<span class="k"><b>' + (bfOn() ? 'Reduceri de Crăciun' : 'Oferta online') + '</b> · ' + esc(NEED[p.need] || '') + '</span>' +
       '<h3><a href="' + u + '">' + esc(nameOf(p, z)) + '</a></h3>' +
       '<ul class="bfc-b">' + p.b.slice(0, 2).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
       sesHtml(p) +
@@ -1916,7 +1916,7 @@
     return '<li class="sh-li sh-card cd" data-line="' + esc(x.key) + '"><a class="th cdth' + (x.p.card === 9900 ? ' vip' : '') + '" href="' + cu + '" aria-hidden="true" tabindex="-1"><span><small>Card</small>' + esc(lei(x.p.get).replace(' lei', '')) + '<small>lei</small></span></a>' +
       '<div class="sh-li-m"><a class="sh-li-n" href="' + cu + '">' + esc(x.p.name) + '</a><span class="sh-li-x">Plătești ' + lei(x.p.price) + '. Primești ' + lei(x.p.get) + ' pe tratamente.</span></div>' +
       '<div class="pz"><b>' + lei(x.p.price) + '</b></div>' +
-      '<div class="sh-li-b"><small>' + (bfc ? 'Black Friday, doar online' : cardUntil()) + '</small><div class="sh-step" role="group" aria-label="Cardul"><button type="button" data-q="-1" data-k="' + esc(x.key) + '" data-ico="t" aria-label="Scoate din coș">' + I.trash + '</button></div></div></li>';
+      '<div class="sh-li-b"><small>' + (bfc ? 'Reduceri de Crăciun, doar online' : cardUntil()) + '</small><div class="sh-step" role="group" aria-label="Cardul"><button type="button" data-q="-1" data-k="' + esc(x.key) + '" data-ico="t" aria-label="Scoate din coș">' + I.trash + '</button></div></div></li>';
   }
   // a procedure's card (the owner, 2.12): its picture, its name, what it covers and its price; under it its zones as ticks (the
   // ticked ones, each with its own sessions; the others one tap away, „Adaugă o zonă”, the card growing in place); the
@@ -1984,7 +1984,7 @@
   function totSoft() {
     var el = pane('cart'), t = totals();
     sumPaint(el, t);
-    var tp = $('[data-t-pct]', el); if (tp) tp.textContent = 'Black Friday -' + tlPct(t) + '%';
+    var tp = $('[data-t-pct]', el); if (tp) tp.textContent = 'Reduceri de Crăciun -' + tlPct(t) + '%';
   }
   // the money rows (the price list's, the discount's, the extra's, the total, what she saves, the next step) and the bottom bar
   function sumPaint(el, t) {
@@ -2058,7 +2058,7 @@
       (common.length ? '<p class="sh-lab">Cele mai întâlnite probleme</p><div class="sh-rail">' + common.map(function (y) { return miniHtml(y.q, nameOf(y.q, y.c[2]), y.c[2], y.c[0]); }).join('') + '</div><a class="sh-link" href="' + OFFERS + '">Vezi toate ofertele' + I.chev + '</a>' : '') +
       // (the extra for more in the cart, 3.12: its own row, „Reducere pentru 2 zone: -10%” and -79 lei)
       (onlyCard ? '' : '<div class="sh-stack sh-card">' + (t.saved > 0 ? '<div><span>Preț normal</span><s data-t-full>' + lei(t.full) + '</s></div>' : '') +
-        (t.full > t.sub ? '<div class="sv"><span data-t-pct>Black Friday -' + tlPct(t) + '%</span><span data-t-saved>-' + lei(t.full - t.sub) + '</span></div>' : '') +
+        (t.full > t.sub ? '<div class="sv"><span data-t-pct>Reduceri de Crăciun -' + tlPct(t) + '%</span><span data-t-saved>-' + lei(t.full - t.sub) + '</span></div>' : '') +
         '<div class="sv" data-t-x' + (t.x.off > 0 ? '' : ' hidden') + '><span data-t-xl>' + esc(xLab(t.x)) + '</span><span data-t-xv>-' + lei(t.x.off) + '</span></div>' +
         '<div class="tot"><span>Total</span><b data-t-amount>' + lei(t.amount) + '</b></div></div>') +
       (t.saved > 0 ? '<p class="sh-save">' + I.tag + '<span data-t-save>Economisești ' + lei(t.saved) + '</span></p>' : '') +
@@ -2254,7 +2254,7 @@
         P.open({
           kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el),
           preview: dep ? { amount: DEPOSIT, full: DEPOSIT, title: 'Avans · ' + ws.join(' · '), bonusText: 'Avans · restul de ' + lei(rest) + ' la clinică' }
-            : { amount: t.amount, full: t.full, title: ws.join(' · '), bonusText: '-' + pctOf(t.full, t.amount + t.x.off) + '% Black Friday' + (t.x.off > 0 ? ', -' + lei(t.x.off) + ' pentru ' + t.x.word : '') },
+            : { amount: t.amount, full: t.full, title: ws.join(' · '), bonusText: '-' + pctOf(t.full, t.amount + t.x.off) + '% Reduceri de Crăciun' + (t.x.off > 0 ? ', -' + lei(t.x.off) + ' pentru ' + t.x.word : '') },
           contact: me && me.name ? { name: me.name, phone: me.phone } : undefined,
           onContact: function (c) { try { localStorage.setItem('c360-book-me', JSON.stringify({ name: c.name, phone: c.phone })); } catch (e) { /* private mode */ } },
           onError: function (code) {
