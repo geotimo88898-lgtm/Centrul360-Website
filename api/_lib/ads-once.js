@@ -842,6 +842,34 @@ const SITE_RETARGET = { id: 'site-retarget-2026-12-03', why: 'George 3.12: retar
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
   campaigns: [rtCamp('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), rtCamp('ar', 'ARAD', 'Arad', 'arad', '5,0')],
 } };
+// 3.12 ~14:45 UTC, George: „reclamele de retargeting nu ar trebui să fie diferite față de cele normale?”: yes; two retargeting
+// layouts (black and gold, the bg1 family he liked): rt1 „Încă te gândești?” (what stops her, answered) and rt2 „Înainte să
+// rezervi, 3 lucruri” (the questions, answered), gușă and laba gâștei, added to the two retargeting campaigns; the three ads
+// copied from the normal campaigns paused (RT_COPIES_OFF)
+const RT_TEXT_G = (up, city) => up + '! 📍 Încă te gândești la HIFU gușă?\n\n' +
+  '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Plătești online și îți alegi ora\n\n' +
+  '190 lei în loc de 290. ⏰ Mai sunt doar 2 zile.\n\n👉 Apasă pe „Cumpără acum” și alege ora la clinica din ' + city + '.\n\nRezultatele diferă de la o persoană la alta.';
+const RT_TEXT_O = (up, city) => up + '! 📍 Încă te gândești la HIFU pe laba gâștei?\n\n' +
+  '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Plătești online și îți alegi ora\n\n' +
+  '145 lei în loc de 290 (-50% la plata online). ⏰ Mai sunt doar 2 zile.\n\n👉 Apasă pe „Cumpără acum” și alege ora la clinica din ' + city + '.\n\nRezultatele diferă de la o persoană la alta.';
+const rt2Ads = (k, up, city, slug) => [1, 2].flatMap((n) => [
+  { name: 'C360 · ' + k.toUpperCase() + ' · Retarget · rt' + n + ' gușă', image: 'rt' + n + '-gusa-' + k + '.jpg', story: 'rt' + n + '-gusa-' + k + '-story.jpg',
+    path: 'tratament-hifu?zona=gusa&oras=' + slug, utmContent: 'rt' + n + '-gusa', text: RT_TEXT_G(up, city),
+    headlines: ['ÎNCĂ TE GÂNDEȘTI? 190 LEI, MAI SUNT 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'ÎȚI ALEGI ORA ONLINE 👉'], description: 'Plătești online, alegi ora' },
+  { name: 'C360 · ' + k.toUpperCase() + ' · Retarget · rt' + n + ' ochi', image: 'rt' + n + '-ochi-' + k + '.jpg', story: 'rt' + n + '-ochi-' + k + '-story.jpg',
+    path: 'tratament-hifu?zona=zona-ochilor&oras=' + slug, utmContent: 'rt' + n + '-ochi', text: RT_TEXT_O(up, city),
+    headlines: ['ÎNCĂ TE GÂNDEȘTI? 145 LEI, MAI SUNT 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'ÎȚI ALEGI ORA ONLINE 👉'], description: 'Plătești online, alegi ora' },
+]);
+const SITE_RETARGET2 = { id: 'site-retarget2-2026-12-03', why: 'George 3.12: reclame de retargeting diferite („Încă te gândești?”, „3 lucruri”), în locul celor copiate', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'SHOP_NOW', ages: [25, 65], urlTags: 'c360_ad={{ad.id}}',
+  placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+  campaigns: [Object.assign(rtCamp('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), { ads: rt2Ads('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara') }),
+    Object.assign(rtCamp('ar', 'ARAD', 'Arad', 'arad', '5,0'), { ads: rt2Ads('ar', 'ARAD', 'Arad', 'arad') })],
+} };
+const RT_COPIES_OFF = { id: 'site-retarget-copies-off-2026-12-03', act: 'act_4502494523405059', notBefore: '2026-12-03T15:45:00Z', why: 'Retargeting: reclamele copiate din campaniile normale oprite (au venit cele noi)', actions: [
+  ['120252286056070103', 'TM · Retarget · HIFU G 190'], ['120252286058400103', 'TM · Retarget · HIFU Ochi 145'], ['120252286148340103', 'TM · Retarget · HIFU G negru-auriu'],
+  ['120252286150900103', 'AR · Retarget · HIFU G 190'], ['120252286154180103', 'AR · Retarget · HIFU Ochi 145'], ['120252286157050103', 'AR · Retarget · HIFU G negru-auriu'],
+].map(([id, n]) => ({ campaignId: id, name: 'C360 · ' + n, status: 'PAUSED', why: 'înlocuită de reclamele de retargeting noi' })) };
 
 // the site's videos say 145 lei and -50% („mai sunt doar 2 zile”): they stop with the offer, Tuesday 1.12 at the run after
 // 23:00 Romania (the same as the Black Friday stop of 29.11, George's decision of 27.11). If George extends it, move this.
@@ -1146,6 +1174,8 @@ const JOBS = [
   LEADS_G190,
   SITE_BLACKGOLD,
   SITE_RETARGET,
+  SITE_RETARGET2,
+  RT_COPIES_OFF,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
