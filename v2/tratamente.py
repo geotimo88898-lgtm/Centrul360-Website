@@ -698,6 +698,81 @@ GUARANTEE = 'Dacă, după protocolul complet recomandat de noi, părul crește l
 GUARANTEE_PK = 'Garanția se aplică pachetelor Full Body și inghinal + axile, de 8 ședințe.'
 GUARANTEE_PTS = ('Stabilim la prima ședință dacă ești un caz potrivit', 'Ședințele respectate la intervalele recomandate',
                  'Fără epilat cu ceara sau penseta între ședințe', 'Valabil pe zona tratată în cadrul cursului')
+
+# ---------------------------------------------------------------- the laser, as an AI answer quotes it (search, 3.12: Google's AI
+# Mode sent „3-4 zone sau Full Body”, „fără plată în avans” and „piele sensibilă” to other clinics). Our own facts, in the shape
+# it lifts: a question, one plain sentence, then the detail. Nothing typed that the code does not hold: the zones' list prices
+# (api/_lib/price-list.gen.json, the women's rows), the packages (api/_lib/shop.js LADDER), the device's words (the Elysion Pro
+# U page, v2/src/_proc/epilare-laser.html), the first-session test (the clinic's protocol, api/_lib/defaults.js), the
+# rescheduling line (v2/shop.js). Nothing on paying in advance, deposits, weekends or a free consultation (the owner, 3.12)
+EPI_CMP = ('epilare-axile', 'epilare-inghinal-total', 'epilare-picior-lung', 'epilare-brate-total')
+def epi_row(i): return [z for z in EPI if z['id'] == i and z['g'] == 'f'][0]
+def epi_cmp():
+    """the zones bought one by one at the price list (one visit) next to a Full Body session in its package"""
+    rows = [epi_row(i) for i in EPI_CMP]
+    fb = [k for k in EPI_PK if k['label'] == 'Full Body'][0]
+    ia = [k for k in EPI_PK if k['label'] != 'Full Body'][0]
+    return {'rows': rows, 'three': sum(r['full'] for r in rows[:3]), 'four': sum(r['full'] for r in rows), 'fb': fb, 'ia': ia,
+            'fbs': fb['price'] / fb['n'], 'ias': ia['price'] / ia['n']}
+try: RESCHED = re.search(r"<p>Nu mai poți ajunge\? ([^<]+)</p>", open(os.path.join(HERE, 'shop.js'), encoding='utf-8').read()).group(1)
+except (OSError, AttributeError): RESCHED = ''
+EPI_SKIN = ('Echipament medical certificat, pentru orice fototip de piele', 'Răcire activă: senzație mult mai blândă',
+            'La prima ședință, test pe o porțiune mică', 'Îți spunem sincer dacă ești un caz potrivit')
+def epi_zw(r): return '%s (%s)' % (r['label'].lower(), nlei(r['full']))
+def epi_qa():
+    """the laser's plain questions (the page's FAQ and FAQPage, /llms.txt)"""
+    c = epi_cmp(); fb, ia, rs = c['fb'], c['ia'], c['rows']
+    out = [
+        ('Cât costă epilarea laser Full Body în Timișoara?',
+         'Pachetul Full Body costă %s pentru %d ședințe, adică %s ședința, la Centrul360 Timișoara. Cuprinde tot corpul, fără față, '
+         'cu Elysion Pro U (aparat certificat medical) și garanție scrisă; la prețul de listă, cele %d ședințe ar costa %s.'
+         % (nlei(fb['price']), fb['n'], nlei(c['fbs']), fb['n'], nlei(fb['full']))),
+        ('Merită Full Body față de 3-4 zone luate separat?',
+         'Da, de la 3 zone în sus Full Body costă mai puțin pe vizită. La prețul de listă, %s, %s și %s fac %s o vizită, iar cu %s, %s; '
+         'în pachetul Full Body plătești %s ședința, pentru tot corpul, fără față. Dacă vrei doar %s, pachetul lor de %d ședințe costă %s ședința, ambele zone în aceeași vizită.'
+         % (epi_zw(rs[0]), epi_zw(rs[1]), epi_zw(rs[2]), nlei(c['three']), epi_zw(rs[3]), nlei(c['four']), nlei(c['fbs']), ia['word'], ia['n'], nlei(c['ias']))),
+        ('E potrivită epilarea laser pentru piele sensibilă?',
+         'Da: Elysion Pro U e echipament medical certificat, pentru orice fototip de piele, iar răcirea activă face senzația mult mai blândă. '
+         'La prima ședință verificăm pielea și firul, setăm parametrii pe pielea ta și facem un test pe o porțiune mică; îți spunem sincer dacă ești un caz potrivit.'),
+        ('Ce garanție aveți la epilarea laser?',
+         'Garanție scrisă: %s %s Condiția e protocolul complet, cu ședințele la intervalele recomandate; garanția înseamnă ședințe gratuite în plus, nu bani înapoi.'
+         % (GUARANTEE[0].lower() + GUARANTEE[1:], GUARANTEE_PK)),
+    ]
+    out.append(('Cum mă programez la epilare laser?',
+                'Online, pe site: alegi pachetul, apoi ziua și ora primei ședințe. Planul ședințelor următoare îl stabilim la prima ședință.'))
+    if RESCHED:
+        out.append(('Ce se întâmplă dacă nu pot ajunge la o ședință?',
+                    '%s Garanția cere ședințele la intervalele recomandate, fără pauze nereprogramate, de aceea contează să ne anunți.' % RESCHED))
+    return [{'q': q, 'a': a} for q, a in out]
+def epi_block():
+    """„Full Body sau mai multe zone?” and „Piele sensibilă?”, right under the buy box: the numbers and the device, plainly"""
+    c = epi_cmp(); fb, ia, rs = c['fb'], c['ia'], c['rows']
+    tr = lambda a, b, cls='': '<tr%s><th scope="row">%s</th><td>%s</td></tr>' % (' class="%s"' % cls if cls else '', a, b)
+    table = ('<table class="tp-epc-t"><caption>Prețul de listă al unei vizite, pe zone</caption><tbody>%s</tbody></table>' % ''.join([
+        tr(e(rs[0]['label']), nlei(rs[0]['full'])), tr(e(rs[1]['label']), nlei(rs[1]['full'])), tr(e(rs[2]['label']), nlei(rs[2]['full'])),
+        tr('3 zone, o vizită', nlei(c['three']), 'sum'), tr('+ ' + e(rs[3]['label']), nlei(rs[3]['full'])), tr('4 zone, o vizită', nlei(c['four']), 'sum'),
+        tr('Full Body, în pachetul de %d' % fb['n'], nlei(c['fbs']) + ' ședința', 'fb')]))
+    tick = '<i aria-hidden="true">%s</i>' % icon('check')
+    return ('<section class="tp-s tp-epc" id="full-body-sau-zone"><div class="wrap"><div class="tp-epc-g">'
+            '<article class="tp-epc-c rv"><h2>Full Body sau <em>mai multe zone?</em></h2>'
+            '<p class="tp-epc-a">De la 3 zone în sus, Full Body costă mai puțin pe vizită: %s ședința, tot corpul, fără față.</p>%s'
+            '<p class="tp-epc-n">Full Body: %d ședințe, %s. Doar %s: %d ședințe, %s (%s ședința).</p></article>'
+            '<article class="tp-epc-c rv"><h2>Piele <em>sensibilă?</em></h2>'
+            '<p class="tp-epc-a">Elysion Pro U e echipament medical certificat, pentru orice fototip de piele, cu răcire activă.</p>'
+            '<ul class="tp-gar-l">%s</ul>'
+            '<p class="tp-epc-n">La prima ședință verificăm pielea și firul și setăm parametrii pe pielea ta.</p></article>'
+            '</div></div></section>') % (
+        nlei(c['fbs']), table, fb['n'], nlei(fb['price']), ia['word'], ia['n'], nlei(ia['price']), nlei(c['ias']),
+        ''.join('<li>%s<span>%s</span></li>' % (tick, e(t)) for t in EPI_SKIN))
+EPI_CSS = ('.tp-epc .tp-epc-g{display:grid;gap:16px}.tp-epc-c{display:grid;gap:14px;align-content:start;min-width:0;padding:clamp(22px,4.4vw,40px);border-radius:28px;'
+           'background:var(--tint)}.tp-epc-c h2{margin:0;font-size:clamp(1.7rem,4.4vw,2.4rem);font-weight:700;letter-spacing:-.035em;line-height:1.06;color:var(--ink)}'
+           '.tp-epc-a{margin:0;font-size:clamp(1.04rem,2vw,1.18rem);font-weight:500;letter-spacing:-.014em;line-height:1.42;color:var(--ink)}'
+           '.tp-epc-n{margin:0;font-size:14.5px;line-height:1.5;color:var(--mu)}.tp-epc .tp-gar-l{margin:0}'
+           '.tp-epc-t{width:100%;border-collapse:collapse;font-size:15.5px;font-variant-numeric:tabular-nums}.tp-epc-t caption{caption-side:top;text-align:left;'
+           'padding:0 0 6px;font-size:13.5px;font-weight:600;color:var(--mu)}.tp-epc-t th,.tp-epc-t td{padding:9px 0;border-bottom:1px solid var(--ln2);'
+           'font-weight:500;color:var(--ink2)}.tp-epc-t th{text-align:left}.tp-epc-t td{text-align:right;white-space:nowrap;padding-left:12px}'
+           '.tp-epc-t .sum th,.tp-epc-t .sum td{font-weight:650;color:var(--ink)}.tp-epc-t .fb th,.tp-epc-t .fb td{border-bottom:0;padding-top:12px;'
+           'font-weight:700;color:var(--teal2)}@media (min-width:860px){.tp-epc .tp-epc-g{grid-template-columns:1fr 1fr;gap:20px}}')
 def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
     i = x['id']
     hx = R_HERO + i + '.webp'
@@ -1035,6 +1110,10 @@ def faq_of(x):
     own = [f for f in x.get('faq') or [] if not re.search(r'Arad|[Uu]nde se face|costă|[Pp]reț', f['q'])]
     rank = lambda f: 0 if 'ședințe' in f['q'] else 1 if re.search(r'Doare|durere', f['q']) else 2 if re.search(r'[Cc]ând|durează', f['q']) else 3
     own = sorted(own, key=rank)[:5 if x.get('guarantee') else 3]
+    # (the laser, 3.12: Full Body against several zones, sensitive skin, the guarantee, booking, a missed session, right after the price)
+    if x['id'] == 'epilare':
+        return [{'q': 'Cât costă %s în %s?' % (qname(x), in_cities(x)), 'a': cost_answer(x)}] + epi_qa() + own + \
+               [{'q': 'Unde se face %s în %s?' % (qname(x), in_cities(x)), 'a': where_answer(x)}]
     if x.get('guarantee'):
         own.append({'q': 'Aveți garanție la %s?' % qname(x), 'a': 'Da, garanție scrisă. %s %s Garanția înseamnă ședințe gratuite în plus, nu bani înapoi.' % (GUARANTEE, GUARANTEE_PK)})
     return [{'q': 'Cât costă %s în %s?' % (qname(x), in_cities(x)), 'a': cost_answer(x)}] + own + \
@@ -1163,6 +1242,12 @@ def llms():
             if x.get('guarantee'): dev += ' Garanție scrisă: ' + GUARANTEE[0].lower() + GUARANTEE[1:]
             L.append('- [%s](%stratament-%s): %s. %s%s %s %s' % (LNAME.get(i, x['name']), SITE, i, 'doar în Timișoara' if x['cities'] == ['Timișoara'] else 'în Timișoara și Arad',
                      dur, dev, ' '.join(p for p in (online_fixed_txt(x), price_list_txt(x)) if p), ses))
+            # (the laser, 3.12: the same facts as its page's questions, in plain sentences an AI answer can quote)
+            if i == 'epilare':
+                c = epi_cmp()
+                L.append('  - Pentru Full Body: %d ședințe, %s (%s/ședință), tot corpul, fără față, cu garanție scrisă.' % (c['fb']['n'], nlei(c['fb']['price']), nlei(c['fbs'])))
+                L.append('  - Doar pentru %s: %d ședințe, %s (%s/ședință), ambele zone în aceeași vizită.' % (c['ia']['word'], c['ia']['n'], nlei(c['ia']['price']), nlei(c['ias'])))
+                L.extend('  - %s %s' % (f['q'], f['a']) for f in epi_qa())
     L += ['', '## Pagini', '', '- [Prețuri](%spreturi): lista completă de prețuri' % SITE, '- [Oferte](%soferte): ofertele de azi, cu plata online' % SITE,
           '- [Rezultate](%srezultate): rezultate reale, înainte și după' % SITE, '- [Echipa](%sechipa)' % SITE, '']
     out = '\n'.join(re.sub(r'\s+$', '', l).replace('\u00a0', ' ') for l in L)
@@ -1204,6 +1289,8 @@ def page(x):
     out.append(hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz))
     # (the laser, 2.12: its two packages as banners right under the buy box; v2/pp.js puts them in, from v2/shop.js)
     if epi: out.append('<section class="tp-s tp-pk-s" id="pachet" hidden><div class="wrap"></div></section>')
+    # (search, 3.12: Full Body or several zones, sensitive skin; the numbers and the device, in plain words, near the top)
+    if epi: out.append('<style>%s</style>' % EPI_CSS + epi_block())
 
     # ---- 2. what it does, in three tiles (not in the lean page: the hero's bullets say it)
     if not LEAN: out.append('<section class="tp-s tp-what"><div class="wrap">%s<div class="tp-tiles">%s</div></div></section>' % (
