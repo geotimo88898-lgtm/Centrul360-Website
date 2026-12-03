@@ -125,11 +125,14 @@ async function ingestLead(lead, leadgenId, pageAccessToken, formIdHint, opts) {
   }
   // a form selling one of the clinic's machines (the owner, 24.11: the Elysion Pro U laser, to salons): its leads are the
   // owner's only, in Pipeline → Aparate; no welcome, no offer, no team alert (portal-leads.js isDeviceLead)
-  const device = /v[aâ]nzare|vand|vând/i.test(String(form.name || '')) && /elysion|aparat|laser/i.test(String(form.name || ''));
+  // (a form the sale's job registered says so itself: kind 'b2b', api/_lib/ads-once.js; the name is the fallback)
+  const device = form.kind === 'b2b' || (/v[aâ]nzare|vand|vând/i.test(String(form.name || '')) && /elysion|aparat|laser/i.test(String(form.name || '')));
   const offers = (await loadOffers(readJSON, writeJSON)).filter((o) => o.active !== false);
   // what the person answered ("Oraș: Arad") says the city better than the form's name
   const city = (card && card.city) || form.location || detectCity(answers.join(" · ")) || detectCity(text);
-  const offer = lf || card || device ? null : (form.offerId && offers.find((o) => o.id === form.offerId)) || detectOffer(offers, text, city);
+  // noDetect: a form whose offer was looked for and is not in Oferte (api/_lib/form-offer-once.js): no guess from the words
+  // (a guess picked HIFU Gușă for any form with „HIFU” in its name); its leads keep the form's name and the alert says it
+  const offer = lf || card || device ? null : (form.offerId && offers.find((o) => o.id === form.offerId)) || (form.noDetect ? null : detectOffer(offers, text, city));
   const only = offer && Array.isArray(offer.locations) && offer.locations.length === 1 ? offer.locations[0] : '';
   const location = city || (only === 'arad' ? 'Arad' : only === 'timisoara' ? 'Timișoara' : DEFAULT_LOCATION);
 

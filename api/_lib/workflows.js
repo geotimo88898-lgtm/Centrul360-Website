@@ -16,7 +16,7 @@
 // A template not yet approved for that number, or WhatsApp not connected: logged, nothing sent.
 
 const crypto = require('crypto');
-const { readJSON, writeJSON, readJSONTagged, writeJSONIf, createOnce, removeBinary } = require('./store');
+const { readJSON, writeJSON, readJSONTagged, writeJSONIf, createOnce, removeBinary, readBinary } = require('./store');
 const WA = require('./whatsapp');
 const { sendWhatsApp } = WA;
 const WT = require('./wa-templates');
@@ -709,7 +709,7 @@ async function sendTemplate(wa, templateId, from, phone, v, opts) {
   if (!WT.approvedFor(tpl, n.wabaId)) return { why: 'șablonul „' + tpl.label + '” nu e aprobat de Meta pentru numărul ' + city, city, pending: /PENDING|IN_REVIEW/i.test(String((tpl.meta[n.wabaId] || {}).status || '')) };
   const r = await sendWhatsApp({ phone, template: (tpl.meta[n.wabaId] || {}).name || tpl.name, language: tpl.language || 'ro', params: (tpl.map || []).map((k) => v[k] || '-'), from: city, headerImagePath: WT.imageOf(tpl), headerLocation: tpl.headerType === 'LOCATION' });
   if (r.sent && !(opts && opts.nolog)) await logSent(tpl, phone, r.fromCity || city, r.id, v, opts && opts.appt, opts && opts.akey);
-  return r.sent ? { sent: true, city: r.fromCity || city, label: tpl.label } : { why: 'Meta a refuzat (' + r.error + ')', city };
+  return r.sent ? { sent: true, city: r.fromCity || city, label: tpl.label, id: r.id || '' } : { why: 'Meta a refuzat (' + r.error + ')', city };
 }
 const cityOf = (ctx) => (ctx.appointment && ctx.appointment.location) || (ctx.lead && ctx.lead.location) || '';
 // A booking made on the site gets, in place of the confirmation („Reamintiri · Confirmare · <oraș>”), the message that
@@ -736,42 +736,86 @@ function siteSwap(wa, id, ctx, from) {
 // offer of one city only for the leads of that city. A lead from a form of the site gets the templates marked
 // "Lead de pe site" (key 'site'), from the city it picked. What happened is written on the lead (Pipeline → its history):
 // sent, or why not (a template not approved by Meta yet is skipped). Never throws.
-async function welcome(lead) {
+// opts.source: where she came from now (a lead typed at the desk who then filled a form gets the form's welcome, 3.12);
+// opts.lock: another lock name (a message the owner asked to send again by hand, api/_lib/lead-resend-once.js).
+// Returns { sent, notes, why }: why = the reason no message went (also written on the lead, never silent, 3.12).
+const WELCOME_STUCK_MS = 5 * 60e3;
+async function welcome(lead, opts) {
+  const o = opts || {};
+  const out = { sent: 0, notes: [], why: '', ids: [] };
+  const say = async (why) => {
+    out.why = why;
+    try {
+      const leads = await readJSON(LEADS_KEY, []);
+      const l = leads.find((x) => x.id === lead.id);
+      if (!l) return;
+      const text = 'Niciun mesaj automat de lead nou: ' + why;
+      // once per reason (the same lead read again does not write it twice)
+      if ((l.activities || []).some((a) => a.author === 'WhatsApp automat' && a.text === text)) return;
+      (l.activities = l.activities || []).push({ id: uid(), type: 'note', text, author: 'WhatsApp automat', at: nowISO() });
+      await writeJSON(LEADS_KEY, leads);
+    } catch (e) { console.error('workflows.welcome note:', e.message); }
+  };
   try {
-    if (!lead || !lead.phone || !['facebook', 'site'].includes(lead.source)) return;
+    const source = o.source || (lead && lead.source);
+    if (!lead || !['facebook', 'site'].includes(source)) return out;
+    if (!lead.phone || /^(ig|fb):/.test(String(lead.phone)) || String(lead.phone).replace(/\D/g, '').length < 6) { await say('fără număr de telefon'); return out; }
     let key, cities = ['Timișoara', 'Arad'];
-    if (lead.source === 'site') key = 'site';
+    if (source === 'site') key = 'site';
     else {
-      if (!lead.interest) return;
+      if (!lead.interest) { await say('fără procedură'); return out; }
       const offers = await require('./offers').loadOffers(readJSON);
-      const offer = offers.find((o) => fold(o.title) === fold(lead.interest) || o.key === lead.interest);
-      if (!offer) return;
+      const offer = offers.find((x) => fold(x.title) === fold(lead.interest) || x.key === lead.interest);
+      if (!offer) { await say('„' + String(lead.interest).slice(0, 60) + '” nu e o ofertă din Oferte (formularul nu e legat de ofertă)'); return out; }
       key = offer.key;
       cities = [...new Set((offer.locations || []).map((l) => (/arad/i.test(l) ? 'Arad' : 'Timișoara')))];
-      if (cities.length === 1 && lead.location && lead.location !== cities[0]) return;
+      if (!cities.length) cities = ['Timișoara', 'Arad'];
+      if (cities.length === 1 && lead.location && lead.location !== cities[0]) { await say('oferta e doar în ' + cities[0]); return out; }
     }
     const wa = { tpls: (await WT.load()).templates, cfg: await WA.loadConfig() };
     const tpls = wa.tpls.filter((t) => (t.leadOffers || []).includes(key));
-    if (!tpls.length) return;
+    if (!tpls.length) { await say(key === 'site' ? 'niciun șablon „Lead de pe site”' : 'oferta nu are șablon „Se trimite singur la lead nou”'); return out; }
     const settings = (await loadDoc()).settings || {};
     const v = vars({ lead }, settings);
     const notes = [];
     let refused = '';
     for (const t of tpls) {
-      const r = await sendOnce('lead|' + lead.id + '|' + t.id, () => sendTemplate(wa, t.id, lead.location || cities[0], lead.phone, v));
+      const lockKey = (o.lock ? o.lock + '|' : 'lead|') + lead.id + '|' + t.id;
+      const send = () => sendTemplate(wa, t.id, lead.location || cities[0], lead.phone, v);
+      let r = await sendOnce(lockKey, send);
+      // the lock is there but nothing went: a request cut between the lock and the send (3.12) leaves it behind forever.
+      // From 5 minutes to 2 days old and no line of it on the lead: the lock is dropped and the message goes now (an older
+      // one is a welcome of long ago, written before its template was renamed: not sent twice)
+      if (r.dup && !(await welcomeNoted(lead.id, t.label))) {
+        const path = 'locks/wa/' + markKey(lockKey) + '.txt';
+        const raw = await readBinary(path).catch(() => null);
+        const at = raw ? Date.parse(String(raw).split(' ').pop()) : 0;
+        if (at && Date.now() - at > WELCOME_STUCK_MS && Date.now() - at < 2 * 864e5) { await removeBinary(path).catch(() => {}); r = await sendOnce(lockKey, send); }
+      }
       if (r.dup) continue; // the same lead read twice (webhook and the forms' reading): it went already
       notes.push(r.sent ? 'WhatsApp de bun venit trimis („' + t.label + '”, de pe numărul ' + r.city + ')' : 'Mesajul de bun venit n-a plecat: ' + r.why);
+      if (r.sent) { out.sent++; if (r.id) out.ids.push(r.id); } else out.why = r.why || '';
       if (!r.sent && /^Meta a refuzat/.test(r.why || '')) refused = r.why;
     }
+    out.notes = notes;
     const leads = await readJSON(LEADS_KEY, []);
     const l = leads.find((x) => x.id === lead.id);
-    if (!l) return;
+    if (!l) return out;
     notes.forEach((text) => (l.activities = l.activities || []).push({ id: uid(), type: 'note', text, author: 'WhatsApp automat', at: nowISO() }));
-    await writeJSON(LEADS_KEY, leads);
+    if (notes.length) await writeJSON(LEADS_KEY, leads);
     if (refused) await require('../portal-leads').markUndelivered(lead.phone, refused);
   } catch (err) {
     console.error('workflows.welcome error:', err.message);
+    out.why = out.why || err.message;
   }
+  return out;
+}
+// a line on the lead says this welcome went (or why not)
+async function welcomeNoted(leadId, label) {
+  try {
+    const l = (await readJSON(LEADS_KEY, [])).find((x) => x.id === leadId);
+    return !!l && (l.activities || []).some((a) => a.author === 'WhatsApp automat' && String(a.text || '').includes('„' + label + '”'));
+  } catch (e) { return true; }
 }
 
 // "Anunță echipa": the bell in the portal and the phone (Web Push) of everyone picked, plus, if

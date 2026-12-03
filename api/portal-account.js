@@ -7,7 +7,8 @@
 //   photo_set {dataUrl} / photo_delete   (a square JPEG made in the browser)
 //   prefs     {prefs}                    (accent colour, start page, text size, motion)
 //   push_key                             → the key a device needs to turn on notifications + how many are on
-//   push_on   {sub, device} / push_off {endpoint}   (notifications on this phone / computer, _lib/push.js)
+//   push_on   {sub, device, install} / push_off {endpoint}   (notifications on this phone / computer, _lib/push.js)
+//   push_status {endpoint} / push_test {endpoint}   (this device: known, last notification shown; a test to it only)
 //
 // Staff accounts live in data/employees.json, so whatever someone changes here (name, user, photo)
 // shows up in the owner's Echipa right away. The owner's bootstrap login (ADMIN_USERNAME /
@@ -78,11 +79,24 @@ module.exports = async (req, res) => {
     const store = { readJSON, writeJSON };
     if (action === 'push_key') { res.status(200).json({ ok: true, key: await push.publicKey(store), devices: await push.devicesOf(store, acc.id) }); return; }
     if (action === 'push_on') {
-      const r = await push.subscribe(store, acc.id, body.sub, body.device);
+      const r = await push.subscribe(store, acc.id, body.sub, body.device, body.install);
       // the push service dropped this subscription: the device makes a new one (portal-notif.js pushOn)
       if (r === 'dead') { res.status(200).json({ ok: true, dead: true, devices: await push.devicesOf(store, acc.id) }); return; }
       if (!r) return fail(400, 'invalid_subscription');
       res.status(200).json({ ok: true, devices: await push.devicesOf(store, acc.id) });
+      return;
+    }
+    // this device as the server sees it: registered to this account, and the last notification it really showed
+    if (action === 'push_status') { res.status(200).json(Object.assign({ ok: true }, await push.deviceState(store, acc.id, String(body.endpoint || '')))); return; }
+    if (action === 'push_test' && body.endpoint) {
+      // the Test button (3.12): to this device only, at most once every 20 seconds per account
+      const tested = await readJSON('data/push-tested.json', {});
+      const last = (tested._button || {})[acc.id];
+      if (last && Date.now() - Date.parse(last) < 20e3) { res.status(200).json({ ok: true, sent: 0, wait: true }); return; }
+      tested._button = Object.assign({}, tested._button, { [acc.id]: new Date().toISOString() });
+      await writeJSON('data/push-tested.json', tested, { quiet: true });
+      const sent = await push.sendPush(store, [acc.id], { title: 'Centrul360 · test', body: 'Așa vei primi leadurile noi pe acest telefon.', url: '/', tag: 'test-' + Date.now(), only: String(body.endpoint) });
+      res.status(200).json({ ok: true, sent });
       return;
     }
     if (action === 'push_test') {

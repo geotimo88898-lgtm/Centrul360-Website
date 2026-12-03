@@ -49,7 +49,14 @@ self.addEventListener('push', (event) => {
     silent: !!data.quiet,
     vibrate: data.quiet ? undefined : [120, 60, 120], // a silent notification can't vibrate (it would throw)
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  // every push shows a notification (iOS stops the pushes of a web app that receives one silently), then answers with its
+  // receipt: the server knows this phone really showed it (api/push-seen.js; 3.12, a 201 from Apple and nothing on screen)
+  const seen = () => (data.r && /^[0-9a-f]{16}$/.test(data.r)
+    ? fetch('https://admin.centrul360.com/api/push-seen?r=' + data.r + '&t=' + encodeURIComponent(String(data.tag || '').slice(0, 60)), { method: 'POST', mode: 'no-cors', keepalive: true }).catch(() => {})
+    : Promise.resolve());
+  event.waitUntil(self.registration.showNotification(title, options)
+    .catch(() => self.registration.showNotification(title, { body: options.body, data: options.data, tag: options.tag })) // an option this phone refuses: the plain one
+    .then(seen));
 });
 
 self.addEventListener('notificationclick', (event) => {

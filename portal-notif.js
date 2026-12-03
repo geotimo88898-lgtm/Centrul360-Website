@@ -83,6 +83,14 @@
     const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
     return os + (br ? ' · ' + br : '');
   }
+  // this app on this device, one id kept here: a new subscription of the same phone replaces its old one on the server
+  function installId() {
+    try {
+      let id = localStorage.getItem('c360_install');
+      if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^\w-]/g, ''); localStorage.setItem('c360_install', id); }
+      return id;
+    } catch (e) { return ''; }
+  }
   async function pushOn(quiet) {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') throw new Error('denied');
@@ -90,12 +98,12 @@
     const reg = await swReady();
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(k) });
-    const r = await K.api('/api/portal-account', { action: 'push_on', sub: sub.toJSON(), device: deviceName() });
+    const r = await K.api('/api/portal-account', { action: 'push_on', sub: sub.toJSON(), device: deviceName(), install: installId() });
     // the push service had dropped this one (nothing reached the phone though it said „pornite”, 3.12): a fresh one
     if (r && r.dead) {
       await sub.unsubscribe().catch(() => {});
       sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(k) });
-      await K.api('/api/portal-account', { action: 'push_on', sub: sub.toJSON(), device: deviceName() });
+      await K.api('/api/portal-account', { action: 'push_on', sub: sub.toJSON(), device: deviceName(), install: installId() });
     }
     if (!quiet) K.api('/api/portal-account', { action: 'push_test', device: deviceName() }).catch(() => {});
   }
@@ -131,7 +139,22 @@
       // on (or allowed and only the subscription missing: made now, without asking): one quiet line, with the way off
       if (!st.sub) { box.hidden = true; box.innerHTML = ''; pushOn(true).catch(() => {}); return; }
       box.hidden = false;
-      box.innerHTML = '<p class="nt-push-on">' + icon('bell') + '<span>Notificările sunt pornite pe acest dispozitiv.</span><button type="button" class="k-btn is-ghost is-sm" data-push="off">Oprește</button></p>';
+      box.innerHTML = '<p class="nt-push-on">' + icon('bell') + '<span>Notificările sunt pornite pe acest dispozitiv.<br><small class="nt-push-seen">…</small></span><button type="button" class="k-btn is-ghost is-sm" data-push="test">Test</button><button type="button" class="k-btn is-ghost is-sm" data-push="off">Oprește</button></p>';
+      // what the server knows of this very phone: the last notification it really showed (portal-sw.js receipt, 3.12)
+      const line = box.querySelector('.nt-push-seen');
+      const say = (st2) => {
+        if (!line) return;
+        const t = st2 && st2.lastShown ? new Date(st2.lastShown) : null;
+        line.textContent = !st2 ? '' : !st2.known ? 'Telefonul se reînregistrează…' : t ? 'Ultima notificare primită aici: ' + t.toLocaleString('ro-RO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Apasă Test: o notificare trebuie să apară în câteva secunde.';
+      };
+      K.api('/api/portal-account', { action: 'push_status', endpoint: st.sub.endpoint }).then((x) => { if (x && !x.known) pushOn(true).catch(() => {}); say(x); }).catch(() => say(null));
+      box.querySelector('[data-push="test"]').addEventListener('click', (ev) => K.busy(ev.currentTarget, async () => {
+        try {
+          const x = await K.api('/api/portal-account', { action: 'push_test', endpoint: st.sub.endpoint, device: deviceName() });
+          K.ui().toast(x && x.sent ? 'Trimisă. Dacă nu apare în 30 de secunde, apasă Oprește și pornește-le din nou.' : 'Nu am putut trimite. Apasă Oprește și pornește-le din nou.', x && x.sent ? 'info' : 'error');
+          setTimeout(() => K.api('/api/portal-account', { action: 'push_status', endpoint: st.sub.endpoint }).then(say).catch(() => {}), 8000);
+        } catch (e) { K.ui().toast('Nu am putut trimite testul. Încearcă din nou.', 'error'); }
+      }));
       box.querySelector('[data-push="off"]').addEventListener('click', (ev) => K.busy(ev.currentTarget, async () => {
         try {
           const endpoint = st.sub.endpoint;

@@ -317,10 +317,11 @@ async function pushDiag() {
   const P = require('./_lib/push'), L = require('./portal-leads'), N = require('./_lib/notify');
   const [subs, log, emps, pend, dead] = await Promise.all([store.readJSON(P.SUBS_KEY, []), store.readJSON(P.LOG_KEY, []), store.readJSON('data/employees.json', []),
     store.readJSON(require('./_lib/fb-leads').PENDING_KEY, {}), store.readJSON(P.DEAD_KEY, [])]);
+  const shown = (await store.readJSON(P.SEEN_KEY, {}).catch(() => ({}))) || {}; // the last notification each device really showed
   const owners = new Set(['admin'].concat(await N.ownerIds(store)));
   const short = (id) => String(id).slice(0, 8);
   const who = (id) => { const e = (emps || []).find((x) => x.id === id); return { id: short(id), role: id === 'admin' ? 'admin (login comun)' : (e && e.role) || '?', owner: owners.has(id),
-    devices: (subs || []).filter((x) => x.employeeId === id).map((x) => ({ device: x.device || '', since: x.at || '' })) }; };
+    devices: (subs || []).filter((x) => x.employeeId === id).map((x) => ({ device: x.device || '', since: x.at || '', install: !!x.install, lastShown: (shown[P.receipt(x.endpoint)] || {}).at || '' })) }; };
   const per = {};
   for (const city of ['Timișoara', 'Arad']) per[city] = (await L.alertIds({ location: city, interest: '' })).map(who);
   const allSubs = {};
@@ -329,6 +330,14 @@ async function pushDiag() {
   return { recipients: per, subscriptionsByAccount: allSubs, droppedDevices: (dead || []).length,
     sends: (log || []).slice(0, 40).map((x) => ({ at: x.at, tag: String(x.tag || '').replace(/^(lead-[0-9a-f]{8})[0-9a-f-]*/, '$1'), to: shortMap(x.to), errors: (x.errors || []).map((e) => ({ id: short(e.id), host: e.host, device: e.device, code: e.code, why: e.why })) })),
     pendingLeads: Object.values(pend || {}).map((x) => ({ at: x.at, formId: x.formId, tries: x.tries })) };
+}
+
+// the leads' audit (3.12: alerts, forms, messages; api/_lib/lead-audit.js): the forms our running ads send into and what
+// a lead of each gets, the owner's devices and WhatsApp channel, the day's leads (ids only) and what is wrong
+async function leadsDiag() {
+  const AM = require('./ads-manager');
+  const { conn, problem } = await AM.connection();
+  return require('./_lib/lead-audit').audit({ conn: problem ? null : conn });
 }
 
 async function activity(days) {
@@ -421,7 +430,7 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'method' }); return; }
   const q = req.query || {};
-  const what = ['ads', 'pay', 'once', 'transit', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset', 'gads', 'gaql', 'push'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'transit', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset', 'gads', 'gaql', 'push', 'leads'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
@@ -433,11 +442,11 @@ module.exports = async (req, res) => {
   if (what === 'gaql') { try { gq = Buffer.from(String(q.q || ''), 'base64url').toString('utf8').trim(); } catch (e) { gq = ''; } }
   if (what === 'gaql' && !/^select\s/i.test(gq)) { res.status(400).json({ error: 'q' }); return; }
   const gqKey = gq ? require('crypto').createHash('sha256').update(gq).digest('hex').slice(0, 16) : '';
-  const name = 'data/claude-report/' + what + (what === 'push' || what === 'live' || what === 'transit' || what === 'store' || what === 'calendar' || what === 'gads' ? '' : what === 'gaql' ? '-' + gqKey : '-' + (what === 'ads' || what === 'funnel' ? period : what === 'once' ? job : what === 'creative' || what === 'form' || what === 'adset' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
+  const name = 'data/claude-report/' + what + (what === 'push' || what === 'leads' || what === 'live' || what === 'transit' || what === 'store' || what === 'calendar' || what === 'gads' ? '' : what === 'gaql' ? '-' + gqKey : '-' + (what === 'ads' || what === 'funnel' ? period : what === 'once' ? job : what === 'creative' || what === 'form' || what === 'adset' ? adId : days)) + (what === 'paydiag' && q.ask === '1' ? '-ask' : '') + '.json';
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
-    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'push' || what === 'once' || what === 'transit' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' || what === 'cardsales' || what === 'activity' || what === 'adset' || what === 'gads' || what === 'gaql' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'transit' ? await transit() : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : what === 'activity' ? await activity(Math.min(days, 7)) : what === 'adset' ? await adset(adId) : what === 'gads' ? await gads() : what === 'gaql' ? await gaql(gq) : what === 'push' ? await pushDiag() : await pay(days);
+    if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'push' || what === 'leads' || what === 'once' || what === 'transit' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' || what === 'cardsales' || what === 'activity' || what === 'adset' || what === 'gads' || what === 'gaql' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
+    const answer = what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'transit' ? await transit() : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : what === 'activity' ? await activity(Math.min(days, 7)) : what === 'adset' ? await adset(adId) : what === 'gads' ? await gads() : what === 'gaql' ? await gaql(gq) : what === 'push' ? await pushDiag() : what === 'leads' ? await leadsDiag() : await pay(days);
     const sealed = await seal({ what, period: what === 'ads' || what === 'funnel' ? period : undefined, days: what === 'pay' || what === 'paydiag' || what === 'cardsales' || what === 'activity' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);

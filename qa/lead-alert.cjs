@@ -23,13 +23,16 @@ const pushed = [];
 fake(path.join(LIB, 'push.js'), quiet({ async sendPush(store, ids, msg) { pushed.push({ ids, msg }); return ids.length; } }));
 fake(path.join(LIB, 'meta-capi.js'), quiet({ soon: () => 0 }));
 let hangFlows = false; // the automations take longer than the request lives
-fake(path.join(LIB, 'workflows.js'), quiet({ async emit() { if (hangFlows) return never; }, async welcome() {}, tick: async () => 0 }));
+const welcomed = [];
+fake(path.join(LIB, 'workflows.js'), quiet({ async emit() { if (hangFlows) return never; }, async welcome(l, o) { welcomed.push({ phone: l.phone, source: (o && o.source) || l.source }); return { sent: 1 }; }, tick: async () => 0 }));
+const ownerWa = [];
+fake(path.join(LIB, 'owner-alert.js'), quiet({ async leadAlert(l, again) { ownerWa.push({ phone: l.phone, again: !!again, interest: l.interest }); return { sent: 1 }; } }));
 fake(path.join(LIB, 'offers.js'), quiet({ async loadOffers() { return [{ id: 'hg', key: 'hifu-gusa', title: 'HIFU · Gușă', active: true, locations: ['timisoara', 'arad'] }]; }, shortName: () => 'HIFU G' }));
 // Graph: the lead and its form
 const LEADS = {};
 globalThis.fetch = async (url) => {
   const u = new URL(url), id = decodeURIComponent(u.pathname.split('/').pop());
-  const body = LEADS[id] || (id === 'F1' ? { name: 'HIFU Gușă 190 · Timișoara', questions: [] } : null);
+  const body = LEADS[id] || (id === 'F1' ? { name: 'HIFU Gușă 190 · Timișoara', questions: [] } : id === 'FB2B' ? { name: 'Elysion Pro U · formular saloane', questions: [] } : null);
   return { ok: !!body, status: body ? 200 : 404, json: async () => body || { error: { message: 'not found' } } };
 };
 const FL = require(path.join(LIB, 'fb-leads.js'));
@@ -39,7 +42,7 @@ const bell = () => (mem.get('data/notifications.json') || []).filter((x) => x.ki
 const leads = () => mem.get('data/leads.json') || [];
 const pending = () => Object.keys(mem.get(FL.PENDING_KEY) || {});
 const agePending = () => { const p = mem.get(FL.PENDING_KEY) || {}; Object.values(p).forEach((x) => { x.at = new Date(Date.now() - 5 * 60e3).toISOString(); }); mem.set(FL.PENDING_KEY, p); };
-const lead = (id, phone, name) => (LEADS[id] = { id, form_id: 'F1', created_time: new Date(Date.now() - 30e3).toISOString(), ad_name: 'HIFU Gușă', campaign_name: 'TM HIFU G · hifu gușă',
+const lead = (id, phone, name, form) => (LEADS[id] = { id, form_id: form || 'F1', created_time: new Date(Date.now() - 30e3).toISOString(), ad_name: 'HIFU Gușă', campaign_name: 'TM HIFU G · hifu gușă',
   field_data: [{ name: 'full_name', values: [name] }, { name: 'phone_number', values: [phone] }] });
 const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r('CUT'), ms))]);
 
@@ -107,6 +110,27 @@ const race = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(() => r('
   const fs = require('fs');
   const w = fs.readFileSync(path.join(__dirname, '..', 'cf', 'worker.js'), 'utf8');
   ok(/\/api\/leads-tick/.test(w) && fs.existsSync(path.join(__dirname, '..', 'api', 'leads-tick.js')), 'the minute clock runs api/leads-tick.js');
+
+  // 7. every lead's new-lead message and the owner's WhatsApp (3.12, second round)
+  const wn = (ph) => welcomed.filter((x) => x.phone === ph).length;
+  ok(wn('0722000001') === 1, 'a plain lead gets her new-lead message');
+  ok(wn('0722000002') === 1, 'a lead cut before her message gets it when taken again (' + wn('0722000002') + ')');
+  ok(wn('0722000003') === 1, 'a lead cut while saving gets it once finished');
+  ok(welcomed.some((x) => x.phone === '0722000004' && x.source === 'facebook'), 'a lead typed at the desk who fills a form gets the form\'s message');
+  ok(['0722000001', '0722000002', '0722000003'].every((ph) => ownerWa.some((x) => x.phone === ph && !x.again)) && ownerWa.some((x) => x.phone === '0722000004' && x.again), 'every lead goes to the owner\'s WhatsApp too (new and back)');
+  // the machine's sale form (kind b2b, whatever its name): the owner's lead, no clinic message, no clinic team
+  const fd = mem.get('data/fb-forms.json');
+  fd.forms.FB2B = { name: 'Elysion Pro U · formular saloane', kind: 'b2b', questions: [], location: '' };
+  mem.set('data/fb-forms.json', fd);
+  mem.set('data/employees.json', [{ id: 'own1', role: 'admin', name: 'Owner' }, { id: 'mtm', role: 'manager', manages: ['Timișoara'] }]);
+  pushed.length = 0;
+  lead('L9', '0722000009', 'Salon Test', 'FB2B');
+  t = await FL.processLeadgenEvent({ leadgen_id: 'L9', form_id: 'FB2B' }, 'tok');
+  const l9 = leads().find((l) => l.phone === '0722000009');
+  ok(!!l9 && /^Aparate/.test(l9.interest), 'a b2b form\'s lead is the machine\'s sale (' + (l9 && l9.interest) + ')');
+  ok(wn('0722000009') === 0, 'no clinic message to the salon');
+  const to9 = pushed.flatMap((x) => x.ids);
+  ok(to9.includes('own1') && to9.includes('admin') && !to9.includes('mtm') && ownerWa.some((x) => x.phone === '0722000009'), 'the owner hears (push and WhatsApp), not the clinic\'s manager');
 
   console.log(bad ? bad + ' FAIL' : 'all ok');
   process.exit(bad ? 1 : 0);

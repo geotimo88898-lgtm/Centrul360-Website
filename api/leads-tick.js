@@ -17,7 +17,15 @@ module.exports = async (req, res) => {
       const waiting = Object.keys((await readJSON(FL.PENDING_KEY, {})) || {}).length;
       n = waiting ? await FL.recoverPending(await require('./_lib/facebook').loadConnection(readJSON)) : 0;
     }
-    res.status(200).json({ ok: true, leads: n || 0 });
+    // the once-only fixes of 3.12 (each one read and done once finished): the new forms tied to their own offers, and the
+    // new-lead message George asked to send again by hand
+    const once = {};
+    for (const [k, m] of [['forms', './_lib/form-offer-once'], ['resend', './_lib/lead-resend-once']]) {
+      try { const r = await require(m).run(); if (r && !r.skipped) once[k] = true; } catch (e) { console.error('leads-tick ' + k, e.message); }
+    }
+    // the owner's WhatsApp for every lead (api/_lib/owner-alert.js): its template made and sent to Meta ahead of the leads
+    if (req.query && req.query.full) await require('./_lib/owner-alert').template().catch((e) => console.error('owner-alert template', e.message));
+    res.status(200).json({ ok: true, leads: n || 0, once });
   } catch (err) {
     console.error('leads-tick', err.message);
     res.status(200).json({ ok: false, error: err.message });

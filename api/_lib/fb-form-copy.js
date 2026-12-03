@@ -76,6 +76,29 @@ async function plan(store, opts) {
   return { forms: out, numbers: Object.fromEntries(T.LOCATIONS.map((c) => [c, T.pretty(nums[c] || '')])) };
 }
 
+// The offer a form's own name names (3.12, a new form for another offer): by the procedure in the name, never by a word
+// two procedures share („HIFU”). { id, title } or {} when Oferte has none (its leads then keep the form's name).
+const fold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const PROCS = [
+  [/epil|laser/, /epil/], [/laba|ochi|periocular|pleoap/, /laba|ochi|periocular|pleoap/], [/gusa|barbie/, /gusa|barbie/],
+  [/lipo/, /lipo/], [/40k|slim/, /40k|slim|cavit/], [/red sculpt/, /red sculpt|radiofrecv/], [/biolift/, /biolift/], [/full face/, /full face/],
+  [/restart/, /restart/], [/ems|tonifi/, /\bems\b|tonifi/], [/celulit/, /celulit/], [/abdomen|belly/, /abdomen|belly/],
+];
+async function resolveOffer(store, name, city) {
+  try {
+    const n = fold(name);
+    const rule = PROCS.find(([inName]) => inName.test(n));
+    if (!rule) return {};
+    const offers = ((await require('./offers').loadOffers(store.readJSON)) || []).filter((o) => o && o.active !== false && rule[1].test(fold(o.title + ' ' + (o.key || ''))));
+    const cityId = /arad/i.test(city || '') ? 'arad' : 'timisoara';
+    const here = offers.filter((o) => !Array.isArray(o.locations) || !o.locations.length || o.locations.includes(cityId));
+    // the closest one: the most words of its title in the form's name (Full Body before Inghinal și axile)
+    const score = (o) => fold(o.title).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && n.includes(w)).length;
+    const best = here.sort((a, b) => score(b) - score(a))[0];
+    return best ? { id: best.id, title: best.title } : {};
+  } catch (e) { return {}; }
+}
+
 async function copyOne(store, id, over, opts) {
   const [doc, nums] = await Promise.all([store.readJSON(FORMS_KEY, {}), numbers(store)]);
   T.LOCATIONS.forEach((c) => { const d = T.phoneOf(over && over[c]); if (d) nums[c] = d; });
@@ -126,9 +149,15 @@ async function copyOne(store, id, over, opts) {
   const fresh = await store.readJSON(FORMS_KEY, {});
   fresh.forms = fresh.forms || {};
   const o = fresh.forms[id] || {};
-  fresh.forms[made.id] = { name: params.name, offerId: o.offerId || '', location: (opts && opts.location) || o.location || city, detected: o.detected || null, leads: 0, createdHere: now, whatsapp: num, copyOf: id,
+  // keep (a NEW form for ANOTHER offer, 3.12): never the old form's offer (the laser and laba gâștei forms, copied from the
+  // gușă form, had HIFU Gușă's: their leads would have come in as HIFU Gușă, with its welcome message); opts.offerId, or the
+  // offer its own name says (resolveOffer), or none
+  const keep = !!(opts && opts.keep);
+  const own = keep ? (opts.offerId || (await resolveOffer(store, params.name, (opts && opts.location) || city)).id || '') : '';
+  fresh.forms[made.id] = { name: params.name, offerId: keep ? own : o.offerId || '', location: (opts && opts.location) || o.location || city, detected: keep ? null : o.detected || null, leads: 0, createdHere: now, whatsapp: num, copyOf: id,
     questions: params.questions.map((q) => ({ key: q.key || q.type.toLowerCase(), label: q.label || '', type: q.type, options: q.options || [] })) };
   // what routes its leads the same way: a lead-filter or card form keeps its kind, zone and variant
+  if (keep && !own) fresh.forms[made.id].noDetect = true;
   if (!(opts && opts.keep)) ['kind', 'zone', 'variant', 'job'].forEach((k) => { if (o[k] !== undefined && o[k] !== '') fresh.forms[made.id][k] = o[k]; });
   if (!(opts && opts.keep)) fresh.forms[id] = Object.assign(o, { replacedBy: made.id });
   const p = await store.readJSON(POLL_KEY, {});
@@ -154,4 +183,4 @@ async function archive(store, id) {
   return { ok: true };
 }
 
-module.exports = { plan, copyOne, archive, swapIn, variants, SUFFIX };
+module.exports = { plan, copyOne, archive, swapIn, variants, resolveOffer, SUFFIX };

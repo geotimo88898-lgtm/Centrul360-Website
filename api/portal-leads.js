@@ -469,6 +469,7 @@ async function alertTeam(lead, returning, fromSite, alertWhat, by) {
   if (dev) {
     await notifyMany({ readJSON, writeJSON }, ids, { kind: 'lead', tone: 'info', go: 'pipeline/aparate', tag: 'lead-' + lead.id + (returning ? ':again' : ''),
       title: (returning ? 'APARAT 💼 REVENIT' : 'APARAT 💼 CERERE') + ' · ' + String(lead.interest || '').replace(/^aparate · /i, '').slice(0, 40), text: lead.name + ' · ' + (lead.phone || '') });
+    await require('./_lib/owner-alert').leadAlert(lead, returning); // his sale: on his WhatsApp too
     return;
   }
   const raw = lead.interest || ((lead.forms || []).slice(-1)[0] || {}).name || ''; // the offer, or the form's name
@@ -483,6 +484,8 @@ async function alertTeam(lead, returning, fromSite, alertWhat, by) {
     title: alertWhat && alertWhat.full ? alertWhat.full + city : (fromSite ? (returning ? 'LEAD SITE REVENIT' + city + ' 🔁' : 'LEAD SITE' + city + ' 🌐') : returning ? 'LEAD REVENIT' + city + ' 🔁' : 'LEAD' + city + ' 🔥') + (what ? ' - ' + what : ''),
     text: lead.name + (alertWhat && alertWhat.text ? ' · ' + alertWhat.text : ''),
   });
+  // the owner's second channel (3.12, two leads rang on no phone of his): a WhatsApp to his own number, after the push
+  await require('./_lib/owner-alert').leadAlert(lead, returning);
 }
 
 // a lead's alert is in the bell already (its tag, lead-<id> or lead-<id>:again, for anyone)
@@ -517,6 +520,11 @@ async function createLead({ name, phone, source, location, createdBy, email, int
       // once (a recent submission only, and only if her alert isn't in the bell yet)
       if (SELF.includes(createdBy) && Date.now() - (Date.parse(filled.sentAt) || 0) < ALERT_LATE_MS && !(await alerted(existing.id))) {
         await alertTeam(existing, (existing.activities || []).some((a) => a.type === 'returned'), createdBy === 'site-form', alertWhat, createdBy);
+      }
+      // her welcome too, if the cut came before it (3.12: taken again, rang, and never got her message): once per template
+      // and lead (workflows.welcome's lock), so a lead read twice still gets one
+      if (SELF.includes(createdBy) && welcome !== false && !isDeviceLead(existing) && Date.now() - (Date.parse(filled.sentAt) || 0) < ALERT_LATE_MS) {
+        await workflows.welcome(existing, { source: createdBy === 'site-form' ? 'site' : 'facebook' });
       }
       return { lead: withComputedFields(existing, stages), duplicate: true, same: true };
     }
@@ -565,6 +573,9 @@ async function createLead({ name, phone, source, location, createdBy, email, int
     // automations and the messages after it can take long, and a request cut there must not cost the alert (3.12)
     if (SELF.includes(createdBy)) await alertTeam(existing, true, createdBy === 'site-form', alertWhat, createdBy);
     if (!isDeviceLead(existing)) await workflows.emit('lead_created', { lead: existing, returning: true });
+    // a form filled again is a request again (George, 3.12: every lead gets its new-lead message): the welcome of the offer
+    // she chose now; one she already had for that offer does not go twice (the lock per lead and template)
+    if (SELF.includes(createdBy) && welcome !== false && !isDeviceLead(existing)) await workflows.welcome(existing, { source: createdBy === 'site-form' ? 'site' : 'facebook' });
     if (filled && filled.leadgenId && !isDeviceLead(existing)) await capi.soon(() => capi.crmSync({ leadIds: [existing.id] })); // a new Facebook lead id: its "Lead_nou"
     return { lead: withComputedFields(existing, stages), duplicate: true, reopened };
   }
