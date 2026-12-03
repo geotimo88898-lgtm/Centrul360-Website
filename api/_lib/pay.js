@@ -328,6 +328,37 @@ const KINDS = {
       return { sale: sale.id };
     },
   },
+  // the package after the payment (the owner, 3.12): she paid one treatment in the shop and moves to its area's recommended
+  // package, paying only the difference (api/_lib/shop.js upOffer: her own paid order, by its id and key, within 7 days, once).
+  // ref = the paid order. Paid → the credit is taken on the paid order (once: a second upgrade paid for the same credit is a
+  // double, the desk gives it back), a row in Încasări for the difference, the booking says „trecută la pachet” (its sum the
+  // package's, its online payment the whole), the desk hears it, Meta the Purchase of the difference
+  upgrade: {
+    async quote({ ref, input }) { return require('./shop').upQuote({ ref, input: input || {} }); },
+    async paid(o) {
+      const u = o.upgrade || {}, from = u.from || o.ref;
+      const x = await update(from, (y) => {
+        if (y.upgrade && y.upgrade.orderId) return false;
+        y.upgrade = { orderId: o.id, pack: u.pack || '', name: u.name || '', price: Number(u.price) || 0, credit: Number(u.credit) || 0, diff: r2(o.amount), paidAt: o.paidAt || nowISO() };
+      });
+      const sale = await recordSale(o, 'trecere la pachet, comanda plătită ' + from);
+      if (!x || !x.upgrade || x.upgrade.orderId !== o.id) {
+        await ring(o, 'TRECERE LA PACHET PLĂTITĂ DE DOUĂ ORI 💳', (o.name || 'O clientă') + ' a plătit diferența pentru pachet, dar creditul comenzii ' + from + ' era deja folosit (comanda ' + o.id + '). Verifică în myPOS și returnează-i ' + Math.round(o.amount) + ' lei.');
+        return { sale: sale.id, double: true, from };
+      }
+      const h = await require('./booking-holds').get(x.ref);
+      const apptId = (h && h.bookingId) || (x.result && x.result.appt) || '';
+      const a = apptId ? await upgradeBooking(apptId, o, u, sale.id) : null;
+      // (the laser's package: its stock counts it, once)
+      try { await require('./shop').epiMark(o.id, [{ id: u.pack, qty: 1 }]); } catch (e) { console.error('upgrade epil stock:', o.id, e.message); }
+      await ring(o, 'TRECUTĂ LA PACHET ' + ({ 'Timișoara': 'TM', Arad: 'AR' }[o.city] || '') + ' 💳', (o.name || 'O clientă') + ' a trecut la „' + (u.name || 'pachet') + '” (' + Math.round(Number(u.price) || 0) + ' lei): a plătit online încă ' + Math.round(o.amount) + ' lei, peste cei ' + Math.round(Number(u.credit) || 0) + ' plătiți deja.' + (a ? ' Programarea din ' + a.date + ' ' + (a.time || '') + ' rămâne; restul ședințelor le programezi tu.' : ' Nu am găsit programarea: sun-o să le programați.'));
+      try {
+        const capi = require('./meta-capi');
+        await capi.soon(() => capi.laterEvent({ name: 'Purchase', eventId: 'purchase.upgrade.' + o.id, phone: o.phone, url: ((a && a.track) || {}).url, custom: { value: r2(o.amount) } }, (a && a.track) || {}));
+      } catch (e) { console.error('upgrade capi:', e.message); }
+      return { appt: apptId, sale: sale.id, from, pack: u.pack };
+    },
+  },
   // Integrări → myPOS → „Test 1 leu”: the first real payment before the site may use it
   test: {
     async quote({ ref }) {
@@ -387,6 +418,26 @@ async function prepaid(o) {
   return { sale: sale.id };
 }
 
+// the booking of a paid shop order moved to a package (KINDS.upgrade): written only over the calendar as it was read, once
+async function upgradeBooking(apptId, o, u, saleId) {
+  for (let round = 0; round < 5; round++) {
+    const { data: appts, etag } = await store.readJSONTagged('data/appointments.json', []);
+    const a = (Array.isArray(appts) ? appts : []).find((x) => x && x.id === apptId);
+    if (!a) return null;
+    if (a.upgrade && a.upgrade.orderId === o.id) return a;
+    const diff = r2(o.amount);
+    a.upgrade = { orderId: o.id, pack: u.pack || '', name: u.name || '', inc: u.inc || '', price: Number(u.price) || 0, credit: Number(u.credit) || 0, diff, saleId, at: nowISO() };
+    a.package = true;
+    if (Number(u.price) > 0) a.amount = Number(u.price);
+    a.treatment = clip((a.treatment || 'Programare') + ' · trecută la pachet: ' + (u.name || ''), 300);
+    if (a.paidOnline) a.paidOnline = Object.assign({}, a.paidOnline, { amount: r2(Number(a.paidOnline.amount || 0) + diff), upgrade: { orderId: o.id, amount: diff, saleId } });
+    a.note = clip('TRECUTĂ LA PACHET: ' + (u.name || '') + (u.inc ? ' (' + u.inc + ')' : '') + ', ' + (Number(u.price) || 0) + ' lei. Plătit online tot: ' + (Number(u.credit) || 0) + ' lei la comandă + ' + diff + ' lei diferența. Restul ședințelor le programează recepția' + (a.note ? ' · ' + a.note : ''), 900);
+    a.updatedAt = nowISO();
+    if (await store.writeJSONIf('data/appointments.json', appts, etag)) return a;
+  }
+  return null;
+}
+
 // ------------------------------------------------------------------ orders
 async function readOrder(id) { return validId(id) ? store.readJSONTagged(docOf(id), null) : { data: null, etag: '' }; }
 async function listEdit(path, fn, max) {
@@ -442,6 +493,8 @@ async function createOrder({ kind, ref, input, host, track }) {
     title: clip(q.title, 120), city: q.city || '', name, phone, status: 'open',
     ...(input && input.notice && name && phone ? { consent: true, notice: { kind: clip(input.notice, 40), text: 'Îți trimitem confirmarea pe WhatsApp.', at: nowISO() } } : {}), createdAt: nowISO(), paidAt: '', mypos: {}, handled: false,
     sandbox: pv.sandbox, test: kind === 'test', track: track || null, provider: pv.name, ...(q.whole ? { whole: true } : {}),
+    // the package after the payment (api/_lib/shop.js upQuote): what it moves to and the credit it takes, kept for its handler
+    ...(kind === 'upgrade' && q.upgrade ? { upgrade: q.upgrade } : {}),
     // where she came from (the page's first touch of the visit, c360-pay.js): saved for the reports, never shown
     ...(kind === 'test' ? {} : { src: input && input.srcKeep && typeof input.srcKeep === 'object' ? input.srcKeep : sourceOf(input && input.src && typeof input.src === 'object' ? input.src : q.src, (input && input.cookie) || q.cookie, (input && input.ua) || q.app) }),
   };
@@ -1224,4 +1277,4 @@ async function cardGo(cardId) {
   return { error: 'busy', page };
 }
 
-module.exports = { bookedBefore, PART_MAX, splitOn, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, sweep, status, treatment, priceList, readOrder, validId, runHandler };
+module.exports = { safeEq, upgradeBooking, bookedBefore, PART_MAX, splitOn, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, sweep, status, treatment, priceList, readOrder, validId, runHandler };

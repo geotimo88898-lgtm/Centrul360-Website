@@ -28,7 +28,7 @@ function withoutOwner(orders) {
 // (one session or a package, -50% while Black Friday runs), the Card de Sărbători, the rest (a booking, an offer, a payment link)
 const GROUP = { shop: 'bf', hold: 'bf', treatment: 'bf', card: 'card' };
 
-const KIND = { shop: 'Coș online', hold: 'Coș cu ora aleasă', treatment: 'Pagina tratamentului', offer: 'Ofertă', booking: 'Programare', card: 'Card de Sărbători', custom: 'Link de plată' };
+const KIND = { shop: 'Coș online', hold: 'Coș cu ora aleasă', treatment: 'Pagina tratamentului', offer: 'Ofertă', booking: 'Programare', card: 'Card de Sărbători', custom: 'Link de plată', upgrade: 'Trecere la pachet' };
 const STATE = { paid: 'Plătită', partial: 'Plătită parțial', checking: 'De verificat în myPOS', refused: 'Plata nu a trecut', open: 'În curs', unfinished: 'Neterminată', later: 'A plătit altă comandă', clinic: 'Plătește la clinică', double: 'Plată dublă oprită' };
 const p9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;

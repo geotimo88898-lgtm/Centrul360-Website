@@ -12,12 +12,12 @@
      C360Pay.ready()                         → Promise<boolean>: the payment may be used on this page
      C360Pay.preload()                       loads what it needs ahead (the slip calls it when the page loads)
      C360Pay.open({ kind, ref, city, page, mount, preview, contact, onPaid, onClinic, onClose, onOrder, onContact, onError })
-       kind: 'hold' | 'booking' | 'offer' | 'treatment' | 'card' | 'test'; ref: what is paid, or a Promise of it (the sheet
-         opens at once, the order is made when the ref is there)
+       kind: 'hold' | 'booking' | 'offer' | 'treatment' | 'card' | 'test' | 'upgrade'; ref: what is paid, or a Promise of it (the
+         sheet opens at once, the order is made when the ref is there); upKey: with 'upgrade', the paid order's key (ref = its id)
        preview: { amount, full, title, bonusText } shown at once (the server's numbers replace it)
        mount: an element to draw in (the slip); without it a sheet of its own opens over the page
        contact: false to not ask (the caller has them); { name, phone } to fill them in
-       onPaid({ orderId, amount, confirmed }) · onClinic({ name, phone }) (button shown only when given) · onClose()
+       onPaid({ orderId, key, amount, confirmed }) · onClinic({ name, phone }) (button shown only when given) · onClose()
        onOrder({ orderId, key, amount }) · onContact({ name, phone }) · onError(code): the ref's promise failed (the caller
          takes over, e.g. the hour was taken)
      → Promise<{ paid, orderId, amount, confirmed }>
@@ -199,6 +199,8 @@
     off: 'Plata online nu e pornită acum.', already_paid: 'E deja plătită.', cancelled: 'Programarea nu mai e activă.', not_found: 'Nu am găsit ce vrei să plătești.', expired: 'Ora ținută a expirat. Alege din nou ora.',
     not_in_city: 'Asta nu se face în clinica aleasă.', missing_contact: 'Scrie numele și telefonul.', card_not_ready: 'Plata pentru card nu e gata încă.', net: 'Nu avem internet acum. Încearcă din nou.',
     bad_phone: 'Numărul de telefon nu pare corect.', missing_name: 'Scrie numele tău.', has_booking: 'Ai deja o programare în ziua asta. Pentru încă una, scrie-ne pe WhatsApp.', paid_before: 'Ai plătit deja asta și ai programarea. Pentru încă una, scrie-ne pe WhatsApp.', no_url: 'Nu am putut deschide plata. Încearcă din nou.',
+    // the package after the payment (api/_lib/shop.js upOffer)
+    up_used: 'Ai trecut deja la pachet.', up_expired: 'Oferta pachetului a expirat.', up_none: 'Oferta pachetului nu mai e valabilă.', up_not_paid: 'Plata ta încă se confirmă. Încearcă din nou în câteva secunde.',
   };
 
   let seq = 0, active = null;
@@ -288,7 +290,7 @@
         const st = await status();
         // her name and phone known already (this device): the myPOS page is made in the same call
         const known = ask && valid() ? { name: fv('name'), phone: fv('phone') } : null;
-        order = await post(Object.assign({ action: 'create', split: !!o.split, deposit: !!o.deposit, via: o.via === 'page' ? 'page' : '', kind: o.kind, ref, city: o.city, name: ask ? fv('name') || who.name : o.name, phone: ask ? fv('phone') || who.phone : o.phone, page: o.page || location.pathname, src: o.src || srcNow() },
+        order = await post(Object.assign({ action: 'create', split: !!o.split, deposit: !!o.deposit, via: o.via === 'page' ? 'page' : '', kind: o.kind, ref, upKey: o.upKey || undefined, city: o.city, name: ask ? fv('name') || who.name : o.name, phone: ask ? fv('phone') || who.phone : o.phone, page: o.page || location.pathname, src: o.src || srcNow() },
           known ? { link: true, notice: 'whatsapp-confirmation' } : {}));
         if (known && order.url) link = order.url;
         if (known && !order.contactError && known.name === fv('name') && known.phone === fv('phone')) saidContact(known);
@@ -432,7 +434,7 @@
     }
     function paidNow(confirmed) {
       store.set('c360-pay-pending', null);
-      const out = { paid: true, orderId: order.orderId, amount: order.amount, confirmed: !!confirmed };
+      const out = { paid: true, orderId: order.orderId, key: order.key, amount: order.amount, confirmed: !!confirmed };
       if (confirmed) gadsBuy(order.orderId, order.amount, order.kind || o.kind, order.sandbox, ask ? fv('phone') || who.phone : o.phone || who.phone);
       if (o.onPaid) o.onPaid(out);
       if (!o.mount) paint(stateHtml('ok', 'Plătit', confirmed ? 'Mulțumim! Confirmarea vine și pe WhatsApp.' : 'Plata e în confirmare la bancă. Îți scriem pe WhatsApp imediat ce vine.', '<button type="button" class="cp-btn" data-cp-done>Gata</button>'));

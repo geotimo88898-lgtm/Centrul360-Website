@@ -1010,6 +1010,31 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .sh-cdnext{ display:grid; gap:4px; margin-top:14px; padding:14px 16px; border-radius:18px; background:#fff; box-shadow:inset 0 0 0 1px rgba(201,143,122,.45); }
 .sh-cdnext b{ font-size:16px; letter-spacing:-.015em; }
 .sh-cdnext small{ font-size:14px; color:var(--l2,#5c5c66); }
+/* the package after the payment (3.12): on the done screen, the recommended package of her treatment's area for the difference;
+   the payment opens in place, under its button (the sheet's own look, the recommended package's rose rim) */
+.sh-up{ display:grid; gap:12px; margin-top:16px; padding:16px; text-align:left; min-width:0; box-shadow:inset 0 0 0 1.5px #d99d8c, 0 18px 34px -22px rgba(176,108,92,.6); background:linear-gradient(180deg,#fff8f5,#fff 45%); }
+.sh-up .sh-up-k{ display:inline-flex; justify-self:start; align-items:center; gap:6px; max-width:100%; margin:0; padding:5px 12px 5px 9px; border-radius:999px; font-size:13.5px; font-weight:700; line-height:1.3; letter-spacing:-.005em; color:#3b1c14;
+  background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); }
+.sh-up-k svg{ width:14px; height:14px; flex:none; fill:currentColor; }
+.sh-up.on .sh-up-k svg{ fill:none; }
+.sh-up-h{ display:flex; gap:12px; align-items:center; min-width:0; }
+.sh-up-h .th{ flex:none; width:60px; height:60px; border-radius:14px; overflow:hidden; background:var(--l-bg); }
+.sh-up-h .th img{ width:100%; height:100%; object-fit:cover; display:block; }
+.sh-up-h > span:last-child{ display:grid; gap:2px; min-width:0; }
+.sh-up h3{ margin:0; font-size:18px; font-weight:750; letter-spacing:-.025em; line-height:1.2; color:var(--l1); overflow-wrap:anywhere; }
+.sh-up-h small{ font-size:13.5px; line-height:1.35; color:var(--l2); overflow-wrap:anywhere; }
+.sh-up-inc{ display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.sh-up-inc li{ display:flex; gap:8px; align-items:flex-start; font-size:14px; line-height:1.35; color:var(--l1); min-width:0; }
+.sh-up-inc li span{ min-width:0; overflow-wrap:anywhere; }
+.sh-up-inc svg{ flex:none; width:15px; height:15px; margin-top:2px; color:#a2543f; }
+.sh-up-pr{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding-top:12px; border-top:.5px solid rgba(11,11,13,.1); font-size:14.5px; color:var(--l2); }
+.sh-up-pr b{ font-size:1.35rem; font-weight:800; letter-spacing:-.04em; color:var(--l1); font-variant-numeric:tabular-nums; }
+.sh-up-pr s{ margin-left:8px; font-size:13px; color:var(--l3); }
+.sh-up .sh-up-d{ margin:0; max-width:none; font-size:15px; line-height:1.45; color:var(--l1); }
+.sh-up-d b{ font-weight:800; }
+.sh-up .sh-go[hidden]{ display:none; }
+.sh-up-t{ font-size:12.8px; color:var(--l3); text-align:center; }
+.sh-up [data-up-pay]:empty{ display:none; }
 
 /* the problem photos on the offers' cards (25.11): already faded into black on the left and at the bottom, held in the upper right */
 .bft > .pic img.pb{ object-position:100% 0;

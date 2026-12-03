@@ -7,6 +7,7 @@
 //        'test' (Integrări → myPOS → Test 1 leu)
 //        → { ok, orderId, key, amount, full, bonusPct, title, sandbox, sessionToken, params } | { error }
 //        'hold' (ref = the hour held by /api/booking { hold: true }: the booking is made once it is paid)
+//        'upgrade' (ref = her paid shop order, upKey = its key: the package of its area, paying only the difference, api/_lib/shop.js upOffer)
 //   POST { action: 'contact', orderId, key, name, phone, consent, link? }   the payment screen's name and phone, before paying;
 //        link: true → also the order's myPOS page → { ok, url } (create takes name, phone, link: true the same way)
 //   POST { action: 'link', orderId, key }   the Partners way: the order's myPOS payment request page → { url } (new tab)
@@ -18,7 +19,7 @@ const capi = require('./_lib/meta-capi');
 
 const ourOrigin = (o) => !o || /^https:\/\/([\w-]+\.)?centrul360\.com$/.test(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
 const tries = new Map(); // ip → [times] (per warm instance)
-const KINDS = ['hold', 'shop', 'booking', 'offer', 'treatment', 'card', 'test'];
+const KINDS = ['hold', 'shop', 'booking', 'offer', 'treatment', 'card', 'test', 'upgrade'];
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -46,7 +47,7 @@ module.exports = async (req, res) => {
     const kind = String(b.kind || '');
     if (!KINDS.includes(kind)) { res.status(400).json({ error: 'bad_kind' }); return; }
     const r = await P.createOrder({
-      kind, ref: b.ref, input: { city: b.city, name: b.name, phone: b.phone, page: b.page, notice: b.notice, src: b.src, cookie: req.headers.cookie, ua: req.headers['user-agent'], split: b.split === true, deposit: b.deposit === true, via: b.via === 'page' ? 'page' : '' },
+      kind, ref: b.ref, input: { city: b.city, name: b.name, phone: b.phone, page: b.page, notice: b.notice, src: b.src, cookie: req.headers.cookie, ua: req.headers['user-agent'], split: b.split === true, deposit: b.deposit === true, via: b.via === 'page' ? 'page' : '', upKey: kind === 'upgrade' ? String(b.upKey || '').slice(0, 64) : '' },
       host: /^(www|admin)\.centrul360\.com$/.test(String(req.headers.host || '')) ? 'www.centrul360.com' : String(req.headers.host || 'www.centrul360.com'),
       track: kind === 'offer' || kind === 'treatment' ? capi.fromRequest(req, b.page) : null,
     });

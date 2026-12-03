@@ -435,7 +435,8 @@
     : payPaid(a) ? '<div class="mo-note is-good">' + icon('checkCircle') + '<span>Plătită online <b>' + K.lei(a.paidOnline.amount) + '</b> (myPOS), apare în Încasări. Nu se mai încasează la clinică.</span></div>'
     : payOn(a) ? '<div class="mo-note">' + icon('wallet') + '<span>Plată online <b>' + K.lei(a.payAmount) + '</b> · ' + (a.payCheck > 1 ? 'de verificat: ' + a.payCheck + ' programări așteaptă aceeași sumă. Vezi în myPOS cine a plătit.' : 'de verificat în myPOS') + '</span>' +
       (desk && a.payCheck > 1 ? '<button type="button" class="k-btn is-outline is-sm" data-paypick>Ea a plătit</button>' : '') + '</div>' : '');
-  const subOf = (a) => [pkgOf(a), a.online ? '🌐 online' : '', payPaid(a) ? (a.deposit && a.deposit.rest > 0 ? 'avans online, rest ' + K.lei(a.deposit.rest) : 'plătită online') : payOn(a) ? 'plată online ' + K.lei(a.payAmount) : '', a.paidSaleId ? 'plătit' : ''].filter(Boolean).join(' · ');
+  // (a shop order moved to its package after the payment, 3.12, api/_lib/pay.js KINDS.upgrade: „trecută la pachet”)
+  const subOf = (a) => [pkgOf(a), a.online ? '🌐 online' : '', a.upgrade && a.upgrade.orderId ? 'trecută la pachet' : '', payPaid(a) ? (a.deposit && a.deposit.rest > 0 ? 'avans online, rest ' + K.lei(a.deposit.rest) : 'plătită online') : payOn(a) ? 'plată online ' + K.lei(a.payAmount) : '', a.paidSaleId ? 'plătit' : ''].filter(Boolean).join(' · ');
   function blockHtml(it) {
     const a = it.a, st = stOf(a);
     const top = Math.max(0, (it.s - START * 60) * PPM), h = Math.max(30, (Math.min(it.e, END * 60) - it.s) * PPM - 3);
