@@ -966,6 +966,9 @@ const GADS_IMG_CORP = gx('gads-img-corp-' + GX.DAY, 'Google Ads: pozele pentru c
 // 3.12 night (the owner: „poze generice, fără legătură cu oferta”): the real ones, the laser in the clinic, the rooms of each
 // clinic, the treatment photos of the site, uploaded too (the two above are made: new files, a new job)
 const GADS_IMG_V2 = gx(GX.IMG_V2, 'Google Ads: pozele reale (laserul din clinică, sălile, tratamentele de pe site), încărcate în cont (fără reclamă)', GX.imgOps(GX.IMG_V2));
+// 4.12 night (the owner: the laser seen clearly and beautifully, women not devices on the belly): the Elysion Pro U on white, the site's
+// photos of women; a new job (v2 may already be uploading)
+const GADS_IMG_V3 = gx(GX.IMG_V3, 'Google Ads: Elysion Pro U pe alb și pozele de pe site cu femei (epilare, corp, gușă), încărcate în cont (fără reclamă)', GX.imgOps(GX.IMG_V3));
 // the search budgets (300 / 100 lei a day) and at most 5 lei a click, while the campaigns are paused (nothing switched on); and
 // again right after the launch, whose own step sets 75 / 50 (it names the launch's results, so it waits for it)
 const GADS_BID = gx('gads-bid-' + GX.DAY, 'Google Ads: căutări Timișoara 300 lei pe zi, Arad 100, cel mult 5 lei pe clic', GX.bidOps());
@@ -997,6 +1000,7 @@ const JOBS = [
   GADS_IMG_EPIL,
   GADS_IMG_CORP,
   GADS_IMG_V2,
+  GADS_IMG_V3,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,

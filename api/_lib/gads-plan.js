@@ -29,8 +29,10 @@ const C = (s) => s; // a marker: the text below is ad copy (lengths checked in c
 // 2.12: „pune 75 lei cu 50 lei”); neg: the other clinic's city with its diacritics (2.12, a negative matches no accent);
 // rating / reviews: each clinic's own Google rating (3.12: Timișoara 4,9 from 210 reviews, Arad 5,0 from 153), {R} and {N} in a text
 const CITIES = {
-  tm: { name: 'Timișoara', slug: 'timisoara', addr: 'Str. Bucegi 7', lat: 45.7537, lng: 21.2257, km: 20, budget: 75, other: 'arad', neg: [], rating: '4,9', reviews: '200' },
-  ar: { name: 'Arad', slug: 'arad', addr: 'Str. Ioan Alexandru', lat: 46.1866, lng: 21.3123, km: 20, budget: 50, other: 'timisoara', neg: ['timișoara'], rating: '5,0', reviews: '150' },
+  tm: { name: 'Timișoara', slug: 'timisoara', addr: 'Str. Bucegi 7', lat: 45.7537, lng: 21.2257, km: 20, budget: 75, other: 'arad', neg: [], rating: '4,9', reviews: '200',
+    proof: { P: '4,9 pe Google, 360+ Recenzii', PD: '4,9 pe Google din 360+ recenzii.', PR: '4,9 pe Google', PN: '360+ Recenzii' } },
+  ar: { name: 'Arad', slug: 'arad', addr: 'Str. Ioan Alexandru', lat: 46.1866, lng: 21.3123, km: 20, budget: 50, other: 'timisoara', neg: ['timișoara'], rating: '5,0', reviews: '150',
+    proof: { P: '5,0 pe Google, 150+ Recenzii', PD: '5,0 pe Google din 150+ recenzii.', PR: '5,0 pe Google', PN: '150+ Recenzii' } },
 };
 // what the account holds (made by the jobs of 1.12, read back on 2.12): the ids, and the job whose results name the rest
 const IDS = {
@@ -87,44 +89,44 @@ const GROUPS = [
     kwAdd: ['hifu pret', 'pret hifu', 'oferta hifu', 'grasime sub barbie'],
     h: ['HIFU Gușă în {C}', 'Pentru Bărbia Dublă și Gușă', 'Bărbie Dublă Fără Operație', 'Frecvent o Singură Ședință', 'Contur Definit, Fără Ace', 'Te Întorci la Treabă Imediat'],
     d: ['HIFU pentru gușă și bărbie dublă: frecvent o singură ședință, fără ace, fără operație.'] },
-  { key: 'lifting', o: { url: 'pachet-fata-2', h1: ['Pachet Față -{$fata2_pct}%: {$fata2} Lei', 'Ten Ferm, 6 Ședințe: {$fata2} Lei'], d: 'Pachet față de 6 ședințe, cu HIFU Full Face: {$fata2} lei în loc de {$fata2~}.' }, name: 'Lifting și piele lăsată (față)', path: 'tratament-hifu-full-face', p1: 'lifting',
+  { key: 'lifting', o: { url: 'pachet-fata-2', h1: ['Ten Luminos: {$fata2/s} Lei Ședința', '6 Ședințe, -{$fata2_pct}%: {$fata2} Lei'], d: 'Față: 6 ședințe cu HIFU Full Face, {$fata2/s} lei ședința, {$fata2} lei, nu {$fata2~}.' }, name: 'Lifting și piele lăsată (față)', path: 'tratament-hifu-full-face', p1: 'lifting',
     kw: ['hifu fata', 'hifu facial', 'hifu full face', 'lifting fara operatie', 'lifting facial', 'lifting nechirurgical', 'piele lasata fata', 'ten lasat', 'obraji lasati',
       'lifting hifu', 'contur facial', 'fata lasata'],
     kwOff: ['contur facial'],
     h: ['HIFU Full Face în {C}', 'Lifting Fără Operație', 'Piele Mai Fermă, Fără Ace', 'Ten Lăsat? Lifting cu HIFU', 'Colagen Nou, Contur Ferm', 'Fără Timp de Recuperare'],
     d: ['HIFU Full Face strânge pielea lăsată din interior, fără ace, fără bisturiu, fără pauză.'] },
-  { key: 'riduri', o: { url: 'pachet-fata-2', h1: ['Pachet Față -{$fata2_pct}%: {$fata2} Lei', 'Ten Ferm, 6 Ședințe: {$fata2} Lei'], d: 'Pachet față de 6 ședințe, cu HIFU Full Face: {$fata2} lei în loc de {$fata2~}.' }, name: 'Riduri', path: 'riduri-linii-fine', p1: 'riduri',
+  { key: 'riduri', o: { url: 'pachet-fata-2', h1: ['Ten Luminos: {$fata2/s} Lei Ședința', '6 Ședințe, -{$fata2_pct}%: {$fata2} Lei'], d: 'Față: 6 ședințe cu HIFU Full Face, {$fata2/s} lei ședința, {$fata2} lei, nu {$fata2~}.' }, name: 'Riduri', path: 'riduri-linii-fine', p1: 'riduri',
     kw: ['tratament riduri', 'tratament antirid', 'riduri fata', 'eliminare riduri', 'riduri fara injectii', 'riduri fara botox', 'linii fine', 'riduri frunte', 'riduri ochi',
       'laba gastei', 'ten matur'],
     kwOff: ['riduri fata', 'linii fine', 'ten matur'],
     kwAdd: ['biolifting', 'radiofrecventa faciala', 'radiofrecventa fata'],
     h: ['Tratament Riduri {C}', 'Riduri Fără Injecții', 'Când Cremele Nu Mai Ajung', 'HIFU și BioLifting', 'Ten Mai Ferm, Fără Ace', 'Fără Timp de Recuperare'],
     d: ['Ridurile și liniile fine tratate cu HIFU sau BioLifting, fără ace și fără injecții.'] },
-  { key: 'grasime', o: { url: 'pachet-corp-2', h1: ['Pachet Corp -{$corp2_pct}%: {$corp2} Lei', '6 Ședințe, {$corp2/s} Lei Ședința'], d: 'Zonă mai suplă în 4 săptămâni: 2 Liposonix și 4 40K Slim, {$corp2} lei, nu {$corp2~}.' }, name: 'Slăbire localizată', path: 'grasime-localizata', p1: 'slabire',
+  { key: 'grasime', o: { url: 'pachet-corp-2', h1: ['Corp: {$corp2/s} Lei Ședința, -{$corp2_pct}%', '6 Ședințe, -{$corp2_pct}%: {$corp2} Lei'], d: 'Zonă mai suplă: 6 ședințe, {$corp2/s} lei ședința, {$corp2} lei în loc de {$corp2~}.' }, name: 'Slăbire localizată', path: 'grasime-localizata', p1: 'slabire',
     kw: ['slabire burta', 'slabire localizata', 'grasime abdominala', 'grasime localizata', 'grasime burta', 'burta fara operatie', 'scapa de burta', 'scapa de grasime',
       'slabire fara efort', 'tratament slabire', 'remodelare corporala', 'reducere grasime', 'slabire solduri', 'slabire coapse', 'colaci de grasime', 'hifu corporal', 'hifu burta'],
     kwOff: ['slabire burta', 'grasime abdominala', 'grasime burta', 'scapa de burta', 'scapa de grasime', 'colaci de grasime'],
     kwAdd: ['slabire burta {c}', 'tratament slabire burta', 'tratament grasime abdominala'],
     h: ['Slăbire Localizată {C}', 'Grăsimea Care Nu Pleacă', 'Fără Diete Stricte, Fără Efort', 'Burtă Mai Plată, Fără Operație', 'Liposonix, 40K Slim, HIFU', 'Burtă, Șolduri și Coapse'],
     d: ['Pentru grăsimea de pe burtă, șolduri și coapse care nu cedează la dietă și sport.'] },
-  { key: 'liposonix', o: { url: 'pachet-corp-2', h1: ['Pachet Corp -{$corp2_pct}%: {$corp2} Lei', '6 Ședințe, {$corp2/s} Lei Ședința'], d: 'Zonă mai suplă în 4 săptămâni: 2 Liposonix și 4 40K Slim, {$corp2} lei, nu {$corp2~}.' }, name: 'Liposonix', path: 'tratament-liposonix', p1: 'liposonix',
+  { key: 'liposonix', o: { url: 'pachet-corp-2', h1: ['Corp: {$corp2/s} Lei Ședința, -{$corp2_pct}%', '6 Ședințe, -{$corp2_pct}%: {$corp2} Lei'], d: 'Zonă mai suplă: 6 ședințe, {$corp2/s} lei ședința, {$corp2} lei în loc de {$corp2~}.' }, name: 'Liposonix', path: 'tratament-liposonix', p1: 'liposonix',
     kw: ['liposonix', 'liposonix pret', 'liposuctie fara operatie', 'lipoliza ultrasunete', 'ultrasunete focalizate', 'lipoliza fara operatie'],
     h: ['Liposonix în {C}', 'Burta Care Nu Pleacă', 'Ultrasunete pe Grăsime', 'Burta și Talia, Fără Ace', 'Fără Diete Stricte, Fără Efort', 'Fără Timp de Recuperare'],
     d: ['Liposonix: ultrasunete focalizate pe grăsimea de pe burtă și talie, fără operație.'] },
-  { key: 'celulita', o: { url: 'pachet-corp-1', h1: ['Primul Pas: {$corp1} Lei, -{$corp1_pct}%'], d: 'Primul pas: Liposonix și 2 Red Sculpt pe zona ta, {$corp1} lei în loc de {$corp1~}.' }, name: 'Celulită', path: 'celulita', p1: 'celulita', cases: false,
+  { key: 'celulita', o: { url: 'pachet-corp-1', h1: ['Primul Pas: {$corp1/s} Lei Ședința', '3 Ședințe, -{$corp1_pct}%: {$corp1} Lei'], d: 'Primul pas: Liposonix și 2 Red Sculpt, {$corp1/s} lei ședința, {$corp1} lei, nu {$corp1~}.' }, name: 'Celulită', path: 'celulita', p1: 'celulita', cases: false,
     kw: ['tratament celulita', 'celulita', 'scapa de celulita', 'celulita coapse', 'celulita fese', 'anticelulitic', 'tratament anticelulitic', 'coaja de portocala'],
     kwOff: ['celulita', 'anticelulitic', 'coaja de portocala'],
     kwAdd: ['celulita {c}', 'tratament coaja de portocala', 'eliminare celulita'],
     h: ['Tratament Celulită {C}', 'Pentru Coaja de Portocală', 'Red Sculpt și 40K Slim', 'Coapse și Fese Mai Netede', 'Fără Efort, Fără Ace'],
     d: ['Celulita de pe coapse și fese, tratată cu Red Sculpt și 40K Slim. Fără ace, fără efort.'] },
-  { key: 'red-sculpt', o: { url: 'pachet-corp-1', h1: ['Primul Pas: {$corp1} Lei, -{$corp1_pct}%'], d: 'Primul pas: Liposonix și 2 Red Sculpt pe zona ta, {$corp1} lei în loc de {$corp1~}.' }, name: 'Red Sculpt (piele lăsată, corp)', path: 'tratament-radiofrecventa', p1: 'red-sculpt', cases: false,
+  { key: 'red-sculpt', o: { url: 'pachet-corp-1', h1: ['Primul Pas: {$corp1/s} Lei Ședința', '3 Ședințe, -{$corp1_pct}%: {$corp1} Lei'], d: 'Primul pas: Liposonix și 2 Red Sculpt, {$corp1/s} lei ședința, {$corp1} lei, nu {$corp1~}.' }, name: 'Red Sculpt (piele lăsată, corp)', path: 'tratament-radiofrecventa', p1: 'red-sculpt', cases: false,
     kw: ['radiofrecventa corporala', 'radiofrecventa', 'red sculpt', 'piele lasata abdomen', 'piele lasata brate', 'piele lasata dupa slabire', 'fermitate piele', 'piele flasca',
       'tratament piele lasata'],
     kwOff: ['radiofrecventa', 'fermitate piele', 'piele flasca'],
     kwAdd: ['radiofrecventa abdomen', 'radiofrecventa burta', 'radiofrecventa coapse', 'radiofrecventa brate', 'radiofrecventa celulita'],
     h: ['Red Sculpt în {C}', 'Celulită și Piele Lăsată', 'Piele Fermă pe Burtă și Brațe', 'Piele Lăsată După Slăbire?', 'Fermitate Fără Ace', 'Fără Timp de Recuperare'],
     d: ['Red Sculpt strânge pielea lăsată de pe burtă, brațe și coapse. Fără ace, fără pauză.'] },
-  { key: '40k-slim', o: { url: 'pachet-corp-2', h1: ['Pachet Corp -{$corp2_pct}%: {$corp2} Lei', '6 Ședințe, {$corp2/s} Lei Ședința'], d: 'Zonă mai suplă în 4 săptămâni: 2 Liposonix și 4 40K Slim, {$corp2} lei, nu {$corp2~}.' }, name: '40K Slim', path: 'tratament-cavitatie', p1: '40k-slim', cases: false,
+  { key: '40k-slim', o: { url: 'pachet-corp-2', h1: ['Corp: {$corp2/s} Lei Ședința, -{$corp2_pct}%', '6 Ședințe, -{$corp2_pct}%: {$corp2} Lei'], d: 'Zonă mai suplă: 6 ședințe, {$corp2/s} lei ședința, {$corp2} lei în loc de {$corp2~}.' }, name: '40K Slim', path: 'tratament-cavitatie', p1: '40k-slim', cases: false,
     kw: ['cavitatie', 'cavitatie pret', 'cavitatie burta', 'ultrasunete cavitatie', '40k slim', 'lipocavitatie'],
     h: ['40K Slim în {C}', 'Ultrasunete pe Grăsime', 'Talie Mai Subțire, Fără Ace', 'Burtă și Coapse Remodelate', 'Fără Durere, Fără Recuperare'],
     d: ['40K Slim: ultrasunete de joasă frecvență pentru grăsimea localizată de pe burtă și coapse.'] },
@@ -139,7 +141,7 @@ const GROUPS = [
     h: ['Centrul360 {C}', 'Site Oficial Centrul360', 'Ofertele Centrul360', 'Clinica Ta din {C}'],
     d: ['Medicină estetică non-invazivă în {C}: HIFU, Liposonix, Red Sculpt și altele.'] },
   // 2.12: the local buyer who searches for a clinic, not a treatment („estetica” alone also means teeth or cars: the negatives)
-  { key: 'clinica', o: { h1: ['Bărbie Definită: {$gusa2} Lei', 'Pachet Gușă -{$gusa2_pct}%: {$gusa2} Lei'], d: 'Bărbie definită în 45 de zile, 9 ședințe: {$gusa2} lei în loc de {$gusa2~}.' }, name: 'Clinică estetică', path: '{c}', p1: 'clinica', cases: false, added: true,
+  { key: 'clinica', o: { h1: ['Gușă: {$gusa2/s} Lei Ședința, -{$gusa2_pct}%', '9 Ședințe, -{$gusa2_pct}%: {$gusa2} Lei'], d: 'Bărbie definită în 45 de zile: 9 ședințe, {$gusa2/s} lei ședința, {$gusa2} lei, nu {$gusa2~}.' }, name: 'Clinică estetică', path: '{c}', p1: 'clinica', cases: false, added: true,
     kw: ['clinica estetica {c}', 'clinica de estetica {c}', 'centru estetic {c}', 'centru de estetica {c}', 'medicina estetica {c}', 'tratamente estetice {c}',
       'proceduri estetice {c}', 'estetica non invaziva {c}', 'clinica slabire {c}', 'oferte estetica {c}'],
     h: ['Clinică Estetică în {C}', 'Medicină Estetică Non-Invazivă', 'Gușă, Burtă, Celulită, Riduri', 'HIFU, Liposonix, Red Sculpt'],
@@ -157,10 +159,10 @@ const D_ALL = ['Nota {R} pe Google, din peste {N} de recenzii. Vezi rezultate re
   'În pachet plătești mai puțin decât valorează ședințele din el la prețul de listă.'];
 const H_CASES = H_ALL[5], D_CASES = D_ALL[0];
 // 3.12 night: why us over the 2-3 others, in the launch's ads (the rating stays, last: it is no difference by itself)
-const H_NEW = ['Fără Ace, Fără Operație', 'Rezultate Reale Înainte/După', 'Prețul Final, Afișat pe Site', 'Programare Online în 1 Minut', 'Reducere la Plata Online', 'Nota {R} pe Google'];
+const H_NEW = ['{P}', 'Rezultate Reale Înainte/După', 'Fără Ace, Fără Operație', 'Programare Online în 1 Minut', 'Prețul Final, Afișat pe Site', 'Reducere la Plata Online'];
 const H_NEW_CASES = H_NEW[1];
-const D_NEW_PROOF = 'Rezultate reale înainte și după pe site. Nota {R} pe Google, din peste {N} de recenzii.';
-const D_NEW_PRICE = 'Prețul final e afișat pe site. Plătești online și alegi ziua și ora în 1 minut.';
+const D_NEW_PROOF = '{PD} Rezultate reale înainte și după. Alegi ora online.';
+const D_NEW_PRICE = 'Fără ace, fără operație. Prețul final e pe site; alegi ziua și ora în 1 minut.';
 // a text with a price of the shop ({$id}: gads-push.js tx, read when the job is built), else filled as before
 const PXF = (s, k) => (/\{\$/.test(s) ? require('./gads-push').tx(s, k) : fill(s, k));
 const D_RATING = 'Nota {R} pe Google, din peste {N} de recenzii ale clientelor noastre.';
@@ -179,13 +181,14 @@ const CALLOUTS = ['Fără Ace', 'Fără Operație', 'Nota {R} pe Google', 'Rezer
 // (3.12 night, the owner: the offer and why us next to the ad: book online, the discount while it lasts (it stops serving after
 // the day it ends: end), the packages with their cut, the laser's guarantee in Timișoara; prices from the shop, {$id})
 const SITELINKS_ADD = [
-  { t: 'Programează Online', d1: 'Alegi ziua și ora în 1 minut', d2: 'Plătești online, cu reducere', path: 'programare' },
-  { t: 'Oferte -50% Online', d1: 'Până la -50% la plata online', d2: 'Prețul final, afișat pe site', path: 'oferte', bf: true },
-  { t: 'Pachet Gușă -{$gusa2_pct}%', d1: '9 ședințe: {$gusa2} lei, nu {$gusa2~}', d2: 'HIFU, BioLifting și Restart', path: 'pachet-gusa-2' },
-  { t: 'Pachet Corp -{$corp2_pct}%', d1: '6 ședințe: {$corp2} lei, nu {$corp2~}', d2: 'Liposonix și 40K Slim', path: 'pachet-corp-2' },
-  { t: 'Epilare Laser, Garanție', d1: 'Full Body: {$ep/8} lei ședința', d2: 'Garanție scrisă, Elysion Pro U', path: 'tratament-epilare', only: ['tm'] },
-];
-const CALLOUTS_ADD = ['Programare în 1 Minut', 'Prețul Final pe Site', 'Rezultate Reale pe Site', 'Reducere la Plata Online'];
+  { t: '-50% Toate Tratamentele', d1: 'La plata online, pe site', d2: 'Se termină în curând', path: 'oferte', bf: true },
+  { t: 'Programează Online', d1: 'Alegi ziua și ora în 1 minut', d2: 'Plată online sigură', path: 'programare' },
+  { t: 'Rezultate Reale', d1: 'Înainte și după, din clinică', d2: '{PD}', full: SITE + '/#rezultate' },
+  { t: 'Epilare cu Garanție', d1: 'Full Body: {$ep/8} lei ședința', d2: 'Aparat certificat medical', path: 'tratament-epilare', only: ['tm'] },
+]
+const CALLOUTS_ADD = ['Aparat Certificat Medical', 'Garanție Scrisă la Laser', '{PR}', '{PN}', 'Rezultate Reale', 'Programare în 1 Minut', 'Plată Online Sigură', '-50% Toate Tratamentele'];
+// (the laser's only in Timișoara; the discount's ends with it: its end date)
+const CALLOUT_ONLY = { 'Aparat Certificat Medical': ['tm'], 'Garanție Scrisă la Laser': ['tm'] }, CALLOUT_BF = ['-50% Toate Tratamentele'];
 // 2.12: a sitelink of 1.12 whose words the site doesn't hold as they are (tratament-hifu: „Frecvent o ședință HIFU”): the launch
 // unlinks the one made then (by its place: madeAt sl, its link right after it) and links this one in its place
 const SITELINKS_FIX = [
@@ -206,7 +209,9 @@ const BUYERS = ['lifting facial non chirurgical', 'lifting fara interventie chir
 // the promotion while the site's discount is on (api/_lib/shop.js BF): „până la 50%” on this
 const PROMO_TARGET = 'Tratamente estetice';
 
-const fill = (s, k) => String(s).split('{C}').join(CITIES[k].name).split('{c}').join(CITIES[k].slug).split('{A}').join(CITIES[k].addr)
+// {P} / {PD} / {PR} / {PN}: the proof as the site says it (4.12 night, the owner: „4,9 pe Google, 360+ recenzii”, the two clinics'
+// reviews together, 210 + 153; Arad its own 5,0 from 153)
+const fill = (s, k) => ['PD', 'PR', 'PN', 'P'].reduce((x, t) => x.split('{' + t + '}').join(CITIES[k].proof[t]), String(s)).split('{C}').join(CITIES[k].name).split('{c}').join(CITIES[k].slug).split('{A}').join(CITIES[k].addr)
   .split('{R}').join(CITIES[k].rating).split('{N}').join(CITIES[k].reviews);
 const url = (path, k) => SITE + '/' + fill(path, k) + (fill(path, k) === CITIES[k].slug ? '' : '?oras=' + CITIES[k].slug);
 // Google's limits; a longer line fails the whole job, so it is caught here first
@@ -239,7 +244,7 @@ function adTexts(g, k, old) {
 function rsaOp(adGroup, g, k, old) {
   const t = adTexts(g, k, old), page = !old && g.o && g.o.url ? g.o.url : g.path;
   return { adGroupAdOperation: { create: { adGroup, status: 'ENABLED', ad: { finalUrls: [url(page, k)],
-    responsiveSearchAd: { headlines: t.heads.slice(0, 15).map((text) => (t.pins && t.pins.has(text) ? { text, pinnedField: 'HEADLINE_1' } : { text })), descriptions: t.descs.slice(0, 4).map((text) => ({ text })), path1: g.p1, path2: CITIES[k].slug } } } } };
+    responsiveSearchAd: { headlines: t.heads.slice(0, 15).map((text) => (t.pins && t.pins.has(text) ? { text, pinnedField: 'HEADLINE_1' } : t.pins && text === fill('{P}', k) ? { text, pinnedField: 'HEADLINE_2' } : { text })), descriptions: t.descs.slice(0, 4).map((text) => ({ text })), path1: g.p1, path2: CITIES[k].slug } } } } };
 }
 const bfDay = () => roDate(Date.parse(require('./shop').BF.end));
 function sitelinkOps(campaign, a, s, k) {
@@ -248,7 +253,7 @@ function sitelinkOps(campaign, a, s, k) {
     sitelinkAsset: Object.assign({ linkText: PXF(s.t, k), description1: PXF(s.d1, k), description2: PXF(s.d2, k) }, end ? { endDate: end } : {}) } } },
   { campaignAssetOperation: { create: { campaign, asset: R('assets', a), fieldType: 'SITELINK' } } }];
 }
-const calloutOps = (campaign, a, t) => [{ assetOperation: { create: { resourceName: R('assets', a), calloutAsset: { calloutText: t } } } },
+const calloutOps = (campaign, a, t, end) => [{ assetOperation: { create: { resourceName: R('assets', a), calloutAsset: Object.assign({ calloutText: t }, end ? { endDate: end } : {}) } } },
   { campaignAssetOperation: { create: { campaign, asset: R('assets', a), fieldType: 'CALLOUT' } } }];
 
 function gsearch(k) {
@@ -371,7 +376,7 @@ function launchOps() {
       ops.push(...calloutOps(cr, tmp--, fill(f.t, k)));
     }
     for (const s of SITELINKS_ADD.filter((x) => fixIn(x, k))) ops.push(...sitelinkOps(cr, tmp--, s, k));
-    for (const t of CALLOUTS_ADD) ops.push(...calloutOps(cr, tmp--, fill(t, k)));
+    for (const t of CALLOUTS_ADD.filter((x) => !CALLOUT_ONLY[x] || CALLOUT_ONLY[x].includes(k))) ops.push(...calloutOps(cr, tmp--, fill(t, k), CALLOUT_BF.includes(t) ? bfDay() : ''));
   }
   return ops.concat(startOps());
 }
@@ -504,7 +509,7 @@ function check() {
     const m = String(x).match(/(\d,\d) pe Google/), n = String(x).match(/(\d+)\+? de recenzii|(\d+)\+ recenzii/i);
     if (/\b300\b/.test(x)) bad.push(k + ': „300” in „' + x + '”');
     if (m && m[1] !== CITIES[k].rating) bad.push(k + ': another clinic’s rating in „' + x + '”');
-    if (n && (n[1] || n[2]) !== CITIES[k].reviews) bad.push(k + ': another review count in „' + x + '”');
+    if (n && (n[1] || n[2]) !== CITIES[k].reviews && !(k === 'tm' && (n[1] || n[2]) === '360')) bad.push(k + ': another review count in „' + x + '”');
   };
   const len = (s) => [...String(s)].length;
   const RULES = [[/!/, '„!”'], [/[\u2013\u2014]/, 'a long dash'], [/cavita[tț]i/i, 'the old name (40K Slim)'], [/radiofrecven[tț][aă] corporal/i, 'the old name (Red Sculpt)'], [/prelungi/i, '„prelungit”'],
@@ -563,15 +568,15 @@ function check() {
         if (g.o) g.o.h1.concat([g.o.d]).forEach((x) => { if (GX.tx(x, k) !== GX.tx(x, k, after)) bad.push(k + ' ' + g.key + ': its price changes when the discount ends: ' + x); });
       }
       SITELINKS_ADD.filter((x) => fixIn(x, k)).forEach((x) => [x.t, x.d1, x.d2].forEach((y) => {
-        rule(k + ' sitelink', PXF(y, k), LIMITS.sld, { laser: x.path === 'tratament-epilare', bf: !!x.bf }, bad);
+        rule(k + ' sitelink', PXF(y, k), LIMITS.sld, { laser: x.path === 'tratament-epilare', bf: !!x.bf, cases: /rezultate/.test(x.full || '') }, bad);
         if (!x.bf && GX.tx(y, k) !== GX.tx(y, k, after)) bad.push(k + ' sitelink: its price changes when the discount ends: ' + y);
       }));
-      CALLOUTS_ADD.forEach((x) => rule(k + ' callout', fill(x, k), LIMITS.co, { cases: true }, bad)); }
+      CALLOUTS_ADD.filter((x) => !CALLOUT_ONLY[x] || CALLOUT_ONLY[x].includes(k)).forEach((x) => rule(k + ' callout', fill(x, k), LIMITS.co, { cases: true, laser: !!CALLOUT_ONLY[x], bf: CALLOUT_BF.includes(x) }, bad)); }
     // the clinic's own rating (3.12) in everything the launch makes or leaves serving: the ads, the sitelinks and callouts it
     // keeps, fixes or adds; never „300”, never another clinic's rating. What 1.12 made wrong must be paused or unlinked by it
     CALLOUTS_FIX.forEach((f) => { const i = at1.co[f.was]; if (fixIn(f, k) && (i == null || !((g1[i + 1] || {}).campaignAssetOperation || {}).create)) bad.push(k + ' callout „' + f.was + '”: not where 1.12 made it'); });
     const keptCo = CALLOUTS.map((t, i) => ({ made: OLD(t), now: fill(t, k) })).filter((c) => !CALLOUTS_FIX.some((f) => fixIn(f, k) && f.was === c.made)).map((c) => c.made)
-      .concat(CALLOUTS_FIX.filter((f) => fixIn(f, k)).map((f) => fill(f.t, k)), CALLOUTS_ADD.map((t) => fill(t, k)));
+      .concat(CALLOUTS_FIX.filter((f) => fixIn(f, k)).map((f) => fill(f.t, k)), CALLOUTS_ADD.filter((x) => !CALLOUT_ONLY[x] || CALLOUT_ONLY[x].includes(k)).map((t) => fill(t, k)));
     const keptSl = SITELINKS.filter((s) => !SITELINKS_FIX.some((f) => fixIn(f, k) && fill(f.was, k) === fill(s.t, k))).map((s) => Object.assign({}, s, { d2: OLD(s.d2) }))
       .concat(SITELINKS_FIX.filter((f) => fixIn(f, k)), SITELINKS_ADD).flatMap((s) => [s.t, s.d1, s.d2].map((x) => fill(x, k)));
     const served = groupsOf(k).flatMap((g) => { const t = adTexts(g, k); return t.heads.concat(t.descs); }).concat(keptCo, keptSl);
@@ -580,7 +585,7 @@ function check() {
     launchTexts(k).forEach((x) => rateCheck(k, x));
   }
   if (uniq(NEG_ADD).length !== NEG_ADD.length) bad.push('a negative twice in NEG_ADD');
-  const co = CALLOUTS.concat(CALLOUTS_ADD);
+  const co = CALLOUTS.concat(CALLOUTS_ADD.map((t) => fill(t, 'tm')));
   co.forEach((t) => copy('callout', t, LIMITS.co));
   if (uniq(co).length !== co.length) bad.push('a callout twice');
   copy('promotion', PROMO_TARGET, LIMITS.promo);
