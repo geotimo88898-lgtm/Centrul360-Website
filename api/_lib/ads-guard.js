@@ -36,6 +36,13 @@
 // 20+ bookings and no money anywhere (payments not recorded): that layer does nothing.
 //
 // data/ads-guard.json: { on, lastRun, log: [{ type: 'stop'|'up'|'down', at, adId, campaignId, campaignName, … }] }
+//
+// HANDS OFF (George, 3.12 ~19:30 UTC: „caută ce tot oprește și dezactivează tot felul de reguli”): the guard no longer stops
+// an ad and no longer changes a budget. It still reads the numbers, keeps its verdicts for Reclame (TOP / ATENȚIE) and tells;
+// what it would have done shows only in a dry run (wouldStop, wouldRaise…). ACTS = true brings its hands back.
+// (What had re-paused the 4 winners he switched on at 16:03: this guard, at 16:30, 17:00 and 18:01, because it knew only
+// its own stops as „switched back on by hand”, never a switch-on asked for in chat (api/_lib/ads-once.js): those count now too.)
+const ACTS = false;
 
 const { readJSON, writeJSON } = require('./store');
 const { loadConnection } = require('./facebook');
@@ -254,8 +261,13 @@ async function check(o, now, doc) {
   // lead already costs 40 lei or more on it
   const stoppedAt = new Map();
   (doc.log || []).filter((e) => (!e.type || e.type === 'stop') && e.adId && now - Date.parse(e.at) < IMMUNE_DAYS * DAY).forEach((e) => stoppedAt.set(e.adId, e.at));
+  // and one the owner had switched on in chat (a job of api/_lib/ads-once.js set it, its campaign or its ad set ACTIVE in the
+  // last 7 days): his decision, the same as switching it back on by hand
+  const onceOn = new Set(((((await readJSON('data/ads-once.json', {}).catch(() => ({}))) || {}).log) || [])
+    .filter((e) => e.status === 'ACTIVE' && e.campaignId && now - Date.parse(e.at) < IMMUNE_DAYS * DAY).map((e) => String(e.campaignId)));
+  const ownerOn = (x) => onceOn.has(String(x.adId)) || onceOn.has(String(x.campaignId));
   const hard = (x) => x.leads > 0 && x.spend >= 2 * RULE.minSpend && x.spend / x.leads >= 2 * RULE.maxCpl;
-  const immune = (x) => stoppedAt.has(x.adId) && !hard(x);
+  const immune = (x) => (stoppedAt.has(x.adId) || ownerOn(x)) && !hard(x);
   const cap = Math.max(1, Math.floor(rows.length / 2));
   const reasonOf = (x) => {
     if (losing(x.spend, x.leads)) return x.leads ? 'CPL prea mare: ' + lei(x.spend / x.leads) + ' pe lead (' + leadsTxt(x.leads) + ', ' + lei(x.spend) + ' în 7 zile)' : 'Niciun lead după ' + lei(x.spend) + ' cheltuiți (7 zile)';
@@ -271,7 +283,7 @@ async function check(o, now, doc) {
   };
   const bad = rows.filter((x) => reasonOf(x)).sort((a, b) => b.spend - a.spend);
   const off = bad.filter((x) => !immune(x)).slice(0, cap);
-  const offIds = new Set(off.map((x) => x.adId));
+  const offIds = new Set(ACTS ? off.map((x) => x.adId) : []); // hands off: none „stopped now” in the verdicts
 
   // ---- BUDGET (per campaign, on its days)
   const days = await ads.campaignDays(conn, { since, until });
@@ -400,7 +412,7 @@ async function check(o, now, doc) {
       const stopping = mineBad.filter((x) => offIds.has(x.adId)), waiting = mineBad.filter((x) => !offIds.has(x.adId) && !immune(x)), kept = mineBad.filter((x) => immune(x));
       // an ad the owner switched back on is theirs: watched, not an alarm
       flag = stopping.length || waiting.length ? 'bad' : 'watch';
-      if (!stopping.length && waiting.length) facts.push((waiting.length === 1 ? 'reclama „' + waiting[0].adName + '” se oprește' : waiting.length + ' reclame se opresc') + ' la următoarea verificare');
+      if (!stopping.length && waiting.length) facts.push((waiting.length === 1 ? 'reclama „' + waiting[0].adName + '” ' + (ACTS ? 'se oprește' : 'ar fi de oprit') : waiting.length + ' reclame ' + (ACTS ? 'se opresc' : 'ar fi de oprit')) + (ACTS ? ' la următoarea verificare' : ' (nu opresc nimic singur)'));
       if (kept.length) facts.push((kept.length === 1 ? 'reclama „' + kept[0].adName + '” a fost repornită de voi, o las' : kept.length + ' reclame repornite de voi, le las'));
     }
     else if (good) flag = 'top';
@@ -418,6 +430,8 @@ async function check(o, now, doc) {
 
   // ---- DO, each change written down the moment Meta confirms it (a run cut short, or a notification that fails,
   // never loses the record: the page shows it, the next run doesn't repeat it)
+  // hands off (ACTS false): nothing stopped, no budget touched; the verdicts below are still kept and told
+  if (!ACTS) { off.length = 0; ups.length = 0; downs.length = 0; lows.length = 0; }
   const cur = Object.assign({ on: true, log: [] }, (await readJSON(KEY, {})) || {});
   const done = [];
   const record = async (e) => { done.push(e); cur.log = (cur.log || []).concat(e).slice(-200); await writeJSON(KEY, cur, { quiet: true }); };
@@ -497,4 +511,4 @@ async function recent() {
     log: (doc.log || []).filter((e) => Date.parse(e.at) > since).map((e) => Object.assign({ type: 'stop' }, e)).reverse() };
 }
 
-module.exports = { guard, recent, losing, RULE, BOOK, MONEY, SCALE, DEAD_H };
+module.exports = { guard, recent, losing, RULE, BOOK, MONEY, SCALE, DEAD_H, ACTS };

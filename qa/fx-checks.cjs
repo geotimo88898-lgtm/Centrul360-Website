@@ -31,4 +31,13 @@ ok(G.losing(M.inLei(cad, 13), 0) !== G.losing(13, 0), 'fără conversie, 13 ar f
 ok(G.losing(M.inLei(cad, 12), 4) === false, '3 CAD pe lead (9,90 lei) pe 4 leaduri → rămâne');
 const cpl = M.inLei(cad, 12) / 4; ok(cpl <= G.SCALE.cpl7, '3 CAD pe lead e sub pragul de creștere de ' + G.SCALE.cpl7 + ' lei');
 ok(G.losing(M.inLei(cad, 30), 1) === true, '30 CAD (99 lei) cu 1 lead → oprește');
+
+// mâinile gărzii (George, 3.12): nu oprește nimic și nu schimbă bugete singură; cele 3 câștigătoare pornite din nou, cu reclamele lor
+ok(G.ACTS === false, 'garda nu oprește și nu schimbă bugete');
+const AO = require('../api/_lib/ads-once');
+const w2 = AO.JOBS.find((j) => j.id === 'meta-winners-on-2-2026-12-03');
+ok(w2 && w2.act === 'act_4502494523405059' && w2.actions.every((a) => a.status === 'ACTIVE'), 'câștigătoarele 2: doar ACTIVE, în centru pls');
+['120251401215320103', '120251401215780103', '120251418098280103', '120251418099810103', '120251796512940103', '120251796513640103']
+  .forEach((id) => ok(w2.actions.some((a) => a.campaignId === id), 'câștigătoarele 2: ' + id));
+ok(AO.JOBS.some((j) => j.id === 'meta-rules-off-2026-12-03' && j.rules && j.act === 'act_4502494523405059'), 'regulile automate Meta: jobul e în JOBS');
 console.log('fx-checks: ' + n + ' verificări trecute');

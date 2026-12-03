@@ -1009,6 +1009,19 @@ const WIN_TM_GREEN = { id: 'meta-win-tm-green-2026-12-03', act: 'act_45024945234
   { campaignId: '120251796512940103', name: 'TM HIFU G · copertă 50+', status: 'ACTIVE', why: 'cerut de George' },
   { campaignId: '120251796513640103', name: 'TM HIFU G · copertă 50+ (reclama)', status: 'ACTIVE', why: 'cerut de George' },
 ] };
+// 3.12 ~19:20 UTC: three of the four winners above were off again (the guard, api/_lib/ads-guard.js, at 16:30, 17:00 and
+// 18:01: it took them for dear ones and didn't count WINNERS_ON as the owner's switch); George, ~19:30: „caută ce tot oprește
+// și dezactivează tot felul de reguli”. The guard's hands are off (ACTS), and the three campaigns and their ads on again
+const WINNERS_ON_2 = { id: 'meta-winners-on-2-2026-12-03', act: 'act_4502494523405059', why: 'George: cele 3 câștigătoare oprite de gardă, repornite', actions: [
+  ['120251401215320103', 'TM HIFU G · sezon'], ['120251401215780103', 'TM HIFU G · sezon (reclama)'],
+  ['120251418098280103', 'AR HIFU G · sezon'], ['120251418099810103', 'AR HIFU G · sezon (reclama)'],
+  ['120251796512940103', 'TM HIFU G · copertă 50+'], ['120251796513640103', 'TM HIFU G · copertă 50+ (reclama)'],
+].map(([id, n]) => ({ campaignId: id, name: n, status: 'ACTIVE', why: 'cerut de George' })) };
+// and Meta's own automated rules (Ads Manager → Reguli) in centru pls that act on our campaigns: DISABLED (a rule that only
+// notifies is left as it is). Only a rule scoped to campaigns, ad sets or ads that are all ours (by id, or by a name filter
+// that isn't another business's prefix); one on the whole account or mixed with ARANCA / BRAZI is not touched, only listed
+// (in the job's log and in the word to the owner)
+const META_RULES_OFF = { id: 'meta-rules-off-2026-12-03', act: 'act_4502494523405059', why: 'George: regulile automate Meta de pe campaniile noastre dezactivate', rules: true };
 // 3.12 ~17:35 UTC, George („Asta îmi place, postează doar pe asta”): the HIFU gușă product page's own card as the ad (people land
 // on the same card), Timișoara and Arad, 70 lei/zi each, women 28-64, 10 km, 4:5 feeds + 9:16 stories, Purchase on the pixel
 const HP_TEXT = (up, city, rating) => up + '! 📍 HIFU gușă: 190 lei în loc de 290, la plata online.\n\n' +
@@ -1377,6 +1390,8 @@ const JOBS = [
   WIN_AR,
   SITE_40K,
   WIN_TM_GREEN,
+  WINNERS_ON_2,
+  META_RULES_OFF,
   SITE_HIFU_PAGE,
   FORM_LASER_TM,
   SITE_LASER_EL,
@@ -2632,6 +2647,62 @@ async function run(opts) {
         problems.push(...failed);
         await tell({ tone: 'bad', tag: 'once-fail-' + j.id, title: 'NU ÎNCĂ ⚠️ - ' + (j.why || 'ce ați cerut'), text: 'Meta a refuzat, mai încerc din oră în oră: ' + failed.join(' · ') });
       }
+    }
+    // Meta's automated rules on our campaigns switched off (META_RULES_OFF): read whole, each one judged by what it acts
+    // on; one disabled is written down the moment Meta confirms it (a run cut short never repeats it)
+    for (const j of todo.filter((x) => x.rules)) {
+      const SC = require('./ads-scope');
+      const cn = Object.defineProperty(Object.assign({}, conn, { adAccountId: j.act, scope: SC.forAccount(SC.DEFAULT, j.act) }), 'fx', { value: 0, enumerable: false });
+      const fail = async (why) => {
+        if (expired(j)) { doc.done[j.id] = new Date().toISOString(); doc.log.push({ job: j.id, at: doc.done[j.id], expired: true, why }); await save(); return; }
+        problems.push(j.id + ': ' + why);
+        await tell({ tone: 'bad', tag: 'once-fail-' + j.id, title: 'NU ÎNCĂ ⚠️ - ' + j.why, text: 'Mai încerc: ' + why });
+      };
+      const lib = await ads.call('GET', '/' + j.act + '/adrules_library', cn.userToken, { fields: 'id,name,status,evaluation_spec,execution_spec', limit: '200' });
+      if (!lib.ok) { await fail('regulile nu se pot citi: ' + (((lib.j || {}).error || {}).message || 'Meta')); continue; }
+      const scopeOf = async (rule) => {
+        const filters = ((rule.evaluation_spec || {}).filters || []);
+        const idF = filters.filter((f) => /^(campaign|adset|ad)\.id$/.test(String(f.field)));
+        const nameF = filters.filter((f) => /^(campaign|adset|ad)\.name$/.test(String(f.field)));
+        if (idF.length) {
+          const ids = [...new Set(idF.flatMap((f) => (Array.isArray(f.value) ? f.value : [f.value]).map(String)))].slice(0, 60);
+          let mine = 0, other = 0;
+          for (const id of ids) {
+            const g = await ads.call('GET', '/' + id, cn.userToken, { fields: 'name,account_id,campaign{name}' });
+            if (!g.ok) continue; // deleted: acts on nothing
+            if ('act_' + g.j.account_id !== j.act || !ads.ours(cn, (g.j.campaign && g.j.campaign.name) || g.j.name)) other++; else mine++;
+          }
+          return !mine ? 'other' : other ? 'mixed' : 'ours';
+        }
+        if (nameF.length) {
+          const vals = nameF.flatMap((f) => (Array.isArray(f.value) ? f.value : [f.value]).map(String));
+          return vals.every((v) => ads.ours(cn, v)) ? 'ours' : vals.some((v) => ads.ours(cn, v)) ? 'mixed' : 'other';
+        }
+        return 'account';
+      };
+      const off = [], left = [];
+      let failed = '';
+      for (const rule of (lib.j.data || [])) {
+        const type = String((rule.execution_spec || {}).execution_type || '');
+        const what = { job: j.id, at: new Date().toISOString(), ruleId: String(rule.id), rule: String(rule.name || '').slice(0, 120), type, ruleStatus: rule.status };
+        if (rule.status !== 'ENABLED') continue;
+        if (doc.log.some((e) => e.job === j.id && e.ruleId === String(rule.id) && e.status === 'DISABLED')) continue;
+        if (type === 'NOTIFICATION') { left.push(what.rule + ' (doar anunță)'); continue; }
+        const sc = await scopeOf(rule);
+        if (sc === 'other') continue; // another business's: never touched
+        if (sc !== 'ours') { doc.log.push(Object.assign(what, { scope: sc, why: 'neatinsă: ' + (sc === 'account' ? 'se aplică pe tot contul (și pe ARANCA / BRAZI)' : 'are și campanii ale altei afaceri') })); left.push(what.rule + ' (' + (sc === 'account' ? 'tot contul' : 'amestecată') + ')'); await save(); continue; }
+        const r = await ads.call('POST', '/' + rule.id, cn.userToken, { status: 'DISABLED' });
+        if (!r.ok) { failed = what.rule + ': ' + (((r.j || {}).error || {}).message || 'Meta'); break; }
+        doc.log.push(Object.assign(what, { scope: sc, status: 'DISABLED', why: 'regulă automată pe campaniile noastre: dezactivată' }));
+        off.push(what.rule + ' (' + type + ')');
+        await save();
+      }
+      if (failed) { await fail(failed); continue; }
+      doc.done[j.id] = new Date().toISOString();
+      doc.log.push({ job: j.id, at: doc.done[j.id], rules: (lib.j.data || []).length, disabled: off.length, why: off.length ? 'dezactivate: ' + off.join(', ').slice(0, 400) : 'nicio regulă activă pe campaniile noastre' });
+      await save();
+      await tell({ tone: left.some((x) => !/doar anunță/.test(x)) ? 'bad' : 'good', tag: 'once-done-' + j.id, title: 'FĂCUT ✅ - ' + j.why,
+        text: (off.length ? 'Dezactivate: ' + off.join(', ') + '.' : 'Nicio regulă automată Meta activă pe campaniile noastre.') + (left.length ? ' Neatinse: ' + left.join(', ') + '.' : '') });
     }
     // lookalikes of a custom audience of ours (23.11, George: „la toate”): one per ratio, in one country, made once (an
     // audience of the same name already in the account is taken); the campaigns that use them pick the smallest ratio
