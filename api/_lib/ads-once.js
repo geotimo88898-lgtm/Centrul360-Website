@@ -1033,6 +1033,12 @@ const LASER_WEAK_OFF = { id: 'meta-laser-weak-off-2026-12-04', act: 'act_4502494
   { campaignId: '120252289056000103', name: 'C360 · TM · Laser 1 ședință · site', status: 'PAUSED', why: 'CTR 0,28%, 10,62 lei/click, nimic pe site' },
   { campaignId: '120252288980880103', name: 'C360 · TM · Laser 8 ședințe · formular', status: 'PAUSED', why: 'CTR 0,21%, 9,85 lei/click, niciun lead' },
 ] };
+// 4.12 ~00:40 Bucharest, George („și la cele pe site mă refeream”): the site campaigns with no potential in their first day:
+// HIFU gușă pagina Arad (6,08 lei/click, nothing in the cart) and Laser 8 ședințe site (5,63 lei/click, CTR 0,59%, no visit)
+const SITE_WEAK_OFF = { id: 'meta-site-weak-off-2026-12-04', act: 'act_4502494523405059', why: 'Site: HIFU gușă pagina Arad și Laser 8 ședințe site oprite (click scump, nimic în coș)', actions: [
+  { campaignId: '120252288679800103', name: 'C360 · AR · HIFU G pagina · site', status: 'PAUSED', why: '6,08 lei/click, CTR 0,76%, nimic în coș' },
+  { campaignId: '120252288939300103', name: 'C360 · TM · Laser 8 ședințe · site', status: 'PAUSED', why: '5,63 lei/click, CTR 0,59%, nicio vizită' },
+] };
 // and Meta's own automated rules (Ads Manager → Reguli) in centru pls that act on our campaigns: DISABLED (a rule that only
 // notifies is left as it is). Only a rule scoped to campaigns, ad sets or ads that are all ours (by id, or by a name filter
 // that isn't another business's prefix); one on the whole account or mixed with ARANCA / BRAZI is not touched, only listed
@@ -1469,6 +1475,7 @@ const JOBS = [
   SITE_HIFU_PAGE,
   AR_SITE_BACK,
   LASER_WEAK_OFF,
+  SITE_WEAK_OFF,
   FORM_LASER_TM2,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
