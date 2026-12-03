@@ -802,6 +802,25 @@ const LEADS_G190 = { id: 'leads-hifu-g190-2026-12-03', why: 'George 3.12: HIFU g
   cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
   campaigns: [lg190('tm', 'TIMIȘOARA', 'Timișoara', '1649159630586598', '4,9'), lg190('ar', 'ARAD', 'Arad', '2726705401061098', '5,0')],
 } };
+// 3.12 ~13:10 UTC, George: „aș vrea și altfel de reclame… negru cu auriu, hai să încercăm mai multe variante” + „să scrie 50%
+// reducere la plata online, 2 zile rămase”: three black-and-gold layouts (bg1 gold frame, bg2 split, bg3 minimal), the same real
+// cases (16/02 gușă, 23 eyes), added as more ads to the four site campaigns already running (their ad sets, budgets and audiences
+// as they are): Meta gives the money to the best one. Their „mai sunt doar 2 zile” is true until Friday 4.12 23:59 (the site's
+// discount end); after it they are paused unless the discount is extended
+const bgAds = (kind, k, text, hs) => [1, 2, 3].map((n) => ({ name: 'C360 · ' + k.toUpperCase() + ' · ' + (kind === 'gusa' ? 'HIFU G 190' : 'HIFU Ochi 145') + ' · negru-auriu ' + n,
+  image: 'bg' + n + '-' + kind + '-' + k + '.jpg', story: 'bg' + n + '-' + kind + '-' + k + '-story.jpg', text, headlines: hs,
+  path: kind === 'gusa' ? 'tratament-hifu?zona=gusa&oras=' + (k === 'tm' ? 'timisoara' : 'arad') : 'tratament-hifu?zona=zona-ochilor&oras=' + (k === 'tm' ? 'timisoara' : 'arad'),
+  utmContent: 'bg' + n + '-' + kind, description: 'Plătești online, alegi ora' }));
+const SITE_BLACKGOLD = { id: 'site-blackgold-2026-12-03', notBefore: '2026-12-03T13:50:00Z' /* after site-hifu-o145 made its Arad campaign */, why: 'George 3.12: variante negru cu auriu (3 pe campanie) în cele 4 campanii HIFU de pe site', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'SHOP_NOW', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
+  placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+  campaigns: [
+    Object.assign(g190('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), { ads: bgAds('gusa', 'tm', G190_TEXT('TIMIȘOARA', 'Timișoara', '4,9'), ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'MAI SUNT DOAR 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅']) }),
+    Object.assign(g190('ar', 'ARAD', 'Arad', 'arad', '5,0'), { ads: bgAds('gusa', 'ar', G190_TEXT('ARAD', 'Arad', '5,0'), ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'MAI SUNT DOAR 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅']) }),
+    Object.assign(o145('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), { ads: bgAds('ochi', 'tm', O145_TEXT('TIMIȘOARA', 'Timișoara', '4,9'), ['HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉', '-50% LA PLATA ONLINE, MAI SUNT 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅']) }),
+    Object.assign(o145('ar', 'ARAD', 'Arad', 'arad', '5,0'), { ads: bgAds('ochi', 'ar', O145_TEXT('ARAD', 'Arad', '5,0'), ['HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉', '-50% LA PLATA ONLINE, MAI SUNT 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅']) }),
+  ],
+} };
 
 // the site's videos say 145 lei and -50% („mai sunt doar 2 zile”): they stop with the offer, Tuesday 1.12 at the run after
 // 23:00 Romania (the same as the Black Friday stop of 29.11, George's decision of 27.11). If George extends it, move this.
@@ -1104,6 +1123,7 @@ const JOBS = [
   SITE_LASER_VIDEO_STOP,
   SITE_O145,
   LEADS_G190,
+  SITE_BLACKGOLD,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
