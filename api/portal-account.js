@@ -78,7 +78,10 @@ module.exports = async (req, res) => {
     const store = { readJSON, writeJSON };
     if (action === 'push_key') { res.status(200).json({ ok: true, key: await push.publicKey(store), devices: await push.devicesOf(store, acc.id) }); return; }
     if (action === 'push_on') {
-      if (!(await push.subscribe(store, acc.id, body.sub, body.device))) return fail(400, 'invalid_subscription');
+      const r = await push.subscribe(store, acc.id, body.sub, body.device);
+      // the push service dropped this subscription: the device makes a new one (portal-notif.js pushOn)
+      if (r === 'dead') { res.status(200).json({ ok: true, dead: true, devices: await push.devicesOf(store, acc.id) }); return; }
+      if (!r) return fail(400, 'invalid_subscription');
       res.status(200).json({ ok: true, devices: await push.devicesOf(store, acc.id) });
       return;
     }

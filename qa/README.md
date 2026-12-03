@@ -62,4 +62,7 @@ Leadurile din formularele Facebook sună mereu (3.12), fără server și fără 
 node qa/lead-alert.cjs               # alerta pleacă imediat după salvare, înaintea automatizărilor; un lead rămas la jumătate
                                      # (cerere tăiată) e reluat de Meta sau de ceasul de minut (api/leads-tick.js) și sună o dată;
                                      # un lead scris la recepție care trimite apoi formularul sună și el
+node qa/push-alert.cjs               # fiecare trimitere scrisă (dispozitive încercate și primite, răspunsul serviciului de push);
+                                     # un dispozitiv aruncat (404/410) e refuzat ca „dead” și telefonul își face unul nou; portalul
+                                     # își retrimite abonamentul la fiecare deschidere; cine primește alerta unui lead, pe clinică
 ```

@@ -90,8 +90,33 @@
     const reg = await swReady();
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(k) });
-    await K.api('/api/portal-account', { action: 'push_on', sub: sub.toJSON(), device: deviceName() });
+    const r = await K.api('/api/portal-account', { action: 'push_on', sub: sub.toJSON(), device: deviceName() });
+    // the push service had dropped this one (nothing reached the phone though it said „pornite”, 3.12): a fresh one
+    if (r && r.dead) {
+      await sub.unsubscribe().catch(() => {});
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(k) });
+      await K.api('/api/portal-account', { action: 'push_on', sub: sub.toJSON(), device: deviceName() });
+    }
     if (!quiet) K.api('/api/portal-account', { action: 'push_test', device: deviceName() }).catch(() => {});
+  }
+  // Every opening of the portal (at most every 6 hours per account and device): a device that allowed the notifications
+  // tells the server its subscription again. The server may have lost it (dropped by the push service, or the phone
+  // turned them on under another account) while the phone still said „pornite”, and the leads rang nowhere (3.12).
+  const HEAL_KEY = 'c360_push_heal';
+  let healed = false;
+  async function healPush() {
+    if (healed || !K.data) return;
+    healed = true;
+    try {
+      const who = String((K.data.me && (K.data.me.id || K.data.me.employeeId)) || (K.data.session && K.data.session.employeeId) || '');
+      let last = {};
+      try { last = JSON.parse(localStorage.getItem(HEAL_KEY) || '{}') || {}; } catch (e) { last = {}; }
+      if (last.who === who && Date.now() - (Number(last.at) || 0) < 6 * 3600e3) return;
+      const st = await pushState();
+      if (!st.supported || st.perm !== 'granted') return;
+      await pushOn(true);
+      try { localStorage.setItem(HEAL_KEY, JSON.stringify({ who, at: Date.now() })); } catch (e) { /* private mode */ }
+    } catch (e) { /* the next opening tries again */ }
   }
   async function paintPush(box) {
     const st = await pushState();
@@ -256,6 +281,6 @@
     if (sec) K.go(sec);
   });
 
-  K.on('data', () => { mountBell(); paintBadge(); popNew(); nudge(); });
+  K.on('data', () => { mountBell(); paintBadge(); popNew(); nudge(); healPush(); });
   K.openNotifications = open;
 })();

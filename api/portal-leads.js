@@ -455,11 +455,17 @@ const SELF = ['facebook-webhook', 'site-form'];
 // a lead for one of the clinic's machines (the owner, 24.11: Pipeline → Aparate): the owner's only
 const isDeviceLead = (l) => /^aparate\b/i.test(String((l && l.interest) || ''));
 // by: who brought her in now (a lead typed at the desk who then fills a Facebook form rings too, 3.12)
-async function alertTeam(lead, returning, fromSite, alertWhat, by) {
-  if (!SELF.includes(by || lead.createdBy) && !(returning && (lead.source === 'facebook' || lead.source === 'site'))) return;
+// who hears of a new lead: the shared admin login, every admin (the owner), reception, and the managers of her clinic;
+// a machine's buyer: the admins only (also /api/claude-report?what=push)
+async function alertIds(lead) {
   const employees = (await readJSON('data/employees.json', [])).filter((e) => e.active !== false);
   const dev = isDeviceLead(lead);
-  const ids = ['admin'].concat(employees.filter((e) => e.role === 'admin' || (!dev && (e.role === 'receptie' || (e.role === 'manager' && require('./_lib/roles').managesCity(e, lead.location))))).map((e) => e.id));
+  return ['admin'].concat(employees.filter((e) => e.role === 'admin' || (!dev && (e.role === 'receptie' || (e.role === 'manager' && require('./_lib/roles').managesCity(e, lead.location))))).map((e) => e.id));
+}
+async function alertTeam(lead, returning, fromSite, alertWhat, by) {
+  if (!SELF.includes(by || lead.createdBy) && !(returning && (lead.source === 'facebook' || lead.source === 'site'))) return;
+  const dev = isDeviceLead(lead);
+  const ids = await alertIds(lead);
   if (dev) {
     await notifyMany({ readJSON, writeJSON }, ids, { kind: 'lead', tone: 'info', go: 'pipeline/aparate', tag: 'lead-' + lead.id + (returning ? ':again' : ''),
       title: (returning ? 'APARAT 💼 REVENIT' : 'APARAT 💼 CERERE') + ' · ' + String(lead.interest || '').replace(/^aparate · /i, '').slice(0, 40), text: lead.name + ' · ' + (lead.phone || '') });
@@ -835,3 +841,4 @@ module.exports.unbookLead = unbookLead;
 module.exports.markUndelivered = markUndelivered;
 module.exports.visitLead = visitLead;
 module.exports.refundLead = refundLead;
+module.exports.alertIds = alertIds;
