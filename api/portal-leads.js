@@ -454,8 +454,9 @@ const SELF = ['facebook-webhook', 'site-form'];
 // From the site's forms the title says LEAD SITE (the owner tells them apart from the ads' LEAD NOU at a glance).
 // a lead for one of the clinic's machines (the owner, 24.11: Pipeline → Aparate): the owner's only
 const isDeviceLead = (l) => /^aparate\b/i.test(String((l && l.interest) || ''));
-async function alertTeam(lead, returning, fromSite, alertWhat) {
-  if (!SELF.includes(lead.createdBy) && !(returning && (lead.source === 'facebook' || lead.source === 'site'))) return;
+// by: who brought her in now (a lead typed at the desk who then fills a Facebook form rings too, 3.12)
+async function alertTeam(lead, returning, fromSite, alertWhat, by) {
+  if (!SELF.includes(by || lead.createdBy) && !(returning && (lead.source === 'facebook' || lead.source === 'site'))) return;
   const employees = (await readJSON('data/employees.json', [])).filter((e) => e.active !== false);
   const dev = isDeviceLead(lead);
   const ids = ['admin'].concat(employees.filter((e) => e.role === 'admin' || (!dev && (e.role === 'receptie' || (e.role === 'manager' && require('./_lib/roles').managesCity(e, lead.location))))).map((e) => e.id));
@@ -478,6 +479,13 @@ async function alertTeam(lead, returning, fromSite, alertWhat) {
   });
 }
 
+// a lead's alert is in the bell already (its tag, lead-<id> or lead-<id>:again, for anyone)
+const ALERT_LATE_MS = 6 * 3600e3;
+async function alerted(leadId) {
+  try { const tag = 'lead-' + leadId; return (await readJSON(require('./_lib/notify').KEY, [])).some((x) => x && (x.tag === tag || String(x.tag || '').startsWith(tag + ':'))); }
+  catch (e) { return false; }
+}
+
 const organicOf = (o) => ({ itemId: clip(o.itemId, 60), keyword: clip(o.keyword, 40), net: clip(o.net, 4), at: nowISO() });
 // organic: { itemId, keyword, net } for a lead made from a reel's word (api/_lib/content-dm.js), kept on the lead as
 // lead.organic so Conținut → Rezultate can follow it to the money (api/_lib/content-insights.js)
@@ -498,7 +506,14 @@ async function createLead({ name, phone, source, location, createdBy, email, int
   const existing = key.length >= 6 ? leads.find((l) => normPhone(l.phone) === key && stageKind(stages, l.stage) !== 'won') : null;
   if (existing) {
     // the same form, the same moment: the webhook and the poll met on one submission
-    if (filled && filled.id && filled.sentAt && (existing.forms || []).some((f) => f.id === filled.id && f.sentAt === filled.sentAt)) return { lead: withComputedFields(existing, stages), duplicate: true, same: true };
+    if (filled && filled.id && filled.sentAt && (existing.forms || []).some((f) => f.id === filled.id && f.sentAt === filled.sentAt)) {
+      // taken again after a request cut before the team was told (_lib/fb-leads.js recoverPending, 3.12): it rings now,
+      // once (a recent submission only, and only if her alert isn't in the bell yet)
+      if (SELF.includes(createdBy) && Date.now() - (Date.parse(filled.sentAt) || 0) < ALERT_LATE_MS && !(await alerted(existing.id))) {
+        await alertTeam(existing, (existing.activities || []).some((a) => a.type === 'returned'), createdBy === 'site-form', alertWhat, createdBy);
+      }
+      return { lead: withComputedFields(existing, stages), duplicate: true, same: true };
+    }
     const reopened = stageKind(stages, existing.stage) === 'lost';
     // she wrote again by herself (a form): back in Lead nou, unless she already has a booking (booked or further on)
     const booked = stages.find((x) => x.kind === 'booked');
@@ -540,9 +555,10 @@ async function createLead({ name, phone, source, location, createdBy, email, int
         (result.fields.interest ? ' · ' + result.fields.interest + ((existing.interestHistory || []).length && existing.interestAt && Date.now() - Date.parse(existing.interestAt) < 5e3 ? ' (înainte: ' + existing.interestHistory[existing.interestHistory.length - 1].interest + ')' : '') : '') + (note ? ' - ' + clip(note, 500) : ''),
     });
     await writeJSON(LEADS_KEY, leads);
-    // someone already in the Pipeline filled the form again: worth an alert, not a second welcome
+    // someone already in the Pipeline filled the form again: worth an alert, not a second welcome. The alert first: the
+    // automations and the messages after it can take long, and a request cut there must not cost the alert (3.12)
+    if (SELF.includes(createdBy)) await alertTeam(existing, true, createdBy === 'site-form', alertWhat, createdBy);
     if (!isDeviceLead(existing)) await workflows.emit('lead_created', { lead: existing, returning: true });
-    if (SELF.includes(createdBy)) await alertTeam(existing, true, createdBy === 'site-form', alertWhat);
     if (filled && filled.leadgenId && !isDeviceLead(existing)) await capi.soon(() => capi.crmSync({ leadIds: [existing.id] })); // a new Facebook lead id: its "Lead_nou"
     return { lead: withComputedFields(existing, stages), duplicate: true, reopened };
   }
@@ -567,9 +583,11 @@ async function createLead({ name, phone, source, location, createdBy, email, int
   if (note) lead.activities.push({ id: crypto.randomUUID(), type: 'note', text: clip(note, 1000), author, at: now });
   leads.push(lead);
   await writeJSON(LEADS_KEY, leads);
+  // the team's alert right after the save, before the slower steps (3.12: a lead saved, the request cut during the
+  // automations and the welcome WhatsApp, and nobody heard of her)
+  await alertTeam(lead, false, createdBy === 'site-form', alertWhat);
   if (!isDeviceLead(lead)) await workflows.emit('lead_created', { lead }); // the flows on a new lead, if any (none for a machine's buyer)
   if (SELF.includes(createdBy) && welcome !== false) await workflows.welcome(lead); // the welcome WhatsApp of its offer, to a lead that came by herself (one typed at the desk is on the phone already)
-  await alertTeam(lead, false, createdBy === 'site-form', alertWhat);
   if (filled && filled.leadgenId && !isDeviceLead(lead)) await capi.soon(() => capi.crmSync({ leadIds: [lead.id] })); // "Lead_nou" for Meta
   return { lead: withComputedFields(lead, stages) };
 }

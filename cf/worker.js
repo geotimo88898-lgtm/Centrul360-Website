@@ -276,6 +276,9 @@ export default {
     // the minute clock: only the „Transformarea 360” campaign (api/fastcash-tick.js; nothing while it is off)
     // and the stories (api/content-story-tick.js: a sequence in one go, never a network without a live story)
     if (event.cron === "* * * * *") paths.push("/api/fastcash-tick", "/api/content-story-tick");
+    // every minute: the Facebook leads left half done taken again, the team told; every 5 minutes the forms read too
+    // (api/leads-tick.js), so a lead rings within minutes even when Meta's webhook is cut or never comes
+    if (event.cron === "* * * * *") paths.push(new Date(event.scheduledTime).getUTCMinutes() % 5 === 4 ? "/api/leads-tick?full=1" : "/api/leads-tick");
     else if (hour === 5) paths.push("/creative/api/cron/auto");
     // every 5 minutes: the Card de Sărbători's payments not finished, its recovery WhatsApp (api/card-tick.js)
     if (event.cron === "* * * * *" && new Date(event.scheduledTime).getUTCMinutes() % 5 === 0) paths.push("/api/card-tick");
@@ -298,7 +301,7 @@ export default {
       if (!globalThis.__C360_CRON_TOKEN) globalThis.__C360_CRON_TOKEN = crypto.randomUUID() + crypto.randomUUID();
       const req = new Request("https://admin.centrul360.com" + path, { headers: { authorization: "Bearer " + (path.startsWith("/creative") ? (env.CRON_SECRET || "") : globalThis.__C360_CRON_TOKEN), "user-agent": "vercel-cron/1.0" } });
       const r = await als.run({ ctx }, () => route(req, env, ctx)).catch((e) => ({ status: "eroare " + e.message }));
-      if (path !== "/api/fastcash-tick" && path !== "/api/content-story-tick" && path !== "/api/card-tick" && path !== "/api/content-post-tick" && path !== "/api/booking-pay-tick" && path !== "/api/pay-tick" && path !== "/api/ads-site-tick") console.log("cron", path, r.status);
+      if (path !== "/api/fastcash-tick" && path !== "/api/content-story-tick" && path !== "/api/card-tick" && path !== "/api/content-post-tick" && path !== "/api/booking-pay-tick" && path !== "/api/pay-tick" && path !== "/api/ads-site-tick" && !path.startsWith("/api/leads-tick")) console.log("cron", path, r.status);
     }
   }
 };

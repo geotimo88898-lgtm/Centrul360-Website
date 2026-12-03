@@ -55,3 +55,11 @@ Cheile AI (Integrări → ElevenLabs și Kling AI) și proxy-ul uneltelor (`/api
 node qa/ai-media.cjs                 # salvare, test, ștergere; cheia niciodată într-un răspuns, în date ca text sau în jurnal;
                                      # doar sesiunea de admin sau un bilet sigilat ca /api/claude-report; limitele pe zi
 ```
+
+Leadurile din formularele Facebook sună mereu (3.12), fără server și fără rețea:
+
+```
+node qa/lead-alert.cjs               # alerta pleacă imediat după salvare, înaintea automatizărilor; un lead rămas la jumătate
+                                     # (cerere tăiată) e reluat de Meta sau de ceasul de minut (api/leads-tick.js) și sună o dată;
+                                     # un lead scris la recepție care trimite apoi formularul sună și el
+```

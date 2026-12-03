@@ -116,7 +116,7 @@ module.exports = async (req, res) => {
         if (!token) { await logDelivery({ kind: 'lead', ok: false, text: 'Lead primit, dar nicio Pagină conectată în portal' }); continue; }
         try {
           const text = await processLeadgenEvent(change.value, token);
-          await logDelivery({ kind: 'lead', ok: /^lead /.test(text) || text === 'deja primit', text: text + (conn.pageId && pageId && pageId !== conn.pageId ? ' (de pe altă Pagină: ' + pageId + ')' : '') });
+          await logDelivery({ kind: 'lead', ok: /^(reluat, )?lead /.test(text) || text === 'deja primit', text: text + (conn.pageId && pageId && pageId !== conn.pageId ? ' (de pe altă Pagină: ' + pageId + ')' : '') });
         } catch (err) {
           console.error('webhook-facebook-leads: error processing entry', err.message);
           await logDelivery({ kind: 'lead', ok: false, text: 'Eroare: ' + err.message });

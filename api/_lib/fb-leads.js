@@ -19,6 +19,33 @@ const { loadOffers } = require('./offers');
 const FORMS_KEY = 'data/fb-forms.json';
 const LOG_KEY = 'data/fb-webhook-log.json';
 const POLL_KEY = 'data/fb-poll.json';
+// a lead taken (in the seen list) whose work did not finish yet: { leadgenId: { at, formId, pageId, tries } }. Written before
+// the seen list and cleared once the lead is in the Pipeline and the team was told. One left behind (3.12: the request
+// was cut after the lead was marked seen, so Meta's retry found it „deja primit” and nobody heard of her) is taken
+// again by Meta's retry or by the next reading of the forms (recoverPending), at most TRIES times.
+const PENDING_KEY = 'data/fb-leads-pending.json';
+const STUCK_MS = 60e3, TRIES = 5, PENDING_MAX_MS = 2 * 864e5;
+async function pend(leadgenId, formId, pageId) {
+  try {
+    const p = await readJSON(PENDING_KEY, {});
+    const was = p[leadgenId];
+    p[leadgenId] = { at: new Date().toISOString(), formId: formId || '', pageId: pageId || (was && was.pageId) || '', tries: (was && was.tries) || 0 };
+    await writeJSON(PENDING_KEY, p);
+  } catch (err) { console.error('fb-leads: pend failed', err.message); }
+}
+async function unpend(leadgenId) {
+  try {
+    const p = await readJSON(PENDING_KEY, {});
+    if (!p[leadgenId]) return;
+    delete p[leadgenId];
+    await writeJSON(PENDING_KEY, p);
+  } catch (err) { console.error('fb-leads: unpend failed', err.message); }
+}
+// the pending entry of a lead left behind (older than a minute: not one still being worked on), or null
+async function stuck(leadgenId) {
+  const x = (await readJSON(PENDING_KEY, {}))[leadgenId];
+  return x && Date.now() - (Date.parse(x.at) || 0) > STUCK_MS ? x : null;
+}
 // When neither the form's settings nor its names say the city.
 const DEFAULT_LOCATION = 'Timișoara';
 
@@ -32,11 +59,14 @@ async function logDelivery(entry) {
 }
 
 // One lead (as Facebook gives it) into the Pipeline. Returns a short line for the log.
-async function ingestLead(lead, leadgenId, pageAccessToken, formIdHint) {
+// opts.retry: a lead left behind (pending), taken again although it is in the seen list
+async function ingestLead(lead, leadgenId, pageAccessToken, formIdHint, opts) {
+  const retry = !!(opts && opts.retry);
   const doc = await readJSON(FORMS_KEY, {});
   doc.forms = doc.forms || {};
   doc.seen = doc.seen || [];
-  if (doc.seen.includes(leadgenId)) return 'deja primit';
+  if (doc.seen.includes(leadgenId) && !retry) return 'deja primit';
+  const see = () => { if (!doc.seen.includes(leadgenId)) doc.seen = doc.seen.concat(leadgenId).slice(-1000); };
   const formId = String(lead.form_id || formIdHint || '');
   const form = doc.forms[formId] = doc.forms[formId] || { name: '', offerId: '', location: '', leads: 0 };
   // the form's name and questions, asked once and kept (the questions as written in the form)
@@ -59,7 +89,7 @@ async function ingestLead(lead, leadgenId, pageAccessToken, formIdHint) {
   if (form.kind === 'hiring') {
     form.leads = (form.leads || 0) + 1;
     form.lastAt = new Date().toISOString();
-    doc.seen = doc.seen.concat(leadgenId).slice(-1000);
+    see();
     await writeJSON(FORMS_KEY, doc);
     const list = await readJSON('data/candidates.json', []);
     const pairs = answerPairs(lead.field_data, form.questions);
@@ -89,7 +119,7 @@ async function ingestLead(lead, leadgenId, pageAccessToken, formIdHint) {
   // a test lead sent to a lead-filter form by the check (api/_lib/leadfilter.js testForms): read, decided, written down,
   // and nothing else (no Pipeline lead, no alert, no message)
   if (lf && isTest && form.quietTests && Date.parse(form.quietTests) > Date.now()) {
-    doc.seen = doc.seen.concat(leadgenId).slice(-1000);
+    see();
     await writeJSON(FORMS_KEY, doc);
     return require('./leadfilter').testResult(formId, form, lf, answerPairs(lead.field_data, form.questions));
   }
@@ -103,10 +133,12 @@ async function ingestLead(lead, leadgenId, pageAccessToken, formIdHint) {
   const only = offer && Array.isArray(offer.locations) && offer.locations.length === 1 ? offer.locations[0] : '';
   const location = city || (only === 'arad' ? 'Arad' : only === 'timisoara' ? 'Timișoara' : DEFAULT_LOCATION);
 
-  form.leads = (form.leads || 0) + 1;
+  if (!retry) form.leads = (form.leads || 0) + 1;
   form.lastAt = new Date().toISOString();
   form.detected = { offerId: offer ? offer.id : '', location };
-  doc.seen = doc.seen.concat(leadgenId).slice(-1000);
+  see();
+  // pending first, then seen: a request cut anywhere from here on leaves her to be taken again, never lost
+  await pend(leadgenId, formId, opts && opts.pageId);
   await writeJSON(FORMS_KEY, doc); // before the lead, so the same lead can't be made twice
 
   const note = ['Formular: ' + (form.name || formId || '-'), lead.ad_name ? 'Reclamă: ' + lead.ad_name : '', lead.campaign_name ? 'Campanie: ' + lead.campaign_name : '',
@@ -128,9 +160,12 @@ async function ingestLead(lead, leadgenId, pageAccessToken, formIdHint) {
   } catch (err) {
     // the store failed: the lead is un-seen, so the next poll or the webhook's retry brings her in
     try { const d2 = await readJSON(FORMS_KEY, {}); d2.seen = (d2.seen || []).filter((x) => x !== leadgenId); await writeJSON(FORMS_KEY, d2); } catch (e2) { /* the next poll re-reads */ }
+    await unpend(leadgenId);
     console.error('fb-leads: createLead threw', leadgenId, err.message);
     return 'nu s-a putut salva, se reîncearcă: ' + err.message;
   }
+  // in the Pipeline and the team told (createLead rings before its slower steps): nothing left to take again
+  await unpend(leadgenId);
   if (result.error) { console.error('fb-leads: createLead failed', leadgenId, result.error); return 'nu s-a putut salva: ' + result.error; }
   if (lf && result.lead && !result.same) await require('./leadfilter').afterLead(result.lead, lf, location);
   if (card && result.lead && !result.same && !isTest) await require('./card-lead').afterLead(result.lead, Object.assign({}, card, { city: location }));
@@ -138,14 +173,45 @@ async function ingestLead(lead, leadgenId, pageAccessToken, formIdHint) {
 }
 
 // A lead announced by the webhook: read it from Facebook, then the same path.
+// Meta's retry of a delivery whose request was cut (the lead seen, her work not finished) takes her again.
 async function processLeadgenEvent(value, pageAccessToken) {
   const leadgenId = value && value.leadgen_id && String(value.leadgen_id);
   if (!leadgenId) return 'fără leadgen_id';
   const doc = await readJSON(FORMS_KEY, {});
-  if ((doc.seen || []).includes(leadgenId)) return 'deja primit';
+  const retry = (doc.seen || []).includes(leadgenId);
+  if (retry && !(await stuck(leadgenId))) return 'deja primit';
   const got = await fetchLead(leadgenId, pageAccessToken);
   if (got.error) { console.error('fb-leads: fetch lead failed', leadgenId, got.error); return 'Facebook n-a dat datele leadului: ' + got.error; }
-  return ingestLead(got.lead, leadgenId, pageAccessToken, value.form_id);
+  const text = await ingestLead(got.lead, leadgenId, pageAccessToken, value.form_id, { retry, pageId: value.page_id ? String(value.page_id) : '' });
+  return retry ? 'reluat, ' + text : text;
+}
+
+// The leads left behind (pending for more than a minute): read again from Facebook and finished, the team told if it
+// wasn't. After TRIES tries or two days one is given up, in the log. Returns how many were finished.
+async function recoverPending(conn) {
+  let p;
+  try { p = await readJSON(PENDING_KEY, {}); } catch (e) { return 0; }
+  const ids = Object.keys(p || {}).filter((id) => Date.now() - (Date.parse(p[id].at) || 0) > STUCK_MS);
+  let done = 0;
+  for (const id of ids) {
+    const x = p[id];
+    if ((x.tries || 0) >= TRIES || Date.now() - (Date.parse(x.at) || 0) > PENDING_MAX_MS) {
+      await unpend(id);
+      await logDelivery({ kind: 'poll', ok: false, text: 'Lead lăsat neterminat, renunțat după ' + (x.tries || 0) + ' încercări (formular ' + (x.formId || '-') + ')' });
+      continue;
+    }
+    const token = ((conn.pages || []).find((pg) => pg.id === x.pageId) || {}).access_token || conn.pageAccessToken;
+    if (!token) continue;
+    // one more try counted before the work, so a lead that cuts the request every time stops after TRIES
+    try { const q = await readJSON(PENDING_KEY, {}); if (!q[id]) continue; q[id].tries = (q[id].tries || 0) + 1; q[id].at = new Date().toISOString(); await writeJSON(PENDING_KEY, q); } catch (e) { continue; }
+    const got = await fetchLead(id, token);
+    if (got.error) { await logDelivery({ kind: 'poll', ok: false, text: 'Lead neterminat, Facebook n-a dat datele: ' + got.error }); continue; }
+    const text = await ingestLead(got.lead, id, token, x.formId, { retry: true, pageId: x.pageId });
+    const good = /^lead /.test(text);
+    if (good) done++;
+    await logDelivery({ kind: 'poll', ok: good, text: 'reluat, ' + text });
+  }
+  return done;
 }
 
 // ---------------------------------------------------------------- reading the forms
@@ -194,9 +260,11 @@ async function pollLeads(force) {
     const since = st.cursor || nowS - 2 * 3600;
     st.at = new Date().toISOString();
     await writeJSON(POLL_KEY, st); // claim the turn
+    // first the leads a cut request left behind (seen, not finished): taken again, the team told
+    const recovered = await recoverPending(conn).catch((e) => { console.error('fb-leads: recover failed', e.message); return 0; });
 
     const list = await listForms(conn.pageId, conn.pageAccessToken);
-    if (list.error) { st.ok = false; st.error = list.error; await writeJSON(POLL_KEY, st); return 0; }
+    if (list.error) { st.ok = false; st.error = list.error; await writeJSON(POLL_KEY, st); return recovered; }
     const seen = new Set(((await readJSON(FORMS_KEY, {})).seen) || []);
     const changed = list.forms.filter((f) => f.lastId && f.lastAt > since - 120 && !seen.has(f.lastId));
 
@@ -226,11 +294,11 @@ async function pollLeads(force) {
     });
     delete fresh.counts;
     await writeJSON(POLL_KEY, fresh);
-    return count;
+    return count + recovered;
   } catch (err) {
     console.error('fb-leads: poll failed', err.message);
     return 0;
   }
 }
 
-module.exports = { FORMS_KEY, LOG_KEY, POLL_KEY, logDelivery, ingestLead, processLeadgenEvent, pollLeads };
+module.exports = { FORMS_KEY, LOG_KEY, POLL_KEY, PENDING_KEY, logDelivery, ingestLead, processLeadgenEvent, recoverPending, pollLeads };

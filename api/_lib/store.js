@@ -317,7 +317,7 @@ let revMemo = { at: 0, value: null };
 // bookkeeping documents (Meta's last webhook delivery, the leads poll's state, the automations' run log): written every few
 // seconds, they changed nothing anyone looks at, yet each write made every open portal reload everything (24.11: Mesaje kept
 // reloading and failing during a WhatsApp campaign). Their writes stay quiet; the portals' 20 s check still catches them.
-const QUIET_DOCS = new Set(['data/whatsapp-hook.json', 'data/fb-poll.json', 'data/workflow-runs.json', 'data/fb-webhook-log.json']);
+const QUIET_DOCS = new Set(['data/whatsapp-hook.json', 'data/fb-poll.json', 'data/fb-leads-pending.json', 'data/workflow-runs.json', 'data/fb-webhook-log.json']);
 async function bumpRev(changed) {
   if (QUIET_DOCS.has(changed)) return;
   const value = { rev: Date.now() + '-' + Math.random().toString(36).slice(2, 7), changed: changed.replace(/^data\/|\.json$/g, '') };
