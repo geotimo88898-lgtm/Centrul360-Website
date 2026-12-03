@@ -860,6 +860,7 @@ const rt2Ads = (k, up, city, slug) => [1, 2].flatMap((n) => [
     path: 'tratament-hifu?zona=zona-ochilor&oras=' + slug, utmContent: 'rt' + n + '-ochi', text: RT_TEXT_O(up, city),
     headlines: ['ÎNCĂ TE GÂNDEȘTI? 145 LEI, MAI SUNT 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'ÎȚI ALEGI ORA ONLINE 👉'], description: 'Plătești online, alegi ora' },
 ]);
+// 3.12 14:45 UTC George: too many bullets, „nu cred că o să funcționeze”: rt1/rt2 never published (out of JOBS)
 const SITE_RETARGET2 = { id: 'site-retarget2-2026-12-03', why: 'George 3.12: reclame de retargeting diferite („Încă te gândești?”, „3 lucruri”), în locul celor copiate', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'SHOP_NOW', ages: [25, 65], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
@@ -1174,8 +1175,6 @@ const JOBS = [
   LEADS_G190,
   SITE_BLACKGOLD,
   SITE_RETARGET,
-  SITE_RETARGET2,
-  RT_COPIES_OFF,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
