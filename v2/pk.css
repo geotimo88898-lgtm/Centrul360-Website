@@ -81,3 +81,12 @@
 .pk-pt > *{ grid-column:1 / -1; }
 .pk-pt > .pk-pn{ grid-column:2; grid-row:1; align-self:center; }
 @media (min-width:960px){ .pk .tp-ph.pk-ph{ background:transparent; } }
+/* the area's whole ladder in the buy box (the owner, 3.12): the laser's rows (v2/pp.css .tp-ck), the middle one in gold; v2/pk.js
+   makes the page the package she taps, the new words come in softly, the row she tapped does not move */
+.pk-buy .pk-tot{ margin:2px 2px 0; }
+.pk-pick .tp-zl{ font-size:16.5px; }
+@keyframes pk-sw{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+@keyframes pk-swi{ from{ opacity:.35; transform:scale(1.03); } to{ opacity:1; transform:none; } }
+.pk .pk-sw{ animation:pk-sw .45s var(--e) both; }
+.pk .tp-ph img.pk-sw{ animation-name:pk-swi; animation-duration:.6s; }
+@media (prefers-reduced-motion:reduce){ .pk .pk-sw{ animation:none !important; } }

@@ -466,6 +466,17 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   // the laser says its device is certified under its name (the owner, 3.12), the Oferte tiles say „de la” the lowest zone
   check('the laser packages carry „Aparat certificat medical” (the banners and the cart show it under the name); the Oferte tiles „de la” their lowest zone',
     ['scara-epilare', 'scara-epilare-ia'].every((id) => (tm.find((p) => p.id === id) || {}).cert === 'Aparat certificat medical') && SJ.includes('pst-cert') && SJ.includes('certOf(g.bp)') && SJ.includes("(t.from ? 'de la ' : '')"));
+  // the whole ladder on each package's page (the owner, 3.12): its area's three packages as rows in the buy box, the page's own
+  // ticked, the middle one „Recomandat”, each at its catalog price; a tap makes the page that package's (v2/pk.js, old pages too)
+  const PKJ = fs.readFileSync(path.join(__dirname, '..', 'v2', 'pk.js'), 'utf8'), pkLad = S.catalog('').filter((p) => p.ladder && S.offered(p) && !/^scara-epilare/.test(p.id));
+  const pkRows = pkLad.map((k) => {
+    const f = path.join(__dirname, '..', 'v2', 'src', 'pachet-' + k.id.replace(/^scara-/, '') + '.html'), h = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+    const rows = [...h.matchAll(/<button type="button" role="radio"( class="rec")? data-tp-zone="([^"]+)" data-pk-pick="[^"]+" aria-pressed="(true|false)"[^>]*>.*?data-pk-zp>([^<]+)</g)].map((m) => ({ id: m[2], rec: !!m[1], on: m[3] === 'true', pr: m[4] }));
+    const mates = pkLad.filter((x) => x.ladder === k.ladder).sort((a, b) => a.tier - b.tier);
+    return { id: k.id, ok: rows.length === mates.length && rows.every((r, i) => r.id === mates[i].id && r.on === (r.id === k.id) && r.rec === (mates[i].tier === 2) && r.pr.replace(/\D/g, '') === String(mates[i].price)) && /class="tp-tot pk-tot"/.test(h), rows };
+  });
+  check('every package page offers its area\'s whole ladder (cheapest, recommended, biggest) at the catalog prices, its own ticked, with a Total; v2/pk.js switches the page and its address, and draws the rows on a page without them',
+    pkRows.length === 9 && pkRows.every((r) => r.ok) && PKJ.includes('[data-pk-pick]') && PKJ.includes('history.replaceState(null, \'\', urlOf(P.id)') && PKJ.includes("s.addMany([{ id: P.id, zone: zone, qty: 1 }]"), pkRows.filter((r) => !r.ok));
   NOW = NOW0;
   // ---- the orders started and not paid → the Pipeline's Site tab (the owner, 26.11), once, after 20 minutes, no message to her
   const hu = await H.add({ key: 'k3', city: 'Arad', svc: { id: 'custom', title: 'Prima ședință · comandă online: HIFU Gușă', price: 145, old: 290, minutes: 15, cat: 'faciale', treatment: 'hifu-o-zona-mica-faciala-1-sedinta' },

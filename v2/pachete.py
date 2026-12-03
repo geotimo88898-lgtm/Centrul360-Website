@@ -181,6 +181,25 @@ def faq(k):
             break
     return qs[:9 if k['area'] == 'epilare' else 6]
 
+def per_w(k): return '%s%s / ședință' % ('' if single(k) else 'în medie ', lei(round(k['price'] / k['ses'])))
+def ladder(k):
+    """the area's packages that have a page, the cheapest first (the owner, 3.12: the whole ladder on each package's page)"""
+    return sorted((x for x in PACKS if x['area'] == k['area'] and x['id'] not in NO_PAGE), key=lambda x: (x['tier'], x['price']))
+def pick_html(k):
+    """the ladder as rows in the buy box, like the laser's „Full Body, câte ședințe?” (v2/pp.css .tp-ck): this package ticked,
+    the middle one „Recomandat” in gold; v2/pk.js makes the page the one she taps (the same rows, drawn there for a page without them)"""
+    ks = ladder(k)
+    if len(ks) < 2: return ''
+    row = lambda x, on: ('<div class="tp-zr%s"><button type="button" role="radio"%s data-tp-zone="%s" data-pk-pick="%s" aria-pressed="%s" aria-checked="%s"><i class="tp-box" aria-hidden="true"></i>'
+                         '<span class="tp-zl">%s<small>%s · %s</small></span><span class="tp-zp" data-pk-zp>%s</span></button></div>'
+                         % (' on' if on else '', ' class="rec"' if x['tier'] == 2 else '', e(x['id']), e(x['id']), str(on).lower(), str(on).lower(), e(x['name']), e(ses_w(x['ses'])), e(re.sub(r' (lei|/|ședință)', '\u00a0\\1', per_w(x))), lei(x['price'])))
+    return ('<div class="tp-opts pk-pick"><div class="tp-opt"><p class="tp-l">Alege pachetul</p><div class="tp-chips tp-ck tp-one" role="radiogroup" aria-label="Pachetul">%s</div></div></div>'
+            % ''.join(row(x, x['id'] == k['id']) for x in ks))
+def tot_html(k):
+    if len(ladder(k)) < 2: return ''
+    return ('<div class="tp-tot pk-tot"><span>Total<small class="tp-per">%s · <span data-pk-per data-n="%d" data-avg="%d">%s</span></small></span><span class="tp-tot-p"><b data-pk-price>%s</b> <s data-pk-full>%s</s></span></div>'
+            % (e(ses_w(k['ses'])), k['ses'], 0 if single(k) else 1, e(per_w(k)), lei(k['price']), lei(k['full'])))
+
 def page(k):
     c = main_c(k)
     laser = k['area'] == 'epilare'
@@ -236,8 +255,8 @@ def page(k):
              ('<p class="pk-left" data-pk-left hidden></p>' if laser else '') +
              '<a class="tp-rate" href="#recenzii"><span class="st" aria-hidden="true">%s</span><b>%s</b><span>pe Google · %s recenzii</span></a>' % (STAR * 5, RATE, RATEN) +
              '<ul class="tp-bul">%s</ul>' % ''.join('<li>%s<span>%s</span></li>' % (SVG_CK, e(b)) for b in buls) +
-             chips +
-             '<div class="pk-buy" data-pk-buy><p class="pk-in" data-pk-in hidden>%s<span></span></p>' % SVG_CK.replace('class="ic"', 'class="ic ok"') +
+             pick_html(k) + chips +
+             '<div class="pk-buy" data-pk-buy>%s<p class="pk-in" data-pk-in hidden>%s<span></span></p>' % (tot_html(k), SVG_CK.replace('class="ic"', 'class="ic ok"')) +
              '<button type="button" class="btn book gold tp-cta" data-pk-add>Aleg pachetul{{arrow}}</button>'
              '<p class="tp-trust1">%s<span>%s</span></p></div>' % (ic('shield'), BOOKW) +
              '</div></div></div></section>')

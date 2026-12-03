@@ -39,9 +39,12 @@
       $$('[data-pk-saved]').forEach(function (el) { el.textContent = lei(pr.full - pr.amount); });
       $$('[data-pk-per]').forEach(function (el) { var n = +el.getAttribute('data-n'); if (n > 0) el.textContent = (el.getAttribute('data-avg') === '1' ? 'în medie ' : '') + lei(Math.round(pr.amount / n)) + ' / ședință'; });
     }
+    // (the area's other packages in the choice: their live price; one the shop no longer sells leaves the choice)
+    $$('[data-pk-pick]').forEach(function (b) { var q = s.price(b.getAttribute('data-pk-pick'), zone, 1), zp = b.querySelector('[data-pk-zp]'); if (q && q.amount > 0 && zp) zp.textContent = lei(q.amount); });
     s.catalog().then(function (c) {
       // (a package the shop no longer sells: not to be bought here either)
       gone = !!c && !s.price(P.id, zone, 1);
+      if (c) $$('[data-pk-pick]').forEach(function (b) { var id = b.getAttribute('data-pk-pick'); b.parentNode.hidden = id !== P.id && !s.price(id, zone, 1); });
       var st = c && c.terms && c.terms.epiStock;
       if (P.laser && st && st.max > 0) {
         out = !(st.left > 0);
@@ -51,9 +54,10 @@
     });
   }
   root.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('[data-pk-zone], [data-pk-add]');
+    var t = e.target.closest && e.target.closest('[data-pk-zone], [data-pk-add], [data-pk-pick]');
     if (!t || busy) return;
     var s = shop();
+    if (t.hasAttribute('data-pk-pick')) { pick(t.getAttribute('data-pk-pick'), t); return; }
     if (t.hasAttribute('data-pk-zone')) {
       var to = t.getAttribute('data-pk-zone'), from = zone;
       if (to === from) return;
@@ -71,7 +75,7 @@
   });
   // the order of the page (the owner, 3.12): the buy box, the real results, the Google reviews, then the rest as it was
   // (v2/pachete.py writes it so; a page written before it gets it here)
-  (function order() {
+  function order() {
     var hero = root.querySelector('.tp-hero'); if (!hero) return;
     var at = hero;
     ['.pk-res', '.tp-rev'].forEach(function (s) {
@@ -80,10 +84,11 @@
       if (at.nextElementSibling !== el) at.parentNode.insertBefore(el, at.nextElementSibling);
       at = el;
     });
-  })();
+  }
+  order();
   // the Google rating of her clinic (the owner, 3.12; Timișoara 4,9 from 210 reviews, Arad 5,0 from 153): the clinic she chose
   // (?oras=, the cart's), the only one that does the package, else both
-  (function score() {
+  function score() {
     var sc = root.querySelector('.tp-rev .tp-score'); if (!sc) return;
     var city = '';
     try {
@@ -101,7 +106,131 @@
     var cells = [].slice.call(sc.querySelectorAll('.tp-sc-c')), mine = cells.filter(function (c) { return c.getAttribute('data-tp-city') === city; });
     cells.forEach(function (c) { c.hidden = !!mine.length && mine.indexOf(c) < 0; });
     sc.querySelector('.tp-sc').classList.toggle('two', cells.filter(function (c) { return !c.hidden; }).length > 1);
-  })();
+  }
+  score();
+
+  // ---- the whole ladder of the area on the page (the owner, 3.12): its three packages, the cheapest, the middle one (recommended,
+  // in gold, as on the site's banners) and the biggest, as rows in the buy box, like the laser's „Full Body, câte ședințe?”. The
+  // package she came to is ticked; a tap on another one makes the page that package's: its photo, name, price, sessions, what is
+  // in it, its results, its questions, the total and what goes into the cart, the address too (its own page's, to share), without
+  // a reload. Every package's words are its own page's (fetched once), nothing typed here; v2/pachete.py writes the rows, a page
+  // written before them gets them here.
+  var LAD = /^scara-([a-z]+)-(\d+)$/.exec(P.id), SNAP = {}, want = P.id, reduce = false, zmem = zone;
+  try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (x) { /* fine */ }
+  var heroIn = function () { return root.querySelector('.tp-hero .tp-in'); };
+  var urlOf = function (id) { return location.pathname.replace(/pachet-[a-z]+-\d+(?=(\.html)?\/?$)/, 'pachet-' + id.replace(/^scara-/, '')); };
+  var tierOf = function (id) { var m = /-(\d+)$/.exec(id); return m ? +m[1] : 0; };
+  // a package's page, as she would see it: its data, its words, its sections
+  function snap(doc, own) {
+    var r = doc.querySelector('[data-pk]'), d = doc.getElementById('pk-data'), hero = r && r.querySelector('.tp-hero');
+    if (!r || !d || !hero || !hero.querySelector('.tp-in')) return null;
+    var cp = function (n) { return own ? n.cloneNode(true) : n; }, img = hero.querySelector('.tp-ph img'), md = doc.querySelector('meta[name="description"]');
+    return { P: JSON.parse(d.textContent), title: doc.title, desc: md ? md.getAttribute('content') : '', img: img ? { src: img.getAttribute('src'), alt: img.getAttribute('alt'), style: img.getAttribute('style') } : null,
+      inn: cp(hero.querySelector('.tp-in')), secs: [].slice.call(r.children).filter(function (n) { return n !== hero; }).map(cp) };
+  }
+  function get(id) {
+    if (!SNAP[id]) SNAP[id] = fetch(urlOf(id), { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (t) { var s = t && snap(new DOMParser().parseFromString(t, 'text/html')); return s && s.P.id === id ? s : null; }, function () { return null; });
+    return SNAP[id];
+  }
+  // a row: the package's name, its sessions and what one costs, its price; the middle one „Recomandat”
+  function rowHtml(s) {
+    var k = s.P, ses = s.inn.querySelector('.pk-ses'), b = ses && ses.querySelector('b'), sp = ses && ses.querySelector('span'), on = k.id === P.id;
+    var esc = function (x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+    return '<div class="tp-zr' + (on ? ' on' : '') + '"><button type="button" role="radio"' + (tierOf(k.id) === 2 ? ' class="rec"' : '') + ' data-tp-zone="' + esc(k.id) + '" data-pk-pick="' + esc(k.id) + '" aria-pressed="' + on + '" aria-checked="' + on + '">' +
+      '<i class="tp-box" aria-hidden="true"></i><span class="tp-zl">' + esc(k.name) + '<small>' + esc(b ? b.textContent + (sp ? ' · ' + sp.textContent.replace(/ (lei|\/|ședință)/g, '\u00a0$1') : '') : '') + '</small></span><span class="tp-zp" data-pk-zp>' + lei(k.price) + '</span></button></div>';
+  }
+  // the choice under the bullets, the zone under it, then the total and the button (the laser's order)
+  function ensure() {
+    var inn = heroIn(), buy = inn && inn.querySelector('.pk-buy'), pk = root.querySelector('.pk-pick');
+    if (!buy || !pk) return;
+    if (pk.parentNode !== inn || pk.nextElementSibling !== (inn.querySelector('.pk-zones') || buy)) inn.insertBefore(pk, inn.querySelector('.pk-zones') || buy);
+    if (!buy.querySelector('.pk-tot')) {
+      var ses = inn.querySelector('.pk-ses'), b = ses && ses.querySelector('b'), sp = ses && ses.querySelector('[data-pk-per]');
+      var tot = document.createElement('div');
+      tot.className = 'tp-tot pk-tot';
+      tot.innerHTML = '<span>Total<small class="tp-per"></small></span><span class="tp-tot-p"><b data-pk-price>' + lei(P.price) + '</b> <s data-pk-full>' + lei(P.full) + '</s></span>';
+      var sm = tot.querySelector('small');
+      if (b) sm.appendChild(document.createTextNode(b.textContent + (sp ? ' · ' : '')));
+      if (sp) sm.appendChild(sp.cloneNode(true));
+      buy.insertBefore(tot, buy.firstChild);
+    }
+  }
+  function rows(id) {
+    $$('[data-pk-pick]').forEach(function (b) { var on = b.getAttribute('data-pk-pick') === id; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-checked', String(on)); b.parentNode.classList.toggle('on', on); });
+  }
+  // the page becomes the package she ticked; the row she tapped stays where her finger is
+  function apply(s, from) {
+    var y0 = from ? from.getBoundingClientRect().top : 0;
+    P = s.P; root.setAttribute('data-pk', P.id);
+    // (her zone stays hers: through a package without zones and back, it is still the one she chose)
+    if (zone) zmem = zone;
+    if (P.zones.length) { if (P.zones.indexOf(zone) < 0) { var c = mine()[0]; zone = P.zones.indexOf(zmem) > -1 ? zmem : c && P.zones.indexOf(c.zone) > -1 ? c.zone : P.zones[0]; } } else zone = '';
+    var img = root.querySelector('.tp-hero .tp-ph img');
+    if (img && s.img) { ['src', 'alt', 'style'].forEach(function (a) { if (s.img[a] != null) img.setAttribute(a, s.img[a]); }); }
+    var inn = heroIn(), pk = root.querySelector('.pk-pick'), nw = document.importNode(s.inn, true);
+    [].forEach.call(nw.querySelectorAll('.pk-pick'), function (n) { n.parentNode.removeChild(n); });
+    // (the choice itself stays put, the tapped row keeps her focus; the rest around it is the new package's)
+    [].slice.call(inn.childNodes).forEach(function (n) { if (n !== pk) inn.removeChild(n); });
+    var cut = nw.querySelector(':scope > .pk-zones') || nw.querySelector(':scope > .pk-buy'), before = true;
+    [].slice.call(nw.childNodes).forEach(function (n) {
+      if (n === cut) before = false;
+      if (pk && pk.parentNode === inn && before) inn.insertBefore(n, pk); else inn.appendChild(n);
+    });
+    ensure();
+    var hero = root.querySelector('.tp-hero');
+    [].slice.call(root.children).forEach(function (n) { if (n !== hero) root.removeChild(n); });
+    s.secs.forEach(function (n) { root.appendChild(document.importNode(n, true)); });
+    $$('.rv').forEach(function (n) { n.classList.add('in'); });
+    order(); score();
+    if (!reduce) {
+      [].forEach.call(inn.children, function (n) { if (n !== pk) { n.classList.remove('pk-sw'); void n.offsetWidth; n.classList.add('pk-sw'); } });
+      if (img) { img.classList.remove('pk-sw'); void img.offsetWidth; img.classList.add('pk-sw'); }
+    }
+    document.title = s.title;
+    var md = document.querySelector('meta[name="description"]'); if (md && s.desc) md.setAttribute('content', s.desc);
+    var cn = document.querySelector('link[rel="canonical"]'); if (cn) cn.setAttribute('href', cn.getAttribute('href').replace(/pachet-[a-z]+-\d+/, 'pachet-' + P.id.replace(/^scara-/, '')));
+    try {
+      var qs = new URLSearchParams(location.search);
+      if (zone) qs.set('zona', zone); else qs.delete('zona');
+      var q = qs.toString();
+      history.replaceState(null, '', urlOf(P.id) + (q ? '?' + q : '') + location.hash);
+    } catch (x) { /* fine */ }
+    rows(P.id);
+    if (from) { var dy = from.getBoundingClientRect().top - y0; if (Math.abs(dy) > 1) { try { window.scrollBy({ top: dy, behavior: 'instant' }); } catch (x) { window.scrollBy(0, dy); } } }
+    paint(); live();
+  }
+  function pick(id, from) {
+    if (id === want && id === P.id) return;
+    want = id; rows(id);
+    get(id).then(function (s) {
+      if (want !== id) return;
+      if (s) apply(s, from); else location.href = urlOf(id);
+    });
+  }
+  if (LAD) {
+    var s0 = snap(document, true);
+    SNAP[P.id] = Promise.resolve(s0);
+    var drawn = $$('[data-pk-pick]').map(function (b) { return b.getAttribute('data-pk-pick'); });
+    if (drawn.length) {
+      ensure();
+      // (her next tap is instant: the others' pages, once the page is idle)
+      var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 1200); };
+      idle(function () { drawn.forEach(function (id) { if (id !== P.id) get(id); }); });
+    } else {
+      var ids = [1, 2, 3].map(function (n) { return 'scara-' + LAD[1] + '-' + n; });
+      Promise.all(ids.map(get)).then(function (ss) {
+        ss = ss.filter(Boolean);
+        if (ss.length < 2 || root.querySelector('.pk-pick') || P.id !== LAD[0]) return;
+        var inn = heroIn(); if (!inn || !inn.querySelector('.pk-buy')) return;
+        var box = document.createElement('div');
+        box.className = 'tp-opts pk-pick';
+        box.innerHTML = '<div class="tp-opt"><p class="tp-l">Alege pachetul</p><div class="tp-chips tp-ck tp-one" role="radiogroup" aria-label="Pachetul">' + ss.map(rowHtml).join('') + '</div></div>';
+        inn.appendChild(box);
+        ensure(); paint(); live();
+      });
+    }
+  }
   document.addEventListener('c360:cart', paint);
   document.addEventListener('c360:shop', live);
   paint();
