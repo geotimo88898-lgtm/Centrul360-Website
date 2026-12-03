@@ -1781,8 +1781,22 @@
     var sale = (Array.isArray(CS.sale) ? CS.sale : [490, 990, 9900]).map(Number).filter(function (t) { return CARD_GET[t] && CS.tiers && CS.tiers[t] && !(t === 9900 && vipGone()); }).sort(function (a, b) { return a - b; });
     if (!sale.length) return '';
     return '<h3 class="bfo-sub">Carduri de Sărbători</h3><p class="bfo-lead">Pentru orice tratament, pentru tine sau cadou.</p>' +
-      '<div class="cb-row">' + sale.map(cardOne).join('') + '</div>';
+      '<div class="cb-row" data-cb-row>' + sale.map(cardOne).join('') + '</div>' +
+      // a slideshow on the phone (the owner, 3.12 seara: the three cards one under another hold up those who don't want one)
+      (sale.length > 1 ? '<div class="cb-dots" aria-hidden="true">' + sale.map(function (t, i) { return '<button type="button" tabindex="-1" data-cb-dot="' + i + '"' + (i ? '' : ' class="on"') + '></button>'; }).join('') + '</div>' : '');
   }
+  // the cards' slideshow: the dot of the card in view, a tap on a dot brings its card
+  document.addEventListener('scroll', function (e) {
+    var row = e.target; if (!row || !row.matches || !row.matches('[data-cb-row]')) return;
+    var cs = row.children, mid = row.scrollLeft + row.clientWidth / 2, k = 0;
+    for (var i = 0; i < cs.length; i++) if (cs[i].offsetLeft <= mid) k = i;
+    var d = row.nextElementSibling; if (d && d.classList.contains('cb-dots')) [].forEach.call(d.children, function (b, i) { b.classList.toggle('on', i === k); });
+  }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cb-dot]'); if (!b) return;
+    var row = b.parentNode.previousElementSibling, c = row && row.children[+b.getAttribute('data-cb-dot')];
+    if (c) row.scrollTo({ left: c.offsetLeft - (row.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' });
+  });
   function cardOne(t) {
     var vip = t === 9900, on = S.cart.some(function (l) { return l.id === 'card-' + t; });
     // paying online (api/_lib/card-terms.js): a BioLifting session with the 490 and 990 cards; the VIP 10% less, only where

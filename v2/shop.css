@@ -1128,6 +1128,17 @@ body:has(.top.away) .bfo-f{ top:auto; }
 /* (one under the other, at the treatments' left edge; three side by side from 1000 px) */
 @media (min-width:600px) and (max-width:999px){ .bfo .bfo-pk,.bfo .bfo-cd,.tp .pst-row{ max-width:600px; } }
 @media (min-width:1000px){ .bfo .pst-row,.bfo .cb-row,.tp .pst-row{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:30px 18px; } }
+/* the Christmas cards as a slideshow on the phone and tablet (the owner, 3.12 seara): one card in view, the next peeking */
+.cb-dots{ display:none; }
+@media (max-width:999px){
+  .cb-row{ display:flex; gap:14px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:none;
+    margin-left:calc(-1 * var(--gut,16px)); margin-right:calc(-1 * var(--gut,16px)); padding:4px var(--gut,16px) 8px; scroll-padding:0 var(--gut,16px); }
+  .cb-row::-webkit-scrollbar{ display:none; }
+  .cb-row > .cb{ flex:0 0 min(86%,440px); scroll-snap-align:center; }
+  .cb-dots{ display:flex; justify-content:center; gap:8px; margin-top:12px; }
+  .cb-dots button{ width:8px; height:8px; padding:0; border:0; border-radius:999px; background:currentColor; opacity:.25; transition:width .3s, opacity .3s; cursor:pointer; }
+  .cb-dots button.on{ width:22px; opacity:.85; }
+}
 /* the banner: dark, its light behind the picture, the label and the sticker over its top edge */
 /* (a tap anywhere on a banner does what its button does, v2/shop.js) */
 .pst,.cb{ position:relative; isolation:isolate; container-type:inline-size; min-width:0; border-radius:24px; color:#fcf5e9; text-align:left; -webkit-tap-highlight-color:transparent; cursor:pointer;
