@@ -109,4 +109,46 @@ html:not(.xmas) .xm-pill, html:not(.xmas) .xm-band, html:not(.xmas) .xm-only{ di
 .xm-on .bfh .eyb > .xs, .xm-on .tp-bf > i{ animation:xmTw 9s linear infinite; }
 @keyframes xmTw{ to{ transform:rotate(60deg); } }
 
-@media (prefers-reduced-motion:reduce){ .xm-orn i, .xm-on .bfh .eyb > .xs, .xm-on .tp-bf > i{ animation:none; } }
+
+
+/* ================= 3.12 seara: the whole site dressed (v2/xmas.js writes these; html.xm-on, the same DECOR switch) ================= */
+:root{ --xm-holly:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24'%3E%3Cpath d='M17 14C14 9 9 5 2 6c2 1.4 2 3 1 4.6 2.6-.2 4 1.2 3.6 3.4 2.2-.8 4 .2 4.6 2.4 1.2-1.6 3.4-2.4 5.8-2.4Z' fill='%232f7a52'/%3E%3Cpath d='M17 14c3-5 8-9 15-8-2 1.4-2 3-1 4.6-2.6-.2-4 1.2-3.6 3.4-2.2-.8-4 .2-4.6 2.4-1.2-1.6-3.4-2.4-5.8-2.4Z' fill='%233d915f'/%3E%3Cpath d='M16 13.4C12 10 8 8.4 4 7.6M18 13.4c4-3.4 8-5 12-5.8' fill='none' stroke='%23b5dcc0' stroke-opacity='.55' stroke-width='.7' stroke-linecap='round'/%3E%3Ccircle cx='14.2' cy='15.6' r='3.1' fill='%23c4233b'/%3E%3Ccircle cx='19.6' cy='15.8' r='3.1' fill='%23b31c33'/%3E%3Ccircle cx='16.9' cy='12' r='3' fill='%23d22e45'/%3E%3Ccircle cx='13.3' cy='14.6' r='.9' fill='%23fff' fill-opacity='.6'/%3E%3Ccircle cx='18.8' cy='14.8' r='.9' fill='%23fff' fill-opacity='.55'/%3E%3Ccircle cx='16' cy='11' r='.85' fill='%23fff' fill-opacity='.6'/%3E%3C/svg%3E");
+  --xm-hat:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20110%22%3E%3Cpath%20d%3D%22M72%2023C84%2013%20100%2015%20107%2031C110%2038%20110%2045%20108%2051L101%2051C101%2041%2095%2033%2085%2032C80%2032%2077%2030%2072%2030Z%22%20fill%3D%22%23c42a3b%22/%3E%3Ccircle%20cx%3D%22105%22%20cy%3D%2256%22%20r%3D%2210%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M17%2086C19%2062%2033%2038%2057%2027C66%2023%2074%2021%2081%2024C85%2040%2089%2062%2097%2086Z%22%20fill%3D%22%23d23444%22/%3E%3Cpath%20d%3D%22M30%2076C33%2058%2043%2042%2058%2033%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%22.3%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Crect%20x%3D%229%22%20y%3D%2275%22%20width%3D%2296%22%20height%3D%2223%22%20rx%3D%2211.5%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%229%22%20y%3D%2275%22%20width%3D%2296%22%20height%3D%2223%22%20rx%3D%2211.5%22%20fill%3D%22none%22%20stroke%3D%22%23e2d6d2%22%20stroke-width%3D%222%22/%3E%3C/svg%3E"); }
+/* the logo wears its Santa hat again (the owner asked for hats, 3.12) */
+.xm-on .top .brand::before{ display:block; }
+
+/* the big section titles (30px and up): a hat or a sprig of holly on the first letter's top left corner, in turn */
+.xm-c{ position:relative; }
+.xm-hat, .xm-hl{ position:absolute; pointer-events:none; -webkit-text-fill-color:initial; }
+.xm-hat{ left:-.2em; top:-.3em; width:.6em; height:.55em; background:var(--xm-hat) center / contain no-repeat; transform:rotate(-20deg); filter:drop-shadow(0 2px 2px rgba(120,30,40,.22)); }
+.xm-hl{ left:-.3em; top:-.3em; width:.5em; height:.36em; background:var(--xm-holly) center / contain no-repeat; transform:rotate(-16deg); }
+
+/* scattered snowflakes in the margins of some sections and of the footer, behind everything, twinkling */
+.xm-sec{ position:relative; isolation:isolate; }
+.xm-sp{ position:absolute; z-index:-1; inset:0; overflow:hidden; pointer-events:none; }
+.xm-sp i{ position:absolute; display:block; opacity:.35; width:var(--s,12px); height:var(--s,12px); color:var(--c); animation:xmTwk var(--d,8s) ease-in-out var(--w,0s) infinite; }
+.xm-sp svg{ display:block; width:100%; height:100%; }
+@keyframes xmTwk{ 0%,100%{ opacity:.35; transform:rotate(0) scale(.85); } 50%{ opacity:1; transform:rotate(30deg) scale(1); } }
+
+/* the cards: a small bauble hanging in the top right corner, or a hat sitting on it */
+.xm-on .home-tc .home-ph, .xm-on .bfc{ position:relative; }
+.xm-cb{ position:absolute; z-index:3; top:0; right:16px; width:15px; pointer-events:none; transform-origin:50% 0; animation:xmSway 6.5s ease-in-out infinite alternate; }
+.xm-cb::before{ content:''; display:block; width:1px; height:14px; margin:0 auto; background:linear-gradient(rgba(227,194,122,.3),rgba(227,194,122,.85)); }
+.xm-cb svg{ display:block; width:100%; height:auto; margin-top:-2px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
+.xm-ch{ position:absolute; z-index:3; top:6px; right:8px; width:30px; height:27px; pointer-events:none; background:var(--xm-hat) center / contain no-repeat; transform:rotate(18deg); filter:drop-shadow(0 3px 4px rgba(60,10,20,.35)); }
+
+/* the footer: a small decorated tree in the free band above the columns */
+.xm-tree{ position:absolute; z-index:0; top:6px; right:max(16px, calc((100% - 1120px) / 2)); width:46px; height:60px; pointer-events:none; }
+.xm-tree svg{ display:block; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 6px 8px rgba(20,60,40,.18)); }
+.xm-tree .xm-star{ transform-origin:32px 8.5px; animation:xmStar 3.2s ease-in-out infinite; }
+@keyframes xmStar{ 0%,100%{ opacity:.75; transform:scale(.9); } 50%{ opacity:1; transform:scale(1.12); } }
+@media (min-width:921px){ .xm-tree{ top:4px; width:60px; height:79px; } }
+
+/* the cart: a fir garland with four baubles along the top edge, under the round corners, above the title's line */
+.xm-gl{ position:absolute; z-index:4; top:0; left:56px; right:56px; height:12px; pointer-events:none; }
+.xm-gl svg{ display:block; width:100%; height:12px; }
+.xm-gl b{ position:absolute; top:5px; width:7px; height:7px; margin-left:-3.5px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff6dc,#e6c47c 45%,#9c7128); }
+.xm-gl b.w{ top:7px; background:radial-gradient(circle at 35% 35%,#ff9fb3,#b3173f 45%,#4f0718); }
+.xm-gl b.r{ top:7px; background:radial-gradient(circle at 35% 35%,#fff1ea,#eab4a2 45%,#9e5a49); }
+
+@media (prefers-reduced-motion:reduce){ .xm-orn i, .xm-on .bfh .eyb > .xs, .xm-on .tp-bf > i, .xm-sp i, .xm-cb, .xm-tree .xm-star{ animation:none; } }
