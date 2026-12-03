@@ -771,7 +771,38 @@ const SITE_G190 = { id: 'site-hifu-g190-2026-12-03', why: 'George 3.12 („Da”
 // 3.12 ~11:05 UTC, George: „Oprește video laser tm” (37,70 lei, 1.406 afișări, 0 clicuri pe site)
 const SITE_LASER_VIDEO_STOP = { id: 'site-laser-video-stop-2026-12-03', act: 'act_4502494523405059', why: 'George: oprește video-ul laser TM (0 clicuri pe site)', actions: [
   { campaignId: '120252276623460103', name: 'C360 · TM · Laser video · site', status: 'PAUSED', why: 'cerut de George' },
-] };
+] };// 3.12 ~12:00 UTC, George: „Publică și cu lead form și cu website” (HIFU laba gâștei 145) + „Și gușă la fel”. Website: laba
+// gâștei 145 (crossed 290, the site's own price for the eyes' zone), case 23 (the approved set), TM and AR 100 lei/zi each, Purchase
+// on the pixel. Lead form: HIFU gușă 190 on the two gușă forms (they end on the site), TM and AR 70 lei/zi each, 4:5 in the feeds.
+// Laba gâștei by lead form waits for its own form (the gușă forms ask about gușă)
+const O145_TEXT = (up, city, rating) => up + '! 📍 HIFU pe laba gâștei (zona ochilor): 145 lei în loc de 290, plătit online.\n\n' +
+  '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Rezultate reale, fotografiate la noi în clinică\n' +
+  '✅ ' + rating + ' pe Google\n\n' +
+  '⏰ -50% reducere la plata online: mai sunt doar 2 zile, până vineri la miezul nopții.\n\n' +
+  '👉 Apasă pe „Cumpără acum”, alege ora la clinica din ' + city + ' și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
+const o145 = (k, up, city, slug, rating) => ({ name: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · site', adsetName: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · site',
+  utm: 'c360-' + k + '-hifu-o145-site', city, radiusKm: 10, budget: 100,
+  ads: [{ name: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · site', image: 'g145-hifu-ochi-' + k + '.jpg', story: 'g145-hifu-ochi-' + k + '-story.jpg',
+    path: 'tratament-hifu?zona=zona-ochilor&oras=' + slug, utmContent: 'o145', text: O145_TEXT(up, city, rating),
+    headlines: ['HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉', '-50% LA PLATA ONLINE, MAI SUNT 2 ZILE ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅'], description: 'Plătești online, alegi ora' }] });
+const SITE_O145 = { id: 'site-hifu-o145-2026-12-03', why: 'George 3.12: HIFU laba gâștei 145 lei pe site, Timișoara și Arad, câte 100 lei pe zi, doar femei', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'SHOP_NOW', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
+  placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+  campaigns: [o145('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), o145('ar', 'ARAD', 'Arad', 'arad', '5,0')],
+} };
+const LG190_TEXT = (up, rating) => up + '! 📍 HIFU gușă: 190 lei în loc de 290.\n\n' +
+  '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Rezultate reale, fotografiate la noi în clinică\n' +
+  '✅ ' + rating + ' pe Google\n\n' +
+  '👉 Apasă pe „Înscrie-te”, lasă-ne numărul și te sunăm să-ți alegem ora împreună.\n\nRezultatele diferă de la o persoană la alta.';
+const lg190 = (k, up, city, formId, rating) => ({ name: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · formular', adsetName: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · formular',
+  city, radiusKm: 10, budget: 70, formId,
+  ads: [{ name: 'C360 · ' + k.toUpperCase() + ' · HIFU G 190 · formular', image: 'g190-hifu-gusa-' + k + '.jpg', text: LG190_TEXT(up, rating),
+    headlines: ['HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'TE SUNĂM NOI 👉'], description: '190 lei în loc de 290' }] });
+const LEADS_G190 = { id: 'leads-hifu-g190-2026-12-03', why: 'George 3.12: HIFU gușă 190 și cu formular, Timișoara și Arad, câte 70 lei pe zi, doar femei', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [lg190('tm', 'TIMIȘOARA', 'Timișoara', '1649159630586598', '4,9'), lg190('ar', 'ARAD', 'Arad', '2726705401061098', '5,0')],
+} };
+
 // the site's videos say 145 lei and -50% („mai sunt doar 2 zile”): they stop with the offer, Tuesday 1.12 at the run after
 // 23:00 Romania (the same as the Black Friday stop of 29.11, George's decision of 27.11). If George extends it, move this.
 const SITE_VSL_STOP = { id: 'site-vsl-stop-2026-12-01', act: 'act_4502494523405059', notBefore: '2026-12-01T21:00:00Z', why: 'Reducerea de pe site se termină marți 1.12 la 23:59', actions: [
@@ -1071,6 +1102,8 @@ const JOBS = [
   SITE_LASER_VIDEO_TM,
   SITE_G190,
   SITE_LASER_VIDEO_STOP,
+  SITE_O145,
+  LEADS_G190,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
