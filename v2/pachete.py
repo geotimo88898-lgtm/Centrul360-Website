@@ -163,6 +163,13 @@ def faq(k):
     inc = '; '.join('%s, %s' % (word(p), ses_w(p['n'])) for p in k['parts'])
     one = k['area'] == 'epilare' and len(k['parts']) > 1
     qs.append(('Ce primesc în pachet?', '%s. În total, %s.' % (inc, '%d vizite, ambele zone în aceeași vizită' % k['ses'] if one else ses_w(k['ses']))))
+    if k['area'] == 'epilare':
+        # (search, 3.12: what one session costs, Full Body against several zones, sensitive skin; the laser page's own answers)
+        import tratamente as T
+        qa = {f['q']: f['a'] for f in T.epi_qa()}
+        qs.append(('Cât costă o ședință?', '%s ședința: %s pentru %s.' % (lei(k['price'] / k['ses']), lei(k['price']), ses_w(k['ses']))))
+        for q in ('Merită Full Body față de 3-4 zone luate separat?', 'E potrivită epilarea laser pentru piele sensibilă?'):
+            if q in qa and (k['id'] == 'scara-epilare' or 'Full Body' not in q): qs.append((q, qa[q]))
     if k['zones']:
         qs.append(('Pe ce zonă se face?', 'Alegi zona când comanzi: %s. Pachetul se face pe zona aleasă; pentru altă zonă, încă un pachet.' % ', '.join(z.lower() if i else z for i, z in enumerate(k['zones']))))
     qs.append(('Unde se face?', ' '.join('%s: %s, %s.' % (c, CLINIC[c]['addr'], CLINIC[c]['hours'].replace(' · ', ', ').lower()) for c in k['cities'])))
@@ -172,7 +179,7 @@ def faq(k):
         if re.match(r'(Doare|Când văd|Când se văd)', q['q']):
             qs.append((q['q'], q['a']))
             break
-    return qs[:6]
+    return qs[:9 if k['area'] == 'epilare' else 6]
 
 def page(k):
     c = main_c(k)
