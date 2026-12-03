@@ -16,9 +16,12 @@
 //   voices {}                       → { ok, voices: [{ voice_id, name, category, labels, preview_url }] }
 //   kling-create { path, body }     path: /text-to-video/<model>, /image-to-video/<model>, /omni-video/<model>,
 //                                   /v1/videos/avatar/image2video, /v1/videos/lip-sync, /v1/videos/text2video,
-//                                   /v1/videos/image2video   → { ok, status, code, message, task_id, kling }
-//   kling-status { task_id, kind = tasks|avatar|text2video|image2video|lip-sync } → { ok, state: pending|done|failed,
-//                                   video_url?, error?, kling }
+//                                   /v1/videos/image2video, images: /image-generation/<model> (kling-4.0, kling-3.0,
+//                                   kling-3.0-omni), /v1/images/generations, /v1/images/omni-image
+//                                   → { ok, status, code, message, task_id, kling }
+//   kling-status { task_id, kind = tasks|avatar|text2video|image2video|lip-sync|images|omni-image } → { ok, state:
+//                                   pending|done|failed, video_url?, image_url?, image_urls?, error?, kling }
+//                                   (new paths, images too: kind tasks; v1 images: kind images or omni-image)
 //   usage {}                        → { ok, usage }   (today's calls against the caps, and the last calls)
 // GET ?file=<day>/<id>.mp3          the audio of an earlier answer (the same session or ticket)
 // Errors: 401 unauthorized, 400 invalid_*, 409 not_connected (no key saved), 429 cap_reached, 502 provider error
@@ -36,11 +39,14 @@ const MAX_AUDIO = 20 * 1024 * 1024;
 const FORMATS = { mp3_22050_32: 32, mp3_44100_64: 64, mp3_44100_96: 96, mp3_44100_128: 128, mp3_44100_192: 192 };
 const ID_RE = /^[A-Za-z0-9]{8,40}$/, MODEL_RE = /^[\w.\-]{1,60}$/;
 const FILE_RE = /^(\d{4}-\d{2}-\d{2})\/([0-9a-f-]{36})\.mp3$/;
-const KPATH = /^\/(?:(?:text-to-video|image-to-video|omni-video)\/kling-[a-z0-9.\-]{1,30}|v1\/videos\/(?:avatar\/image2video|lip-sync|text2video|image2video))$/;
+const KPATH = /^\/(?:(?:text-to-video|image-to-video|omni-video|image-generation)\/kling-[a-z0-9.\-]{1,30}|v1\/videos\/(?:avatar\/image2video|lip-sync|text2video|image2video)|v1\/images\/(?:generations|omni-image))$/;
 const KSTATUS = { tasks: (id) => '/tasks?task_ids=' + encodeURIComponent(id), avatar: (id) => '/v1/videos/avatar/image2video/' + id,
-  text2video: (id) => '/v1/videos/text2video/' + id, image2video: (id) => '/v1/videos/image2video/' + id, 'lip-sync': (id) => '/v1/videos/lip-sync/' + id };
+  text2video: (id) => '/v1/videos/text2video/' + id, image2video: (id) => '/v1/videos/image2video/' + id, 'lip-sync': (id) => '/v1/videos/lip-sync/' + id,
+  images: (id) => '/v1/images/generations/' + id, 'omni-image': (id) => '/v1/images/omni-image/' + id };
 // Kling, $ a second (knowledge/video-models.md of the creative machine, 12.2026): [720p, 1080p, 4k]
 const KPRICE = { 'kling-4.0': [0.157, 0.235, 0.549], 'kling-4.0-flash': [0.094], 'kling-3.0-turbo': [0.112, 0.14], 'kling-3.0': [0.084, 0.112, 0.42], 'kling-3.0-omni': [0.084, 0.112, 0.42], 'kling-2.6': [0.042, 0.07], avatar: [0.11, 0.11, 0.11] };
+// Kling images, $ an image (https://kling.ai/document-api/pricing/base/image, 12.2026): [1k/2k, 4k, 8k]; 4.0 adds 0.003 $ a reference
+const KIMG = { 'kling-4.0': [0.063, 0.094, 0.157], 'kling-3.0': [0.028, 0.028], 'kling-3.0-omni': [0.028, 0.056], v1: [0.028, 0.028] };
 const USD_PER_CREDIT = 0.00022; // ElevenLabs Creator: 22 $ for 100.000 credits (an estimate)
 
 const day = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t || new Date());
@@ -145,6 +151,13 @@ async function inputAudio(b) {
   return null;
 }
 function klingCost(path, body) {
+  if (/^\/(image-generation\/|v1\/images\/)/.test(path)) {
+    const m = (path.match(/\/(kling-[\w.\-]+)$/) || [])[1] || 'v1', s = (body && body.settings) || body || {};
+    const n = Math.max(1, Math.min(10, Number(s.result_type === 'series' ? s.series_amount : s.n) || (s.result_type === 'series' ? 4 : 1)));
+    const p = KIMG[m] || KIMG.v1, i = /8k/i.test(s.resolution) ? 2 : /4k/i.test(s.resolution) ? 1 : 0;
+    const refs = m === 'kling-4.0' ? ((body && body.contents) || []).filter((c) => c && c.type !== 'prompt').length : 0;
+    return { model: m, images: n, usd: Math.round((p[Math.min(i, p.length - 1)] * n + refs * 0.003) * 1000) / 1000 };
+  }
   const model = path.indexOf('avatar') >= 0 ? 'avatar' : (path.match(/\/(kling-[\w.\-]+)$/) || [])[1] || (body && body.model_name) || '';
   const s = (body && body.settings) || body || {};
   const dur = Number(s.duration) || 5, res = String(s.resolution || s.mode || '');
@@ -159,6 +172,8 @@ function klingState(json) {
   const s = d.status || d.task_status;
   if (s === 'succeeded' || s === 'succeed') {
     const vid = (d.outputs || []).find((o) => o.type === 'video') || ((d.task_result && d.task_result.videos) || [])[0];
+    const imgs = (d.outputs || []).filter((o) => o.type === 'image').concat((d.task_result && d.task_result.images) || []).map((o) => o && o.url).filter(Boolean);
+    if (!vid && imgs.length) return { state: 'done', image_url: imgs[0], image_urls: imgs };
     return { state: 'done', video_url: vid && vid.url };
   }
   if (s === 'failed') return { state: 'failed', error: d.message || d.task_status_msg || 'failed' };
@@ -235,7 +250,7 @@ async function klingCreate(b, res, by) {
   try { j = await r.json(); } catch (e) { j = null; }
   const id = j && j.data && (j.data.id || j.data.task_id);
   const ok = r.ok && j && j.code === 0 && !!id;
-  await note({ by, action: 'kling-create', ok, status: r.status, code: j ? j.code : null, path, task: id || '', model: cost.model, seconds: cost.seconds, usd: ok ? cost.usd : 0 });
+  await note({ by, action: 'kling-create', ok, status: r.status, code: j ? j.code : null, path, task: id || '', model: cost.model, seconds: cost.seconds, images: cost.images, usd: ok ? cost.usd : 0 });
   res.status(ok ? 200 : 502).json(Object.assign({ ok, status: r.status, code: j ? j.code : null, message: AK.scrub((j && j.message) || '', auth.secrets).slice(0, 300), task_id: id || '', kling: scrubJSON(j, auth.secrets) }, ok ? {} : { error: 'provider' }));
 }
 async function klingStatus(b, res, by) {

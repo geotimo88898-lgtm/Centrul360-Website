@@ -35,6 +35,9 @@ globalThis.fetch = async (u, o) => {
   if (url.startsWith('https://api.elevenlabs.io/v1/speech-to-speech/')) return new Response(Buffer.alloc(16000, 9), { status: 200, headers: { 'Content-Type': 'audio/mpeg' } });
   if (url === 'https://api.elevenlabs.io/v1/voices') return Response.json({ voices: [{ voice_id: 'Voice1234567', name: 'Ana', category: 'premade', labels: { accent: 'ro' }, preview_url: 'https://x/p.mp3', extra: 'dropped' }] });
   if (url === 'https://api-singapore.klingai.com/tasks') return Response.json({ code: 0, data: [] });
+  if (/^https:\/\/api-singapore\.klingai\.com\/(image-generation)\//.test(url)) return Response.json({ code: 0, message: 'SUCCEED', data: { id: 'img-123' } });
+  if (url === 'https://api-singapore.klingai.com/tasks?task_ids=img-123') return Response.json({ code: 0, data: [{ id: 'img-123', status: 'succeeded', outputs: [{ type: 'image', url: 'https://cdn.kling/a.png' }, { type: 'image', url: 'https://cdn.kling/b.png' }] }] });
+  if (url === 'https://api-singapore.klingai.com/v1/images/omni-image/omni-1') return Response.json({ code: 0, data: { task_id: 'omni-1', task_status: 'succeed', task_result: { images: [{ index: 0, url: 'https://cdn.kling/o.png' }] } } });
   if (/^https:\/\/api-singapore\.klingai\.com\/(text-to-video|omni-video)\//.test(url)) return Response.json({ code: 0, message: 'SUCCEED', data: { id: 'task-123' } });
   if (url.startsWith('https://api-singapore.klingai.com/tasks?task_ids=')) return Response.json({ code: 0, data: [{ id: 'task-123', status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.kling/v.mp4' }] }] });
   if (url === 'https://media.example.com/in.mp3') return new Response(Buffer.alloc(5000, 3), { status: 200 });
@@ -158,6 +161,13 @@ const OWNER = { employeeId: 'admin', role: 'admin' };
   ok(r.statusCode === 200 && r.body.task_id === 'task-123' && r.body.kling.data.id === 'task-123', 'kling-create: the task id');
   r = await call(media, { body: { action: 'kling-status', task_id: 'task-123' } });
   ok(r.statusCode === 200 && r.body.state === 'done' && r.body.video_url === 'https://cdn.kling/v.mp4', 'kling-status: done, the video url');
+  r = await call(media, { body: { action: 'kling-create', path: '/image-generation/kling-3.0-omni', body: { contents: [{ type: 'prompt', text: 'o clinică albă' }], settings: { n: 2, resolution: '2k', aspect_ratio: '1:1' } } } });
+  ok(r.statusCode === 200 && r.body.task_id === 'img-123', 'kling-create on /image-generation/<model>: the task id');
+  ok((await call(media, { body: { action: 'kling-create', path: '/image-generation/kling-4.0/../x', body: {} } })).body.error === 'invalid_path', 'kling-create image with .. in the path: invalid_path');
+  r = await call(media, { body: { action: 'kling-status', task_id: 'img-123' } });
+  ok(r.statusCode === 200 && r.body.state === 'done' && r.body.image_url === 'https://cdn.kling/a.png' && r.body.image_urls.length === 2 && !r.body.video_url, 'kling-status on an image task: done, the image urls');
+  r = await call(media, { body: { action: 'kling-status', task_id: 'omni-1', kind: 'omni-image' } });
+  ok(r.statusCode === 200 && r.body.state === 'done' && r.body.image_url === 'https://cdn.kling/o.png', 'kling-status kind omni-image (v1): done, the image url');
   r = await call(keys, { body: { action: 'delete', provider: 'kling', part: 'advanced' } });
   ok(r.body.kling.connected && !r.body.kling.advanced && r.body.kling.via === 'api_key', '„Șterge” under Avansat: the API key stays');
 
