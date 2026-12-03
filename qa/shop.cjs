@@ -80,8 +80,8 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   const qo = await S.quote('Timișoara', [{ id: 'liposonix', zone: 'Abdomen' }]);
   check('a cart or a link of before (Liposonix „Abdomen”): its first half, at the price of one zone', qo.lines[0].zone === 'Abdomen inferior' && qo.amount === 397, qo.lines);
   const qt = await S.quote('Timișoara', [{ id: 'liposonix-toate', qty: 2 }]);
-  // (one procedure for the extra, 3.12: its 7 zones are still Liposonix, no extra)
-  check('the twin in the cart: priced by the server, 2 × 2.100; one procedure (3.12), no extra', !qt.error && qt.sub === 4200 && qt.extra.n === 1 && qt.extra.pct === 0 && qt.extra.off === 0 && qt.amount === 4200 && qt.lines[0].name === 'Liposonix Full Body', qt);
+  // (its 7 zones count for the extra, 3.12: -20%, never past half its list price: 2 × 4.480 / 2)
+  check('the twin in the cart: priced by the server, 2 × 2.100; its 7 zones count -20% (3.12), nothing more: already past half its list price', !qt.error && qt.sub === 4200 && qt.extra.n === 7 && qt.extra.pct === 20 && qt.extra.off === 0 && qt.amount === 4200 && qt.lines[0].name === 'Liposonix Full Body', qt);
   check('no twin for the face or for a treatment with one zone', !tm.some((p) => p.allOf && p.need !== 'corp'));
   // the price list's packages (the owner, 25.11: „-50% și la pachete”), sold from the cart under the session they contain
   const rf6 = tm.find((p) => p.id === 'radiofrecventa-x6'), lp2 = tm.find((p) => p.id === 'liposonix-x2');
@@ -282,12 +282,12 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   const gg = await S.quote('Timișoara', [{ id: 'hifu', zone: 'Gușă', qty: 1 }, { id: 'hifu', zone: 'Gât', qty: 3 }]);
   const ggh = await H.add({ key: 'kgg', city: 'Timișoara', svc: { id: 'custom', title: 'x', price: 1, old: 1, minutes: 30, cat: 'faciale', treatment: 'hifu-o-zona-mica-faciala-1-sedinta' }, cart: { items: [{ id: 'hifu', zone: 'Gușă', qty: 1 }, { id: 'hifu', zone: 'Gât', qty: 3 }], visit: 'first' }, date: '2026-11-26', time: '09:30', endTime: '10:00' });
   const ggp = await P.KINDS.shop.quote({ ref: ggh.id, input: {} });
-  check('HIFU Gușă × 1 + Gât × 3: 190 + 3 × 249 = 937 lei (full 290 + 3 × 350 = 1.340), one procedure, no extra (3.12), the payment the same', gg.sub === 937 && gg.extra.n === 1 && gg.extra.off === 0 && gg.amount === 937 && gg.full === 1340 && gg.lines[1].price === 747 && gg.lines[1].qty === 3 && ggp.amount === 937 && ggp.full === 1340, { q: [gg.amount, gg.full], p: [ggp.amount, ggp.full] });
+  check('HIFU Gușă × 1 + Gât × 3: 190 + 3 × 249 = 937 lei (full 290 + 3 × 350 = 1.340), 2 zones -10% (3.12) = 844, the payment the same', gg.sub === 937 && gg.extra.off === 93 && gg.amount === 844 && gg.full === 1340 && gg.lines[1].price === 747 && gg.lines[1].qty === 3 && ggp.amount === 844 && ggp.full === 1340, { q: [gg.amount, gg.full], p: [ggp.amount, ggp.full] });
   const fg = await S.quote('Arad', [{ id: 'hifu-full-face' }, { id: 'hifu', zone: 'Gât' }]);
   const fgh = await H.add({ key: 'kfg', city: 'Arad', svc: { id: 'custom', title: 'x', price: 1, old: 1, minutes: 90, cat: 'faciale', treatment: 'hifu-full-face-1-sedinta' }, cart: { items: [{ id: 'hifu-full-face', zone: '' }, { id: 'hifu', zone: 'Gât' }], visit: 'first' }, date: '2026-11-26', time: '11:00', endTime: '12:30' });
   const fgp = await P.KINDS.shop.quote({ ref: fgh.id, input: {} });
-  // (Full Face and Gât are one procedure, HIFU, 3.12: no extra)
-  check('HIFU Full Face + Gât: 510 + 249 = 759 lei (full 1.020 + 350 = 1.370), two lines; one procedure, no extra, the payment the same', fg.sub === 759 && fg.extra.n === 1 && fg.extra.off === 0 && fg.amount === 759 && fg.full === 1370 && S.summary(fg) === 'HIFU Full Face + HIFU Gât' && fgp.amount === 759 && fgp.full === 1370, { q: [fg.amount, fg.full, S.summary(fg)], p: [fgp.amount, fgp.full] });
+  // (Full Face counts its four zones, 3.12: 5 zones, -20%; Full Face already at half its list price, Gât -49)
+  check('HIFU Full Face + Gât: 510 + 249 = 759 lei (full 1.020 + 350 = 1.370), two lines; 5 zones -20% (Full Face at half its list price already, Gât -49) = 710, the payment the same', fg.sub === 759 && fg.extra.n === 5 && fg.extra.off === 49 && fg.amount === 710 && fg.full === 1370 && S.summary(fg) === 'HIFU Full Face + HIFU Gât' && fgp.amount === 710 && fgp.full === 1370, { q: [fg.amount, fg.full, S.summary(fg)], p: [fgp.amount, fgp.full] });
   check('HIFU Full Face holds gușa, conturul, pomeții și fruntea, never Gât or Decolteu (its 2-session package too); its price as it was, 510 / 1.020, under its own zones (190 + 190 + 145 + 145 = 670)',
     ffp.covers.join() === 'Gușă,Contur mandibular,Pomeți,Frunte' && ffp.coverText === 'gușa, conturul, pomeții și fruntea' && !ffp.covers.includes('Gât') && !ffp.covers.includes('Decolteu') && (own('hifu-full-face-x2').covers || []).join() === ffp.covers.join() &&
     ffp.price === 510 && ffp.full === 1020 && ffp.price < ffp.covers.reduce((s, z) => s + HZ[z][0], 0), { c: ffp.covers, p: ffp.price });
@@ -314,10 +314,10 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   const aHZ = Object.assign({}, HZ, { 'Pomeți': [261, 290], 'Frunte': [261, 290] }), aBad = [];
   for (const [z, [pay, full]] of Object.entries(aHZ)) { const x = await S.quote('Arad', [{ id: 'hifu', zone: z }]); if (x.amount !== pay || x.full !== full) aBad.push([z, x.amount, x.full]); }
   check('after Black Friday HIFU Gușă and Contur stay 190 / 290, Gât and Decolteu 249 / 350 and 400; Pomeți and Frunte 261 / 290', !aBad.length, aBad);
-  const aff = await S.quote('Arad', [{ id: 'hifu-full-face' }, { id: 'hifu', zone: 'Decolteu', qty: 2 }]), affb = await S.quote('Arad', [{ id: 'hifu-full-face' }, { id: 'hifu', zone: 'Decolteu', qty: 2 }, { id: 'biolifting', zone: 'Gușă' }]);
-  check('after Black Friday: HIFU Full Face 902, never dearer than its four zones (Gușă 190 + Contur 190 + Pomeți 261 + Frunte 261; its own 1.020 minus 10% would be 918) + Decolteu × 2 498 = 1.400, one procedure, no extra; with BioLifting Gușă 153, 2 procedures -10% (3.12) = 1.398', aff.sub === 1400 && aff.extra.n === 1 && aff.extra.off === 0 && aff.amount === 1400 && aff.lines[0].price === 902 && aff.lines[1].price === 498 && affb.sub === 1553 && affb.extra.n === 2 && affb.extra.off === 155 && affb.amount === 1398, aff.lines.map((l) => l.name + ' ' + l.price));
+  const aff = await S.quote('Arad', [{ id: 'hifu-full-face' }, { id: 'hifu', zone: 'Decolteu', qty: 2 }]);
+  check('after Black Friday: HIFU Full Face 902, never dearer than its four zones (Gușă 190 + Contur 190 + Pomeți 261 + Frunte 261; its own 1.020 minus 10% would be 918) + Decolteu × 2 498 = 1.400; 5 zones -20% (3.12): 902 -180, Decolteu -98 (half its 800) = 1.122', aff.sub === 1400 && aff.extra.n === 5 && aff.extra.off === 278 && aff.amount === 1122 && aff.lines[0].price === 902 && aff.lines[1].price === 498, aff.lines.map((l) => l.name + ' ' + l.price));
   const ffA = S.catalog('Arad').find((p) => p.id === 'hifu-full-face'), ff2A = S.catalog('Arad').find((p) => p.id === 'hifu-full-face-x2'), qff2 = await S.quote('Arad', [{ id: 'hifu-full-face', qty: 2 }]);
-  check('after Black Friday: Full Face 902 on its page (the catalog) and in a direct cart line; its 2 sessions the price list package 1.611, under 2 × 902 (in the cart one procedure, no extra, 3.12)', ffA.price === 902 && ffA.full === 1020 && ff2A.price === 1611 && ff2A.price <= 2 * 902 && qff2.sub === 1611 && qff2.amount === 1611 && qff2.lines[0].id === 'hifu-full-face-x2', [ffA.price, ff2A.price, qff2.amount]);
+  check('after Black Friday: Full Face 902 on its page (the catalog) and in a direct cart line; its 2 sessions the price list package 1.611, under 2 × 902 (in the cart its four zones -20%, 3.12: 1.289)', ffA.price === 902 && ffA.full === 1020 && ff2A.price === 1611 && ff2A.price <= 2 * 902 && qff2.sub === 1611 && qff2.amount === 1289 && qff2.lines[0].id === 'hifu-full-face-x2', [ffA.price, ff2A.price, qff2.amount]);
   setNow('2026-12-06T21:59:58Z');
   check('one second before the end: still -50% (HIFU Pomeți 145)', (await S.quote('Timișoara', [{ id: 'hifu', zone: 'Pomeți' }])).amount === 145);
   setNow('2026-11-25T10:00:00Z');
@@ -328,7 +328,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   const h = await H.add({ key: 'k', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix Abdomen · 2 ședințe + EMS Coapse', price: 793, old: 1530, minutes: 45, cat: 'corporale', treatment: lipo.ref },
     cart: { items: [{ id: 'liposonix', zone: 'Abdomen', qty: 2 }, { id: 'ems', zone: 'Coapse' }], visit: 'first' }, date: '2026-11-26', time: '10:00', endTime: '10:45' });
   const pq = await P.KINDS.shop.quote({ ref: h.id, input: { amount: 1 } });
-  check('pay quote: 793 lei, full 1.530, -47% Black Friday (EMS has its own price) and -17 lei for 2 procedures, said', pq.amount === 793 && pq.full === 1530 && pq.bonus.type === 'pct' && pq.bonus.pct === 47 && pq.bonus.line === '-47% Black Friday, -17 lei pentru 2 proceduri' && pq.bonusText === '-47% Black Friday, -17 lei pentru 2 proceduri', pq);
+  check('pay quote: 793 lei, full 1.530, -47% Black Friday (EMS has its own price) and -17 lei for 2 zones, said', pq.amount === 793 && pq.full === 1530 && pq.bonus.type === 'pct' && pq.bonus.pct === 47 && pq.bonus.line === '-47% Black Friday, -17 lei pentru 2 zone' && pq.bonusText === '-47% Black Friday, -17 lei pentru 2 zone', pq);
   setNow('2026-11-25T10:20:00Z');
   check('the hold ran out (15 min): nothing to pay', (await P.KINDS.shop.quote({ ref: h.id })).error === 'expired');
   // ---- paid (myPOS's signed word, pay.js markPaid → the handler): the booking made from the hold, paid, in Încasări
@@ -396,30 +396,26 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('Corpul tău nou în 90 de zile (2 HIFU corporal in it): 4.990, under its contents in the cart with the extra (5.900 now, 7.121 after), both clinics',
     c3r.length === 2 && c3r.every((r) => r.price === 4990 && r.now === 5900 && r.after === 7121), c3r);
   // ---- the extra for more in the cart (the owner, 3.12: „să se mai adauge reduceri dacă adaugă mai multe chestii… nu cu mult, dar
-  // să se vadă”): each DIFFERENT procedure counts once (its zones, sessions, Full Face / Full Body do not), 2 → -10%, 3 → -15%,
-  // 4 or more → -20%, never past half a line's list price
-  const PL5 = [{ id: 'liposonix', zone: 'Abdomen inferior' }, { id: 'radiofrecventa', zone: 'Abdomen' }, { id: 'cavitatie', zone: 'Abdomen' }, { id: 'ems', zone: 'Abdomen' }, { id: 'hifu-corp', zone: 'Abdomen inferior' }];
-  const lipoN = await Promise.all([1, 2, 3, 4, 5].map((n) => S.quote('Timișoara', PL5.slice(0, n))));
-  check('1 to 5 procedures on the abdomen (Liposonix 397, Red Sculpt 180, 40K Slim 140, EMS 170, HIFU corporal 397): 397; 577 -10% = 520 (-57, crossed 920); 717 -15% = 631; 887 -20% = 740 and 1.284 = 1.058, each line stopped at half its list price',
-    lipoN.map((q) => [q.extra.n, q.extra.pct, q.sub, q.extra.off, q.amount, q.full].join('/')).join() === '1/0/397/0/397/640,2/10/577/57/520/920,3/15/717/86/631/1200,4/20/887/147/740/1450,5/20/1284/226/1058/2070' &&
-    lipoN[1].extra.word === '2 proceduri' && S.extraLine(lipoN[1]) === 'Reducere pentru 2 proceduri (-10%): -57 lei' && lipoN[1].saved === 400,
+  // să se vadă”): each zone of each treatment counts once, 2 → -10%, 3 → -15%, 4 or more → -20%, never past half a line's list price
+  const ZL = ['Abdomen inferior', 'Abdomen superior', 'Flancuri', 'Brațe', 'Zona lombară'];
+  const lipoN = await Promise.all([1, 2, 3, 4, 5].map((n) => S.quote('Timișoara', ZL.slice(0, n).map((z) => ({ id: 'liposonix', zone: z })))));
+  check('Liposonix on 1 to 5 zones (Abdomen inferior 397, superior 367, Flancuri 419, Brațe 329, Zona lombară 349): 397; 764 -10% = 688 (-76, crossed 1.280); 1.183 -15% = 1.014; 1.512 -20% = 1.296 and 1.861 = 1.616, each line stopped at half its list price (320)',
+    lipoN.map((q) => [q.extra.n, q.extra.pct, q.sub, q.extra.off, q.amount, q.full].join('/')).join() === '1/0/397/0/397/640,2/10/764/76/688/1280,3/15/1183/169/1014/1920,4/20/1512/216/1296/2560,5/20/1861/245/1616/3200' &&
+    lipoN[1].extra.word === '2 zone' && S.extraLine(lipoN[1]) === 'Reducere pentru 2 zone: -76 lei' && lipoN[1].saved === 592 && lipoN[1].pct === 40,
     lipoN.map((q) => [q.extra.n, q.extra.pct, q.sub, q.extra.off, q.amount, q.full].join('/')));
   check('the next step said to the page: 1 → 2 (-10%), 2 → 3 (-15%), 3 → 4 (-20%), none from 4', JSON.stringify(lipoN.map((q) => q.extra.next)) === '[{"n":2,"pct":10},{"n":3,"pct":15},{"n":4,"pct":20},null,null]', lipoN.map((q) => q.extra.next));
-  // (the zones of one procedure do not count: Liposonix on 5 zones is one procedure, no extra)
-  const lipo5 = await S.quote('Timișoara', ['Abdomen inferior', 'Abdomen superior', 'Flancuri', 'Brațe', 'Zona lombară'].map((z) => ({ id: 'liposonix', zone: z })));
-  check('zones do not count: Liposonix on 5 zones is one procedure, 1.861 lei, no extra', lipo5.extra.n === 1 && lipo5.extra.off === 0 && lipo5.amount === 1861 && lipo5.extra.word === '1 procedură', lipo5.extra);
   // (the sessions do not multiply the count: Liposonix Abdomen inferior × 3 is one zone; with HIFU Gușă two)
   const qs3 = await S.quote('Timișoara', [{ id: 'liposonix', zone: 'Abdomen inferior', qty: 3 }]), qs3b = await S.quote('Timișoara', [{ id: 'liposonix', zone: 'Abdomen inferior', qty: 3 }, { id: 'hifu', zone: 'Gușă' }]);
   check('sessions do not count: Liposonix Abdomen inferior × 3 alone is one zone (1.191, no extra); with HIFU Gușă two zones, -10% on both (1.381 → 1.243)',
     qs3.extra.n === 1 && qs3.amount === 1191 && qs3b.extra.n === 2 && qs3b.extra.pct === 10 && qs3b.sub === 1381 && qs3b.amount === 1243, [qs3.extra, qs3b.extra, qs3b.amount]);
-  // (three procedures, one without zones: „3 proceduri”)
+  // (three treatments, one without zones: „3 tratamente”)
   const qmix = await S.quote('Arad', [{ id: 'hifu', zone: 'Gușă' }, { id: 'biolifting', zone: 'Gușă' }, { id: 'restart' }]);
-  check('HIFU Gușă + BioLifting Gușă + Restart: 3 proceduri, -15% = 499 → 425', qmix.extra.n === 3 && qmix.extra.pct === 15 && qmix.sub === 499 && qmix.amount === 425 && qmix.extra.word === '3 proceduri', qmix.extra);
+  check('HIFU Gușă + BioLifting Gușă + Restart: 3 tratamente, -15% = 499 → 425', qmix.extra.n === 3 && qmix.extra.pct === 15 && qmix.sub === 499 && qmix.amount === 425 && qmix.extra.word === '3 tratamente', qmix.extra);
   // (never past half a line's list price: a line at half already gets nothing; every cart above, the lines' list halves)
-  const capC = [[{ id: 'liposonix', zone: 'Brațe', qty: 2 }, { id: 'radiofrecventa', zone: 'Brațe', qty: 6 }], [{ id: 'hifu', zone: 'Pomeți' }, { id: 'hifu', zone: 'Frunte' }, { id: 'masaj-facial' }], [{ id: 'liposonix', zone: 'Brațe', qty: 2 }, { id: 'radiofrecventa', zone: 'Brațe', qty: 6 }, { id: 'ems', zone: 'Brațe', qty: 6 }]];
+  const capC = [[{ id: 'liposonix', zone: 'Brațe', qty: 2 }, { id: 'radiofrecventa', zone: 'Brațe', qty: 6 }], [{ id: 'hifu', zone: 'Pomeți' }, { id: 'hifu', zone: 'Frunte' }, { id: 'masaj-facial' }], ZL.map((z) => ({ id: 'liposonix', zone: z, qty: 2 }))];
   const capQ = await Promise.all(capC.map((it) => S.quote('Timișoara', it))), capA = await Promise.all(capC.map((it) => S.quote('Timișoara', it, AFTER)));
   const halfOf = (q) => q.lines.reduce((s, l) => s + l.full / 2, 0);
-  check('the 50% cap: lines already at half their list price get nothing more (Liposonix × 2 and Red Sculpt × 6, HIFU Pomeți and Frunte and the massage, Liposonix × 2 with Red Sculpt × 6 and EMS × 6), now; after the end they get it, never under half',
+  check('the 50% cap: lines already at half their list price get nothing more (Liposonix × 2 and Red Sculpt × 6, HIFU Pomeți and Frunte and the massage, 5 zones of Liposonix × 2), now; after the end they get it, never under half',
     capQ.every((q) => q.extra.n >= 2 && q.extra.off === 0 && q.amount === q.sub) && capA.every((q) => q.extra.off > 0 && q.amount >= halfOf(q)) && lipoN.concat(capQ, capA).every((q) => q.amount >= halfOf(q)),
     { now: capQ.map((q) => [q.extra.n, q.extra.off, q.amount]), after: capA.map((q) => [q.extra.n, q.extra.off, q.amount, halfOf(q)]) });
   // (the packages and the Card de Sărbători: neither counted nor reduced)
@@ -427,21 +423,21 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('packages neither count nor get the extra: three packages 960 + 920 + 1.200 = 3.080; a package and one Liposonix zone 960 + 329 (Brațe) = 1.289',
     qpk.extra.n === 0 && qpk.extra.off === 0 && qpk.amount === 3080 && qpk1.extra.n === 1 && qpk1.amount === 1289, [qpk.extra, qpk.amount, qpk1.extra, qpk1.amount]);
   // ---- what she pays is what the cart shows: the payment's quote from the hold's cart, now and after the end; the card on top at its own price
-  const hx = await H.add({ key: 'kx', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix Abdomen inferior + Red Sculpt Abdomen', price: 520, old: 920, minutes: 90, cat: 'corporale', treatment: lipo.ref },
-    cart: { items: [{ id: 'liposonix', zone: 'Abdomen inferior' }, { id: 'radiofrecventa', zone: 'Abdomen' }], visit: 'first' }, date: '2026-12-04', time: '10:00', endTime: '11:30' });
+  const hx = await H.add({ key: 'kx', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix Abdomen inferior + Liposonix Abdomen superior', price: 715, old: 1280, minutes: 90, cat: 'corporale', treatment: lipo.ref },
+    cart: { items: [{ id: 'liposonix', zone: 'Abdomen inferior' }, { id: 'liposonix', zone: 'Abdomen superior' }], visit: 'first' }, date: '2026-12-04', time: '10:00', endTime: '11:30' });
   const px2 = await P.KINDS.shop.quote({ ref: hx.id, input: {} });
-  check('paid: Liposonix Abdomen inferior + Red Sculpt Abdomen (397 + 180), 520 lei in one payment (full 920), „-37% Black Friday, -57 lei pentru 2 proceduri”',
-    px2.amount === 520 && px2.full === 920 && px2.bonusText === '-37% Black Friday, -57 lei pentru 2 proceduri' && px2.bonus.line === px2.bonusText && /Liposonix Abdomen inferior \+ Red Sculpt Abdomen/.test(px2.title), px2);
-  const hxc = await H.add({ key: 'kxc', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix', price: 520, old: 920, minutes: 90, cat: 'corporale', treatment: lipo.ref },
-    cart: { items: [{ id: 'liposonix', zone: 'Abdomen inferior' }, { id: 'radiofrecventa', zone: 'Abdomen' }], visit: 'first', card: { tier: 490, qty: 1 } }, date: '2026-12-04', time: '12:00', endTime: '13:30' });
+  check('paid: Liposonix Abdomen inferior + superior (397 + 367), 688 lei in one payment (full 1.280), „-40% Black Friday, -76 lei pentru 2 zone”',
+    px2.amount === 688 && px2.full === 1280 && px2.bonusText === '-40% Black Friday, -76 lei pentru 2 zone' && px2.bonus.line === px2.bonusText && /Liposonix Abdomen inferior \+ Liposonix Abdomen superior/.test(px2.title), px2);
+  const hxc = await H.add({ key: 'kxc', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Liposonix', price: 715, old: 1280, minutes: 90, cat: 'corporale', treatment: lipo.ref },
+    cart: { items: [{ id: 'liposonix', zone: 'Abdomen inferior' }, { id: 'liposonix', zone: 'Abdomen superior' }], visit: 'first', card: { tier: 490, qty: 1 } }, date: '2026-12-04', time: '12:00', endTime: '13:30' });
   const pxc = await P.KINDS.shop.quote({ ref: hxc.id, input: {} }).catch((e) => ({ error: e.message }));
-  check('with the Card de Sărbători in the cart: the treatments 520 (their extra), the card at its own price on top, never reduced', !pxc.error && pxc.amount - 520 > 0 && pxc.full - 920 === pxc.amount - 520 && /Liposonix/.test(pxc.title), pxc);
+  check('with the Card de Sărbători in the cart: the treatments 688 (their extra), the card at its own price on top, never reduced', !pxc.error && pxc.amount - 688 > 0 && pxc.full - 1280 === pxc.amount - 688 && /Liposonix/.test(pxc.title), pxc);
   setNow('2026-12-07T08:00:00Z');
-  const hxa = await H.add({ key: 'kxa', city: 'Arad', svc: { id: 'custom', title: 'Prima ședință · comandă online: HIFU Brațe + HIFU Gambe + Liposonix Flancuri', price: 1523, old: 1880, minutes: 90, cat: 'corporale', treatment: 'hifu-o-zona-corporala-1-sedinta' },
+  const hxa = await H.add({ key: 'kxa', city: 'Arad', svc: { id: 'custom', title: 'Prima ședință · comandă online: HIFU Brațe + HIFU Gambe + Liposonix Flancuri', price: 1439, old: 1880, minutes: 90, cat: 'corporale', treatment: 'hifu-o-zona-corporala-1-sedinta' },
     cart: { items: [{ id: 'hifu-corp', zone: 'Brațe' }, { id: 'hifu-corp', zone: 'Gambe' }, { id: 'liposonix', zone: 'Flancuri' }], visit: 'first' }, date: '2026-12-08', time: '10:00', endTime: '11:30' });
   const pxa = await P.KINDS.shop.quote({ ref: hxa.id, input: {} }), qxa = await S.quote('Arad', [{ id: 'hifu-corp', zone: 'Brațe' }, { id: 'hifu-corp', zone: 'Gambe' }, { id: 'liposonix', zone: 'Flancuri' }]);
-  check('after the end (7.12): HIFU Brațe + Gambe + Liposonix Flancuri = 558 + 558 + 576 = 1.692, 2 procedures -10% = 1.523; the payment the same, „-10% la plata online, -169 lei pentru 2 proceduri”',
-    !qxa.bf && qxa.sub === 1692 && qxa.extra.n === 2 && qxa.extra.pct === 10 && qxa.amount === 1523 && pxa.amount === 1523 && pxa.full === 1880 && pxa.bonusText === '-10% la plata online, -169 lei pentru 2 proceduri', { q: [qxa.sub, qxa.extra, qxa.amount], p: [pxa.amount, pxa.full, pxa.bonusText] });
+  check('after the end (7.12): HIFU Brațe + Gambe + Liposonix Flancuri = 558 + 558 + 576 = 1.692, 3 zones -15% = 1.439; the payment the same, „-10% la plata online, -253 lei pentru 3 zone”',
+    !qxa.bf && qxa.sub === 1692 && qxa.extra.pct === 15 && qxa.amount === 1439 && pxa.amount === 1439 && pxa.full === 1880 && pxa.bonusText === '-10% la plata online, -253 lei pentru 3 zone', { q: [qxa.sub, qxa.extra, qxa.amount], p: [pxa.amount, pxa.full, pxa.bonusText] });
   setNow('2026-12-03T10:00:00Z');
   // the guard counts the extra: Start Corp's contents (a Liposonix and a Red Sculpt, one zone) cost 577 - 57 = 520 in the cart now
   const c1d = S.catalog('Timișoara', AFTER).find((p) => p.id === 'scara-corp-1');
@@ -449,8 +445,8 @@ const H = require(path.join(LIB, 'booking-holds.js'));
     S.cartFloor(c1d, S.catalog('Timișoara')).cost === 644 && S.cartFloor(c1d, S.catalog('Timișoara', AFTER)).cost === 972, [S.cartFloor(c1d, S.catalog('Timișoara')), S.cartFloor(c1d, S.catalog('Timișoara', AFTER))]);
   // the rule to the pages (the steps, the cap); the cart and the product page show it from there, the server decides
   const tx = await S.terms();
-  check('/api/shop terms: the extra\'s steps and its cap for the pages; the cart says „Reducere pentru 2 proceduri: -10%” and „Adaugă încă o procedură și primești -10% la toate”, the product page takes the same sum, the order\'s line for the desk',
-    JSON.stringify(tx.extra) === '{"steps":[[2,10],[3,15],[4,20]],"cap":50}' && SJ.includes('D.terms.extra') && SJ.includes("'Reducere pentru ' + x.word + ': -' + x.pct + '%'") && SJ.includes("'Adaugă încă o procedură și primești -' + x.next.pct + '% la toate'") && SJ.includes("'proceduri'") && PJ.includes('C360Shop.extra') &&
+  check('/api/shop terms: the extra\'s steps and its cap for the pages; the cart says „Reducere pentru 2 zone: -10%” and „Adaugă încă o zonă sau un tratament și primești … la toate”, the product page takes the same sum, the order\'s line for the desk',
+    JSON.stringify(tx.extra) === '{"steps":[[2,10],[3,15],[4,20]],"cap":50}' && SJ.includes('D.terms.extra') && SJ.includes("'Reducere pentru ' + x.word + ': -' + x.pct + '%'") && SJ.includes("'Adaugă încă o zonă sau un tratament și primești -' + x.next.pct + '% la toate'") && PJ.includes('C360Shop.extra') &&
     fs.readFileSync(path.join(__dirname, '..', 'api', 'shop.js'), 'utf8').includes('S.extraLine(q)'), tx.extra);
   // the laser says its device is certified under its name (the owner, 3.12), the Oferte tiles say „de la” the lowest zone
   check('the laser packages carry „Aparat certificat medical” (the banners and the cart show it under the name); the Oferte tiles „de la” their lowest zone',

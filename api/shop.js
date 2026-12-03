@@ -47,7 +47,7 @@ async function hold(req, res, b) {
     cart: { items: q.lines.map((l) => ({ id: l.id, zone: l.zone, qty: l.qty })), visit, at: new Date().toISOString(), ...(b.card && [490, 990, 9900].includes(Number(b.card.tier)) ? { card: { tier: Number(b.card.tier), qty: 1 } } : {}) },
     // what she bought, for the desk (25.11, the audit: the title is clipped; the rest of the sessions are planned by the desk)
     // (a package with what it holds, 2.12: „Contur nou în 90 de zile: HIFU Full Face, 3 ședințe + … + HIFU Gât, 3 ședințe + …”)
-    // (the extra for more in the cart, 3.12: its own line, „Reducere pentru 2 proceduri (-10%): -79 lei”)
+    // (the extra for more in the cart, 3.12: its own line, „Reducere pentru 2 zone: -79 lei”)
     order: q.lines.map((l) => clip(l.name + (l.qty > 1 ? ' × ' + l.qty : '') + (l.inc ? ': ' + l.inc : ''), l.inc ? 220 : 90)).slice(0, 12).concat(S.extraLine(q) ? [S.extraLine(q)] : []),
     multi: q.lines.length > 1 || q.lines.some((l) => l.qty > 1 || /ședințe/.test(l.name || '') || /^pachet-/.test(l.id || '')),
     // „Rezerv cu avans” (26.11): 49 lei now, the rest at the clinic (api/_lib/shop.js DEPOSIT)
@@ -103,7 +103,7 @@ module.exports = async (req, res) => {
       const u = await S.upOffer(clip(b.orderId, 60), clip(b.key, 64));
       if (u.error) { res.status(200).json({ error: u.error }); return; }
       const f = u.offer;
-      res.status(200).json({ ok: true, offer: { id: f.id, name: f.name, inc: f.inc, ses: f.ses, b: f.b, zone: f.zone, line: f.line, price: f.price, full: f.full, credit: f.credit, diff: f.diff, until: f.until } });
+      res.status(200).json({ ok: true, offer: { id: f.id, name: f.name, pic: f.pic, inc: f.inc, ses: f.ses, b: f.b, zone: f.zone, line: f.line, price: f.price, full: f.full, credit: f.credit, diff: f.diff, until: f.until } });
       return;
     }
     res.status(400).json({ error: 'bad_action' });

@@ -23,7 +23,7 @@
      C360Shop.open(originEl)                    opens the cart sheet (growing from originEl when given) → Promise
      C360Shop.price(id, zone, qty)              → { amount, full, saved, unit, unitFull, pct, qty, zone, name } at this
                                                moment's prices, or null (no catalog yet, unknown id)
-     C360Shop.extra([{ id, zone, qty }])        → the extra for more in the cart of that choice (3.12: 2 procedures -10%, 3 -15%,
+     C360Shop.extra([{ id, zone, qty }])        → the extra for more in the cart of that choice (3.12: 2 zones -10%, 3 -15%,
                                                4 or more -20%, never past half the list price): { n, pct, off, word, next }, or
                                                null (no catalog yet); what the cart and the server take off
      C360Shop.catalog()                         → Promise<{ terms, products } | null> (pictures from v2/art.json applied)
@@ -316,17 +316,17 @@
   }
   // ---- more in the cart, a little less on each (the owner, 3.12: „să se mai adauge reduceri dacă adaugă mai multe chestii… nu cu
   // mult, dar să se vadă”): the server's rule (api/_lib/shop.js extraOf, its steps in /api/shop terms.extra), shown here, decided
-  // there. Each DIFFERENT procedure counts once (its zones, sessions, Full Face / Full Body do not), 2 → -10%, 3 → -15%, 4 or more
-  // → -20% off those lines, never past half a line's list price; the packages and the card apart
+  // there. Each zone of each treatment counts once (its sessions do not; a Full Body its zones, HIFU Full Face its four), 2 → -10%,
+  // 3 → -15%, 4 or more → -20% off those lines, never past half a line's list price; the packages and the card apart
   var XDEF = { steps: [[2, 10], [3, 15], [4, 20]], cap: 50 };
   var xRule = function () { var x = D && D.terms && D.terms.extra; return x && x.steps && x.steps.length ? x : XDEF; };
   var roN = function (n, w) { return n + (n % 100 === 0 || n % 100 >= 20 ? ' de ' : ' ') + w; };
-  function unitsOf(p) {
+  function unitsOf(p, zone) {
     if (!p || p.card || p.bundle) return [];
-    var b = p.pack ? byId(p.base) || p : p;
-    return [RFULL[b.base || b.id] || b.base || b.id];
+    var b = p.pack ? byId(p.base) || p : p, root = RFULL[b.base || b.id] || b.base || b.id;
+    return (b.allOf || b.covers || [zone || '']).map(function (z) { return root + '|' + z; });
   }
-  // ls: [{ p, zone, qty, pr, fu }] (lines()) → { n: the procedures counted, pct, off: lei, word: „2 proceduri”, next: { n, pct } }
+  // ls: [{ p, zone, qty, pr, fu }] (lines()) → { n: the zones counted, pct, off: lei, word: „2 zone”, next: { n, pct } }
   function extraOf(ls) {
     var R = xRule(), keys = {}, on = [], pct = 0, nx = null;
     ls.forEach(function (x) { var u = unitsOf(x.p, x.zone); if (!u.length) return; u.forEach(function (k) { keys[k] = 1; }); on.push(x); });
@@ -336,7 +336,7 @@
       var price = x.pr * x.qty, list = x.p.pack ? (byId(x.p.base) || x.p).full * x.p.pack * x.qty : x.fu * x.qty;
       return sum + Math.max(0, Math.min(price * pct / 100, price - list * (100 - R.cap) / 100));
     }, 0);
-    return { n: n, pct: pct, off: Math.floor(raw + 1e-6), word: n === 1 ? '1 procedură' : roN(n, 'proceduri'), next: n && nx ? { n: nx[0], pct: nx[1] } : null };
+    return { n: n, pct: pct, off: Math.floor(raw + 1e-6), word: roN(n, ks.every(function (k) { return !/\|$/.test(k); }) ? 'zone' : 'tratamente'), next: n && nx ? { n: nx[0], pct: nx[1] } : null };
   }
   // [{ id, zone, qty }] (a product page's choice) → its extra, as the cart would have it (N sessions that are a package: the package)
   function extraFor(items) {
@@ -349,10 +349,10 @@
       return { p: p, zone: w.zone || '', qty: q, pr: u.a, fu: u.f };
     }).filter(Boolean));
   }
-  // what the cart says of it: „Reducere pentru 2 proceduri: -10%” (its sum beside it), and the next step („Adaugă încă o procedură
-  // și primești -10% la toate”, none from 4)
+  // what the cart says of it: „Reducere pentru 2 zone: -10%” (its sum beside it; „2 tratamente” when one has no zone), and the
+  // next step, what counts („Adaugă încă o zonă sau un tratament și primești -15% la toate”, none from 4)
   var xLab = function (x) { return 'Reducere pentru ' + x.word + ': -' + x.pct + '%'; };
-  var xNext = function (x) { return x && x.next ? 'Adaugă încă o procedură și primești -' + x.next.pct + '% la toate' : ''; };
+  var xNext = function (x) { return x && x.next ? 'Adaugă încă o zonă sau un tratament și primești -' + x.next.pct + '% la toate' : ''; };
   var xHave = function (x) { return x && x.off > 0 ? xLab(x) + ' (-' + lei(x.off).replace(' ', '\u00a0') + ')' : ''; };
   // the cart's sums; tl: the treatments (what has an hour), cards: the card (never a session); sub: the lines' sum, x: the extra,
   // amount: what she pays (the server's quote, the same rule)
@@ -2020,8 +2020,8 @@
     var rest = D.terms.show.map(byId).filter(function (p) { return p && here(p) && !pairs.some(function (y) { return y.q === p; }) && !S.cart.some(function (l) { return (l.id === p.id || l.id.indexOf(p.id + '-x') === 0) && !S.keep[keyOf(l.id, l.zone)]; }); }).slice(0, 5);
     el.innerHTML = '<div class="sh-tmw">' + tmHtml('s') + '</div>' +
       '<ul class="sh-lines">' + groups().map(gHtml).join('') + '</ul>' +
-      // (the extra for more in the cart, 3.12: what she has, „Reducere pentru 2 proceduri: -10% (-79 lei)”, and the next step,
-      // „Adaugă încă o procedură și primești -15% la toate”, right under her cards; the total's own row below)
+      // (the extra for more in the cart, 3.12: what she has, „Reducere pentru 2 zone: -10% (-79 lei)”, and the next step, „Adaugă
+      // încă o zonă sau un tratament și primești -15% la toate”, right under her cards; the total's own row below)
       (onlyCard ? '' : '<p class="sh-nx" data-t-nx' + (xHave(t.x) || xNext(t.x) ? '' : ' hidden') + '>' + I.spark + '<span><b data-t-nxa' + (xHave(t.x) ? '' : ' hidden') + '>' + esc(xHave(t.x)) + '</b><small data-t-nxb' + (xNext(t.x) ? '' : ' hidden') + '>' + esc(xNext(t.x)) + '</small></span></p>') +
       (onlyCard ? '<p class="sh-lab">Clinica ta</p><div class="seg sh-seg" role="radiogroup" aria-label="Clinica"><i class="sg-i" aria-hidden="true"></i>' +
         ['Timișoara', 'Arad'].map(function (c) { return '<button type="button" role="radio" data-city="' + c + '" aria-checked="' + (c === S.city) + '">' + c + '</button>'; }).join('') + '</div>' +
@@ -2031,7 +2031,7 @@
       (posters ? '<p class="sh-lab">Mai avantajos în pachet</p>' + posters : '') +
       (false ? '<p class="sh-lab">Merge super în combinație cu</p><div class="sh-rail">' + pairs.map(function (y) { return miniHtml(y.q, y.why, y.zone); }).join('') + '</div>' : '') +
       (common.length ? '<p class="sh-lab">Cele mai întâlnite probleme</p><div class="sh-rail">' + common.map(function (y) { return miniHtml(y.q, nameOf(y.q, y.c[2]), y.c[2], y.c[0]); }).join('') + '</div><a class="sh-link" href="' + OFFERS + '">Vezi toate ofertele' + I.chev + '</a>' : '') +
-      // (the extra for more in the cart, 3.12: its own row, „Reducere pentru 2 proceduri: -10%” and -79 lei)
+      // (the extra for more in the cart, 3.12: its own row, „Reducere pentru 2 zone: -10%” and -79 lei)
       (onlyCard ? '' : '<div class="sh-stack sh-card">' + (t.saved > 0 ? '<div><span>Preț normal</span><s data-t-full>' + lei(t.full) + '</s></div>' : '') +
         (t.full > t.sub ? '<div class="sv"><span data-t-pct>Black Friday -' + tlPct(t) + '%</span><span data-t-saved>-' + lei(t.full - t.sub) + '</span></div>' : '') +
         '<div class="sv" data-t-x' + (t.x.off > 0 ? '' : ' hidden') + '><span data-t-xl>' + esc(xLab(t.x)) + '</span><span data-t-xv>-' + lei(t.x.off) + '</span></div>' +

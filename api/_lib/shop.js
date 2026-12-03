@@ -268,33 +268,32 @@ const zoneUnit = (p, zone) => (p && !p.pack && !p.bundle && p.zp && p.zp[zone]) 
 // the discount a price really is, never rounded up (the badge on a card, the cart's line)
 const pctOf = (full, price) => (full > 0 && price < full ? Math.floor((full - price) * 100 / full + 1e-6) : 0);
 // ---- more in the cart, a little less on each (the owner, 3.12: „să adăugăm reduceri dacă iau mai multe… nu cu mult, dar să se
-// vadă, să împingem omul dacă adaugă mai multe proceduri în coș să primească reducere extra”): each DIFFERENT procedure in the cart
-// counts once (3.12 evening: by procedure, no longer by zone; its zones, its sessions, its Full Face / Full Body and its price
-// list packages are the same procedure): 2 → -10%, 3 → -15%, 4 or more → -20% off those lines, during the site's discount and
-// after it. The packages (the posters, the older problem packages) and the Card de Sărbători neither count nor get it: they have
-// their own price. Never more than 50% off a line's list price (its sessions one by one at the price list) in all (the owner,
-// 26.11). The quote decides; terms().extra gives the steps to the pages (v2/shop.js extraOf, the same rule, only to show it)
+// vadă, să împingem omul dacă adaugă mai multe proceduri în coș să primească reducere extra”): each zone of each treatment in the
+// cart counts once (its sessions do not; a Full Body counts its zones, HIFU Full Face the four it holds): 2 → -10%, 3 → -15%,
+// 4 or more → -20% off those lines, during the site's discount and after it. The packages (the posters, the older problem
+// packages) and the Card de Sărbători neither count nor get it: they have their own price. Never more than 50% off a line's list
+// price (its sessions one by one at the price list) in all (the owner, 26.11). The quote decides; terms().extra gives the steps
+// to the pages (v2/shop.js extraOf, the same rule, only to show it)
 const EXTRA = { steps: [[2, 10], [3, 15], [4, 20]], cap: 50 };
 const extraPct = (n) => EXTRA.steps.reduce((p, s) => (n >= s[0] ? s[1] : p), 0);
-// the procedure a line is, for the count (HIFU Gușă, HIFU Gât and HIFU Full Face are one: 'hifu'); none for a package
+// the zones a line holds, for the count: '<treatment>|<zone>'; none for a package
 function unitsOf(p, zone, by) {
   if (!p || p.bundle) return [];
-  const b = p.pack ? by.get(p.base) || p : p;
-  return [FULL_OF[b.base || b.id] || b.base || b.id];
+  const b = p.pack ? by.get(p.base) || p : p, root = FULL_OF[b.base || b.id] || b.base || b.id;
+  return (b.allOf || b.covers || [zone || '']).map((z) => root + '|' + z);
 }
 // a line's list price, its sessions one by one (a package of the price list: its sessions at the session's list price)
 const listOfLine = (p, l, by) => (p && p.pack ? (by.get(p.base) || p).full * p.pack * l.qty : l.full);
 // what the extra takes off one line at pct, never past half its list price (not rounded: the cart's sum is, once)
 const offOf = (price, list, pct) => Math.max(0, Math.min(price * pct / 100, price - list * (100 - EXTRA.cap) / 100));
-// a cart's extra: lines [{ id, zone, qty, price, full }] → { n: the procedures counted, pct, off: lei, word: „2 proceduri”, next }
+// a cart's extra: lines [{ id, zone, qty, price, full }] → { n: the zones counted, pct, off: lei, word: „2 zone”, next: the next step }
 const roN = (n, w) => n + (n % 100 === 0 || n % 100 >= 20 ? ' de ' : ' ') + w;
-const procWord = (n) => (n === 1 ? '1 procedură' : roN(n, 'proceduri'));
 function extraOf(lines, by) {
   const keys = new Set(), on = [];
   for (const l of lines) { const p = by.get(l.id), u = unitsOf(p, l.zone, by); if (!u.length) continue; u.forEach((k) => keys.add(k)); on.push([l, p]); }
   const n = keys.size, pct = extraPct(n), nx = EXTRA.steps.find((s) => s[0] > n);
   const off = Math.floor(on.reduce((s, [l, p]) => s + offOf(l.price, listOfLine(p, l, by), pct), 0) + 1e-6);
-  return { n, pct, off, word: procWord(n), next: n && nx ? { n: nx[0], pct: nx[1] } : null };
+  return { n, pct, off, word: roN(n, [...keys].every((k) => !/\|$/.test(k)) ? 'zone' : 'tratamente'), next: n && nx ? { n: nx[0], pct: nx[1] } : null };
 }
 
 // the catalog of a city (or both), at this moment's prices: one session each
@@ -488,10 +487,10 @@ function ladderCart(city, at) { const l = catalog(city, at); return l.filter((p)
 // Full Face is the all-zones option of a procedure (HIFU Full Face: HIFU on every zone of the face), on the same card in her cart
 const FULL_OF = { 'hifu-full-face': 'hifu', 'biolifting-full-face': 'biolifting' };
 const summary = (q) => q.lines.map((l) => l.name + (l.qty > 1 ? ' × ' + l.qty : '')).join(' + ');
-// the extra in words, after the discount's: „, -79 lei pentru 2 proceduri” (none: '')
+// the extra in words, after the discount's: „, -79 lei pentru 2 zone” (none: '')
 const extraWords = (q) => (q && q.extra && q.extra.off > 0 ? ', -' + q.extra.off.toLocaleString('ro-RO') + ' lei pentru ' + q.extra.word : '');
-// the line of the desk's order list: „Reducere pentru 2 proceduri (-10%): -79 lei”
-const extraLine = (q) => (q && q.extra && q.extra.off > 0 ? 'Reducere pentru ' + q.extra.word + ' (-' + q.extra.pct + '%): -' + q.extra.off.toLocaleString('ro-RO') + ' lei' : '');
+// the line of the desk's order list: „Reducere pentru 2 zone: -79 lei”
+const extraLine = (q) => (q && q.extra && q.extra.off > 0 ? 'Reducere pentru ' + q.extra.word + ': -' + q.extra.off.toLocaleString('ro-RO') + ' lei' : '');
 const giftsOf = (q) => q.reached.map((x) => x.title + (x.sub ? ' ' + x.sub : '')).join('; ');
 
 // pay.js kind 'shop' (ref = the hold): the sum, from the cart the hold carries, at this moment's prices
@@ -527,7 +526,7 @@ async function payQuote({ ref, input }) {
       bonusText: 'Avans · restul de ' + (q.amount - dep).toLocaleString('ro-RO') + ' lei la clinică',
     };
   }
-  // (the extra for more in the cart, 3.12: said on the payment, the order and the booking, „-79 lei pentru 2 proceduri”)
+  // (the extra for more in the cart, 3.12: said on the payment, the order and the booking, „-79 lei pentru 2 zone”)
   const xw = extraWords(q);
   return {
     amount: q.amount + (card ? card.amount : 0), full: q.full + (card ? card.full : 0), title: ('Comandă online: ' + summary(q) + (card ? ' + ' + card.title : '')).slice(0, 120), city: h.city,
@@ -636,7 +635,7 @@ async function upOffer(orderId, key, at) {
   const all = new Map(catalog('', now).map((p) => [p.id, p]));
   const ps = items.map((x) => all.get(x.id));
   if (ps.some((p) => !p || p.bundle)) return { error: 'up_none' };
-  const procs = new Set([].concat(...ps.map((p) => unitsOf(p, '', all))));
+  const procs = new Set(ps.map((p) => { const b = p.pack ? all.get(p.base) || p : p; return FULL_OF[b.base || b.id] || b.base || b.id; }));
   if (procs.size !== 1) return { error: 'up_none' };
   const base = ps[0].pack ? all.get(ps[0].base) || ps[0] : ps[0], L = upPackOf(base.need);
   if (!L) return { error: 'up_none' };
@@ -645,7 +644,7 @@ async function upOffer(orderId, key, at) {
   if (q.error) return { error: q.error === 'sold_out' ? 'sold_out' : 'up_none' };
   const k = all.get(L.id), line = q.lines[0], credit = r2u(o.amount), diff = r2u(q.amount - credit);
   if (!(diff > 0)) return { error: 'up_none' };
-  return { ok: true, order: o, hold: h, offer: { id: k.id, name: k.name, inc: k.inc, ses: k.ses, b: k.b[0], zone: line.zone, line: line.name, price: q.amount, full: q.full, credit, diff, city, from: o.id, until: new Date(paidMs + UP.days * 86400e3).toISOString() } };
+  return { ok: true, order: o, hold: h, offer: { id: k.id, name: k.name, pic: k.pic || '', inc: k.inc, ses: k.ses, b: k.b[0], zone: line.zone, line: line.name, price: q.amount, full: q.full, credit, diff, city, from: o.id, until: new Date(paidMs + UP.days * 86400e3).toISOString() } };
 }
 // pay.js kind 'upgrade' (ref = the paid order, input.upKey = its key): the difference, at this moment's package price
 async function upQuote({ ref, input }) {

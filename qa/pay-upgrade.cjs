@@ -70,7 +70,7 @@ async function paidCart(city, items, time) {
   check('the original: a shop order of 190 lei, paid, its booking made', oA && oA.status === 'paid' && oA.handled && A.amount === 190 && appts().some((a) => a.holdId === A.hold && a.paidOnline && a.paidOnline.amount === 190), { st: oA && oA.status, h: oA && oA.result });
   const off = await S.upOffer(A.id, A.key);
   check('the offer: gușă → the recommended gușă package (tier 2, scara-gusa-2), 920 lei, credit 190 (what she paid), the difference 730, on her zone, valid 7 days',
-    off.ok && off.offer.id === 'scara-gusa-2' && off.offer.price === 920 && off.offer.credit === 190 && off.offer.diff === 730 && off.offer.zone === 'Gușă' && off.offer.name === 'Bărbie definită în 45 de zile' && /HIFU/.test(off.offer.inc) &&
+    off.ok && off.offer.id === 'scara-gusa-2' && off.offer.pic === 'gusa-2' && off.offer.price === 920 && off.offer.credit === 190 && off.offer.diff === 730 && off.offer.zone === 'Gușă' && off.offer.name === 'Bărbie definită în 45 de zile' && /HIFU/.test(off.offer.inc) &&
     off.offer.until === new RealDate(Date.parse(oA.paidAt) + 7 * 86400e3).toISOString(), off.offer || off);
   // ---- refused: a foreign order, a wrong key, an unpaid original
   const B = await paidCart('Arad', [{ id: 'restart' }], '11:00');
@@ -122,7 +122,7 @@ async function paidCart(city, items, time) {
   check('the laser has its own recommended package (Full Body × 8); each area its tier 2', S.upPackOf('epilare').id === 'scara-epilare' && ['gusa', 'fata', 'corp'].every((x) => S.upPackOf(x).id === 'scara-' + x + '-2'));
   const G = await paidCart('Timișoara', [{ id: 'hifu', zone: 'Gușă' }, { id: 'hifu', zone: 'Gât', qty: 2 }], '14:00');
   const oG = await S.upOffer(G.id, G.key);
-  check('one treatment on two zones (HIFU Gușă + Gât × 2 = 688): still one treatment, credit 688, the difference 232', oG.offer && oG.offer.id === 'scara-gusa-2' && oG.offer.credit === 688 && oG.offer.diff === 232, oG.offer || oG);
+  check('one treatment on two zones (HIFU Gușă + Gât × 2 = 688, the cart\'s 2 zones -10%: 620 paid): still one treatment, the credit what she paid (620), the difference 300', G.amount === 620 && oG.offer && oG.offer.id === 'scara-gusa-2' && oG.offer.credit === 620 && oG.offer.diff === 300, oG.offer || oG);
   // ---- not offered: two treatments, nothing left to pay, after 7 days
   const M = await paidCart('Timișoara', [{ id: 'hifu', zone: 'Gușă' }, { id: 'restart' }], '15:00');
   const L = await paidCart('Timișoara', [{ id: 'liposonix-toate' }], '16:00');
@@ -139,6 +139,9 @@ async function paidCart(city, items, time) {
   check('/api/pay: kind upgrade with its key; /api/shop: action upgrade; c360-pay sends upKey and gives back the order\'s key; the done screen: „Ai plătit deja … Plătești doar diferența: …”',
     /'upgrade'\]/.test(API) && API.includes('upKey') && SHOPAPI.includes("b.action === 'upgrade'") && CP.includes('upKey: o.upKey') && CP.includes('key: order.key, amount: order.amount, confirmed') &&
     SJ.includes("Ai plătit deja ' + lei(f.credit) + '. Plătești doar diferența: <b>' + lei(f.diff)") && SJ.includes("kind: 'upgrade', ref: p.orderId, upKey: p.key"));
+  // (the way back from myPOS's page, ?plata= in any tab: the „Plătit” sheet of a shop order asks for the same offer and pays it in place)
+  check('the return path (c360-pay.js resume): a paid shop order shows the same offer under „Plătit”, the same words, the difference paid in place',
+    CP.includes("if (kd === 'shop') upsell(box, p)") && CP.includes("action: 'upgrade', orderId: p.orderId, key: p.key") && CP.includes("Ai plătit deja ' + lei(f.credit) + '. Plătești doar diferența: <b>' + lei(f.diff)") && CP.includes("open({ kind: 'upgrade', ref: p.orderId, upKey: p.key"));
   console.log('\n' + ok + ' ok, ' + fails.length + ' failed');
   process.exit(fails.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

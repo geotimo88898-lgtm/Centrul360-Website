@@ -176,7 +176,27 @@
   .cp-head p{ margin:0; font-size:11px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:#646b75; }
   .cp-x{ width:40px; height:40px; border-radius:50%; border:0; background:#f1f3f3; color:#0b0b0d; cursor:pointer; display:grid; place-items:center; padding:0; }
   .cp-test{ margin:0 0 12px; padding:8px 12px; border-radius:12px; font-size:12.5px; background:#fff7e6; color:#8a5a00; }
-  @media (prefers-reduced-motion:reduce){ .cp-sheet{ animation:none; } }`;
+  @media (prefers-reduced-motion:reduce){ .cp-sheet{ animation:none; } }
+  .cp-up{ display:grid; gap:12px; margin:4px 0 0; padding:16px; border-radius:22px; text-align:left; min-width:0; box-shadow:inset 0 0 0 1.5px #d99d8c, 0 18px 34px -22px rgba(176,108,92,.6); background:linear-gradient(180deg,#fff8f5,#fff 45%); }
+  .cp-state .cp-up p{ margin:0; max-width:none; }
+  .cp-up .cp-up-k{ display:inline-flex; justify-self:start; align-items:center; gap:6px; max-width:100%; padding:5px 12px 5px 9px; border-radius:999px; font-size:13.5px; font-weight:700; line-height:1.3; color:#3b1c14; background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); }
+  .cp-up-k svg{ width:14px; height:14px; flex:none; }
+  .cp-up-h{ display:flex; gap:12px; align-items:center; min-width:0; }
+  .cp-up-h img{ flex:none; width:60px; height:60px; border-radius:14px; object-fit:cover; background:#f5f5f7; }
+  .cp-up-h span{ display:grid; gap:2px; min-width:0; }
+  .cp-up-h b{ font-size:18px; font-weight:750; letter-spacing:-.025em; line-height:1.2; color:#0b0b0d; overflow-wrap:anywhere; }
+  .cp-up-h small{ font-size:13.5px; line-height:1.35; color:#646b75; overflow-wrap:anywhere; }
+  .cp-up ul{ display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+  .cp-up li{ display:flex; gap:8px; align-items:flex-start; font-size:14px; line-height:1.35; color:#0b0b0d; min-width:0; overflow-wrap:anywhere; }
+  .cp-up li::before{ content:'✓'; flex:none; font-weight:800; color:#a2543f; }
+  .cp-up-pr{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding-top:12px; border-top:.5px solid rgba(11,11,13,.1); font-size:14.5px; color:#646b75; }
+  .cp-up-pr b{ font-size:1.35rem; font-weight:800; letter-spacing:-.04em; color:#0b0b0d; }
+  .cp-up-pr s{ margin-left:8px; font-size:13px; color:#9aa1aa; }
+  .cp-state .cp-up .cp-up-d{ font-size:15px; line-height:1.45; color:#0b0b0d; }
+  .cp-up .cp-btn{ margin-top:0; background:#1d1d1f; box-shadow:0 12px 26px -14px rgba(0,0,0,.6); }
+  .cp-up .cp-btn[hidden], .cp-up [data-cp-uppay]:empty{ display:none; }
+  .cp-state .cp-up .cp-up-t{ font-size:12.8px; color:#9aa1aa; text-align:center; }
+  .cp-up + .cp-btn{ margin-top:16px; }`;
   const ICON = {
     lock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     check: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0f9083" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -625,7 +645,7 @@
     const check = (n) => post({ action: 'check', orderId: p.orderId, key: p.key }).then((r) => {
       if (r.paid) gadsBuy(p.orderId, p.amount, r.kind || p.kind);
       if (stop) return;
-      if (r.paid) { try { localStorage.removeItem('c360-pay-pending'); } catch (e) { /* private mode */ } paidOut(p.orderId, r.kind || p.kind); say('ok', 'Plătit', (p.amount ? lei(p.amount) + ' · ' : '') + ((r.kind || p.kind) === 'card' ? 'Plata e confirmată 🎉 Cardul tău de Sărbători vine acum pe WhatsApp.' : 'Programarea e confirmată. Confirmarea vine și pe WhatsApp.')); return; }
+      if (r.paid) { try { localStorage.removeItem('c360-pay-pending'); } catch (e) { /* private mode */ } const kd = r.kind || p.kind; paidOut(p.orderId, kd); say('ok', kd === 'upgrade' ? 'Ai trecut la pachet' : 'Plătit', (p.amount ? lei(p.amount) + ' · ' : '') + (kd === 'card' ? 'Plata e confirmată 🎉 Cardul tău de Sărbători vine acum pe WhatsApp.' : kd === 'upgrade' ? 'Programarea ta rămâne; celelalte ședințe le stabilim împreună la clinică.' : 'Programarea e confirmată. Confirmarea vine și pe WhatsApp.')); if (kd === 'shop') upsell(box, p); return; }
       if (r.status && r.status !== 'open') { try { localStorage.removeItem('c360-pay-pending'); } catch (e) { /* private mode */ } if (q.get('plata')) say('bad', 'Plata nu a trecut', 'Banii nu au fost luați. Poți încerca din nou din programare.'); else shut(); return; }
       // a sum paid in parts, one paid and more left (28.11): the next one opens from here, in this tab
       if (r.part && r.part.paid > 0 && r.part.paid < r.part.count) {
@@ -645,6 +665,42 @@
     function show() { if (sheet.isConnected) return; document.body.appendChild(sheet); sheet.offsetWidth; sheet.classList.add('open'); document.documentElement.style.overflow = 'hidden'; }
   }
 
+
+  // ---- the package after the payment (the owner, 3.12), on the way back from myPOS's page too (?plata=, any tab): a shop order
+  // that qualifies (the server decides, /api/shop action 'upgrade': her paid order by its id and key, one treatment, 7 days, the
+  // credit once) shows its area's recommended package under „Plătit”, the same card as the shop's done screen (v2/shop.js), and
+  // pays the difference in place (kind 'upgrade', ref = the paid order, upKey = its key)
+  const upDay = (iso) => { try { return new Intl.DateTimeFormat('ro-RO', { timeZone: 'Europe/Bucharest', day: 'numeric', month: 'long' }).format(new Date(iso)); } catch (e) { return ''; } };
+  function upsell(box, p, n) {
+    if (!p || !p.orderId || !p.key) return;
+    fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'upgrade', orderId: p.orderId, key: p.key }) })
+      .then((r) => r.json(), () => null)
+      .then((d) => {
+        if (!box.isConnected) return;
+        if (d && d.error === 'up_not_paid' && (n || 0) < 15) { setTimeout(() => upsell(box, p, (n || 0) + 1), 4000); return; }
+        if (!d || !d.ok || !d.offer) return;
+        const f = d.offer, st = box.querySelector('.cp-state'), gata = st && st.querySelector('[data-cp-x]');
+        if (!st || box.querySelector('.cp-up')) return;
+        const inc = String(f.inc || '').split(' + ').filter(Boolean);
+        const card = document.createElement('div');
+        card.className = 'cp-up';
+        card.innerHTML = '<p class="cp-up-k"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Treci la pachet, plătești doar diferența</p>' +
+          '<div class="cp-up-h">' + (f.pic ? '<img src="/brand_asset/pachete/' + esc(f.pic) + '.webp" alt="" loading="lazy" decoding="async">' : '') + '<span><b>' + esc(f.name) + '</b><small>' + esc(f.b || '') + (f.ses ? (f.b ? ' · ' : '') + f.ses + ' ședințe' : '') + '</small></span></div>' +
+          (inc.length ? '<ul>' + inc.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
+          '<div class="cp-up-pr"><span>Pachetul</span><span><b>' + lei(f.price) + '</b>' + (f.full > f.price ? '<s>' + lei(f.full) + '</s>' : '') + '</span></div>' +
+          '<p class="cp-up-d">Ai plătit deja ' + lei(f.credit) + '. Plătești doar diferența: <b>' + lei(f.diff) + '</b>.</p>' +
+          '<button type="button" class="cp-btn" data-cp-upgo>Plătesc diferența, ' + lei(f.diff) + '</button><div data-cp-uppay></div>' +
+          (upDay(f.until) ? '<p class="cp-up-t">Oferta e valabilă până pe ' + esc(upDay(f.until)) + '.</p>' : '');
+        st.insertBefore(card, gata || null);
+        const go = card.querySelector('[data-cp-upgo]'), mount = card.querySelector('[data-cp-uppay]');
+        go.addEventListener('click', () => {
+          go.hidden = true;
+          open({ kind: 'upgrade', ref: p.orderId, upKey: p.key, page: location.pathname, mount,
+            preview: { amount: f.diff, full: f.diff, title: 'Trecere la pachet: ' + f.line, bonusText: 'Ai plătit deja ' + lei(f.credit) },
+            onPaid: (r) => { card.innerHTML = '<p class="cp-up-k">Ai trecut la pachet</p><div class="cp-up-h"><span><b>' + esc(f.name) + '</b></span></div><p class="cp-up-d">' + (r && r.confirmed ? 'Ai plătit încă ' + lei((r && r.amount) || f.diff) + '. ' : 'Banca mai confirmă plata câteva clipe. ') + 'Programarea ta rămâne; celelalte ședințe le stabilim împreună la clinică.</p>'; } });
+        });
+      }, () => {});
+  }
 
   window.C360Pay = { ready, status, preload, open, resume, preview: PREVIEW };
 })();
