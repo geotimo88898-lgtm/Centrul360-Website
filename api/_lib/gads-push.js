@@ -521,6 +521,39 @@ function dgStartOps() {
   ];
 }
 
+// ---------------------------------------------------------------- the laser video (Demand Gen and Performance Max)
+// 3.12, the owner approved the laser video for Google (the clinic's real Elysion Pro U, a client's legs, 14 s, the red band
+// „TIMIȘOARA!” then „Epilare laser · 390 lei/ședință”), in three shapes: 9:16 (Shorts), 1:1 and 16:9 (blurred fill). Google's
+// video ads play a YouTube video: each is uploaded UNLISTED to the clinic's channel (/api/ai-media yt-upload, yt-ad-videos.js)
+// under its key; {ytv:<key>} becomes its id when the job is served, so the job waits for the upload (and for YouTube to keep
+// it unlisted, not private). The job: the three videos as YouTube video assets, a Demand Gen video ad in the Demand Gen ad
+// group (the Full Body ad's titles and descriptions, the laser's long title of Performance Max, the logo, to the laser's page),
+// and the same three videos in the Performance Max „Epilare laser” asset group. The thumbnails (brand_asset/ads/
+// gads-video-*.jpg: the video's frame at 0,5 s) are only for the Transit card.
+const DG_VIDEO_JOB = 'gads-dg-video-tm-' + DAY;
+const PMAX_EPIL = 'gads-pmax-epil-tm-' + DAY;
+const VIDEOS = [
+  { key: 'laser-tm-916', shape: '9:16', thumb: 'gads-video-laser-tm-916.jpg', slot: 'portrait' },
+  { key: 'laser-tm-1x1', shape: '1:1', thumb: 'gads-video-laser-tm-1x1.jpg', slot: 'square' },
+  { key: 'laser-tm-169', shape: '16:9', thumb: 'gads-video-laser-tm-169.jpg', slot: 'land' },
+];
+const ytv = (key) => '{ytv:' + key + '}';
+const DG_VIDEO = { name: 'Video epilare laser', path: 'tratament-epilare', laser: true, h: DG.ads[0].h, lh: [AG.epil.lh[0]], d: DG.ads[0].d };
+// where the jobs it names made the Demand Gen ad group and the laser's asset group ({made:…}: their n-th result)
+const dgGroupAt = () => dgOps().findIndex((o) => o.adGroupOperation && o.adGroupOperation.create);
+const epilGroupAt = () => pmaxOps(PMAX_EPIL).findIndex((o) => o.assetGroupOperation && o.assetGroupOperation.create && o.assetGroupOperation.create.name === AG.epil.name);
+function dgVideoOps() {
+  const k = DG.k, a = DG_VIDEO;
+  const ops = VIDEOS.map((v, i) => ({ assetOperation: { create: { resourceName: R('assets', -(i + 1)), name: 'C360 Google · video epilare laser TM ' + v.shape,
+    youtubeVideoAsset: { youtubeVideoId: ytv(v.key) } } } }));
+  const vids = VIDEOS.map((v, i) => R('assets', -(i + 1)));
+  ops.push({ adGroupAdOperation: { create: { adGroup: made(DG_JOB, dgGroupAt()), status: 'ENABLED', ad: { finalUrls: [url(a.path, k)], demandGenVideoResponsiveAd: {
+    headlines: a.h.map((s) => ({ text: tx(s, k) })), longHeadlines: a.lh.map((s) => ({ text: tx(s, k) })), descriptions: a.d.map((s) => ({ text: tx(s, k) })),
+    videos: vids.map((asset) => ({ asset })), logoImages: [{ asset: pic(LOGO) }], businessName: { text: BUSINESS } } } } } });
+  vids.forEach((asset) => ops.push({ assetGroupAssetOperation: { create: { assetGroup: made(PMAX_EPIL, epilGroupAt()), asset, fieldType: 'YOUTUBE_VIDEO' } } }));
+  return ops;
+}
+
 // ---------------------------------------------------------------- the Transit cards (what each job does, in his words)
 const de = (x) => x + (x % 100 === 0 || x % 100 >= 20 ? ' de ' : ' ');
 const count = (ops, f) => ops.filter(f).length;
@@ -555,6 +588,12 @@ function show(job) {
       'Poze pe alb, doar trei proceduri (epilarea laser, Liposonix, HIFU), clienta pe pat și tratamentul (HIFU cu aparatul nostru, sub bărbie și pe contur); primele cu banda roșie a orașului sus (un test: dacă Google refuză textul pe poză, cad doar acelea); fără înainte/după',
       ...(P.groups.some((key) => AG[key].bf) ? ['„-50% la Toate Tratamentele” (titlu și descriere) scos singur din grupuri cu o oră înainte de final'] : [])];
   }
+  if (job === DG_VIDEO_JOB) {
+    return ['Video-ul aprobat al epilării laser (14 s, banda roșie „TIMIȘOARA!”, apoi „Epilare laser · ' + tx('{$ep/8}', 'tm') + ' lei/ședință”), în trei formate: 9:16, 1:1 și 16:9',
+      'Demand Gen TM: o reclamă video nouă în grupul „Femei · Timișoara 25 km” (YouTube Shorts, Discover, Gmail), cu titlurile și descrierile reclamei Full Body, spre ' + host(url(DG_VIDEO.path, 'tm')),
+      'Performance Max „Epilare TM”: aceleași trei video-uri în grupul „' + AG.epil.name + '”',
+      'Video-urile sunt pe canalul de YouTube al clinicii, nelistate (nu apar pe canal); bugetele nu se schimbă'];
+  }
   if (job === DG_JOB) {
     return [DG.name + ': ' + DG.budget + ' lei pe zi, Maximizare conversii (cumpărarea plătită)', 'YouTube Shorts, Discover și Gmail; Timișoara și localitățile din jur (25 km); femei 18-54',
       'Trei reclame, câte o ofertă: Full Body ' + tx('{$ep/8}', 'tm') + ' lei/ședință, inghinal și axile ' + tx('{$epia/8}', 'tm') + ' lei/ședință, corp ' + tx('{$corp2/s}', 'tm') + ' lei/ședință (6 ședințe)',
@@ -566,6 +605,7 @@ function show(job) {
 function picsOf(job) {
   if (PMAX[job]) return uniq(PMAX[job].groups.flatMap((key) => agPics(AG[key], PMAX[job].k)));
   if (job === DG_JOB) return uniq(DG.ads.flatMap(dgPics));
+  if (job === DG_VIDEO_JOB) return VIDEOS.map((v) => v.thumb);
   return [];
 }
 
@@ -709,10 +749,32 @@ function check() {
     dgPics(a).forEach((f) => { try { pic(f); } catch (e) { bad.push(at + ': ' + e.message); } });
   });
   if (uniq(DG_GEO).length !== DG_GEO.length) bad.push('dg: a place twice');
+  // the laser video: Google's counts (titles 1-5 of 40, long titles 1 of 90, descriptions 1-5 of 90, videos 1-5), the lines by
+  // the rules, it names the Demand Gen ad group and the laser's asset group where their jobs make them, its videos by key
+  {
+    const a = DG_VIDEO, at = DG_VIDEO_JOB, ops = dgVideoOps(), k = DG.k;
+    if (a.h.length < 1 || a.h.length > 5 || a.lh.length !== 1 || a.d.length < 1 || a.d.length > 5) bad.push(at + ': titles ' + a.h.length + ', long titles ' + a.lh.length + ', descriptions ' + a.d.length);
+    a.h.forEach((s) => copy(at + ' title', tx(s, k), 40, a)); a.lh.forEach((s) => copy(at + ' long title', tx(s, k), LIMITS.lh, a)); a.d.forEach((s) => copy(at + ' description', tx(s, k), LIMITS.d, a));
+    a.h.concat(a.lh, a.d).forEach((s) => { rateOk(at, tx(s, k), k); stable(at, s, k); });
+    const g = dgOps()[dgGroupAt()], e = pmaxOps(PMAX_EPIL)[epilGroupAt()];
+    if (dgGroupAt() < 0 || !g.adGroupOperation.create.demandGenAdGroupSettings) bad.push(at + ': no Demand Gen ad group in ' + DG_JOB);
+    if (epilGroupAt() < 0 || !e.assetGroupOperation.create.campaign) bad.push(at + ': no „' + AG.epil.name + '” asset group in ' + PMAX_EPIL);
+    const ad = ops.map((o) => o.adGroupAdOperation && o.adGroupAdOperation.create).find(Boolean), v = ad && ad.ad.demandGenVideoResponsiveAd;
+    if (!v || v.videos.length !== VIDEOS.length || VIDEOS.length > 5) bad.push(at + ': the ad plays ' + (v ? v.videos.length : 0) + ' videos');
+    if (!ad || ad.adGroup !== made(DG_JOB, dgGroupAt()) || !/\/tratament-epilare\?oras=timisoara$/.test(ad.ad.finalUrls[0])) bad.push(at + ': the ad not in the Demand Gen group or not to the laser page');
+    if (ops.filter((o) => o.assetGroupAssetOperation && o.assetGroupAssetOperation.create.fieldType === 'YOUTUBE_VIDEO' && o.assetGroupAssetOperation.create.assetGroup === made(PMAX_EPIL, epilGroupAt())).length !== VIDEOS.length) bad.push(at + ': the videos not all in the laser asset group');
+    const YA = require('./yt-ad-videos');
+    if (uniq(VIDEOS.map((x) => x.key)).length !== VIDEOS.length || !VIDEOS.every((x) => YA.KEY_RE.test(x.key))) bad.push(at + ': a video key twice or not a key');
+    if (YA.keysIn(JSON.stringify(ops)).length !== VIDEOS.length) bad.push(at + ': its videos are not named by {ytv:<key>}');
+    try {
+      const fs = require('fs'), path = require('path');
+      VIDEOS.forEach((x) => { if (!fs.existsSync(path.join(__dirname, '../../brand_asset/ads', x.thumb))) bad.push('thumbnail missing: brand_asset/ads/' + x.thumb); });
+    } catch (e2) { /* no files where the Worker runs */ }
+  }
   // the card's end: each job that sells it pauses it
   CARD_END_JOBS().forEach((job) => { if (cardEndOps(job).length !== 1) bad.push(job + ': the card’s end pauses ' + cardEndOps(job).length + ' things (1)'); });
   // 5.12, the owner: no Google ad leads to the Card de Sărbători
-  for (const [job, ops] of Object.entries(Object.assign(SEARCH_JOBS(), Object.fromEntries(Object.keys(PMAX).map((j) => [j, pmaxOps(j)])), { [DG_JOB]: dgOps() }))) {
+  for (const [job, ops] of Object.entries(Object.assign(SEARCH_JOBS(), Object.fromEntries(Object.keys(PMAX).map((j) => [j, pmaxOps(j)])), { [DG_JOB]: dgOps(), [DG_VIDEO_JOB]: dgVideoOps() }))) {
     if (/card-sarbatori/.test(JSON.stringify(ops))) bad.push(job + ': a final URL or a text of the Card de Sărbători');
   }
   // the pictures: every file named exists, once in a job
@@ -726,4 +788,4 @@ function check() {
 }
 
 module.exports = { DAY, IMG, IMG_V2, IMG_V3, IMG_V5, IMG_V6, IMG_V7, IMG_V8, imgOps, NEW_GROUPS, PX, PX_IN, KW_ADD, NEG_MORE, AG, PMAX, DG, DG_JOB, DG_START, SEARCH_BUDGET, CPC_MAX, LAUNCH, T, D, rsaTexts, lineRules,
-  epilOps, altOps, moreOps, bidOps, budgetAfterLaunchOps, pmaxOps, pmaxAfterOps, searchAfterOps, cardEndOps, CARD_END_JOBS, cardEndAt, dgOps, dgStartOps, show, picsOf, newTexts, pxTexts, tx, cdEnd, prices, launchAt, check };
+  epilOps, altOps, moreOps, bidOps, budgetAfterLaunchOps, pmaxOps, pmaxAfterOps, searchAfterOps, cardEndOps, CARD_END_JOBS, cardEndAt, dgOps, dgStartOps, DG_VIDEO_JOB, DG_VIDEO, VIDEOS, dgVideoOps, show, picsOf, newTexts, pxTexts, tx, cdEnd, prices, launchAt, check };

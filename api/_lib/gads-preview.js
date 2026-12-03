@@ -5,7 +5,7 @@
 //   search: per city, per ad group: its name, a search that shows it (one of its keywords), its responsive ads (titles and
 //           descriptions as made), the sitelinks and callouts the job adds, where the ad leads
 //   pmax:   per asset group: titles, long titles, descriptions, pictures (landscape, square, portrait), the logo, the name
-//   dg:     per ad: titles, descriptions, pictures, the logo, the name
+//   dg:     per ad: titles, descriptions, pictures (a video ad: its videos' thumbnails), the logo, the name
 // Google's {COUNTDOWN(...)} reads as a sample („3 zile”). Pictures are file names of brand_asset/ads/ (gads-push.js IMG).
 
 const GP = require('./gads-plan');
@@ -136,21 +136,32 @@ function pmax(ops, job) {
 const shownHost = (u) => { try { const x = new URL(u); return x.hostname + x.pathname.replace(/\/$/, ''); } catch (e) { return 'www.centrul360.com'; } };
 
 // Demand Gen: its ads as made
-function dg(ops) {
-  const ads = [];
+// (a video ad, gads-dg-video: its YouTube videos shown by their thumbnails, gads-push.js VIDEOS: 16:9 as the landscape
+// picture, 1:1 the square, 9:16 the portrait one Shorts shows)
+function dg(ops, names) {
+  const ads = [], vids = new Map();
   let budget = 0, groupName = '';
   for (const o of ops) {
     const b = o.campaignBudgetOperation && o.campaignBudgetOperation.create;
     if (b) { budget = lei(b.amountMicros); continue; }
     const g = o.adGroupOperation && o.adGroupOperation.create;
     if (g) { groupName = g.name; continue; }
-    const ad = o.adGroupAdOperation && o.adGroupAdOperation.create, m = ad && ad.ad && ad.ad.demandGenMultiAssetAd;
+    const va = o.assetOperation && o.assetOperation.create && o.assetOperation.create.youtubeVideoAsset;
+    if (va) { const m = /^\{ytv:([\w-]+)\}$/.exec(String(va.youtubeVideoId || '')), v = m && (GX.VIDEOS || []).find((x) => x.key === m[1]); if (v) vids.set(o.assetOperation.create.resourceName, v); continue; }
+    const ad = o.adGroupAdOperation && o.adGroupAdOperation.create, m = ad && ad.ad && ad.ad.demandGenMultiAssetAd, vr = ad && ad.ad && ad.ad.demandGenVideoResponsiveAd;
+    if (vr) {
+      const vs = (vr.videos || []).map((x) => vids.get(x.asset)).filter(Boolean), slot = (s) => vs.filter((v) => v.slot === s).map((v) => v.thumb);
+      ads.push({ heads: texts(vr.headlines), longs: texts(vr.longHeadlines), descs: texts(vr.descriptions), business: (vr.businessName && vr.businessName.text) || 'Centrul360',
+        logo: (vr.logoImages || []).map((x) => fileOf(x.asset)).filter(Boolean)[0] || '', land: slot('land'), square: slot('square'), portrait: slot('portrait'), video: true,
+        url: shownHost((ad.ad.finalUrls || [])[0] || '') });
+      continue;
+    }
     if (!m) continue;
     const pics = (l) => (l || []).map((x) => fileOf(x.asset)).filter(Boolean);
     ads.push({ heads: texts(m.headlines), descs: texts(m.descriptions), business: m.businessName || 'Centrul360', logo: pics(m.logoImages)[0] || '',
       land: pics(m.marketingImages), square: pics(m.squareMarketingImages), portrait: pics(m.portraitMarketingImages), url: shownHost((ad.ad.finalUrls || [])[0] || '') });
   }
-  const names = (GX.DG && GX.DG.ads) || [];
+  names = names || (GX.DG && GX.DG.ads) || [];
   ads.forEach((a, i) => { a.name = (names[i] && names[i].name) || ''; });
   return { type: 'dg', city: GP.CITIES[(GX.DG && GX.DG.k) || 'tm'].name, budget, audience: groupName, ads };
 }
@@ -162,6 +173,7 @@ function previewOf(j) {
   try {
     if (GX.PMAX[j.id]) return pmax(ops, j.id);
     if (j.id === GX.DG_JOB) return dg(ops);
+    if (j.id === GX.DG_VIDEO_JOB) return dg(ops, [GX.DG_VIDEO]);
     const s = search(ops);
     return s.cities.length ? s : null;
   } catch (e) {
