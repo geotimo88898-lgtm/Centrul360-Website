@@ -972,6 +972,14 @@
     "sub": "Timișoara · 1 ședință"
    },
    {
+    "case": "23",
+    "src": "/brand_asset/catalog/cazul-23-hifu-periocular-tm.webp",
+    "w": 1400,
+    "h": 946,
+    "title": "HIFU periocular",
+    "sub": "Timișoara · 1 ședință"
+   },
+   {
     "case": "24",
     "src": "/brand_asset/catalog/cazul-24-hifu-gat-arad.webp",
     "w": 1400,
@@ -980,11 +988,59 @@
     "sub": "Arad · 1 ședință"
    },
    {
-    "case": "23",
-    "src": "/brand_asset/catalog/cazul-23-hifu-periocular-tm.webp",
+    "case": "18",
+    "src": "/brand_asset/catalog/cazul-18-hifu-gusa-tm-5.webp",
     "w": 1400,
     "h": 946,
-    "title": "HIFU periocular",
+    "title": "HIFU gușă",
+    "sub": "Timișoara · 1 ședință"
+   },
+   {
+    "case": "36",
+    "src": "/brand_asset/catalog/cazul-36-hifu-gusa-contur-arad.webp",
+    "w": 1400,
+    "h": 945,
+    "title": "HIFU gușă și contur",
+    "sub": "Arad · 1 ședință"
+   },
+   {
+    "case": "29",
+    "src": "/brand_asset/catalog/cazul-29-hifu-gusa-contur-tm.webp",
+    "w": 1400,
+    "h": 946,
+    "title": "HIFU gușă și contur",
+    "sub": "Timișoara · 1 ședință"
+   },
+   {
+    "case": "03",
+    "src": "/brand_asset/catalog/cazul-03-hifu-gusa-tm-1.webp",
+    "w": 686,
+    "h": 765,
+    "title": "HIFU gușă",
+    "sub": "Timișoara · 1 ședință"
+   },
+   {
+    "case": "33",
+    "src": "/brand_asset/catalog/cazul-33-hifu-gusa-tm-7.webp",
+    "w": 1400,
+    "h": 945,
+    "title": "HIFU gușă",
+    "sub": "Timișoara · 2 ședințe"
+   },
+   {
+    "case": "27",
+    "src": "/brand_asset/catalog/cazul-27-hifu-gusa-tm-6.webp",
+    "w": 1400,
+    "h": 946,
+    "title": "HIFU gușă",
+    "sub": "Timișoara · 1 ședință"
+   },
+   {
+    "case": "42",
+    "src": "/brand_asset/catalog/cazul-42-hifu-gusa-contur-tm.webp",
+    "w": 480,
+    "h": 300,
+    "title": "HIFU gușă și contur",
     "sub": "Timișoara · 1 ședință"
    }
   ],

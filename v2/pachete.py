@@ -66,7 +66,8 @@ LASER = 'Elysion Pro U · aparat certificat medical'                            
 # the real Google ratings (3.12): Timișoara 4,9 from 210, Arad 5,0 from 153; together 4,9 from 363
 RATE, RATEN, RATE_LD = '4,9', '360+', {'@type': 'AggregateRating', 'ratingValue': '4.9', 'reviewCount': '363', 'bestRating': '5'}
 # the approved before/after set (the owner, 21.11): only these cases, only a package's own treatments' (products-content results)
-OK_CASES = {'02', '05', '08', '11', '16', '23', '24', '35', '37', '39'}
+# (3.12, George: also his HIFU gușă cases, „pune-le peste tot”: 03 (its first pair), 18, 27, 29, 33, 36, 42)
+OK_CASES = {'02', '05', '08', '11', '16', '23', '24', '35', '37', '39', '03', '18', '27', '29', '33', '36', '42'}
 # a Full Face part's results are its procedure's (HIFU Full Face: the HIFU cases of the face; BioLifting Full Face: BioLifting's)
 FULL_OF = {'hifu-full-face': 'hifu', 'biolifting-full-face': 'biolifting'}
 
@@ -101,7 +102,9 @@ def thumb(pid):
 
 # what each approved case shows (its treatment, and for HIFU on the face the place), so a package shows only its own treatments' cases
 CASE_T = {'02': ('hifu', 'gusa'), '16': ('hifu', 'gusa'), '24': ('hifu', 'gat'), '23': ('hifu', 'fata'), '35': ('biolifting', ''), '37': ('biolifting', ''),
-          '11': ('restart', ''), '39': ('hifu-corp', ''), '05': ('liposonix', ''), '08': ('liposonix', '')}
+          '11': ('restart', ''), '39': ('hifu-corp', ''), '05': ('liposonix', ''), '08': ('liposonix', ''),
+          '03': ('hifu', 'gusa'), '18': ('hifu', 'gusa'), '27': ('hifu', 'gusa'), '29': ('hifu', 'gusa'), '33': ('hifu', 'gusa'),
+          '36': ('hifu', 'gusa'), '42': ('hifu', 'gusa')}
 assert set(CASE_T) == OK_CASES
 CASES = {}
 for _x in BY.values():
@@ -117,7 +120,7 @@ def results(k):
         elif p['id'] == 'hifu': w = {{'Gușă': 'gusa', 'Gât': 'gat'}.get(p['z'], '')} if p['z'] else {'gusa', 'gat'}
         else: w = {''}
         have.setdefault(t, set()).update(w)
-    return [CASES[c] for c in sorted(CASES, key=lambda c: ['02', '16', '24', '23', '39', '05', '08', '35', '37', '11'].index(c))
+    return [CASES[c] for c in sorted(CASES, key=lambda c: ['02', '16', '18', '36', '29', '03', '33', '27', '42', '24', '23', '39', '05', '08', '35', '37', '11'].index(c))
             if CASE_T[c][0] in have and (CASE_T[c][1] in have[CASE_T[c][0]] or not CASE_T[c][1])]
 
 def rhythm(c):
@@ -276,7 +279,7 @@ def page(k):
              % (e(ses_w(k['ses']).capitalize()), e(sub), ''.join(part_html(k, x) for x in parts_of(k))))
     # ---- 3. the results (only the approved set, only its treatments), or the laser's device
     if res:
-        cs = ''.join('<figure class="pk-case"><img src="%s" alt="Înainte și după: %s, %s" width="%d" height="%d" loading="lazy" decoding="async" style="aspect-ratio:%d/%d"><figcaption><b>%s</b><span>%s</span></figcaption></figure>'
+        cs = ''.join('<figure class="pk-case"><img src="%s" alt="Înainte și după: %s, %s" width="%d" height="%d" loading="lazy" decoding="async" style="aspect-ratio:%d/%d"><figcaption><b>%s</b><span>Înainte / După · %s</span></figcaption></figure>'
                      % (e(r['src'].replace('.webp', '-800.webp') if os.path.exists(os.path.join(ROOT, r['src'].lstrip('/').replace('.webp', '-800.webp'))) else r['src']),
                         e(r['title']), e(r['sub']), r['w'], r['h'], r['w'], r['h'], e(r['title']), e(r['sub'])) for r in res)
         o.append('<section class="tp-s pk-res" id="rezultate"><div class="wrap"><header class="tp-head"><p class="tp-eye">Rezultate reale</p><h2>Nu promitem. <em>Îți arătăm.</em></h2>'

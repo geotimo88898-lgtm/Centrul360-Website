@@ -162,8 +162,9 @@
 .tp-sl-b{ display:grid; place-items:center; flex:none; width:46px; height:46px; padding:0; border:0; border-radius:50%; color:var(--ink); background:#fff; box-shadow:0 0 0 1px var(--ln) inset, 0 8px 18px -12px rgba(11,40,38,.4); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .25s; }
 .tp-sl-b:active{ transform:scale(.92); }
 .tp-sl-b:focus-visible, .tp-sl-dots button:focus-visible{ outline:2px solid var(--teal); outline-offset:3px; }
-.tp-sl-dots{ display:flex; align-items:center; }
-.tp-sl-dots button{ position:relative; width:22px; height:32px; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.tp-sl-dots{ display:flex; align-items:center; flex:0 1 auto; min-width:0; }
+/* (3.12: up to 14 cases on a page: the dots get narrower on a phone instead of pushing the arrows out) */
+.tp-sl-dots button{ position:relative; flex:0 1 22px; min-width:13px; width:22px; height:32px; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .tp-sl-dots button::after{ content:''; position:absolute; left:50%; top:50%; width:8px; height:8px; margin:-4px 0 0 -4px; border-radius:99px; background:rgba(11,11,13,.2); transition:width .5s, margin .5s, background-color .5s; }
 .tp-sl-dots button[aria-current]::after{ width:20px; margin-left:-10px; background:var(--ink); }
 .tp-sl.sl-fit .cp{ display:none; }

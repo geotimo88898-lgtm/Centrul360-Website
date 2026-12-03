@@ -970,7 +970,8 @@ def px_of(x, zones):
     if ff and BY.get(ff): out[ff] = [BY[ff]['full'], sale(ff, BY[ff]['full'])]
     return {k: [int(round(a)), int(round(b))] for k, (a, b) in out.items()}
 
-# the approved cases (the owner, 8.11: 02, 05, 08, 11, 16, 23, 24, 35, 37, 39), as the products carry them, and the order the other
+# the approved cases (the owner, 8.11: 02, 05, 08, 11, 16, 23, 24, 35, 37, 39; 3.12, George: also his HIFU gușă cases 03 (its
+# first pair), 18, 27, 29, 33, 36, 42, from his PDF catalog), as the products carry them, and the order the other
 # cases come in after a page's own: the body's for the body, the skin's for the skin treatments, the lifting's for the lifting ones
 CASES = {}
 for _x in ITEMS:
@@ -978,7 +979,9 @@ for _x in ITEMS:
         CASES.setdefault(_r['case'], _r)
 BODY_IDS = ('liposonix', 'cavitatie', 'ems', 'radiofrecventa', 'hifu-corp', 'impachetare')
 SKIN_IDS = ('restart', 'hidratare', 'antirid', 'redness', 'sebum-off', 'masaj-facial')
-FILL = {'body': ['05', '08', '39'], 'skin': ['11', '35', '37', '23', '02', '16', '24'], 'lift': ['02', '16', '24', '23', '35', '37', '11']}
+# (3.12, George: his HIFU gușă cases on the face's pages too, „pune-le peste tot”, each with its own treatment under the photo)
+GUSA = ['18', '36', '29', '03', '33', '27', '42']
+FILL = {'body': ['05', '08', '39'], 'skin': ['11', '35', '37', '23', '02', '16', '24'] + GUSA, 'lift': ['02', '16', '24', '23', '35', '37', '11'] + GUSA}
 def slides(x):
     if x['id'] == 'epilare': return []
     own = list(x.get('results') or [])
@@ -1318,8 +1321,10 @@ def page(x):
     rs = slides(x)
     if rs:
         # the pictures wait in data-src: the shell puts them in after the page has loaded, when the row comes near (speed, 25.11)
-        figs = ''.join('<figure class="tp-case" style="--ar:%.4f"><div class="tp-cf"><img data-src="%s" alt="Înainte și după: %s, %s" width="%d" height="%d" loading="lazy" decoding="async" draggable="false"></div><figcaption><b>%s</b><span>%s</span></figcaption></figure>' % (
-            r['w'] / r['h'], e(r['src']), e(r['title']), e(r['sub']), r['w'], r['h'], e(r['title']), e(r['sub'])) for r in rs)
+        # (3.12: the 800-wide copy where it exists, the slide is at most ~430 px wide; „Înainte / După” under each photo)
+        s800 = lambda u: u.replace('.webp', '-800.webp') if os.path.exists(os.path.join(ROOT, u.lstrip('/').replace('.webp', '-800.webp'))) else u
+        figs = ''.join('<figure class="tp-case" style="--ar:%.4f"><div class="tp-cf"><img data-src="%s" alt="Înainte și după: %s, %s" width="%d" height="%d" loading="lazy" decoding="async" draggable="false"></div><figcaption><b>%s</b><span>Înainte / După · %s</span></figcaption></figure>' % (
+            r['w'] / r['h'], e(s800(r['src'])), e(r['title']), e(r['sub']), r['w'], r['h'], e(r['title']), e(r['sub'])) for r in rs)
         chev = lambda d: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="%s"/></svg>' % d
         out.append('<section class="tp-s tp-res" id="rezultate"><div class="wrap">%s<div class="tp-sl rv" data-tp-sl role="region" aria-roledescription="carusel" aria-label="Rezultate reale, înainte și după"><div class="tp-cases"><div class="tp-sl-tr">%s</div></div><div class="tp-sl-nav" hidden><button type="button" class="tp-sl-b" data-tp-sl-go="-1" aria-label="Cazul de dinainte">%s</button><div class="tp-sl-dots"></div><button type="button" class="tp-sl-b" data-tp-sl-go="1" aria-label="Cazul următor">%s</button></div></div><p class="tp-note">%s</p></div></section>' % (
             head('Rezultate reale', x.get('resultsH') or 'Nu promitem. <em>Îți arătăm.</em>', x.get('resultsLead') or 'Clientele noastre, fotografiate la noi, înainte și după.'),

@@ -890,6 +890,14 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else go(); });
     var rz = 0; addEventListener('resize', function () { cancelAnimationFrame(rz); rz = requestAnimationFrame(layout); });
   }
+  // (3.12, George: an ad for the gușă or the contour, ?zona=gusa / contur: the gușă cases come first, the rest after them, in order)
+  (function gusaFirst() {
+    if (!/^(Gușă|Contur mandibular)$/.test(ZONA)) return;
+    [].forEach.call(document.querySelectorAll('[data-tp-sl] .tp-sl-tr'), function (tr) {
+      var fs = [].slice.call(tr.children), g = fs.filter(function (f) { var b = f.querySelector('figcaption b'); return b && /gușă/i.test(b.textContent); });
+      g.concat(fs.filter(function (f) { return g.indexOf(f) < 0; })).forEach(function (f) { tr.appendChild(f); });
+    });
+  })();
   [].forEach.call(document.querySelectorAll('[data-tp-sl]'), slider);
 
   // ---- the laser's three rows (3.12): 1, 6 and 8 Full Body sessions, the 8 „Recomandat”, under „Full Body, câte ședințe?”; a page
