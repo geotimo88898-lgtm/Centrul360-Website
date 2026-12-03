@@ -734,9 +734,9 @@ const SITE_VSL = { id: 'site-vsl-2026-11-30', why: 'George 30.11: două campanii
 // it stays inside the feeds' 4:5 crop and under the Reels bar; one campaign, one ad set, one ad, Purchase on the site's pixel,
 // women 22-55 around Timișoara (12 km: Dumbrăvița, Giroc, Moșnița), feeds, stories and reels. It leads to the package's own page
 // (Full Body, 8 ședințe, 3.120 lei), the same offer the video says; the price stays after the discount ends (shop.js scara-epilare)
-const LASER_VIDEO_TM_TEXT = 'TIMIȘOARA! 📍 Epilare laser Full Body: 390 lei/ședință, în loc de 920.\n\n' +
+const LASER_VIDEO_TM_TEXT = 'TIMIȘOARA! 📍 Epilare laser Full Body cu aparat certificat medical: 390 lei/ședință, în loc de 920.\n\n' +
   '✅ Plătești 3.120 lei pentru 8 ședințe pe tot corpul (în loc de 7.360)\n' +
-  '✅ Gata cu ras și ceară: laser Elysion Pro U, aparat certificat medical\n' +
+  '✅ Gata cu ras și ceară: laser Elysion Pro U, certificat medical\n' +
   '✅ Garanție scrisă: dacă părul crește la loc după protocol, continuăm gratuit\n' +
   '✅ 4,9 pe Google, din peste 360 de recenzii\n\n' +
   '⏰ Doar 30 de pachete la acest preț.\n\n' +
@@ -747,8 +747,8 @@ const SITE_LASER_VIDEO_TM = { id: 'site-laser-video-tm-2026-12-03', transit: tru
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
   campaigns: [{ name: 'C360 · TM · Laser video · site', adsetName: 'C360 · TM · Laser video · site', utm: 'c360-tm-laser-video-site',
     city: 'Timișoara', radiusKm: 12, budget: 250,
-    ads: [vslAd('C360 · TM · Laser video · site', 'laser-video-tm-meta', 'pachet-epilare?oras=timisoara', 'laser-video', LASER_VIDEO_TM_TEXT,
-      ['LASER FULL BODY, -57%. DOAR 30 LOCURI 👉', 'FULL BODY: 390 LEI/ȘEDINȚĂ 👉', 'ÎȚI ALEGI ORA ONLINE 👉'], 'Garanție scrisă, aparat certificat medical')] }],
+    ads: [vslAd('C360 · TM · Laser video · site', 'laser-video-tm-meta2', 'pachet-epilare?oras=timisoara', 'laser-video', LASER_VIDEO_TM_TEXT,
+      ['LASER FULL BODY, -57%. DOAR 30 LOCURI 👉', 'FULL BODY: 390 LEI/ȘEDINȚĂ 👉', 'ÎȚI ALEGI ORA ONLINE 👉'], 'Aparat certificat medical, garanție scrisă')] }],
 } };
 // the site's videos say 145 lei and -50% („mai sunt doar 2 zile”): they stop with the offer, Tuesday 1.12 at the run after
 // 23:00 Romania (the same as the Black Friday stop of 29.11, George's decision of 27.11). If George extends it, move this.
