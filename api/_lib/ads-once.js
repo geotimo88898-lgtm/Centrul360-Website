@@ -947,12 +947,18 @@ const FORM_O145_AR = o145Form('ar', 'Arad', 'arad', '2726705401061098');
 const SITE_CTA_LEARN = { id: 'site-cta-learn-2026-12-03', why: 'George: butonul „Află mai multe” în loc de „Cumpără acum” la reclamele de pe site', ctaEdit: {
   cta: 'LEARN_MORE', from: '„Cumpără acum”', to: '„Află mai multe”', ads: [
     '120252280399640103', '120252280426060103', '120252284821460103', '120252285067020103',
-    '120252286056070103', '120252286058400103', '120252286148340103', '120252286150900103', '120252286154180103', '120252286157050103'] } };
+    '120252286056070103', '120252286058400103', '120252286150900103', '120252286154180103'] } };
 const BG_SEPARATE_OFF = { id: 'site-blackgold-separate-off-2026-12-03', act: 'act_4502494523405059', why: 'Negru-auriu: cele 4 campanii separate oprite (reclamele intră în campaniile care rulează)', actions: [
   ['120252285466760103', 'TM · HIFU G 190 · site (negru-auriu)'], ['120252285470780103', 'AR · HIFU G 190 · site (negru-auriu)'],
   ['120252285539670103', 'TM · HIFU Ochi 145 · site (negru-auriu)'], ['120252285741460103', 'AR · HIFU Ochi 145 · site (negru-auriu)'],
 ].map(([id, n]) => ({ campaignId: id, name: 'C360 · ' + n, status: 'PAUSED', why: 'campanie separată, nu trebuia (fără buget în plus)' })) };
 const intoSet = (c, campaignId, adsetId) => Object.assign(c, { campaignId, adsetId });
+// 3.12 ~15:40 UTC, George: „alea cu fundal negru n-au nicio șansă… stinge-le”: the black-and-gold ads off everywhere (the gold
+// frame was never put into the running campaigns: SITE_BG_INTO out of JOBS); the two left in retargeting paused
+const BG_RT_OFF = { id: 'site-blackgold-rt-off-2026-12-03', act: 'act_4502494523405059', why: 'George: reclamele negru-auriu oprite peste tot', actions: [
+  { campaignId: '120252286148340103', name: 'C360 · TM · Retarget · HIFU G negru-auriu', status: 'PAUSED', why: 'cerut de George' },
+  { campaignId: '120252286157050103', name: 'C360 · AR · Retarget · HIFU G negru-auriu', status: 'PAUSED', why: 'cerut de George' },
+] };
 const SITE_BG_INTO = { id: 'site-blackgold-into-2026-12-03', why: 'Negru-auriu (rama aurie) în cele 4 campanii de pe site care rulează, fără buget în plus', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
@@ -1238,8 +1244,8 @@ const JOBS = [
   FORM_O145_AR,
   SITE_CTA_LEARN,
   BG_SEPARATE_OFF,
-  SITE_BG_INTO,
   LEADS_O145,
+  BG_RT_OFF,
   GADS_BID,
   GADS_EPIL,
   GADS_ALT,
