@@ -256,6 +256,44 @@ async function post(it, e, opts) {
   return { wait: { upload: up } };
 }
 
+// An ad video (/api/ai-media yt-upload, yt-ad-videos.js): the MP4's bytes as they came, with its own snippet, ALWAYS unlisted
+// (never public: Google Ads plays an unlisted video, nobody finds it on the channel). One request: a resumable session, then
+// the bytes in pieces of CHUNK. { id, privacy } as YouTube answers (an unverified app: private, said by the caller).
+const AD_STATUS = { privacyStatus: 'unlisted', selfDeclaredMadeForKids: false, embeddable: true, license: 'youtube' };
+async function uploadAd(buf, snippet) {
+  const size = buf.length;
+  if (!size) throw stop('Video gol');
+  const tok = await token();
+  const auth = { Authorization: 'Bearer ' + tok };
+  const meta = { snippet: { title: cutBytes(tidy(snippet.title).replace(/\s+/g, ' ').trim(), 100), description: cutBytes(tidy(snippet.description), 4900), categoryId: '26',
+    defaultLanguage: 'ro', defaultAudioLanguage: 'ro' }, status: Object.assign({}, AD_STATUS) };
+  const r = await fetch(UPLOAD_URL, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Length': String(size), 'X-Upload-Content-Type': 'video/mp4' }, auth),
+    body: JSON.stringify(meta) });
+  if (!r.ok) await fail(r, 'Pornirea urcării pe YouTube');
+  const uri = r.headers.get('location');
+  if (!uri) throw stop('YouTube n-a dat adresa de urcare');
+  const step = module.exports.CHUNK || CHUNK;
+  let from = 0;
+  for (let n = 0; from < size && n < 64; n++) {
+    const to = Math.min(size, from + step) - 1;
+    const p = await fetch(uri, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'video/mp4', 'Content-Range': 'bytes ' + from + '-' + to + '/' + size }, auth), body: buf.subarray(from, to + 1), redirect: 'manual' });
+    if (p.status === 200 || p.status === 201) { const d = doneOf(await p.json().catch(() => ({}))).done; return { id: d.postId, privacy: d.privacy }; }
+    if (p.status !== 308) await fail(p, 'Urcarea pe YouTube');
+    const next = nextFrom(p.headers.get('range'));
+    if (next <= from) throw stop('YouTube n-a primit bucata ' + from + '-' + to);
+    from = next;
+  }
+  throw stop('YouTube n-a confirmat video-ul');
+}
+// the privacy YouTube keeps now for some videos: { <id>: privacyStatus } (a video it doesn't list: left out)
+async function privacyOf(ids) {
+  const list = (ids || []).map(String).filter((x) => /^[\w-]{6,20}$/.test(x)).slice(0, 50);
+  if (!list.length) return {};
+  const r = await get('/videos', await token(), { part: 'status', id: list.join(',') });
+  if (!r.ok) throw stop('YouTube: ' + gMsg(r.j, r.status), isAccess(r.status, r.j));
+  return Object.fromEntries((r.j.items || []).filter((v) => v && v.id && v.status).map((v) => [v.id, v.status.privacyStatus || '']));
+}
+
 // what the last post said about its privacy, for Integrări ('' when it went public)
 async function setNote(note) {
   const c = await connection();
@@ -347,4 +385,4 @@ async function followers() {
 }
 
 module.exports = { APP_KEY, CONN_KEY, SCOPES, NEEDS, ANALYTICS_SCOPE, PRIVATE_NOTE, CHUNK, redirectUri, signState, checkState, app, saveApp, authUrl, connect, token, disconnect, access, status,
-  textsOf, metaOf, nextFrom, post, setNote, comment, stats, analytics, recent, followers };
+  textsOf, metaOf, nextFrom, post, AD_STATUS, uploadAd, privacyOf, setNote, comment, stats, analytics, recent, followers };

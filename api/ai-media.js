@@ -23,9 +23,18 @@
 //                                   pending|done|failed, video_url?, image_url?, image_urls?, error?, kling }
 //                                   (new paths, images too: kind tasks; v1 images: kind images or omni-image)
 //   usage {}                        → { ok, usage }   (today's calls against the caps, and the last calls)
+//   yt-upload  an ad video to the clinic's YouTube channel (Integrări → YouTube, its stored OAuth: content-yt.js), ALWAYS
+//              unlisted, never public (Google Ads plays it; nobody finds it on the channel). The MP4 itself is the body
+//              (Content-Type: video/mp4, ≤ 50 MB), the rest in the query: POST /api/ai-media?action=yt-upload&key=<key>
+//              [&title=…&description=…] (title: „Centrul360 · Epilare laser Timișoara”). key: [a-z0-9-], e.g. laser-tm-916,
+//              the name a Google Ads job gives it ({ytv:<key>}, yt-ad-videos.js). The same bytes under the same key again:
+//              the video already up, not uploaded twice. → { ok, key, id, url, privacy, usable, reused?, note? }
+//              (privacy other than unlisted: YouTube keeps an unverified app's uploads private; usable false, the jobs wait)
+//   yt-status {}                    → { ok, youtube: { connected, channel, lost, missing }, videos: { <key>: { id, url, privacy,
+//                                   usable, title, at } } }   (the privacy read again from YouTube and kept)
 // GET ?file=<day>/<id>.mp3          the audio of an earlier answer (the same session or ticket)
-// Errors: 401 unauthorized, 400 invalid_*, 409 not_connected (no key saved), 429 cap_reached, 502 provider error
-// ({ error: 'provider', status, message }). Caps a day (Bucharest time): tts 60, sts 30, kling-create 40. Each call is
+// Errors: 401 unauthorized, 400 invalid_*, 409 not_connected (no key saved, YouTube not connected) or youtube_access (a permission, the login, the quota), 429 cap_reached, 502 provider error
+// ({ error: 'provider', status, message }). Caps a day (Bucharest time): tts 60, sts 30, kling-create 40, yt-upload 6. Each call is
 // written in data/ai-media.json (action, characters or seconds, an estimate of the cost), never a key, a text or audio.
 const crypto = require('crypto');
 const store = require('./_lib/store');
@@ -33,7 +42,7 @@ const AK = require('./_lib/ai-keys');
 
 const DOC = 'data/ai-media.json';
 const TICKETS = 'data/ai-media-tickets.json';
-const CAPS = { tts: 60, sts: 30, kling: 40 };
+const CAPS = { tts: 60, sts: 30, kling: 40, yt: 6 };
 const TICKET_TTL = 6 * 3600e3, TICKETS_LIVE = 10, TICKETS_DAY = 40;
 const MAX_AUDIO = 20 * 1024 * 1024;
 const FORMATS = { mp3_22050_32: 32, mp3_44100_64: 64, mp3_44100_96: 96, mp3_44100_128: 128, mp3_44100_192: 192 };
@@ -265,6 +274,64 @@ async function klingStatus(b, res, by) {
   res.status(200).json(Object.assign({ ok: true }, klingState(j), { kling: scrubJSON(j, auth.secrets) }));
 }
 
+// ---- YouTube: the ad videos (unlisted only) ----
+const YT_TITLE = 'Centrul360 · Epilare laser Timișoara';
+const YT_DESC = 'Centrul360 Timișoara: epilare laser. www.centrul360.com/tratament-epilare';
+const MAX_VIDEO = 50 * 1024 * 1024;
+const isMp4 = (b) => b.length > 12 && b.toString('latin1', 4, 8) === 'ftyp';
+const oneLine = (x, n) => String(x == null ? '' : x).replace(/[<>\r]/g, '').trim().slice(0, n);
+const ytUrl = (id) => 'https://www.youtube.com/watch?v=' + id;
+const ytNote = (privacy) => (privacy && privacy !== 'unlisted' ? 'YouTube l-a pus ' + privacy + ' (aplicația Google neverificată): în YouTube Studio pune-l Nelistat, apoi yt-status; până atunci reclama așteaptă' : '');
+// an error of content-yt.js as an answer: access (the login, a permission, the day's quota: content-yt.js stop()) → 409, the
+// rest (YouTube refused the video) → 502
+function ytFail(res, e) {
+  const msg = String((e && e.message) || 'YouTube').slice(0, 300);
+  return e && e.access ? fail(res, 409, 'youtube_access', { message: msg }) : fail(res, 502, 'provider', { message: msg });
+}
+async function ytUpload(buf, q, res, by) {
+  const key = String(q.key || '');
+  const YA = require('./_lib/yt-ad-videos');
+  if (!YA.KEY_RE.test(key)) return fail(res, 400, 'invalid_key');
+  if (!Buffer.isBuffer(buf) || buf.length > MAX_VIDEO || !isMp4(buf)) return fail(res, 400, 'invalid_video');
+  const title = oneLine(q.title, 100) || YT_TITLE, description = oneLine(q.description, 1000) || YT_DESC;
+  const YT = require('./_lib/content-yt');
+  const acc = await YT.access();
+  if (!acc.connected) return fail(res, 409, 'not_connected', { message: acc.lost ? 'YouTube s-a deconectat: ' + acc.lost : 'YouTube nu e conectat (Integrări → YouTube)' });
+  if (acc.missing.length) return fail(res, 409, 'youtube_access', { message: 'Lipsește permisiunea ' + acc.missing.join(', ') + ' (Integrări → YouTube → Conectează)' });
+  const sha256 = sha(buf), doc = await YA.read(), had = doc.videos[key];
+  if (had && had.sha === sha256 && YA.ID_RE.test(String(had.id || ''))) {
+    return res.status(200).json({ ok: true, key, id: had.id, url: ytUrl(had.id), privacy: had.privacy, usable: YA.usable(had), reused: true, note: ytNote(had.privacy) });
+  }
+  if (!(await reserve('yt'))) return fail(res, 429, 'cap_reached', { cap: CAPS.yt });
+  let up;
+  try { up = await YT.uploadAd(buf, { title, description }); } catch (e) {
+    await note({ by, action: 'yt-upload', ok: false, key, bytes: buf.length });
+    return ytFail(res, e);
+  }
+  const v = { id: up.id, title, privacy: up.privacy || '', sha: sha256, bytes: buf.length, at: new Date().toISOString(), by };
+  const fresh = await YA.read();
+  if (fresh.videos[key]) fresh.history.push(Object.assign({ key, replacedAt: v.at }, fresh.videos[key]));
+  fresh.videos[key] = v;
+  await YA.write(fresh);
+  await note({ by, action: 'yt-upload', ok: true, key, video: up.id, privacy: v.privacy, bytes: buf.length });
+  res.status(200).json({ ok: true, key, id: up.id, url: ytUrl(up.id), privacy: v.privacy, usable: YA.usable(v), note: ytNote(v.privacy) });
+}
+async function ytStatus(b, res) {
+  const YA = require('./_lib/yt-ad-videos'), YT = require('./_lib/content-yt');
+  const acc = await YT.access();
+  const doc = await YA.read(), keys = Object.keys(doc.videos);
+  if (acc.connected && keys.length) {
+    let now;
+    try { now = await YT.privacyOf(keys.map((k) => doc.videos[k].id)); } catch (e) { return ytFail(res, e); }
+    const at = new Date().toISOString();
+    // a video YouTube no longer lists (deleted): not playable
+    keys.forEach((k) => { const v = doc.videos[k]; v.privacy = now[v.id] || 'missing'; v.checkedAt = at; });
+    await YA.write(doc);
+  }
+  const videos = Object.fromEntries(keys.map((k) => { const v = doc.videos[k]; return [k, { id: v.id, url: ytUrl(v.id), privacy: v.privacy, usable: YA.usable(v), title: v.title, at: v.at, checkedAt: v.checkedAt || '' }]; }));
+  res.status(200).json({ ok: true, youtube: { connected: acc.connected, channel: acc.channel, lost: acc.lost, missing: acc.missing }, videos });
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const q = req.query || {};
@@ -289,8 +356,10 @@ module.exports = async (req, res) => {
       return;
     }
     if (req.method !== 'POST') return fail(res, 405, 'method_not_allowed');
-    const b = req.body && typeof req.body === 'object' ? req.body : {};
-    const fn = { tts, sts, voices, 'kling-create': klingCreate, 'kling-status': klingStatus }[b.action];
+    // the one action whose body is a file (the MP4 as it is), its fields in the query
+    if (q.action === 'yt-upload') return await ytUpload(req.body, q, res, by);
+    const b = req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body) ? req.body : {};
+    const fn = { tts, sts, voices, 'kling-create': klingCreate, 'kling-status': klingStatus, 'yt-status': ytStatus }[b.action];
     if (b.action === 'usage') { res.status(200).json({ ok: true, usage: await usageToday() }); return; }
     if (!fn) return fail(res, 400, 'invalid_action');
     await fn(b, res, by);

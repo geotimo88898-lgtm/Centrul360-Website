@@ -1,6 +1,8 @@
 // Integrări → ElevenLabs and Kling AI, and the proxy the tools use (api/portal-ai-keys.js, api/ai-media.js,
 // api/_lib/ai-keys.js): save, test, delete; the key never in an answer, never in the store as text, never in the log;
-// the owner's session or a ticket, nothing else; the caps of a day. An in-memory store, a fake fetch: no network.
+// the owner's session or a ticket, nothing else; the caps of a day. The ad videos on YouTube (yt-upload, yt-status:
+// unlisted only, never public, through the channel's stored OAuth; {ytv:<key>} in a Google Ads job made the id only when
+// playable). An in-memory store, a fake fetch: no network.
 //   node qa/ai-media.cjs        Exits 1 on a failure.
 const path = require('path'), crypto = require('crypto'), Module = require('module');
 const API = path.join(__dirname, '..', 'api'), LIB = path.join(API, '_lib');
@@ -41,13 +43,34 @@ globalThis.fetch = async (u, o) => {
   if (/^https:\/\/api-singapore\.klingai\.com\/(text-to-video|omni-video)\//.test(url)) return Response.json({ code: 0, message: 'SUCCEED', data: { id: 'task-123' } });
   if (url.startsWith('https://api-singapore.klingai.com/tasks?task_ids=')) return Response.json({ code: 0, data: [{ id: 'task-123', status: 'succeeded', outputs: [{ type: 'video', url: 'https://cdn.kling/v.mp4' }] }] });
   if (url === 'https://media.example.com/in.mp3') return new Response(Buffer.alloc(5000, 3), { status: 200 });
+  // YouTube: the resumable session, its pieces, the videos' status (the fake keeps what it got)
+  if (url === 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status' && opts.method === 'POST') {
+    const n = ++YT.sessions;
+    YT.meta.push(JSON.parse(opts.body));
+    return new Response('', { status: 200, headers: { Location: 'https://upload.youtube.test/s' + n } });
+  }
+  const sm = /^https:\/\/upload\.youtube\.test\/s(\d+)$/.exec(url);
+  if (sm && opts.method === 'PUT') {
+    const m = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(h['Content-Range'] || ''), got = Buffer.from(opts.body);
+    YT.pieces.push({ s: sm[1], from: Number(m[1]), to: Number(m[2]), size: Number(m[3]), bytes: got.length });
+    if (Number(m[2]) + 1 < Number(m[3])) return new Response('', { status: 308, headers: { Range: 'bytes=0-' + m[2] } });
+    const id = 'vid' + sm[1] + 'abcdefgh';
+    YT.privacy[id] = YT.answerPrivacy;
+    return Response.json({ id, status: { privacyStatus: YT.answerPrivacy } });
+  }
+  if (url.startsWith('https://www.googleapis.com/youtube/v3/videos?')) {
+    const q = new URL(url).searchParams;
+    return Response.json({ items: q.get('id').split(',').filter((id) => YT.privacy[id]).map((id) => ({ id, status: { privacyStatus: YT.privacy[id] } })) });
+  }
   throw new Error('no network in this test: ' + url);
 };
 
+const YT = { sessions: 0, meta: [], pieces: [], privacy: {}, answerPrivacy: 'unlisted' };
+const YT_TOKEN = 'ya29.' + crypto.randomBytes(20).toString('hex'), YT_REFRESH = '1//' + crypto.randomBytes(20).toString('hex');
 const KEY_EL = 'sk_' + crypto.randomBytes(24).toString('hex');
 const KEY_KL = 'kl-' + crypto.randomBytes(20).toString('hex');
 const AK_KL = 'ak' + crypto.randomBytes(12).toString('hex'), SK_KL = 'sk' + crypto.randomBytes(16).toString('hex');
-const SECRETS = [KEY_EL, KEY_KL, AK_KL, SK_KL];
+const SECRETS = [KEY_EL, KEY_KL, AK_KL, SK_KL, YT_TOKEN, YT_REFRESH];
 
 const keys = require(path.join(API, 'portal-ai-keys.js'));
 const media = require(path.join(API, 'ai-media.js'));
@@ -200,10 +223,84 @@ const OWNER = { employeeId: 'admin', role: 'admin' };
   ok(r.body.elevenlabs.connected === false && !r.body.elevenlabs.saved && !mem.get(AKL.DOC).elevenlabs, '„Șterge”: the key gone');
   ok((await call(media, { body: { action: 'voices' } })).statusCode === 409, 'after „Șterge”: 409 not_connected');
 
+  // ---- YouTube: the ad videos, unlisted only ----
+  const mp4 = (n, fill) => Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypisom', 'latin1'), Buffer.alloc(n, fill)]);
+  const up = (buf, query, headers) => call(media, { body: buf, query: Object.assign({ action: 'yt-upload' }, query), headers: headers || {} });
+  const YA = require(path.join(LIB, 'yt-ad-videos.js')), BR = require(path.join(LIB, 'gads-bridge.js'));
+  const job = [{ assetOperation: { create: { youtubeVideoAsset: { youtubeVideoId: '{ytv:laser-tm-916}' } } } }, { assetOperation: { create: { youtubeVideoAsset: { youtubeVideoId: '{ytv:laser-tm-1x1}' } } } }];
+  r = await up(mp4(1000, 1), { key: 'laser-tm-916' });
+  ok(r.statusCode === 409 && r.body.error === 'not_connected' && YT.sessions === 0, 'yt-upload before YouTube is connected: 409, nothing sent');
+  mem.set('data/yt-app.json', { clientId: 'qa-client.apps.googleusercontent.com', clientSecret: 'qa-client-secret-123' });
+  mem.set('data/yt-connection.json', { refreshToken: YT_REFRESH, accessToken: YT_TOKEN, expiresAt: Date.now() + 3600e3, channelId: 'UCqa', channelTitle: 'Centrul360',
+    scopes: ['https://www.googleapis.com/auth/youtube.upload', 'https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/youtube.force-ssl'] });
+  ok((await up(mp4(1000, 1), { key: 'Laser TM' })).body.error === 'invalid_key', 'a key with capitals or spaces: invalid_key');
+  ok((await up(Buffer.alloc(2000, 5), { key: 'laser-tm-916' })).body.error === 'invalid_video', 'bytes that are not an MP4: invalid_video');
+  ok((await up({ action: 'yt-upload', key: 'laser-tm-916' }, { key: 'laser-tm-916' })).body.error === 'invalid_video', 'a JSON body in place of the file: invalid_video');
+  ok((await call(media, { body: { action: 'yt-upload', key: 'laser-tm-916' } })).body.error === 'invalid_action' && YT.sessions === 0, 'yt-upload only with the file as the body (the action in the query)');
+  ok((await BR.withMedia(job)) === null, 'a Google Ads job naming a video not uploaded yet waits (withMedia null)');
+  const v916 = mp4(3000, 2);
+  r = await up(v916, { key: 'laser-tm-916' });
+  const meta1 = YT.meta[0] || {};
+  ok(r.statusCode === 200 && r.body.ok && r.body.id === 'vid1abcdefgh' && r.body.privacy === 'unlisted' && r.body.usable === true && r.body.url === 'https://www.youtube.com/watch?v=vid1abcdefgh',
+    'yt-upload: the video up, its id and address, unlisted, playable by Google Ads');
+  ok(meta1.status && meta1.status.privacyStatus === 'unlisted' && meta1.status.selfDeclaredMadeForKids === false && meta1.status.embeddable === true && meta1.snippet.title === 'Centrul360 · Epilare laser Timișoara',
+    'the session asks for unlisted, not for kids, embeddable, the title „Centrul360 · Epilare laser Timișoara”');
+  const s1 = calls.filter((c) => /googleapis\.com\/upload|upload\.youtube\.test/.test(c.url));
+  ok(s1.length === 2 && s1.every((c) => c.headers.Authorization === 'Bearer ' + YT_TOKEN) && YT.pieces[0].from === 0 && YT.pieces[0].bytes === v916.length && s1[0].headers['X-Upload-Content-Length'] === String(v916.length),
+    'the upload: one session, the whole file in one piece, the stored access token');
+  ok(mem.get(YA.DOC).videos['laser-tm-916'].id === 'vid1abcdefgh' && mem.get(YA.DOC).videos['laser-tm-916'].sha.length === 64, 'the video written in data/yt-ad-videos.json under its key');
+  r = await up(v916, { key: 'laser-tm-916' });
+  ok(r.statusCode === 200 && r.body.reused === true && r.body.id === 'vid1abcdefgh' && YT.sessions === 1, 'the same bytes again under the same key: the video already up, not uploaded twice');
+  ok((await BR.withMedia(job)) === null, 'the job still waits while one of its videos is missing');
+  // a bigger file in pieces (the piece made small here), and a title of our own, cleaned
+  const YTL = require(path.join(LIB, 'content-yt.js')), chunk0 = YTL.CHUNK;
+  YTL.CHUNK = 256 * 1024;
+  YT.answerPrivacy = 'private';
+  const v1x1 = mp4(600 * 1024, 3);
+  r = await up(v1x1, { key: 'laser-tm-1x1', title: '<b>Epilare</b> laser\n1:1', description: 'Text' });
+  YTL.CHUNK = chunk0;
+  const p2 = YT.pieces.filter((x) => x.s === '2');
+  ok(r.statusCode === 200 && p2.length === 3 && p2[0].to === 256 * 1024 - 1 && p2[2].to === v1x1.length - 1 && p2.reduce((a, x) => a + x.bytes, 0) === v1x1.length, 'a bigger file: sent in 3 pieces, each from where YouTube says it is');
+  ok(YT.meta[1].snippet.title === 'bEpilare/b laser 1:1' && YT.meta[1].snippet.description === 'Text', 'a title of our own: one line, no < or > (' + YT.meta[1].snippet.title + ')');
+  ok(YT.meta[1].status.privacyStatus === 'unlisted', 'any title, still unlisted');
+  ok(r.body.privacy === 'private' && r.body.usable === false && /Nelistat/.test(r.body.note), 'YouTube keeps it private (an unverified app): said, not playable');
+  ok((await BR.withMedia(job)) === null, 'a job naming a private video waits');
+  // the owner sets it to Nelistat in YouTube Studio: yt-status reads it again
+  YT.privacy['vid2abcdefgh'] = 'unlisted';
+  r = await call(media, { body: { action: 'yt-status' } });
+  ok(r.statusCode === 200 && r.body.youtube.connected && r.body.videos['laser-tm-1x1'].privacy === 'unlisted' && r.body.videos['laser-tm-1x1'].usable && r.body.videos['laser-tm-916'].usable, 'yt-status: the privacy read again from YouTube and kept');
+  const filled = await BR.withMedia(job);
+  ok(filled && filled[0].assetOperation.create.youtubeVideoAsset.youtubeVideoId === 'vid1abcdefgh' && filled[1].assetOperation.create.youtubeVideoAsset.youtubeVideoId === 'vid2abcdefgh', 'once both are playable, the job gets the two ids');
+  // the same key, new bytes: a new video, the old one in the history
+  YT.answerPrivacy = 'unlisted';
+  r = await up(mp4(3000, 9), { key: 'laser-tm-916' });
+  ok(r.body.id === 'vid3abcdefgh' && mem.get(YA.DOC).history.some((x) => x.key === 'laser-tm-916' && x.id === 'vid1abcdefgh'), 'new bytes under a key: a new video, the old one kept in the history');
+  // a ticket may upload; the caps
+  SESSION = null;
+  const tk2 = (await call(media, { method: 'GET', query: { ticket: '1' } })).body;
+  ok(tk2.error === 'too_many_tickets', 'the day\'s tickets are spent (the test above): no ticket');
+  const t3 = mem.get('data/ai-media-tickets.json'); t3.given = 0; mem.set('data/ai-media-tickets.json', t3);
+  const tk3 = (await call(media, { method: 'GET', query: { ticket: '1' } })).body.sealedForTest.answer.ticket;
+  r = await up(mp4(3000, 11), { key: 'laser-tm-169' }, { 'x-c360-ticket': tk3 });
+  ok(r.statusCode === 200 && r.body.id === 'vid4abcdefgh' && mem.get(YA.DOC).videos['laser-tm-169'].by === 'claude', 'with a ticket: the upload, written as Claude\'s');
+  ok((await up(mp4(3000, 12), { key: 'laser-tm-169' })).statusCode === 401, 'no session, no ticket: 401');
+  SESSION = OWNER;
+  const d2 = mem.get('data/ai-media.json'); d2.days[Object.keys(d2.days)[0]].yt = 6; mem.set('data/ai-media.json', d2);
+  r = await up(mp4(3000, 13), { key: 'laser-tm-x' });
+  ok(r.statusCode === 429 && r.body.cap === 6 && YT.sessions === 4, 'yt-upload: 6 a day, then 429');
+  ok(YT.meta.every((m) => m.status.privacyStatus === 'unlisted') && !calls.some((c) => /"privacyStatus":"public"/.test(String(c.body || ''))), 'never public: every session asked for unlisted');
+  ok(!JSON.stringify(mem.get('data/ai-media.json').log.filter((x) => x.action === 'yt-upload')).includes(YT_TOKEN), 'the log of the uploads: no token');
+  // a refused session (the quota): 409, said
+  NEXT = () => Response.json({ error: { code: 403, message: 'quota', errors: [{ reason: 'quotaExceeded' }] } }, { status: 403 });
+  d2.days[Object.keys(d2.days)[0]].yt = 0; mem.set('data/ai-media.json', d2);
+  r = await up(mp4(3000, 14), { key: 'laser-tm-y' });
+  ok(r.statusCode === 409 && r.body.error === 'youtube_access' && /quota/.test(r.body.message), 'YouTube refusing (the day\'s quota): 409 youtube_access, said');
+
   // ---- no key, anywhere ----
   const all = answers.join('\n');
   ok(SECRETS.every((s) => !all.includes(s)), 'no answer carried a key (' + answers.length + ' answers)');
-  ok(SECRETS.every((s) => !JSON.stringify([...mem.values()]).includes(s)), 'no document in the store has a key as text');
+  // (the YouTube connection keeps its own tokens, server-only, as content-yt.js does: not one of these documents)
+  ok(SECRETS.every((s) => !JSON.stringify([...mem.entries()].filter(([k]) => k !== 'data/yt-connection.json')).includes(s)), 'no document in the store has a key as text');
   console.log(bad ? bad + ' FAILED' : 'all ok');
   process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -154,9 +154,18 @@ function opsOf(j, done, cid) {
 const SITE_ADS = 'https://www.centrul360.com/brand_asset/ads/';
 const IMG = /\{img:([\w.-]+)\}/g;
 const isPic = (b) => b.length > 8 && ((b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47));
+// A YouTube video an ad plays ({ytv:<key>}: yt-ad-videos.js, uploaded unlisted by /api/ai-media yt-upload): its id, read
+// here too; null while it isn't uploaded or YouTube keeps it private (the job waits, as for a picture)
 async function withMedia(ops) {
   if (!Array.isArray(ops)) return ops;
-  const s = JSON.stringify(ops), files = [...new Set([...s.matchAll(IMG)].map((m) => m[1]))];
+  let s = JSON.stringify(ops);
+  const YA = require('./yt-ad-videos');
+  if (YA.keysIn(s).length) {
+    try { s = await YA.fill(s); } catch (e) { return null; }
+    if (s == null) return null;
+    ops = JSON.parse(s);
+  }
+  const files = [...new Set([...s.matchAll(IMG)].map((m) => m[1]))];
   if (!files.length) return ops;
   const got = {};
   for (const f of files) {
