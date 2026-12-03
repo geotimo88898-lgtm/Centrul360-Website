@@ -693,8 +693,11 @@ async function contact(orderId, key, input) {
 //   has_booking: another booking of hers that day (the form's rule)
 //   paid_before: the same treatment paid online in the last 24 hours on another hold
 // Her own hold's booking never counts (a sum paid in parts books at its first part). → null | { h } | { error, at, h }
+// 3.12, George: „hai să nu mai blocăm plăți”: nothing stops a payment any more (BLOCK false); the checks stay for when he wants them
+const BLOCK = false;
 async function bookedBefore(o, phone) {
   if (!o || !(o.kind === 'hold' || o.kind === 'shop') || !phone) return null;
+  if (!BLOCK) return { h: await require('./booking-holds').get(o.ref) };
   const [h, appts] = await Promise.all([require('./booking-holds').get(o.ref), readJSON('data/appointments.json', [])]);
   if (!h) return null;
   const d9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
