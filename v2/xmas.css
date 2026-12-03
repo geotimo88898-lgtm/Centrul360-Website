@@ -1,7 +1,11 @@
-/* Christmas on the whole preview site (the owner, 20.11: „pe site să fie mai mult Crăciun”), discreet and easy to take
-   off: everything here works only under html.xmas, which the shell sets until 7 January 2027 (XMAS_UNTIL in
-   v2/src/_shell.html); after that date, or with that line gone, the site is exactly as before. Turquoise stays the
-   site's colour; the holidays add only a little gold and raspberry. Transform and opacity only. Classes start with xm-. */
+/* Christmas on the whole site (the owner, 20.11: „pe site să fie mai mult Crăciun”; 3.12: „doar să se vadă puțin decorat”),
+   discreet and easy to take off: everything here works only under html.xmas, which every page sets until 7 January 2027
+   (XMAS_UNTIL, in v2/src/_shell.html and in the live pages); after that date the site is exactly as before.
+   OFF SWITCH for the 3.12 decorations (baubles, holly, snow on the black offers screen, the turning snowflake): DECOR = false
+   in v2/xmas.js (it sets html.xm-on, which all of them need). To take off all of Christmas before 7 January, empty this file
+   and v2/xmas.js. Every decoration is aria-hidden, pointer-events:none,
+   absolutely placed (no layout shift) and still under prefers-reduced-motion. Turquoise stays the site's colour; the
+   holidays add only a little gold, rose and raspberry. Transform and opacity only. Classes start with xm-. */
 html:not(.xmas) .xm-pill, html:not(.xmas) .xm-band, html:not(.xmas) .xm-only{ display:none !important; }
 .xm-band, .xm-pill{ display:none; }
 
@@ -53,3 +57,56 @@ html:not(.xmas) .xm-pill, html:not(.xmas) .xm-band, html:not(.xmas) .xm-only{ di
 @keyframes xmSpin{ to{ transform:rotate(240deg); } }
 @media (max-width:920px){ .xm-snow{ -webkit-mask-image:linear-gradient(180deg,#000 0,#000 13%,transparent 20%); mask-image:linear-gradient(180deg,#000 0,#000 13%,transparent 20%); } }
 @media (prefers-reduced-motion:reduce){ .xm-snow{ display:none; } .xmas .top .bar::before, .xmas .top .bar::after{ animation:none; } }
+
+/* ================= 3.12: a few ornaments on the black first screens (v2/xmas.js writes them) =================
+   glass baubles hanging on a thin gold thread from the top edge, swaying slowly, only beside the words: on the offers'
+   black screen (.bfh: home, /oferte) and in the top right corner of a treatment's black card (.tp-card). */
+.xm-orn{ position:absolute; z-index:1; top:0; left:0; right:0; height:0; pointer-events:none; }
+.xm-orn i{ position:absolute; top:0; display:none; width:var(--b,16px); margin-left:calc(var(--b,16px) / -2); transform-origin:50% 0; pointer-events:none;
+  animation:xmSway var(--t,7s) ease-in-out var(--w,0s) infinite alternate; will-change:transform; }
+.xm-orn i::before{ content:''; display:block; width:1px; height:var(--l,80px); margin:0 auto;
+  background:linear-gradient(rgba(227,194,122,0) 0,rgba(227,194,122,0) 58px,rgba(227,194,122,.65)); } /* the thread comes out from under the header bar */
+.xm-orn svg{ display:block; width:100%; height:auto; margin-top:-2px; filter:drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
+@keyframes xmSway{ from{ transform:rotate(-3deg); } to{ transform:rotate(3deg); } }
+/* phone and tablet: three, at the sides, hanging just below the header bar, beside the title */
+.xm-orn i:nth-child(1){ display:block; left:6%;  --l:146px; --b:19px; --t:7s;   --w:-3s; }
+.xm-orn i:nth-child(2){ display:block; left:15%; --l:90px;  --b:13px; --t:6s;   --w:-1s; }
+.xm-orn i:nth-child(3){ display:block; left:93%; --l:116px; --b:17px; --t:7.6s; --w:-5s; }
+/* a computer: three on each side, outside the header bar and the words */
+@media (min-width:1100px){
+  .xm-orn i:nth-child(1){ left:2.5%; --l:150px; --b:22px; }
+  .xm-orn i:nth-child(2){ left:6%;  --l:228px; --b:25px; }
+  .xm-orn i:nth-child(3){ left:97.5%; --l:146px; --b:20px; }
+  .xm-orn i:nth-child(4){ display:block; left:9.6%; --l:104px; --b:16px; --t:6.4s; --w:-4s; }
+  .xm-orn i:nth-child(5){ display:block; left:94%; --l:214px; --b:25px; --t:8s;   --w:-2s; }
+  .xm-orn i:nth-child(6){ display:block; left:90.4%; --l:118px; --b:17px; --t:6.8s; --w:-6s; }
+}
+/* the treatment's card: two in the photo's top right corner on a phone, two in the free strip right of the timer on a computer */
+.tp-card > .xm-orn, .tp-ph > .xm-orn{ z-index:2; }
+.tp-card > .xm-orn{ display:none; }
+.tp-card .xm-orn i::before{ background:linear-gradient(rgba(227,194,122,.12),rgba(227,194,122,.65)); } /* no header bar over the card */
+.tp-ph > .xm-orn i:nth-child(1){ left:84%; --l:34px; --b:18px; }
+.tp-ph > .xm-orn i:nth-child(2){ left:93%; --l:70px; --b:14px; }
+.tp-ph > .xm-orn i:nth-child(3){ display:none; }
+@media (min-width:900px){ .tp-ph > .xm-orn{ display:none; } }
+@media (min-width:1240px){
+  .tp-card > .xm-orn{ display:block; }
+  .tp-card > .xm-orn i:nth-child(n){ display:none; }
+  .tp-card > .xm-orn i:nth-child(1){ display:block; left:92%;   --l:58px;  --b:23px; }
+  .tp-card > .xm-orn i:nth-child(2){ display:block; left:96.6%; --l:118px; --b:17px; }
+}
+
+/* the snow on the offers' black screen: only at the sides, never across the title */
+.bfh > .xm-snow{ -webkit-mask-image:linear-gradient(180deg,#000 70%,transparent); mask-image:linear-gradient(180deg,#000 70%,transparent); }
+
+/* a sprig of holly on the discount pills: the header's „-50%” and the treatment's „-34%” */
+.xm-on .hx-off b, .xm-on .tp-pr .tp-pct{ position:relative; }
+.xm-on .hx-off b::after, .xm-on .tp-pr .tp-pct::after{ content:''; position:absolute; top:-10px; right:-9px; width:21px; height:15px; pointer-events:none; transform:rotate(14deg);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24'%3E%3Cpath d='M17 14C14 9 9 5 2 6c2 1.4 2 3 1 4.6 2.6-.2 4 1.2 3.6 3.4 2.2-.8 4 .2 4.6 2.4 1.2-1.6 3.4-2.4 5.8-2.4Z' fill='%232f7a52'/%3E%3Cpath d='M17 14c3-5 8-9 15-8-2 1.4-2 3-1 4.6-2.6-.2-4 1.2-3.6 3.4-2.2-.8-4 .2-4.6 2.4-1.2-1.6-3.4-2.4-5.8-2.4Z' fill='%233d915f'/%3E%3Cpath d='M16 13.4C12 10 8 8.4 4 7.6M18 13.4c4-3.4 8-5 12-5.8' fill='none' stroke='%23b5dcc0' stroke-opacity='.55' stroke-width='.7' stroke-linecap='round'/%3E%3Ccircle cx='14.2' cy='15.6' r='3.1' fill='%23c4233b'/%3E%3Ccircle cx='19.6' cy='15.8' r='3.1' fill='%23b31c33'/%3E%3Ccircle cx='16.9' cy='12' r='3' fill='%23d22e45'/%3E%3Ccircle cx='13.3' cy='14.6' r='.9' fill='%23fff' fill-opacity='.6'/%3E%3Ccircle cx='18.8' cy='14.8' r='.9' fill='%23fff' fill-opacity='.55'/%3E%3Ccircle cx='16' cy='11' r='.85' fill='%23fff' fill-opacity='.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter:drop-shadow(0 1px 1.5px rgba(40,10,10,.35)); }
+
+/* the snowflake before „Reduceri de Crăciun” turns slowly (a sixth of a turn, so the loop has no seam) */
+.xm-on .bfh .eyb > .xs, .xm-on .tp-bf > i{ animation:xmTw 9s linear infinite; }
+@keyframes xmTw{ to{ transform:rotate(60deg); } }
+
+@media (prefers-reduced-motion:reduce){ .xm-orn i, .xm-on .bfh .eyb > .xs, .xm-on .tp-bf > i{ animation:none; } }
