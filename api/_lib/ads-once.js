@@ -1164,6 +1164,24 @@ const ELYSION_U = { id: 'elysion-u-sale-2026-12-03', why: 'George 3.12: laserul 
     description: 'Certificat medical · în loc de 23.000 €',
     interests: ['Beauty salon', 'Cosmetics', 'Aesthetics', 'Laser hair removal'], behaviors: ['Small business owners'] },
 } };
+// 4.12 ~13:30 Bucharest, George: the Elysion Pro U again with a new creative („e problemă de creative”): the old winning ad's title
+// (PROPRIETARI DE SALOANE DIN ROMÂNIA!, 7 leaduri la ~19 lei), a studio picture of the device (AI, from its own photos), the
+// money it brings, the bonus said plainly; the same offer and form questions, a new campaign (CBO 100 lei/zi, all of Romania)
+const ELYSION_U2_TEXT = 'PROPRIETARI DE SALOANE DIN ROMÂNIA! 📍 Laser Elysion Pro U, certificat medical: 18.900 € în loc de 23.000 €.\n\n' +
+  '✅ Își scoate banii din ~30 de pachete Full Body\n' +
+  '✅ Clienta revine de 6-8 ori: venit recurent din fiecare clientă\n' +
+  '✅ Producător european: Cocoon Medical (Spania)\n\n' +
+  '🎁 BONUS: îți aducem primii 20 de clienți, cu reclamele noastre.\n\n' +
+  '📞 Sună acum: 0726 088 115 sau completează formularul și te sunăm azi.';
+const ELYSION_U2 = { id: 'elysion-u2-sale-2026-12-04', why: 'George 4.12: Elysion Pro U cu creativ nou (titlul care a vândut), formular, CBO 100 lei/zi, toată România', b2b: {
+  interest: ELYSION_U.b2b.interest,
+  form: Object.assign({}, ELYSION_U.b2b.form, { name: 'Elysion Pro U · vânzare · saloane · 18.900 € · 2' }),
+  campaign: { name: 'C360 · Vânzare laser Elysion Pro U · formular · 2', adsetName: 'România · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · Proprietari de saloane',
+    cbo: true, budget: 100, ages: [25, 60], image: 'elysion-u-c.jpg', cta: 'APPLY_NOW', text: ELYSION_U2_TEXT,
+    headlines: ['Laser Elysion Pro U · 18.900 €', 'BONUS: îți aducem primii 20 de clienți', 'Își scoate banii din ~30 de pachete'],
+    description: 'Certificat medical · în loc de 23.000 €',
+    interests: ['Beauty salon', 'Cosmetics', 'Aesthetics', 'Laser hair removal'], behaviors: ['Small business owners'] },
+} };
 const SITE_40K = { id: 'site-40k-slim-2026-12-03', why: 'George 3.12 („Publică-le așa”): 40K Slim, 3 video-uri × TM (70) și AR (50) lei/zi, pe site', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 60], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed'],
@@ -1578,6 +1596,7 @@ const JOBS = [
   ELYSION_U_OFF,
   O145_TM_SITE_OFF,
   FORM_LASER_TM2,
+  ELYSION_U2,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
   SITE_LASER_EL,
