@@ -87,7 +87,7 @@ async function googleKpi(period) {
     if (got && got.error) spendError = String(got.message || got.error).slice(0, 160);
     else {
       spendBy = {};
-      (got || []).forEach((x) => {
+      ((got && got.rows) || []).forEach((x) => {
         const c = x.campaign || {}, m = x.metrics || {};
         let utm = '';
         try { utm = new URLSearchParams(String(c.finalUrlSuffix || '')).get('utm_campaign') || ''; } catch (e) { /* none */ }
