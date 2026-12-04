@@ -38,7 +38,9 @@ function out(box) {
 const tagsOf = (s) => {
   const t = (s && s.tag) || {};
   const low = (v) => String(v || '').trim().toLowerCase().slice(0, 80);
-  return { source: low(t.source), campaign: low(t.campaign), content: low(t.content), ad: /^\d{5,25}$/.test(String(t.ad || '')) ? String(t.ad) : '' };
+  // a Google Ads click (4.12): its click id, or utm google with a paid medium
+  const g = !!(t.gclid || t.gbraid || t.wbraid) || (low(t.source) === 'google' && /^(cpc|ppc|paid|ads?)$/.test(low(t.medium)));
+  return { source: low(t.source), campaign: low(t.campaign), content: low(t.content), ad: /^\d{5,25}$/.test(String(t.ad || '')) ? String(t.ad) : '', g };
 };
 // a Meta ad's link (utm_source facebook / instagram / meta, or its ad id): not a WhatsApp or Google link of the same name
 const fromMeta = (m) => !!(m && (m.ad || (m.campaign && /facebook|^fb$|instagram|^ig$|meta/.test(m.source))));
@@ -195,7 +197,23 @@ async function byAd(days) {
       : (pairs[x.m.campaign + '|' + x.m.content] = pairs[x.m.campaign + '|' + x.m.content] || Object.assign(SITE_ZERO(), { campaign: x.m.campaign, content: x.m.content }));
     count(box, x);
   });
-  return { ok: true, days: days || null, ads, pairs: Object.values(pairs), touches, orders };
+  // (4.12) the checkouts: every order the payment page made with an ad's tags (paid or not), each with its key, one per woman
+  // (her phone's last 9 digits once she gave it, else the order): per Meta ad and per Google Ads campaign (utm_campaign).
+  // And the Google Ads campaigns' paid orders and cards, the same way as the ads' (count). Counts and keys only.
+  const { gKey } = require('./ad-landings');
+  const gk = (m) => gKey(m.campaign).slice(2);
+  const chk = { ads: {}, google: {} }, google = {};
+  every.filter((x) => inWin(x.at) && (fromMeta(x.m) || x.m.g)).forEach((x) => {
+    const meta = fromMeta(x.m);
+    if (!meta) count(google[gk(x.m)] = google[gk(x.m)] || SITE_ZERO(), x);
+    if (x.kind !== 'pay') return;
+    const k = meta ? x.m.ad : gk(x.m);
+    if (meta && !k) return; // a Meta order with only the campaign's tags: no ad to give it to
+    const p9 = String(x.phone || '').replace(/\D/g, '').slice(-9);
+    const box = meta ? chk.ads : chk.google;
+    (box[k] = box[k] || []).push([x.id, p9.length === 9 ? 'p:' + p9 : 'o:' + x.id]);
+  });
+  return { ok: true, days: days || null, ads, pairs: Object.values(pairs), touches, orders, chk, google };
 }
 
 // the checkout's paid orders of the last days, newest first, each with where she came from (`from`), the page she landed on,

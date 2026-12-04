@@ -75,6 +75,8 @@ async function hit(req, res) {
   // never in the site's views, steps or carts
   const AL = require('./_lib/ad-landings');
   if (fmeta && fmeta.ad && !beat && !b.e && !b.x) await AL.record('b', sid, fmeta.ad, now);
+  // a Google Ads click (4.12): the page's click kind (g) or its source google:cpc, counted per campaign (utm_campaign)
+  else if (fmeta && !fmeta.ad && !beat && !b.e && !b.x && (fmeta.ck === 'g' || /^google:(cpc|ppc|paid|ads?)$/i.test(String(b.s || '')))) await AL.record('b', sid, AL.gKey(b.c), now);
   if (fmeta && fmeta.ad && AL.isTest(fmeta.ad)) { res.status(204).end(); return; }
   if (b.e) { await F.record(sid, fsrc, String(b.e).slice(0, 12), 0, fmeta); res.status(204).end(); return; }
   // her cart or her step in the checkout changed (never the preview: the owner's own looking)

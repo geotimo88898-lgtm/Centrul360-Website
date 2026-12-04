@@ -161,8 +161,14 @@ async function route(request, env, ctx) {
 const LAND_BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|meta-externalagent|prerender/i;
 function adLanding(request, url, host, ctx, res) {
   try {
-    const ad = url.searchParams.get("c360_ad") || "";
-    if (!/^\d{5,25}$/.test(ad) || request.method !== "GET" || host !== "www.centrul360.com" || !res || res.status !== 200) return res;
+    // a Meta ad's id, else a Google Ads click (gclid / gbraid / wbraid, or utm google with a paid medium) under its campaign
+    // (4.12: 'g:<utm_campaign>', api/_lib/ad-landings.js gKey)
+    const sp = url.searchParams;
+    let ad = sp.get("c360_ad") || "";
+    if (!/^\d{5,25}$/.test(ad) && (sp.get("gclid") || sp.get("gbraid") || sp.get("wbraid") || (/^google$/i.test(sp.get("utm_source") || "") && /^(cpc|ppc|paid|ads?)$/i.test(sp.get("utm_medium") || "")))) {
+      ad = "g:" + ((sp.get("utm_campaign") || "").slice(0, 40).toLowerCase().replace(/[^a-z0-9_.-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "-");
+    }
+    if (!(/^\d{5,25}$/.test(ad) || /^g:[a-z0-9_.-]{1,60}$/.test(ad)) || request.method !== "GET" || host !== "www.centrul360.com" || !res || res.status !== 200) return res;
     if (!/text\/html/.test(res.headers.get("content-type") || "") || /\.[a-z0-9]{2,5}$/i.test(url.pathname.replace(/\.html$/, ""))) return res;
     const h = request.headers, ua = h.get("user-agent") || "";
     const purpose = [h.get("sec-purpose"), h.get("purpose"), h.get("x-purpose"), h.get("x-moz"), h.get("x-fb-prefetch")].filter(Boolean).join(" ");

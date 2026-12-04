@@ -132,6 +132,34 @@ async function withSite(view, period, range, conn) {
     else { const c = campOf(box.campaign); if (c) addTo(c, box); else unmatched++; }
   });
   view.siteMatch = { linksRead: !(linked && linked.error), unmatched };
+  // our own results per ad, from every visitor (4.12, api/_lib/ad-kpi.js): visits, carts, checkouts from the site's own
+  // counting, the paid orders and their lei from its records (above, sPay + sCardPaid); added up per ad set and campaign.
+  // kBy: whose numbers the page shows first ('site' once the whole period is counted by the site, from 4.12; else 'meta').
+  const kpi = await require('./_lib/ad-kpi').ours(periodRange(period, range), ours).catch((e) => { console.error('ads kpi:', e.message); return null; });
+  const KEYS = ['siteVisits', 'siteCarts', 'siteCheckouts', 'siteSales', 'siteLei'];
+  const covered = !!(kpi && kpi.covered);
+  camps.forEach((c) => {
+    KEYS.forEach((k) => { c[k] = 0; });
+    c.adsets.forEach((s) => {
+      KEYS.forEach((k) => { s[k] = 0; });
+      s.ads.forEach((a) => {
+        const o = (kpi && kpi.ads[a.id]) || {};
+        if (a.siteVisits == null) a.siteVisits = o.visits || 0;
+        a.siteCarts = o.carts || 0; a.siteCheckouts = o.checkouts || 0;
+        a.siteSales = (Number(a.sPay) || 0) + (Number(a.sCardPaid) || 0);
+        a.siteLei = Math.round(((Number(a.sPayLei) || 0) + (Number(a.sCardPaidLei) || 0)) * 100) / 100;
+        a.kBy = covered ? 'site' : 'meta';
+        KEYS.forEach((k) => { s[k] = Math.round((s[k] + (Number(a[k]) || 0)) * 100) / 100; });
+      });
+      s.kBy = covered ? 'site' : 'meta';
+      KEYS.forEach((k) => { c[k] = Math.round((c[k] + s[k]) * 100) / 100; });
+    });
+    // a campaign's sales and lei: also its records with only the campaign's tags (no ad of the list)
+    c.siteSales = (Number(c.sPay) || 0) + (Number(c.sCardPaid) || 0);
+    c.siteLei = Math.round(((Number(c.sPayLei) || 0) + (Number(c.sCardPaidLei) || 0)) * 100) / 100;
+    c.kBy = covered ? 'site' : 'meta';
+  });
+  view.kpiBy = covered ? 'site' : 'meta'; view.kpiFrom = (kpi && kpi.from) || require('./_lib/ad-kpi').FIRST;
   // the site's touches, each with its ad (or only its campaign), for the matching by phone (withOutcomes; never sent)
   return (ours.touches || []).map((t) => {
     const x = (t.ad && byId.get(t.ad)) || adOf(t.campaign, t.content);

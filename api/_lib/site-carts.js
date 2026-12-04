@@ -244,4 +244,33 @@ async function view(now, live, hours) {
   };
 }
 
-module.exports = { record, view, decorate, channel, itemsOf, cleanCart, stageOfPath, RANK, keyOf };
+// ------------------------------------------------------------------ per ad (4.12, Admin → Reclame: our own numbers)
+// The carts and the checkouts of the days { since, until } (Bucharest days, from the first day carts were kept), per Meta ad
+// (the ad's id she landed with, c360_ad) and per Google Ads campaign (a Google click, its utm_campaign: ad-landings gKey).
+// One visitor once a day: a cart = she put something in it (or went further), a checkout = she reached the payment (the
+// payment sheet, or the payment page made her order). Each checkout with its key, so the orders can be added without twice:
+// 'o:<order id>' when the page made one, else 's:<day>:<sid>'. Counts only, nothing of hers.
+async function byAd(days, first) {
+  const { gKey } = require('./ad-landings');
+  const today = roDay(Date.now());
+  const since = days && days.since > first ? days.since : first;
+  const until = days && days.until < today ? days.until : today;
+  const list = [];
+  for (let d = since; d <= until && list.length < 400; d = roDay(Date.parse(d + 'T12:00:00Z') + 864e5)) list.push(d);
+  const docs = await Promise.all(list.map((d) => readJSON(keyOf(d), null).catch(() => null)));
+  const out = { ads: {}, google: {} };
+  docs.forEach((doc, i) => Object.keys((doc && doc.s) || {}).forEach((sid) => {
+    const e = doc.s[sid];
+    if (!e) return;
+    const g = !e.ad && (e.ck === 'g' || /^google:(cpc|ppc|paid|ads?)$/i.test(String(e.src || '')));
+    if (!(e.ad && /^[1-9]\d{4,24}$/.test(e.ad)) && !g) return; // no ad (a test id starts with 0)
+    const box = e.ad ? (out.ads[e.ad] = out.ads[e.ad] || { carts: 0, checkouts: [] }) : (out.google[gKey(e.camp).slice(2)] = out.google[gKey(e.camp).slice(2)] || { carts: 0, checkouts: [] });
+    const top = RANK[e.top || 'b'] || 0;
+    const had = (e.ln && e.ln.length) || (e.pl && e.pl.length);
+    if (had || top >= RANK.c) box.carts++;
+    if (top >= RANK.y || e.o || e.pd) box.checkouts.push(e.o ? 'o:' + e.o : 's:' + list[i] + ':' + sid);
+  }));
+  return out;
+}
+
+module.exports = { record, view, decorate, channel, itemsOf, cleanCart, stageOfPath, byAd, RANK, keyOf };

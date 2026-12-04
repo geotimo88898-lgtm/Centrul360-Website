@@ -12,6 +12,7 @@ const SCOPE = require('./ads-scope');
 const FXL = require('./ads-fx');
 const AC = require('./ads-cache');
 const KPI = require('./kpi');
+const AK = require('./ad-kpi');
 const { readJSON } = require('./store');
 const { periodRange, bucharestDay } = require('./ads-funnel');
 
@@ -176,12 +177,21 @@ async function top(conn, period, range) {
       // the website's steps as Meta counts them (pixel), and the site's own paid orders and cards with the ad's tags (c360_ad)
       carts: n(a.carts), checkouts: n(a.checkouts), purchases: n(a.purchases), purchaseValue: r2(a.purchaseValue),
       sitePaid: n(a.sPay) + n(a.sCardPaid), sitePaidLei: r2(n(a.sPayLei) + n(a.sCardPaidLei)),
+      // (4.12) our own results from every visitor (api/_lib/ad-kpi.js): carts, checkouts, sales, lei; and the main ones a website
+      // ad is judged by (kpi: ours once the period is counted by the site, from 4.12, else Meta's, kpi.by says whose), with
+      // Meta's pixel numbers apart (metaPixel: only who pressed „Accept” on the cookie bar)
+      siteCarts: n(a.siteCarts), siteCheckouts: n(a.siteCheckouts), siteSales: n(a.siteSales), siteLei: r2(a.siteLei),
+      kpi: k.site ? AK.main(a, a.kBy === 'site') : null,
+      metaPixel: k.site ? { visits: n(a.lpv != null ? a.lpv : a.visits), carts: n(a.carts), checkouts: n(a.checkouts), purchases: n(a.purchases), purchaseValue: r2(a.purchaseValue),
+        roas: n(a.spend) > 0 && n(a.purchaseValue) > 0 ? r2(n(a.purchaseValue) / n(a.spend)) : null } : null,
       cpl: div(n(a.spend), leads), cpb: div(n(a.spendNew), n(a.oBooked)), cps: div(n(a.spendNew), n(a.oShowed)), cpc: div(n(a.spendNew), n(a.oClients)), roas: div(n(a.oCashed), n(a.spendNew)),
     });
   })));
   const accounts = per.map(({ c, g }) => ({ act: c.adAccountId, connected: !!c.connected, name: g.name || c.adAccountId, currency: g.currency || '', rate: g.rate || null, created: g.created || '',
     ok: !g.error, error: g.error ? require('./meta-error').ui(g.error) : '', partial: !!g.partial, readAt: g.readAt || null, stale: g.stale || null }));
-  return { ok: true, ready: true, period: range ? 'custom' : period, range: range || null, since: first, reachesBack: !!whenNew || noNew, accounts, rows };
+  const r0k = periodRange(period, range);
+  return { ok: true, ready: true, period: range ? 'custom' : period, range: range || null, since: first, reachesBack: !!whenNew || noNew, accounts, rows,
+    kpiBy: r0k && r0k.since >= AK.FIRST ? 'site' : 'meta', kpiFrom: AK.FIRST };
 }
 
 module.exports = { top, ttlOf, cityOfName, cityOfTargeting, ACCOUNTS };

@@ -9,6 +9,7 @@
 // A visit (v) is one visitor once a day per ad, whichever way she was seen; h counts every page served (a reload too).
 //   data/site/landings-<YYYY-MM-DD>.json { v: 1, s: { <sid>: { <ad>: mask } }, a: { <ad>: { h, e, b, v } } }   mask: 1 e, 2 b
 // An id that starts with 0 is a test (Meta's ids never do): counted here under its own id, never in a site number.
+// Google Ads (4.12): the same, per campaign, under 'g:<utm_campaign>' (gKey), for a link with Google's click id or utm google/cpc.
 // The first day (FIRST) was counted from the morning by the beacons of the hourly visit files too (site-pulse.js srcRow).
 
 const { readJSON, readJSONTagged, writeJSON, writeJSONIf } = require('./store');
@@ -16,6 +17,11 @@ const { readJSON, readJSONTagged, writeJSON, writeJSONIf } = require('./store');
 const FIRST = '2026-12-04';
 const MAX_SIDS = 8000;
 const AD = /^\d{5,25}$/;
+// a Google Ads landing (4.12): the link's click id (gclid, gbraid, wbraid) or utm_source=google with a paid medium, counted
+// per campaign (its utm_campaign, the campaigns' finalUrlSuffix): 'g:<utm_campaign>' ('g:-' without one)
+const GKEY = /^g:[a-z0-9_.-]{1,60}$/;
+const gKey = (camp) => 'g:' + (String(camp || '').slice(0, 40).toLowerCase().replace(/[^a-z0-9_.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || '-');
+const okKey = (k) => AD.test(k) || GKEY.test(k);
 const isTest = (ad) => /^0/.test(String(ad || ''));
 const ro = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const keyOf = (day) => 'data/site/landings-' + day + '.json';
@@ -25,7 +31,7 @@ const calAdd = (day, n) => new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) 
 async function record(kind, sid, ad, now) {
   try {
     ad = String(ad || '');
-    if (!sid || !AD.test(ad) || (kind !== 'e' && kind !== 'b')) return false;
+    if (!sid || !okKey(ad) || (kind !== 'e' && kind !== 'b')) return false;
     const bit = kind === 'e' ? 1 : 2;
     const key = keyOf(ro(new Date(now || Date.now())));
     for (let i = 0; i < 4; i++) {
@@ -92,22 +98,22 @@ async function day(d, today) {
 }
 
 // the period's landings per ad (days: { since, until }, Bucharest days; null = since FIRST):
-// { covered, from, ads: { <ad>: { visits, landed, ran, served } }, tests: { <ad>: ... } }
+// { covered, from, ads: { <ad>: { visits, landed, ran, served } }, tests: { <ad>: ... }, google: { <utm_campaign>: ... } }
 // covered: the whole period is counted (it starts on FIRST or after), so its visits can stand for the period
 async function byAd(days) {
   const today = ro(new Date());
   const since = days && days.since > FIRST ? days.since : FIRST;
   const until = days && days.until < today ? days.until : today;
-  const out = { covered: !!days && days.since >= FIRST, from: FIRST, ads: {}, tests: {} };
+  const out = { covered: !!days && days.since >= FIRST, from: FIRST, ads: {}, tests: {}, google: {} };
   const list = [];
   for (let d = since; d <= until && list.length < 400; d = calAdd(d, 1)) list.push(d);
   const got = await Promise.all(list.map((d) => day(d, today).catch(() => ({}))));
   got.forEach((a) => Object.keys(a || {}).forEach((ad) => {
-    const box = isTest(ad) ? out.tests : out.ads;
-    const x = box[ad] = box[ad] || { visits: 0, landed: 0, ran: 0, served: 0 };
+    const g = GKEY.test(ad), box = g ? out.google : isTest(ad) ? out.tests : out.ads, k = g ? ad.slice(2) : ad;
+    const x = box[k] = box[k] || { visits: 0, landed: 0, ran: 0, served: 0 };
     x.visits += a[ad].v || 0; x.landed += a[ad].e || 0; x.ran += a[ad].b || 0; x.served += a[ad].h || 0;
   }));
   return out;
 }
 
-module.exports = { record, byAd, isTest, FIRST, AD };
+module.exports = { record, byAd, isTest, gKey, FIRST, AD, GKEY };

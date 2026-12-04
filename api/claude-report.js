@@ -4,6 +4,9 @@
 // in Claude's working session, never in this public repository. Anyone may ask; only that key opens the answer. A new key
 // there means a new public key here.
 //   GET /api/claude-report?what=ads&period=today|yesterday|7d|30d|max   (Reclame → Clasament)
+//                                                                         (4.12: each website ad's row has kpi, our own numbers
+//                                                                         from every visitor, and metaPixel; google: the Google
+//                                                                         Ads campaigns per utm_campaign, ours and their spend)
 //   GET /api/claude-report?what=pay&days=1..60                          (Site → Comenzi și plăți, without who)
 //   GET /api/claude-report?what=once&job=<id>                            (a one-time ads job of api/_lib/ads-once.js: done,
 //                                                                         its ids, its last steps; kept 1 minute, not 10)
@@ -60,7 +63,52 @@ async function ads(period) {
   if (problem) return { ok: false, reason: problem };
   const r = await require('./_lib/ads-top').top(conn, period);
   // the ads' own words and pictures stay (they are the ads); nothing of a person is in these rows
+  // (4.12) each website ad's row: kpi (our own numbers from every visitor once the period is counted by the site, from 4.12, else
+  // Meta's; kpi.by says whose), metaPixel (Meta's, only who accepted the cookies); and the Google Ads campaigns the same way
+  r.google = await googleKpi(period).catch((e) => ({ error: e.message }));
   return r;
+}
+
+// The Google Ads campaigns' results on the site from every visitor (4.12, api/_lib/ad-kpi.js): per utm_campaign of a Google
+// click, the visits, carts, checkouts, paid orders and lei the site counted itself, with each campaign's spend in the same days
+// when the API answers (its finalUrlSuffix names the utm_campaign). Counts and sums only.
+async function googleKpi(period) {
+  const AK = require('./_lib/ad-kpi');
+  const { periodRange, bucharestDay } = require('./_lib/ads-funnel');
+  const today = bucharestDay(Date.now());
+  const days = periodRange(period) || { since: AK.FIRST, until: today };
+  const o = await AK.ours(days);
+  const rows = Object.keys(o.google).map((k) => Object.assign({ utm: k }, o.google[k]));
+  let spendBy = null, spendError = '';
+  try {
+    const GA = require('./_lib/google-ads');
+    const q = "SELECT campaign.id, campaign.name, campaign.final_url_suffix, metrics.cost_micros, metrics.clicks FROM campaign WHERE segments.date BETWEEN '" + days.since + "' AND '" + days.until + "'";
+    const got = await Promise.race([GA.search(q, { max: 300 }), new Promise((ok) => setTimeout(() => ok({ error: 'timeout' }), 15e3))]);
+    if (got && got.error) spendError = String(got.message || got.error).slice(0, 160);
+    else {
+      spendBy = {};
+      (got || []).forEach((x) => {
+        const c = x.campaign || {}, m = x.metrics || {};
+        let utm = '';
+        try { utm = new URLSearchParams(String(c.finalUrlSuffix || '')).get('utm_campaign') || ''; } catch (e) { /* none */ }
+        const k = require('./_lib/ad-landings').gKey(utm).slice(2);
+        const b = spendBy[k] = spendBy[k] || { spend: 0, clicks: 0, campaigns: [] };
+        b.spend = Math.round((b.spend + Number(m.costMicros || 0) / 1e6) * 100) / 100; b.clicks += Number(m.clicks || 0);
+        if (!b.campaigns.includes(c.name)) b.campaigns.push(c.name);
+      });
+    }
+  } catch (e) { spendError = String(e.message || e).slice(0, 160); }
+  if (spendBy) Object.keys(spendBy).forEach((k) => { if (!rows.find((r) => r.utm === k)) rows.push({ utm: k, visits: 0, carts: 0, checkouts: 0, paid: 0, lei: 0 }); });
+  rows.forEach((r) => {
+    const sp = spendBy && spendBy[r.utm];
+    if (sp) Object.assign(r, { spend: sp.spend, clicks: sp.clicks, campaigns: sp.campaigns });
+    const s = Number(r.spend) || 0;
+    r.costVisit = r.visits && s ? Math.round(s / r.visits * 100) / 100 : null;
+    r.costSale = r.paid && s ? Math.round(s / r.paid * 100) / 100 : null;
+    r.roas = s > 0 && r.lei > 0 ? Math.round(r.lei / s * 100) / 100 : null;
+  });
+  rows.sort((a, b) => (Number(b.spend) || 0) - (Number(a.spend) || 0) || b.visits - a.visits);
+  return { by: o.covered ? 'site' : 'site (din ' + AK.FIRST + ')', from: AK.FIRST, days, rows, spendError: spendError || undefined };
 }
 
 // the landings from Meta ads the site counted itself (api/_lib/ad-landings.js), per ad id, over the last days (today in)
