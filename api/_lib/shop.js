@@ -536,7 +536,8 @@ async function payQuote({ ref, input }) {
     amount: q.amount + (card ? card.amount : 0), full: q.full + (card ? card.full : 0), title: ('Comandă online: ' + summary(q) + (card ? ' + ' + card.title : '')).slice(0, 120), city: h.city,
     name: (h.contact || {}).name || '', phone: (h.contact || {}).phone || '', src: h.src, cookie: h.cookie, app: h.app,
     bonus: gifts ? { type: 'gift', gift: gifts, line: (q.bf ? '-' + q.pct + '% Reduceri de Crăciun + cadouri' : '-' + q.pct + '% la plata online') + xw } : { type: 'pct', pct: q.pct, line: (q.bf ? '-' + q.pct + '% Reduceri de Crăciun' : '-' + q.pct + '% la plata online') + xw },
-    bonusText: (q.bf ? '-' + q.pct + '% Reduceri de Crăciun' + (xw ? '' : ', plătit online') : '-' + q.pct + '% la plata online') + xw,
+    // (the pay step with two ways, 4.12, api/_lib/pay-two.js: the same price at the clinic, so not „plătit online” there)
+    bonusText: (q.bf ? '-' + q.pct + '% Reduceri de Crăciun' + (xw || require('./pay-two').holdOn(h) ? '' : ', plătit online') : '-' + q.pct + '% la plata online') + xw,
     // her page may offer the 990 lei deposit if this whole payment is refused
     ...(!card && q.amount > BIG ? { canDeposit: true } : {}),
   };

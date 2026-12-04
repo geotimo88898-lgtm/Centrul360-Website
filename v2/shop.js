@@ -2459,9 +2459,14 @@
     var modes = canDep ? '<div class="sh-paymode" role="radiogroup" aria-label="Cum plătești">' +
       '<button type="button" role="radio" class="sh-pm sh-card' + (dep ? ' on' : '') + '" aria-checked="' + dep + '" data-paymode="dep"><i></i><span><b>Rezerv cu ' + lei(DEPOSIT) + ' avans</b><small>Prețul de ' + lei(t.amount) + ' rămâne al tău. Restul de ' + lei(rest) + ' îl plătești la clinică.</small></span></button>' +
       '<button type="button" role="radio" class="sh-pm sh-card' + (dep ? '' : ' on') + '" aria-checked="' + !dep + '" data-paymode="full"><i></i><span><b>Plătesc tot acum, ' + lei(t.amount) + '</b><small>La clinică nu mai plătești nimic.</small></span></button></div>' : '';
-    el.innerHTML = '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(S.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(S.time) + '</b><small>' + (S.visit === 'consult' ? 'Consultația gratuită, 30 min' : 'Prima ședință') + ' · Centrul360 ' + esc(S.city) + '</small></span></div>' +
-      '<div><i>' + I.bag + '</i><span><b>' + ws.map(esc).join('<br>') + '</b><small>' + esc(ADDR[S.city]) + '</small></span></div></div>' +
+    // the two ways (4.12): not with the deposit, nor with the Card de Sărbători paid in the same payment (it is paid online). Both
+    // ways in sight on a phone: what she booked in one row (the day, the hour, the clinic, what), the address on the done screen
+    var two = TWO && !dep && !mix;
+    el.innerHTML = (two ? '<div class="sh-sum sh-card sh-sum1"><div><i>' + I.cal + '</i><span><b>' + esc(nice(S.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(S.time) + '</b><small>' + ws.map(esc).join(', ') + ' · ' + (S.visit === 'consult' ? 'Consultația gratuită · ' : '') + 'Centrul360 ' + esc(S.city) + '</small></span></div></div>'
+      : '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(S.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(S.time) + '</b><small>' + (S.visit === 'consult' ? 'Consultația gratuită, 30 min' : 'Prima ședință') + ' · Centrul360 ' + esc(S.city) + '</small></span></div>' +
+      '<div><i>' + I.bag + '</i><span><b>' + ws.map(esc).join('<br>') + '</b><small>' + esc(ADDR[S.city]) + '</small></span></div></div>') +
       modes + '<div data-pay><div class="sh-wait">Pregătesc plata…</div></div>' + proofHtml(pl, S.city);
+    el.classList.toggle('two', two);
     // (the block says the payment is secured: the payment's own line under the button goes, one screen on a phone)
     el.classList.toggle('proof', !!$('.sh-proof', el));
     // (4.12: the order, what she started, what was refused: for the browser switch and the last resort)
@@ -2483,8 +2488,6 @@
             return d.hold.id;
           });
         var me = null; try { me = JSON.parse(localStorage.getItem('c360-book-me') || 'null'); } catch (e) { /* none */ }
-        // the two ways (4.12): not with the deposit, nor with the Card de Sărbători paid in the same payment (it is paid online)
-        var two = TWO && !dep && !mix;
         P.open({
           kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el), payText: two ? 'Plătesc online acum →' : 'Rezervă oferta →',
           payGift: two && bfOn() ? '🎁 + masaj facial CADOU' : '',

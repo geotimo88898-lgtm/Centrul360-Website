@@ -419,6 +419,13 @@ body.ck-open .sh-bar{ transform:translateY(calc(100% + 40px)); visibility:hidden
 .sh-sheet .cp-alt .cp-ghost{ min-height:54px; margin-top:12px; color:var(--l1); background:#fff; box-shadow:inset 0 0 0 1.5px rgba(11,11,13,.22); font-size:15.5px; font-weight:700; transition:transform .3s var(--e); }
 .sh-sheet .cp-alt .cp-ghost:active{ transform:scale(.985); background:var(--l-bg); }
 .sh-sheet .cp-altn{ margin-top:8px; text-align:center; color:var(--l2); }
+/* both ways in sight on a phone: the price and its old price on one line, the discount under them */
+.sh-pane.two [data-pay]{ margin-top:12px; }
+.sh-pane.two .cp-sum{ display:grid; grid-template-columns:auto minmax(0,1fr); align-items:baseline; column-gap:10px; margin-bottom:12px; padding:12px 16px; }
+.sh-pane.two .cp-sum b{ grid-row:1; grid-column:1; }
+.sh-pane.two .cp-sum small{ grid-row:1; grid-column:2; margin:0; }
+.sh-pane.two .cp-bonus{ grid-row:2; grid-column:1 / -1; margin-top:2px; }
+.sh-pane.two .cp-note{ margin-top:6px; }
 /* her online payment's gift, on the done screen */
 .sh-sum .sh-gift{ align-items:center; }
 .sh-sum .sh-gift i{ font-style:normal; font-size:17px; background:linear-gradient(125deg,rgba(231,179,163,.35),rgba(248,220,207,.5)); }
