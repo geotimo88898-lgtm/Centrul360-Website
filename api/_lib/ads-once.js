@@ -1254,6 +1254,11 @@ const K40_TM_UP = { id: 'meta-40k-tm-up-2026-12-04', act: 'act_4502494523405059'
 const O145_TM_SITE_OFF = { id: 'meta-o145-tm-site-off-2026-12-04', act: 'act_4502494523405059', why: 'Riduri TM pe site: 0 coșuri, oprită', actions: [
   { campaignId: '120252284814520103', name: 'C360 · TM · HIFU Ochi 145 · site', status: 'PAUSED', why: '27 lei, 0 coșuri' },
 ] };
+// 4.12 ~12:20 Bucharest, George: „stinge-le, e problemă de creative”: Elysion Pro U (60 lei, 18 clicuri, 0 leaduri) off; a new
+// creative with the old winning ad's arguments (7 leaduri la ~19 lei) comes next, after his „da”
+const ELYSION_U_OFF = { id: 'meta-elysion-u-off-2026-12-04', act: 'act_4502494523405059', why: 'George: Elysion Pro U oprită (0 leaduri), creativ nou', actions: [
+  { campaignId: '120252289834850103', name: 'C360 · Vânzare laser Elysion Pro U · formular · CBO', status: 'PAUSED', why: '60 lei, 0 leaduri' },
+] };
 // B3, Timișoara: the iPad video with the real case (case 16 on the clinic's iPad, HIFU gușă 190; she says „hifu” and
 // „mai avem doar 5 locuri săptămâna aceasta”, so the text says 5), cut to 4:5, on the simple form
 const B3_TEXT = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
@@ -1570,6 +1575,7 @@ const JOBS = [
   LEADS_O145B,
   TM_HG_UP,
   CPL_SHIFT,
+  ELYSION_U_OFF,
   O145_TM_SITE_OFF,
   FORM_LASER_TM2,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
