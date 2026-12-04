@@ -1198,6 +1198,39 @@ const LEADS_O145 = { id: 'leads-hifu-o145-2026-12-03', why: 'George 3.12: HIFU l
   cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
   campaigns: [lo145('tm', 'TIMIȘOARA', 'Timișoara', '4,9'), lo145('ar', 'ARAD', 'Arad', '5,0')],
 } };
+// 4.12 ~07:25 Bucharest, George: „Pune le și pe alea” + „Dar pune și cu formular”: the laba gâștei 145 layouts with the red and the
+// black bar (case 23, saved by George 3.12) into the two running site ad sets (no budget added), and laba gâștei by lead form on
+// the forms made 3.12 (TM 1422835826597323, AR 4450331578562312; LEADS_O145 never finished), white + red + black, 70 lei/zi each.
+// The discount ends Sunday 6.12 23:59 (shop END0), so the new texts say Sunday
+const O145_TEXT2 = (up, city, rating) => up + '! 📍 HIFU pe laba gâștei (zona ochilor): 145 lei în loc de 290, plătit online.\n\n' +
+  '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Rezultate reale, fotografiate la noi în clinică\n' +
+  '✅ ' + rating + ' pe Google\n\n' +
+  '⏰ -50% la plata online, doar până duminică la miezul nopții.\n\n' +
+  '👉 Apasă pe „Află mai multe”, alege ora la clinica din ' + city + ' și plătește online.\n\nRezultatele diferă de la o persoană la alta.';
+const O145_H2 = ['HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉', '-50% LA PLATA ONLINE, PÂNĂ DUMINICĂ ⏰', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅'];
+const o145More = (k, up, city, slug, rating) => ['rosu', 'negru'].map((c) => ({ name: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · site · ' + (c === 'rosu' ? 'roșu' : 'negru'),
+  image: 'o145-' + c + '-' + k + '.jpg', story: 'o145-' + c + '-' + k + '-story.jpg', path: 'tratament-hifu?zona=zona-ochilor&oras=' + slug,
+  utmContent: 'o145-' + c, text: O145_TEXT2(up, city, rating), headlines: O145_H2, description: 'Plătești online, alegi ora' }));
+const SITE_O145_MORE = { id: 'site-hifu-o145-more-2026-12-04', why: 'George: laba gâștei 145 cu bara roșie și neagră, în campaniile de site care rulează (fără buget în plus)', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 64], urlTags: 'c360_ad={{ad.id}}',
+  placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+  campaigns: [
+    intoSet(Object.assign(o145('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9'), { ads: o145More('tm', 'TIMIȘOARA', 'Timișoara', 'timisoara', '4,9') }), '120252284814520103', '120252284815580103'),
+    intoSet(Object.assign(o145('ar', 'ARAD', 'Arad', 'arad', '5,0'), { ads: o145More('ar', 'ARAD', 'Arad', 'arad', '5,0') }), '120252285065970103', '120252285066240103'),
+  ],
+} };
+const LO145_TEXT2 = (up, rating) => up + '! 📍 HIFU pe laba gâștei (zona ochilor): 145 lei în loc de 290, cu -50% la plata online.\n\n' +
+  '✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Rezultate reale, fotografiate la noi în clinică\n✅ ' + rating + ' pe Google\n\n' +
+  '👉 Apasă pe „Înscrie-te”, lasă-ne numărul și te sunăm să-ți alegem ora. La final poți rezerva și online, direct.\n\nRezultatele diferă de la o persoană la alta.';
+const lo145b = (k, up, city, rating, formId) => ({ name: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · formular', adsetName: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · formular',
+  city, radiusKm: 10, budget: 70, formId,
+  ads: [['alb', 'g145-hifu-ochi-' + k + '.jpg'], ['roșu', 'o145-rosu-' + k + '.jpg'], ['negru', 'o145-negru-' + k + '.jpg']].map(([c, image]) => ({
+    name: 'C360 · ' + k.toUpperCase() + ' · HIFU Ochi 145 · formular · ' + c, image, text: LO145_TEXT2(up, rating),
+    headlines: ['HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'TE SUNĂM NOI 👉'], description: '145 lei în loc de 290' })) });
+const LEADS_O145B = { id: 'leads-hifu-o145-2026-12-04', why: 'George 4.12: HIFU laba gâștei și cu formular, Timișoara și Arad, câte 70 lei pe zi, doar femei', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [lo145b('tm', 'TIMIȘOARA', 'Timișoara', '4,9', '1422835826597323'), lo145b('ar', 'ARAD', 'Arad', '5,0', '4450331578562312')],
+} };
 // B3, Timișoara: the iPad video with the real case (case 16 on the clinic's iPad, HIFU gușă 190; she says „hifu” and
 // „mai avem doar 5 locuri săptămâna aceasta”, so the text says 5), cut to 4:5, on the simple form
 const B3_TEXT = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
@@ -1505,6 +1538,8 @@ const JOBS = [
   TM_SEZON_OFF,
   FB_WEAK_OFF_0412,
   O145_BACK,
+  SITE_O145_MORE,
+  LEADS_O145B,
   FORM_LASER_TM2,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
