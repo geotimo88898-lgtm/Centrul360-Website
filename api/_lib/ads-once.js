@@ -1481,6 +1481,11 @@ const GADS_ALL_OFF = gx('gads-all-off-2026-12-03', 'Google Ads: toate campaniile
 // search ads (the treatment, the city and the price in the title, the real rating, sitelinks, the call button), one new Search
 // campaign per clinic (api/_lib/gads-local.js). Each campaign and the discount's ads wait for his „Aprobă” in Transit reclame
 // (made only then, already on); the discount's ads stop by themselves an hour before its end
+// 4.12 ~11:40 Bucharest: the two local search campaigns (on since the night, Maximize conversions with no conversion yet) had 0
+// impressions after ~9 hours (billing, location 15 km, schedule, keywords and ads all fine): Maximize clicks with a 4 lei ceiling
+// until the first bookings, then back to conversions
+const GADS_LOCAL_CLICKS = gx('gads-local-clicks-2026-12-04', 'Google Ads: căutarea locală TM și AR pe maximizează clicurile (max 4 lei/clic), 0 afișări pe conversii',
+  ['24599056459', '24593428316'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, targetSpend: { cpcBidCeilingMicros: '4000000' } }, updateMask: 'target_spend.cpc_bid_ceiling_micros' } })));
 const GADS_LOCAL = require('./gads-local').jobs();
 const GADS_STRENGTH = gx('gads-strength-2026-12-03', 'Google Ads: PMax primește titlurile lungi și descrierile care lipseau (puterea reclamelor era „slabă”), căutarea din Timișoara până la 9 lei pe clic (pierdea 30% din afișări la licitație)', GX.strengthOps());
 // 3.12 evening, George in Google Ads (the Arad HIFU ad „Nesatisfăcător”, „Apelează-ne” to an old number, the laser ad with no
@@ -1575,6 +1580,7 @@ const JOBS = [
   GADS_CONV_YT,
   GADS_CONV_CALL,
   ...GADS_LOCAL,
+  GADS_LOCAL_CLICKS,
   GADS_STRENGTH,
   GADS_FIX_CALL,
   GADS_FIX_ADS,
