@@ -1478,6 +1478,82 @@ const LEADS_M2_REELS = { id: 'leads-m2-reels-2026-12-02', transit: true, why: 'R
       headlines: ['CĂUTĂM 8 DOAMNE DIN ARAD 👉', 'PRIMELE 8 LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], description: 'O singură ședință',
       why: 'Același reel pentru Arad (banner „ARAD! Căutăm 8 doamne”), în Reels și Stories' }),
   ] } };
+// 4.12 evening, George approved the December plan „Pregătită de sărbători” and these exact pictures („fă-ți de cap”, „fă te rog
+// momentan ce ține de noi”, „prețurile sunt cum crezi tu că e mai optim”), published directly (no Transit: he saw them all).
+// Lead forms, one campaign = one ad set = one ad, women 28-64 within 10 km, 50 lei/zi each. The offers and their new-lead
+// messages: api/_lib/sarb-msg-once.js. New forms copied from the city's HIFU gușă form (the winner: contact first, then 3
+// questions), their own questions, headline and ending, each tied to its offer (offerId). Pictures: creative machine,
+// sarbatori-0512 (11-14 Fața de sărbători, 22-25 refresh, 31-33 laba gâștei Arad); 21 (HIFU gușă TM) not published, two run
+const SARB_Q3 = { type: 'CUSTOM', key: 'q3_si_tu_cand_ai_vrea_sa_incepi', label: 'Și tu când ai vrea să începi? 😊', options: choicesO('q3_si_tu_cand_ai_vrea_sa_incepi', ['Cât mai curând', 'În următoarea săptămână', 'Înainte de Crăciun', 'Momentan doar mă informez']) };
+const sarbQ = (q1, o1, q2, o2) => [{ type: 'PHONE' }, { type: 'FULL_NAME' }, { type: 'EMAIL' },
+  { type: 'CUSTOM', key: 'q1_ce_ai_vrea_sa_imbunatatesti', label: q1, options: choicesO('q1_ce_ai_vrea_sa_imbunatatesti', o1) },
+  { type: 'CUSTOM', key: 'q2_ai_mai_facut_pana_acum', label: q2, options: choicesO('q2_ai_mai_facut_pana_acum', o2) }, SARB_Q3];
+const SARB_Q_FATA = sarbQ('Ce ai vrea să îmbunătățești cel mai mult? ❤️', ['Gușa și conturul bărbiei', 'Ridurile din jurul ochilor', 'Amândouă', 'Nu sunt sigură, aș vrea o recomandare'],
+  'Ai mai făcut până acum HIFU?', ['Nu, ar fi prima dată', 'Da, am mai făcut HIFU', 'Am încercat alte metode']);
+const SARB_Q_GAT = sarbQ('Ce ai vrea să îmbunătățești cel mai mult? ❤️', ['Ridurile de pe gât', 'Pielea lăsată de pe gât', 'Gâtul și bărbia', 'Nu sunt sigură, aș vrea o recomandare'],
+  'Ai mai făcut până acum un tratament pentru gât?', ['Nu, ar fi prima dată', 'Da, am mai făcut HIFU', 'Am încercat alte metode']);
+const SARB_Q_BIOL = sarbQ('Ce ai vrea să îmbunătățești cel mai mult? ❤️', ['Bărbia dublă (gușa)', 'Pielea lăsată de sub bărbie', 'Conturul bărbiei și al gâtului', 'Nu sunt sigură, aș vrea o recomandare'],
+  'Ai mai făcut până acum un tratament pentru gușă?', ['Nu, ar fi prima dată', 'Da, am mai făcut radiofrecvență', 'Am încercat alte metode']);
+const SARB_Q_ABD = sarbQ('Ce ai vrea să îmbunătățești cel mai mult? ❤️', ['Burtica', 'Talia și șoldurile', 'Pielea lăsată de pe abdomen', 'Nu sunt sigură, aș vrea o recomandare'],
+  'Ai mai făcut până acum un tratament pentru abdomen?', ['Nu, ar fi prima dată', 'Da, am mai făcut HIFU', 'Am încercat alte metode']);
+const sarbForm = (id, why, fromForm, name, city, offerId, questions, headline, utm) => ({ id, why, formSite: {
+  formId: fromForm, keep: true, offerId, name, location: city, questions, headline,
+  page: { title: 'Mulțumim! 🤍', body: 'Te sunăm în cel mai scurt timp să alegem împreună ora potrivită.', button_type: 'VIEW_WEBSITE', button_text: 'VEZI MAI MULTE 👉',
+    website_url: 'https://www.centrul360.com/?utm_source=facebook&utm_medium=leadform&utm_campaign=' + utm } } });
+const FORM_SARB_TM = sarbForm('form-sarb-tm-2026-12-05', 'Formular nou Fața de sărbători, Timișoara', '1649159630586598', 'Fața de sărbători · Timișoara · formular', 'Timișoara', 'fata-de-sarbatori', SARB_Q_FATA, 'Fața de sărbători: plătești 299 lei, primești 740 lei', 'sarb-form-tm');
+const FORM_SARB_AR = sarbForm('form-sarb-ar-2026-12-05', 'Formular nou Fața de sărbători, Arad', '2726705401061098', 'Fața de sărbători · Arad · formular', 'Arad', 'fata-de-sarbatori', SARB_Q_FATA, 'Fața de sărbători: plătești 299 lei, primești 740 lei', 'sarb-form-ar');
+const FORM_GAT_AR = sarbForm('form-gat-ar-2026-12-05', 'Formular nou HIFU gât 249, Arad', '2726705401061098', 'HIFU Gât 249 · Arad · formular', 'Arad', 'hifu-gat-arad', SARB_Q_GAT, 'HIFU pe gât: 249 lei în loc de 350', 'gat-form-ar');
+const FORM_BIOL_TM = sarbForm('form-biol-tm-2026-12-05', 'Formular nou BioLifting gușă 119, Timișoara', '1649159630586598', 'BioLifting Gușă 119 · Timișoara · formular', 'Timișoara', 'biolifting-gusa-tm', SARB_Q_BIOL, 'BioLifting pe gușă: 119 lei ședința, în loc de 170', 'biol-form-tm');
+const FORM_ABD_TM = sarbForm('form-abd-tm-2026-12-05', 'Formular nou HIFU abdomen 397, Timișoara', '1649159630586598', 'HIFU Abdomen 397 · Timișoara · formular', 'Timișoara', 'hifu-abdomen-tm', SARB_Q_ABD, 'HIFU pe abdomen: 397 lei în loc de 620', 'abd-form-tm');
+const sarbCamp = (name, city, form, image, text, headlines, description) => Object.assign({ name, adsetName: name, city, radiusKm: 10, budget: 50,
+  ads: [{ name, image, text, headlines, description }] }, /^form-/.test(form) ? { formJob: form } : { formId: form });
+const SARB_FATA_D = 'Plătești 299 lei, primești 740 lei';
+const LEADS_SARB = { id: 'leads-sarb-2026-12-05', why: 'George 4.12: reclamele de sărbători pe formular (Fața de sărbători TM/AR, HIFU gât AR, laba gâștei TM, BioLifting gușă TM, HIFU abdomen TM), 50 lei/zi fiecare', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    sarbCamp("C360 · TM · Fața de sărbători · formular · cald", "Timișoara", FORM_SARB_TM.id, "sarb-11-tm.jpg",
+      "TIMIȘOARA! 📍 Căutăm 10 doamne care vor o față mai odihnită până la Crăciun, fără ace.\n\nFața de sărbători: plătești 299 lei și primești 740 lei în tratamente:\n✅ HIFU pe gușă (290 lei)\n✅ HIFU pe laba gâștei (290 lei)\n✅ Masaj facial cadou (160 lei)\n\nPozele sunt reale: cliente de-ale noastre, înainte și după o singură ședință, la noi în clinica din Timișoara. ⭐ 4,9 pe Google.\n⏰ Doar 10 locuri, până pe 23.12.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉", "DOAR 10 LOCURI PÂNĂ PE 23.12 ⏰💨", "CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉"], SARB_FATA_D),
+    sarbCamp("C360 · TM · Fața de sărbători · formular · negru-auriu", "Timișoara", FORM_SARB_TM.id, "sarb-13-tm.jpg",
+      "TIMIȘOARA! 📍 O alternativă la injecții, pentru o față mai odihnită de sărbători.\n\nHIFU lucrează cu ultrasunete, fără ace și fără operație. Plătești 299 lei și primești:\n✅ HIFU pe gușă (290 lei)\n✅ HIFU pe laba gâștei (290 lei)\n✅ Masaj facial cadou (160 lei)\nValoare totală: 740 lei.\n\n⏰ Doar 10 locuri, până pe 23.12. ⭐ 4,9 pe Google.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["O ALTERNATIVĂ LA INJECȚII 👉", "PLĂTEȘTI 299 LEI, PRIMEȘTI 740 LEI ⏰💨", "FAȚA DE SĂRBĂTORI, PÂNĂ PE 23.12 👉"], SARB_FATA_D),
+    sarbCamp("C360 · AR · Fața de sărbători · formular · cald", "Arad", FORM_SARB_AR.id, "sarb-12-ar.jpg",
+      "ARAD! 📍 Căutăm 10 doamne care vor o față mai odihnită până la Crăciun, fără ace.\n\nFața de sărbători: plătești 299 lei și primești 740 lei în tratamente:\n✅ HIFU pe gușă (290 lei)\n✅ HIFU pe laba gâștei (290 lei)\n✅ Masaj facial cadou (160 lei)\n\nPozele sunt reale: cliente de-ale noastre, înainte și după o singură ședință. ⭐ 5,0 pe Google.\n⏰ Doar 10 locuri, până pe 23.12.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉", "DOAR 10 LOCURI PÂNĂ PE 23.12 ⏰💨", "CĂUTĂM 10 DOAMNE DIN ARAD 👉"], SARB_FATA_D),
+    sarbCamp("C360 · AR · Fața de sărbători · formular · negru-auriu", "Arad", FORM_SARB_AR.id, "sarb-14-ar.jpg",
+      "ARAD! 📍 O alternativă la injecții, pentru o față mai odihnită de sărbători.\n\nHIFU lucrează cu ultrasunete, fără ace și fără operație. Plătești 299 lei și primești:\n✅ HIFU pe gușă (290 lei)\n✅ HIFU pe laba gâștei (290 lei)\n✅ Masaj facial cadou (160 lei)\nValoare totală: 740 lei.\n\n⏰ Doar 10 locuri, până pe 23.12. ⭐ 5,0 pe Google.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["O ALTERNATIVĂ LA INJECȚII 👉", "PLĂTEȘTI 299 LEI, PRIMEȘTI 740 LEI ⏰💨", "FAȚA DE SĂRBĂTORI, PÂNĂ PE 23.12 👉"], SARB_FATA_D),
+    sarbCamp("C360 · AR · HIFU gât · formular · Crăciun", "Arad", FORM_GAT_AR.id, "sarb-22-ar.jpg",
+      "ARAD! 📍 Căutăm 8 doamne care vor un gât mai neted până la Crăciun, fără operație.\n\n✅ HIFU pe gât: o singură ședință, fără ace\n✅ Te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă din Arad, înainte și după o ședință\n\nHIFU pe gât la 249 lei în loc de 350, în Arad. ⭐ 5,0 pe Google.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["CĂUTĂM 8 DOAMNE DIN ARAD 👉", "HIFU GÂT: 249 LEI ÎN LOC DE 350 ⏰💨", "GÂT MAI NETED, O ȘEDINȚĂ 👉"], '249 lei în loc de 350'),
+    sarbCamp("C360 · TM · HIFU Ochi 145 · formular · injecții", "Timișoara", '1422835826597323', "sarb-23-tm.jpg",
+      "TIMIȘOARA! 📍 O alternativă la injecții pentru zona ochilor: HIFU pe laba gâștei, o singură ședință.\n\n✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Poza e reală, făcută la noi în clinica din Timișoara\n\nHIFU laba gâștei la 145 lei în loc de 290. Căutăm 10 doamne până la Crăciun.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["O ALTERNATIVĂ LA INJECȚII 👉", "LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 ⏰💨", "CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉"], '145 lei în loc de 290'),
+    sarbCamp("C360 · TM · BioLifting gușă · formular · injecții", "Timișoara", FORM_BIOL_TM.id, "sarb-24-tm.jpg",
+      "TIMIȘOARA! 📍 O alternativă la injecții pentru bărbie și gât: BioLifting, radiofrecvență care strânge pielea de sub bărbie.\n\n✅ Fără ace, 15 minute pe ședință\n✅ Te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după 3 ședințe, la noi în clinica din Timișoara\n\nBioLifting pe gușă la 119 lei ședința, în loc de 170. Căutăm 10 doamne până la Crăciun.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["O ALTERNATIVĂ LA INJECȚII 👉", "119 LEI ȘEDINȚA, ÎN LOC DE 170 ⏰💨", "BĂRBIE MAI DEFINITĂ, FĂRĂ ACE 👉"], '119 lei ședința, în loc de 170'),
+    sarbCamp("C360 · TM · HIFU abdomen · formular · Crăciun", "Timișoara", FORM_ABD_TM.id, "sarb-25-tm.jpg",
+      "TIMIȘOARA! 📍 Căutăm 8 doamne care vor un abdomen mai plat, fără diete stricte. O singură ședință, înainte de Crăciun.\n\n✅ HIFU: ultrasunete focalizate, fără operație\n✅ Stai întinsă, apoi te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o ședință, la noi în clinică\n\nHIFU pe abdomen la 397 lei în loc de 620. ⭐ 4,9 pe Google.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["CĂUTĂM 8 DOAMNE DIN TIMIȘOARA 👉", "HIFU ABDOMEN: 397 LEI ÎN LOC DE 620 ⏰💨", "O ȘEDINȚĂ, ÎNAINTE DE CRĂCIUN 👉"], '397 lei în loc de 620'),
+  ] } };
+// the AR laba gâștei form campaign (C360 · AR · HIFU Ochi 145 · formular, its budget as it is): 3 new pictures (31 alb, 32 roșu,
+// 33 negru) into its ad set; once all 3 are on Meta, its 3 old ads paused (pauseAfter: ad ids)
+const O145_AR_SWAP = { id: 'leads-o145-ar-swap-2026-12-05', why: 'Laba gâștei Arad (formular): 3 creative noi în setul care rulează, cele 3 vechi oprite după', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [intoSet({ name: 'C360 · AR · HIFU Ochi 145 · formular', adsetName: 'C360 · AR · HIFU Ochi 145 · formular', city: 'Arad', radiusKm: 10, budget: 100, formId: '4450331578562312',
+    ads: [['31', 'alb'], ['32', 'roșu'], ['33', 'negru']].map(([n, c]) => ({ name: 'C360 · AR · HIFU Ochi 145 · formular · ' + n + ' ' + c, image: 'sarb-' + n + '-ar.jpg',
+      text: "ARAD! 📍 Căutăm 10 doamne din Arad care vor o privire mai odihnită până la Crăciun.\n\n✅ HIFU pe laba gâștei (zona ochilor): o singură ședință, fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Poza e reală, făcută la noi în clinică\n\nHIFU laba gâștei la 145 lei în loc de 290. ⭐ 5,0 pe Google.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      headlines: ["HIFU LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 👉", "CĂUTĂM 10 DOAMNE DIN ARAD ⏰💨", "FĂRĂ ACE, FĂRĂ OPERAȚIE 👉"], description: '145 lei în loc de 290' })) }, '120252297182460103', '120252297182680103')],
+  pauseAfter: [['120252297183570103', 'alb'], ['120252297229620103', 'roșu'], ['120252297236950103', 'negru']].map(([id, c]) => ({ campaignId: id, name: 'C360 · AR · HIFU Ochi 145 · formular · ' + c, why: 'reclama veche, înlocuită de creativele noi (31-33)' })),
+} };
+// B3 iPad in Arad (George 4.12, in the plan): the iPad video with the real case (no city in it) that brings the cheapest leads in
+// Timișoara, on the Arad HIFU gușă form, 50 lei/zi. M2 iPad of leads-m2-feed was never made (its Transit card refused 2.12):
+// the same ad, its own name
+const LEADS_B3_AR = { id: 'leads-b3-ipad-ar-2026-12-05', why: 'George 4.12: video-ul iPad HIFU gușă (B3) și în Arad, pe formular, 50 lei/zi', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [Object.assign(m2('C360 · AR · HIFU G · B3 iPad', 'Arad', M2_FAR, { video: { url: M2 + 'b3-ipad-gusa-tm.mp4', thumb: M2 + 'b3-ipad-gusa-tm.jpg' }, text: M2_B3,
+    headlines: ['CĂUTĂM 5 DOAMNE DIN ARAD 👉', 'DOAR 5 LOCURI LA 190 LEI ⏰💨', 'VEZI DACĂ E PENTRU TINE 👉'], description: 'O singură ședință' }), { budget: 50 })],
+} };
 // 2.12 seara: George accepted Meta's custom audience terms (centru pls); the site visitors' audience that aud-warm-2026-11-30
 // could not make then (#2663, terms not accepted) is made now. Only the audience: no ad, no campaign (George, 2.12: no ads yet)
 const AUD_SITE = { id: 'aud-site-2026-12-02', why: 'Publicul cald: vizitatorii site-ului, 60 de zile (termenii acceptați pe 2.12)', audience: { kinds: [['site_visitors', 60]] } };
@@ -1630,6 +1706,14 @@ const JOBS = [
   LASER_FORM_OFF,
   TM_SEZON_OFF,
   FB_WEAK_OFF_0412,
+  FORM_SARB_TM,
+  FORM_SARB_AR,
+  FORM_GAT_AR,
+  FORM_BIOL_TM,
+  FORM_ABD_TM,
+  LEADS_SARB,
+  O145_AR_SWAP,
+  LEADS_B3_AR,
   O145_BACK,
   B3_BACK,
   SITE_O145_MORE,
@@ -2752,7 +2836,7 @@ async function run(opts) {
   const o = opts || {};
   // the once-only lead fixes of 3.12 (new forms tied to their own offers; the new-lead message George asked to send again):
   // also here, on the hourly clock and the portal's pulse, in case the minute clock does not reach api/leads-tick.js
-  if (!o.only) for (const m of [() => require('./form-offer-once'), () => require('./lead-resend-once'), () => require('./lead-welcome-catchup-once')]) { try { await m().run(); } catch (e) { console.error('ads-once once', e.message); } }
+  if (!o.only) for (const m of [() => require('./form-offer-once'), () => require('./lead-resend-once'), () => require('./lead-welcome-catchup-once'), () => require('./sarb-msg-once')]) { try { await m().run(); } catch (e) { console.error('ads-once once', e.message); } }
   const only = Array.isArray(o.only) && o.only.length ? new Set(o.only.map(String)) : null;
   // Transit reclame (the owner, 2.12): a job with transit makes only what he approved (api/_lib/ads-transit.js), and a
   // refusal that lasts is given up 3 days after his yes, not after the job's date; a store that can't be read holds them
@@ -3094,10 +3178,11 @@ async function run(opts) {
       };
       if (!st.newId) {
         const reg = ((await readJSON('data/fb-forms.json', {})).forms || {})[f.formId] || {};
-        if (reg.replacedBy && reg.replacedBy !== f.formId) st.newId = reg.replacedBy; // made on a run cut short
+        // (a keep form, 5.12: a copy for another offer never sets replacedBy, so the source's replacedBy is not this job's form)
+        if (!f.keep && reg.replacedBy && reg.replacedBy !== f.formId) st.newId = reg.replacedBy; // made on a run cut short
         else {
           const FCp = require('./fb-form-copy');
-          const more = { questions: f.questions, location: f.location, keep: !!f.keep, intro: f.intro, headline: f.headline }; // the card form (23.11): its own questions and city; keep (3.12): a new form, the old one untouched
+          const more = { questions: f.questions, location: f.location, keep: !!f.keep, intro: f.intro, headline: f.headline, offerId: f.offerId }; // offerId (5.12): the new form's offer, named // the card form (23.11): its own questions and city; keep (3.12): a new form, the old one untouched
           let r = await FCp.copyOne(store, f.formId, null, Object.assign({ name: f.name, page: f.page }, more));
           // a button Meta doesn't take with the emoji: the same words without it
           if (r.error && !/are deja copie/.test(r.error)) r = await FCp.copyOne(store, f.formId, null, Object.assign({ name: f.name, page: Object.assign({}, f.page, { button_text: String(f.page.button_text).replace(/[^\p{L}\p{N} .,!?]/gu, '').trim() }) }, more));

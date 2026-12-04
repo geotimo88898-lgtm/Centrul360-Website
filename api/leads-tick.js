@@ -18,10 +18,11 @@ module.exports = async (req, res) => {
       n = waiting ? await FL.recoverPending(await require('./_lib/facebook').loadConnection(readJSON)) : 0;
     }
     // the once-only fixes of 3.12 (each one read and done once finished): the new forms tied to their own offers, and the
-    // new-lead message George asked to send again by hand; 4.12: the HIFU laba gâștei forms' offer and new-lead message
+    // new-lead message George asked to send again by hand; 4.12: the HIFU laba gâștei forms' offer and new-lead message;
+    // 5.12: the December offers' (Fața de sărbători, HIFU gât, BioLifting gușă, HIFU abdomen) offers, messages and forms
     const once = {};
     // (each module named in full: the Worker's bundle only holds what a plain require names)
-    for (const [k, m] of [['forms', () => require('./_lib/form-offer-once')], ['resend', () => require('./_lib/lead-resend-once')], ['catchup', () => require('./_lib/lead-welcome-catchup-once')], ['o145', () => require('./_lib/o145-msg-once')], ['net', () => require('./_lib/lead-welcome-net')]]) {
+    for (const [k, m] of [['forms', () => require('./_lib/form-offer-once')], ['resend', () => require('./_lib/lead-resend-once')], ['catchup', () => require('./_lib/lead-welcome-catchup-once')], ['o145', () => require('./_lib/o145-msg-once')], ['sarb', () => require('./_lib/sarb-msg-once')], ['net', () => require('./_lib/lead-welcome-net')]]) {
       try { const r = await m().run(); if (r && !r.skipped) once[k] = true; } catch (e) { console.error('leads-tick ' + k, e.message); }
     }
     // the owner's WhatsApp for every lead (api/_lib/owner-alert.js): its template made and sent to Meta ahead of the leads
