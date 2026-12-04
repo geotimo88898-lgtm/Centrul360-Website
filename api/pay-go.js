@@ -106,15 +106,17 @@ async function winbackTap(req, res) {
     let c;
     try { c = await W.checkoutOf(o); } catch (e) { console.error('pay-go winback page:', e.message); c = null; }
     if (!c) { page(res, 500, 'failed'); return; }
-    res.end(W.pageHtml(c, w, o.name));
-    P.later(P.trace(id, o.key, 'winback', 'page'));
+    const html = W.pageHtml(c, w, o.name);
+    res.end(req.query.b ? html.replace('&amp;go=1"', '&amp;go=1&amp;b=1"') : html);
+    // (b=1: opened in the phone's browser from an app's browser, v2/shop.js; its own word on the trace)
+    P.later(P.trace(id, o.key, req.query.b ? 'browser' : 'winback', 'page'));
     return;
   }
   res.write(top() + WAIT);
   const failed = (code, extra) => { res.end('<style>#w{display:none}</style>' + failHtml(code, extra) + '</body></html>'); };
   try {
     const r = await W.go(id);
-    if (r.ok && okUrl(r.url)) { res.end(goTo(r.url)); P.later(P.trace(id, o.key, 'winback', 'go')); return; }
+    if (r.ok && okUrl(r.url)) { res.end(goTo(r.url)); P.later(P.trace(id, o.key, req.query.b ? 'browser' : 'winback', 'go')); return; }
     // a card no longer to be had (sold out, the offer closed): the card's own word; its other trouble: its own page
     if (o.kind === 'card' && CARD_SAY[r.error]) { res.end(cardPage(res, r.error)); return; }
     if (o.kind === 'card' && r.page && okUrl(r.page)) { res.end(goTo(r.page)); return; }

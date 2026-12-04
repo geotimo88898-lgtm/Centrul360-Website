@@ -1037,6 +1037,15 @@ module.exports = async (req, res) => {
       res.status(200).json({ on: await R.on(), template: { state: t.state, sentNow: t.sentNow || undefined, name: t.name, accounts: t.accounts }, counts: await R.counts(), dry: await R.run(P, { dry: true }).catch((e) => ({ error: e.message })) });
       return;
     }
+    // ?payopen=fast: the fast recovery message (api/_lib/pay-recovery-fast.js, 4.12) as a dry run, its switch, its template's
+    // state at Meta (made and sent the first time). POST ?payopen=faston with {"on": true|false, "quietFrom"?, "quietTo"?,
+    // "video"?}: switched on / off (it sends only with the template approved)
+    if (req.query.payopen === 'fast' || (req.query.payopen === 'faston' && req.method === 'POST')) {
+      const F = require('./_lib/pay-recovery-fast');
+      if (req.query.payopen === 'faston') { const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}; res.status(200).json({ ok: true, settings: await F.setOn(b.on === true, b) }); return; }
+      res.status(200).json({ status: await F.status().catch((e) => ({ error: e.message })), dry: await F.run(P, { dry: true }).catch((e) => ({ error: e.message })) });
+      return;
+    }
     // POST ?payopen=cleantest: the checkout's test orders out of the open list (cancelled, test): the ones with the test
     // number 0700000000 (the speed tests, 23.11) and the two card test orders made without a phone (23.11). Counts back.
     if (req.query.payopen === 'cleantest' && req.method === 'POST') {

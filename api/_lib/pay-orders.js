@@ -140,6 +140,8 @@ async function list(opts) {
       lost: rows.filter(lost).length, lostLei: r2(rows.filter(lost).reduce((s, r) => s + leftLei(r), 0)), lostPeople: lostPhones.size,
       checking: rows.filter((r) => r.state === 'checking').length, open: rows.filter((r) => r.state === 'open').length,
       messaged: rows.filter((r) => lost(r) && r.msg).length, gifts: rows.filter((r) => r.gift).length,
+      // booked to pay at the clinic after the online payment did not work (the cart's last resort, 4.12)
+      clinic: rows.filter((r) => r.state === 'clinic').length,
       all: rows.length,
       split: Object.fromEntries(['bf', 'card', 'other'].map((g) => {
         const rs = rows.filter((r) => r.group === g), paid = rs.filter((r) => r.state === 'paid');
@@ -151,6 +153,9 @@ async function list(opts) {
 }
 
 const STEP = { ua: 'A deschis plata', prep: 'Pagina de plată nu s-a pregătit', tap: 'A apăsat „Plătește”', tab: 'Pagina myPOS nu s-a deschis într-un tab nou' };
+// the pay step's own (4.12): „Nu merge plata?” (the phone's browser from an app's browser, the pay-at-clinic offer), the fast message
+const STEP2 = { 'popup:browser-chrome': '„Nu merge plata?”: i-am oferit Chrome', 'popup:browser-safari': '„Nu merge plata?”: i-am oferit Safari', 'popup:tap-android': 'A deschis plata în Chrome, din „Nu merge plata?”', 'popup:tap-ios': 'A copiat linkul pentru Safari, din „Nu merge plata?”', 'browser:page': 'A deschis comanda în browserul telefonului', 'browser:go': 'Din browser, spre pagina myPOS',
+  'clinic:shown-refused': 'I-am oferit plata la clinică (cardul refuzat)', 'clinic:shown-hard': 'I-am oferit plata la clinică (eroare la plată)', 'clinic:shown-time': 'I-am oferit plata la clinică (3 minute fără plată)', 'clinic:tap': 'A ales să plătească la clinică', 'clinic:no': 'A ales să mai încerce cu cardul', 'clinic:done': 'Rezervată, plătește la clinică', 'recovery:fast-sent': 'Mesajul rapid pe WhatsApp a plecat' };
 const TAP = { link: '', go: '', 'go-self': ' (în aceeași pagină)', late: ' (după o așteptare)' };
 async function detail(id) {
   const { data: o } = await P.readOrder(id);
@@ -170,6 +175,7 @@ async function detail(id) {
   for (const s of o.trace || []) {
     if (s.step === 'ua') steps.push({ at: s.at, t: STEP.ua, d: device(s.code) });
     else if (s.step === 'tap') steps.push({ at: s.at, t: STEP.tap + (TAP[s.code] || '') });
+    else if (STEP2[s.step + ':' + s.code]) steps.push({ at: s.at, t: STEP2[s.step + ':' + s.code], tone: s.step === 'clinic' && s.code === 'done' ? 'good' : undefined });
     else if (STEP[s.step]) steps.push({ at: s.at, t: STEP[s.step], d: s.code || '', tone: 'warn' });
   }
   if (o.notice && o.notice.at) steps.push({ at: o.notice.at, t: 'A lăsat numele și telefonul' });
@@ -179,7 +185,7 @@ async function detail(id) {
   if (o.recovery && o.recovery.state === 'sent') steps.push({ at: o.recovery.at, t: 'Reamintire automată pe WhatsApp' });
   ph.sent.forEach((m) => steps.push({ at: m.at, t: 'Mesaj de readucere trimis' + (m.by === 'toate' ? ' (la toate, 27.11)' : ' (din admin)') + (m.id === o.id ? '' : ', pentru altă comandă a ei') }));
   ph.failed.forEach((m) => steps.push({ at: m.at, t: 'Mesajul de readucere nu a plecat', d: m.error, tone: 'bad' }));
-  if (o.status === 'expired' && o.failWhy === 'clinic') steps.push({ at: o.expiredAt || o.activityAt || o.createdAt, t: 'A ales să plătească la clinică' });
+  if (o.status === 'expired' && o.failWhy === 'clinic' && !o.clinicAt) steps.push({ at: o.expiredAt || o.activityAt || o.createdAt, t: 'A ales să plătească la clinică' });
   if (o.paidAt) steps.push({ at: o.paidAt, t: 'Plătit online', d: r2(o.amount) + ' lei', tone: 'good' });
   if (o.gift) steps.push({ at: o.gift.at, t: 'Cadou: ' + o.gift.name, tone: 'good' });
   steps.sort((a, b) => (String(a.at) < String(b.at) ? -1 : 1));

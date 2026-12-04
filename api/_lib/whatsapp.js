@@ -85,7 +85,8 @@ const CLINICS = {
 // from: 'Timișoara' | 'Arad' (the number it leaves from); when that one isn't connected, the other
 // connected number sends it and the answer says so (fromCity). headerLocation: the pin of that city's clinic.
 // buttonUrl { index, text }: the variable end of a template's link button (a per-person link, api/_lib/card-blast.js)
-async function sendWhatsApp({ phone, text, template, params, language, from, headerImageId, headerImagePath, headerLocation, buttonUrl }) {
+// headerVideoPath: a template's video header (kept in the store as an mp4: api/_lib/pay-recovery-fast.js, its video variant)
+async function sendWhatsApp({ phone, text, template, params, language, from, headerImageId, headerImagePath, headerLocation, buttonUrl, headerVideoId, headerVideoPath }) {
   const cfg = await loadConfig();
   const ready = readyNumbers(cfg);
   if (!ready.length) return { sent: false, error: 'not_configured' };
@@ -98,6 +99,13 @@ async function sendWhatsApp({ phone, text, template, params, language, from, hea
     if (up.error) return { sent: false, error: 'poza șablonului: ' + up.error, fromCity: city };
     headerImageId = up.id;
   }
+  if (template && !headerVideoId && headerVideoPath) {
+    const buf = await readBinary(headerVideoPath);
+    if (!buf) return { sent: false, error: 'video-ul șablonului lipsește', fromCity: city };
+    const up = await uploadMedia(city, buf, 'video/mp4', 'sablon.mp4');
+    if (up.error) return { sent: false, error: 'video-ul șablonului: ' + up.error, fromCity: city };
+    headerVideoId = up.id;
+  }
   const n = cfg.numbers[city];
   const to = toE164(phone);
   if (!to) return { sent: false, error: 'telefon invalid', fromCity: city };
@@ -106,6 +114,7 @@ async function sendWhatsApp({ phone, text, template, params, language, from, hea
   const body = template
     ? { messaging_product: 'whatsapp', to, type: 'template', template: { name: template, language: { code: language || 'ro' },
         components: [].concat(headerImageId ? [{ type: 'header', parameters: [{ type: 'image', image: { id: String(headerImageId) } }] }] : [],
+          headerVideoId ? [{ type: 'header', parameters: [{ type: 'video', video: { id: String(headerVideoId) } }] }] : [],
           headerLocation && CLINICS[city] ? [{ type: 'header', parameters: [{ type: 'location', location: CLINICS[city] }] }] : [],
           params && params.length ? [{ type: 'body', parameters: params.map((p) => ({ type: 'text', text: String(p).slice(0, 1000) })) }] : [],
           buttonUrl && buttonUrl.text ? [{ type: 'button', sub_type: 'url', index: String(buttonUrl.index || 0), parameters: [{ type: 'text', text: String(buttonUrl.text).slice(0, 200) }] }] : []) } }

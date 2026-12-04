@@ -14,6 +14,10 @@
 //   POST { action: 'trace', orderId, key, step, code }   what the page saw at the tap (diagnostics, no contact data)
 //   POST { action: 'check', orderId, key }            myPOS is asked (signed answer) → { paid, status }
 //   POST { action: 'clinic', orderId, key }           she pays at the clinic after all (a booking, nothing paid yet)
+//        (a shop order: the hour she held booked now, to pay at the clinic, the cart's last resort: api/_lib/pay.js shopToClinic;
+//        dry: true, why: what she would be offered, nothing booked, the offer noted on the order's trace)
+//   POST { action: 'resume', orderId, key }           her order's own link (her saved checkout), to open it in the phone's
+//        browser from an app's browser (Apple Pay / Google Pay) → { ok, url } | { error }
 const P = require('./_lib/pay');
 const capi = require('./_lib/meta-capi');
 
@@ -42,7 +46,8 @@ module.exports = async (req, res) => {
     // contact with link: true → the name and phone, then the order's myPOS page in the same call ({ ok, url } or { ok, linkError })
     if (b.action === 'contact') { const r = b.link ? await P.contactLink(String(b.orderId || ''), String(b.key || ''), b) : await P.contact(String(b.orderId || ''), String(b.key || ''), b); delete r._order; res.status(r.error ? 400 : 200).json(r); return; }
     if (b.action === 'trace') { const r = await P.trace(String(b.orderId || ''), String(b.key || ''), b.step, b.code); res.status(r.error ? 400 : 200).json(r); return; }
-    if (b.action === 'clinic') { const r = await P.toClinic(String(b.orderId || ''), String(b.key || '')); res.status(r.error ? 400 : 200).json(r); return; }
+    if (b.action === 'resume') { const r = await P.resumeLink(String(b.orderId || ''), String(b.key || '')); res.status(r.error ? 400 : 200).json(r); return; }
+    if (b.action === 'clinic') { const r = await P.toClinic(String(b.orderId || ''), String(b.key || ''), { dry: b.dry === true, why: b.dry === true ? String(b.why || '') : '' }); res.status(r.error ? 400 : 200).json(r); return; }
     if (b.action !== 'create') { res.status(400).json({ error: 'bad_action' }); return; }
     const kind = String(b.kind || '');
     if (!KINDS.includes(kind)) { res.status(400).json({ error: 'bad_kind' }); return; }

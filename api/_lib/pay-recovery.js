@@ -202,4 +202,5 @@ const ON = 'data/pay-recovery-on.json';
 async function on() { const d = (await readJSON(ON, {}).catch(() => ({}))) || {}; return d.on === true; }
 async function setOn(v) { await writeJSON(ON, { on: !!v, at: nowISO() }, { quiet: true }); return on(); }
 
-module.exports = { run, template, counts, TPL, quiet, dueAt, on, setOn };
+// (the fast message, api/_lib/pay-recovery-fast.js, uses the same guards, the same log and the same chat line)
+module.exports = { run, template, counts, TPL, quiet, dueAt, on, setOn, LOG, NOT_PAID, moneySeen, otherwiseDone, logChat, first, p9 };

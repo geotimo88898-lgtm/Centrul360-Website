@@ -1075,14 +1075,6 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .tm-c b.tk{ animation-name:tmTick2; }
 @keyframes tmTick2{ from{ opacity:.25; } }
 
-/* the payment's quiet trust lines (25.11): small, grey, under the payment */
-.sh-trust{ margin:18px 4px 4px; display:grid; gap:6px; text-align:center; font-size:12.5px; line-height:1.4; color:var(--mute,#7a7a80); }
-.sh-trust p{ margin:0; }
-.sh-trust .st{ color:#e0a92a; letter-spacing:1px; font-size:11.5px; }
-.sh-trust .cards{ display:flex; align-items:center; justify-content:center; gap:8px; opacity:.8; }
-.sh-trust .cards svg{ height:13px; width:auto; color:currentColor; }
-.sh-trust .cards span{ font-size:12px; }
-
 /* „Rezerv cu avans” / „Plătesc tot acum” (26.11): two choices above the payment, the deposit first */
 .sh-paymode{ display:grid; gap:10px; margin:14px 0 4px; }
 .sh-pm{ display:flex; align-items:flex-start; gap:12px; width:100%; text-align:left; padding:15px 16px; border:0; border-radius:18px; color:#0b0b0d; font:inherit; cursor:pointer; transition:box-shadow .2s; -webkit-tap-highlight-color:transparent; }
@@ -1323,3 +1315,64 @@ body:has(.top.away) .bfo-f{ top:auto; }
 .xs{ flex:none; display:inline-block; width:1.15em; height:1.15em; margin-right:.6em; vertical-align:-.2em; background:currentColor;
   -webkit-mask:var(--xs-snow) center / contain no-repeat; mask:var(--xs-snow) center / contain no-repeat; }
 :root{ --xs-snow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.6 12 6l2.5-2.4M9.5 20.4 12 18l2.5 2.4M3.6 10.4l3.3-.9-.9-3.3M20.4 13.6l-3.3.9.9 3.3M3.6 13.6l3.3.9-.9 3.3M20.4 10.4l-3.3-.9.9-3.3'/%3E%3C/svg%3E"); }
+
+/* ==== the pay step, 4.12 (v2/shop.js proofHtml, inAppHtml, clinicOffer) ==== */
+/* the payment's own secure line goes when the block below says it */
+.sh-pane.proof .cp-safe{ display:none; }
+/* why it is safe: dark like the offers' cards, rose-gold ticks, the clinic's stars in gold; the result's picture grows in place */
+.sh-proof{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 12px; align-items:center; margin:12px 0 4px; padding:11px; border-radius:22px; color:#fff;
+  background:linear-gradient(165deg,#1b1c20 0%,#0c0c0e 72%); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1), 0 18px 34px -24px rgba(11,11,13,.55); }
+.sh-proof-pic{ position:relative; display:block; height:76px; width:auto; aspect-ratio:var(--ar,1); max-width:132px; padding:0; border:0; border-radius:14px; overflow:hidden; cursor:zoom-in; background:#000; transform-origin:0 0; }
+.sh-proof-pic img{ display:block; width:100%; height:100%; object-fit:cover; }
+.sh-proof-pic small{ position:absolute; left:0; right:0; bottom:0; padding:12px 7px 4px; font-size:9.5px; font-weight:600; line-height:1.2; letter-spacing:-.005em; color:#fff; text-align:left;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:linear-gradient(transparent,rgba(0,0,0,.72)); }
+.sh-proof.big{ grid-template-columns:minmax(0,1fr); }
+.sh-proof.big .sh-proof-pic{ height:auto; width:100%; max-width:none; cursor:zoom-out; }
+.sh-proof-pic small span + span{ display:none; }
+.sh-proof:not(.big) .sh-proof-pic small{ white-space:normal; overflow:visible; }
+.sh-proof.big .sh-proof-pic small{ font-size:12px; padding:18px 10px 7px; }
+.sh-proof.big .sh-proof-pic small span{ display:none; }
+.sh-proof.big .sh-proof-pic small span + span{ display:inline; }
+.sh-proof-t{ min-width:0; }
+.sh-proof-r{ margin:0; font-size:12.8px; line-height:1.35; color:rgba(245,245,247,.7); overflow-wrap:anywhere; }
+.sh-proof-r .st{ color:#e0a92a; letter-spacing:1px; font-size:11px; margin-right:5px; }
+.sh-proof-r b{ font-size:15px; font-weight:800; letter-spacing:-.02em; color:#fff; margin-right:3px; }
+.sh-proof ul{ list-style:none; margin:7px 0 0; padding:0; display:grid; gap:4px; }
+.sh-proof li{ display:flex; align-items:flex-start; gap:6px; min-width:0; font-size:13.5px; font-weight:550; line-height:1.28; letter-spacing:-.01em; color:rgba(255,255,255,.88); }
+.sh-proof li span{ min-width:0; overflow-wrap:anywhere; }
+.sh-proof li svg{ flex:none; width:13px; height:13px; margin-top:2px; color:#e9b8a8; }
+.sh-proof-f{ grid-column:1 / -1; display:flex; align-items:flex-start; gap:7px; margin:0; padding-top:8px; border-top:.5px solid rgba(255,255,255,.1); font-size:12.5px; line-height:1.4; color:rgba(245,245,247,.66); }
+.sh-proof-f span{ min-width:0; overflow-wrap:anywhere; }
+.sh-proof-f svg{ flex:none; width:13px; height:13px; margin-top:2px; color:#e9b8a8; }
+@media (max-width:359px){ .sh-proof-pic{ height:72px; max-width:108px; } .sh-proof li{ font-size:13px; } }
+/* „Nu merge plata?”: a gentle sheet from the bottom edge of the cart (or of the page, when she came back to it), over a soft veil */
+.sh-clinic{ position:absolute; z-index:8; inset:0; pointer-events:none; }
+.sh-clinic.alone{ position:fixed; z-index:96; }
+.sh-clinic-bg{ position:absolute; inset:0; background:rgba(11,11,13,.32); opacity:0; transition:opacity .45s var(--e); }
+.sh-clinic-p{ position:absolute; left:0; right:0; bottom:0; max-width:560px; margin:0 auto; max-height:92%; overflow-y:auto; padding:10px 20px calc(18px + env(safe-area-inset-bottom)); border-radius:28px 28px 0 0;
+  background:linear-gradient(180deg,#fff,#f8f6f4); box-shadow:0 -18px 40px -24px rgba(11,11,13,.45); transform:translateY(104%); transition:transform .55s var(--es,cubic-bezier(.32,.72,0,1)); }
+.sh-clinic.on{ pointer-events:auto; }
+.sh-clinic.on .sh-clinic-bg{ opacity:1; }
+.sh-clinic.on .sh-clinic-p{ transform:none; }
+.sh-clinic-h{ display:block; width:38px; height:5px; margin:0 auto 14px; border-radius:3px; background:rgba(11,11,13,.14); }
+.sh-clinic h3{ margin:0; font-size:22px; font-weight:800; letter-spacing:-.03em; line-height:1.15; color:var(--l1); }
+.sh-clinic-p > p{ margin:6px 0 0; font-size:15.5px; line-height:1.45; color:var(--l2); }
+.sh-clinic .sh-sum{ margin-top:14px; }
+.sh-clinic-say{ margin:12px 0 0; padding:10px 14px; border-radius:14px; background:#fff3ed; color:#9a3412; font-size:14px; line-height:1.4; }
+.sh-clinic .sh-go{ margin-top:14px; }
+.sh-clinic .sh-go.l{ margin-top:8px; height:48px; color:var(--l1) !important; background:transparent; box-shadow:inset 0 0 0 1px rgba(11,11,13,.14); }
+/* in Facebook's / Instagram's browser: the phone's browser first, the clinic second (outlined), the card again as a quiet link */
+.sh-clinic-o{ margin-top:14px; }
+.sh-clinic-o .sh-go{ margin-top:0; }
+.sh-clinic-o .sh-sum{ margin:0 0 12px; }
+.sh-clinic-o .sh-clinic-say{ margin:0 0 12px; }
+.sh-clinic-o + .sh-clinic-o{ padding-top:14px; border-top:.5px solid rgba(11,11,13,.1); }
+.sh-clinic-n{ margin:7px 0 0; text-align:center; font-size:13.5px; line-height:1.4; color:var(--l2); overflow-wrap:anywhere; }
+.sh-clinic-n b{ color:var(--l1); }
+.sh-clinic .sh-go.sec{ color:var(--l1) !important; background:#fff; box-shadow:inset 0 0 0 1.5px rgba(11,11,13,.82); }
+.sh-clinic.app .sh-go.l{ margin-top:6px; height:44px; font-size:15px; font-weight:500; color:var(--l2) !important; box-shadow:none; }
+.sh-clinic .sh-go.busy{ pointer-events:none; opacity:.8; }
+.sh-clinic .sh-go.busy::before{ content:''; flex:none; width:16px; height:16px; border-radius:50%; border:2.2px solid rgba(255,255,255,.35); border-top-color:#fff; animation:shSpin .8s linear infinite; }
+.sh-clinic .sh-go.done svg{ width:16px; height:16px; }
+@media (min-width:900px){ .sh-clinic:not(.alone) .sh-clinic-p{ border-radius:28px; margin:0 8px 8px; } }
+@media (prefers-reduced-motion:reduce){ .sh-clinic-p,.sh-clinic-bg{ transition:none; } }

@@ -882,11 +882,12 @@ async function requestState(orderId) {
 }
 
 // she gives up paying online: the booking goes back to „plătesc în clinică” at the full price (only while nothing was paid)
-async function toClinic(orderId, key) {
+async function toClinic(orderId, key, opts) {
   const { data: o } = await readOrder(orderId);
-  if (!o || !safeEq(o.key, key) || !['booking', 'hold'].includes(o.kind)) return { error: 'not_found' };
+  if (!o || !key || !safeEq(o.key, key) || !['booking', 'hold', 'shop'].includes(o.kind)) return { error: 'not_found' };
   if (o.status === 'paid') return { error: 'paid' };
   if (Number(o.partsPaid) > 0) return { error: 'paid' }; // a part of it paid online already: the desk settles the rest
+  if (o.kind === 'shop') return shopToClinic(o, opts);
   if (o.kind === 'hold') {
     // nothing was booked yet: the held hour is let go (the slip books it at the clinic with her name and phone)
     await require('./booking-holds').release(o.ref);
@@ -907,6 +908,61 @@ async function toClinic(orderId, key) {
   await update(orderId, (x) => { if (x.status !== 'open') return false; x.status = 'expired'; x.failWhy = 'clinic'; });
   await openList((l) => l.filter((x) => x.id !== orderId));
   return { ok: true };
+}
+// The cart's last resort (the owner, 4.12: „Rezerv acum, plătesc la clinică”, never shown by default: only after her card was
+// refused or failed, or she sat 3 minutes on the payment she started; v2/shop.js): the hour she held becomes a booking now,
+// unpaid, to pay at the clinic. At the clinic she pays the usual price (the cart's full price, as the slip's „plătesc în
+// clinică” and toClinic above: the online price is for paying online). Once per hold (two taps: one books); her name and phone
+// are the ones the payment screen saved; dry: the same checks, nothing booked. → { ok, booked, date, time, city, amount } | { error: 'missing_contact' | 'taken' |
+// 'expired' | 'not_found' | 'paid' | 'busy' }
+async function shopToClinic(o, opts) {
+  if (!['open', 'expired'].includes(o.status) || (o.failWhy && !['clinic', 'no_request'].includes(o.failWhy))) return { error: 'not_found' };
+  const H = require('./booking-holds');
+  const h = await H.get(o.ref);
+  if (!h || !h.cart || !h.svc) return { error: 'not_found' };
+  const amount = r2(Number(h.svc.old) > 0 ? h.svc.old : h.svc.price);
+  const said = { ok: true, booked: true, date: h.date, time: h.time, city: h.city, amount };
+  if (h.bookingId) return h.clinic ? said : { error: 'paid' };
+  const c = h.contact && h.contact.phone ? h.contact : { name: o.name, phone: o.phone };
+  if (!c.phone) return { error: 'missing_contact' };
+  // her hour still ahead (not in the next half hour), still free for her (her own held hour does not count against it)
+  const startMs = h.date && h.time ? Date.parse(h.date + 'T' + h.time + ':00+02:00') : 0;
+  if (!startMs || startMs < Date.now() + 30 * 60e3) return { error: 'expired' };
+  const B = require('./booking');
+  const cfg = await B.settings({ team: true });
+  const [appts, holds] = await Promise.all([readJSON('data/appointments.json', []), H.all()]);
+  const others = H.asAppts((holds || []).filter((x) => x && x.id !== h.id));
+  if (!B.freeOn(cfg, h.city, h.date, Number(h.svc.minutes) || 60, (appts || []).concat(others)).includes(h.time)) return { error: 'taken' };
+  // dry: only what it would be (her page shows the hour and the price before she says yes); the offer is noted on the trace
+  if (opts && opts.dry) { if (opts.why) await trace(o.id, o.key, 'clinic', 'shown-' + String(opts.why).replace(/[^a-z]/g, '').slice(0, 10)).catch(() => null); return Object.assign({}, said, { booked: false, dry: true }); }
+  // one booking per hold (two taps, two tabs: one books, the other finds it)
+  const lockKey = 'locks/pay-clinic/' + h.id + '.txt';
+  let mine = true;
+  try { mine = await store.createOnce(lockKey, o.id); } catch (e) { mine = false; }
+  if (!mine) { const again = await H.get(h.id); return again && again.bookingId && again.clinic ? said : { error: 'busy' }; }
+  const svc = Object.assign({}, h.svc, { price: amount, title: clip(String(h.svc.title || 'Programare').replace(/comandă online:/, 'rezervat online, plată la clinică:'), 200) });
+  let r;
+  try {
+    r = await require('../booking').place({ cfg, city: h.city, svc, date: h.date, time: h.time, name: c.name || o.name || 'Clientă site', phone: c.phone,
+      page: h.page, src: h.src, cookie: h.cookie, ua: h.app, track: h.track, pay: 'clinic', holdId: h.id, order: h.order, multi: h.multi, clinic: { full: amount, online: r2(o.amount) } });
+  } catch (e) { await store.writeJSON(lockKey, null).catch(() => {}); throw e; }
+  if (!r || !r.entry) { await store.writeJSON(lockKey, null).catch(() => {}); return { error: (r && r.error) || 'taken' }; }
+  await H.patch(h.id, (x) => { if (x.bookingId) return false; x.bookingId = r.entry.id; x.clinic = nowISO(); });
+  await update(o.id, (x) => { if (x.status === 'paid') return false; x.status = 'expired'; x.failWhy = 'clinic'; x.clinicAt = nowISO(); x.clinicAppt = r.entry.id; x.activityAt = nowISO(); x.trace = (x.trace || []).concat({ at: nowISO(), step: 'clinic', code: 'done' }).slice(-25); });
+  await openList((l) => l.filter((x) => x.id !== o.id));
+  return said;
+}
+// her order's own link, to open it again in another browser (v2/shop.js: in an app's own browser the payment often stalls,
+// so the same order opens in the phone's browser): her saved checkout (/api/pay-go?w=, api/_lib/pay-winback.js), with b=1 so its
+// page notes on the order's trace that it came this way. Only with her phone saved (the page's „Plătesc” needs it).
+async function resumeLink(orderId, key) {
+  const { data: o } = await readOrder(orderId);
+  if (!o || !key || !safeEq(o.key, key)) return { error: 'not_found' };
+  if (o.status === 'paid') return { error: 'already_paid' };
+  if (!['open', 'expired'].includes(o.status) || o.failWhy === 'clinic' || o.failWhy === 'double') return { error: 'not_open' };
+  if (!['shop', 'hold', 'offer', 'treatment'].includes(o.kind)) return { error: 'not_found' };
+  if (!o.phone) return { error: 'missing_contact' };
+  return { ok: true, url: 'https://www.centrul360.com/api/pay-go?w=' + require('./pay-winback').wOf(o.id) + '&b=1' };
 }
 
 // on the clock (every 5 minutes): the orders still open are asked about once they are 2 minutes old (a lost notification
@@ -1110,7 +1166,7 @@ async function probableScan(items) {
 async function reopen(orderId, why) {
   const stamp = nowISO();
   const o = await update(orderId, (x) => {
-    if (!['expired', 'failed'].includes(x.status) || x.failWhy === 'double' || x.test) return false;
+    if (!['expired', 'failed'].includes(x.status) || x.failWhy === 'double' || x.failWhy === 'clinic' || x.test) return false;
     x.reopened = (x.reopened || []).concat({ at: stamp, from: x.status, why: clip(why, 40) }).slice(-5);
     x.status = 'open'; delete x.failWhy; x.activityAt = stamp;
   });
@@ -1277,4 +1333,4 @@ async function cardGo(cardId) {
   return { error: 'busy', page };
 }
 
-module.exports = { safeEq, upgradeBooking, bookedBefore, PART_MAX, splitOn, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, sweep, status, treatment, priceList, readOrder, validId, runHandler };
+module.exports = { safeEq, upgradeBooking, bookedBefore, PART_MAX, splitOn, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, resumeLink, sweep, status, treatment, priceList, readOrder, validId, runHandler };

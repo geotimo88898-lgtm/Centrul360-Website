@@ -1474,7 +1474,7 @@
   function closeSheet() {
     if (!sheet || !sheetOn) return;
     if (S.step === 'pay' && S.hold) release();
-    S.payRun = null;
+    S.payRun = null; clearTimeout(S.payTimer); S.payStart = 0; addrBack(); // (no last resort on a closed sheet, 4.12)
     veil.classList.remove('on');
     sheetOn = false;
     document.body.classList.remove('sh-lock');
@@ -1488,7 +1488,7 @@
   function go(step, instant) {
     var to = ORDER.indexOf(step);
     if (S.step === 'pay' && step !== 'pay' && step !== 'done' && S.hold) release();
-    if (step !== 'pay') S.payRun = null;
+    if (step !== 'pay') { S.payRun = null; clearTimeout(S.payTimer); S.payStart = 0; addrBack(); var cl0 = $('.sh-clinic', sheet); if (cl0) cl0.remove(); } // (the pay step's own, 4.12)
     S.step = step;
     $('#shT', sheet).textContent = TITLES[step];
     $('[data-back]', sheet).hidden = step === 'cart' || step === 'done';
@@ -2231,16 +2231,200 @@
     var h = S.hold; S.hold = null;
     if (h) fetch('/api/booking', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ release: h.id, key: h.key }) }).catch(function () {});
   }
-  // a few quiet reasons to trust the payment, under it (the owner, 25.11: „elemente de încredere subtile, nu foarte evidente”):
-  // the real Google rating, that a visit can be moved (the terms: „anunți din timp orice reprogramare”), the cards taken
   // the deposit that keeps the cart's price (api/_lib/shop.js DEPOSIT; the server's sum is the one paid)
   // off since 26.11 (the owner: „vreau înapoi cu plata integral”): the whole sum is paid online, no choice shown
   var DEPOSIT = 49, DEPOSIT_ON = false;
-  var TRUST = '<div class="sh-trust" aria-label="De ce e sigur">' +
-    '<p><span class="st" aria-hidden="true">★★★★★</span> 4,9 pe Google · 360+ recenzii</p>' +
-    '<p>Nu mai poți ajunge? Ne anunți din timp și mutăm programarea.</p>' +
-    '<p class="cards" aria-label="Plătești cu Visa sau Mastercard"><svg viewBox="0 0 48 16" aria-hidden="true"><text x="0" y="13" font-family="Arial,sans-serif" font-size="15" font-weight="800" font-style="italic" letter-spacing="-.5" fill="currentColor">VISA</text></svg>' +
-    '<svg viewBox="0 0 30 18" aria-hidden="true"><circle cx="10" cy="9" r="8" fill="currentColor" opacity=".55"/><circle cx="20" cy="9" r="8" fill="currentColor" opacity=".35"/></svg><span>Plată securizată</span></p></div>';
+  // ==== the pay step, 4.12 (the owner: in two days 6 people from the ads reached the payment on their phones, inside Facebook's
+  // and Instagram's own browsers, and did not pay). Three things, all on this step only:
+  //   1. a few reasons to trust it, by what is in the cart, under the button (proofHtml)
+  //   2. never by default, only when she clearly cannot pay (refused twice, or once with an error, or 3 minutes on a payment she
+  //      started): „Nu merge plata?” (clinicOffer): in an app's browser first the same order in the phone's browser (browserGo),
+  //      then the hour booked now, to pay at the clinic, then „Mai încerc cu cardul”
+  // her treatment's real before / after: only the approved cases of the site's results (catalog 02, 05, 08, 11, 16, 23, 24, 35,
+  // 37, 39), each with its own words; a treatment without one shows none
+  var CASES = {
+    '02': ['cazul-02-hifu-gusa', 'HIFU gușă', '1 ședință', 1391, 1400], '05': ['cazul-05-liposonix-solduri', 'Liposonix șolduri', '1 ședință', 1400, 944],
+    '08': ['cazul-08-pachet-mini-belly', 'Liposonix + EMS, abdomen', '1 Liposonix + 4 EMS', 1287, 1400], '11': ['cazul-11-facial-restart-arad', 'Tratament Restart', '1 ședință', 1400, 944],
+    '16': ['cazul-16-hifu-gusa-tm-4', 'HIFU gușă și contur', '1 ședință', 1283, 1400], '23': ['cazul-23-hifu-periocular-tm', 'HIFU periocular', '1 ședință', 1400, 946],
+    '24': ['cazul-24-hifu-gat-arad', 'HIFU gât', '1 ședință', 1400, 946], '37': ['cazul-37-rf-sculpt-tm-2', 'Red Sculpt gușă', '3 ședințe', 1400, 945],
+    '39': ['cazul-39-hifu-abdomen-tm', 'HIFU abdomen', '1 ședință', 1400, 946],
+  };
+  // the treatment (and its zone, where the site has that zone's case) → its case; '' : the treatment's own
+  var PROOF = { hifu: { 'Gușă': '02', 'Contur mandibular': '16', 'Gât': '24', 'Zona ochilor (laba gâștei)': '23', '': '02' }, liposonix: { 'Flancuri': '05', 'Abdomen inferior': '08', 'Abdomen superior': '08', '': '05' },
+    ems: { 'Abdomen': '08', '': '08' }, radiofrecventa: { '': '37' }, 'hifu-corp': { '': '39' }, restart: { '': '11' } };
+  // each clinic's own Google rating, as the treatment pages show it (v2/pp.js)
+  var RATE = { 'Timișoara': ['4,9', 210], Arad: ['5,0', 153] };
+  var LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  function caseOf(x) {
+    var p = noPack(x.p), ids = p.bundle ? (p.for || []) : [p.base || p.id];
+    for (var i = 0; i < ids.length; i++) { var m = PROOF[ids[i]]; if (m) return CASES[m[x.zone] || m['']] ? m[x.zone] || m[''] : ''; }
+    return '';
+  }
+  // two benefits of the dearest treatment in the cart, the shop's own words for it (a package: its treatment's)
+  function goodOf(x) {
+    var p = noPack(x.p);
+    if (p.bundle) { var f = byId((p.for || [])[0]); if (f && f.b) p = f; }
+    return (p.b || []).slice(0, 2);
+  }
+  function proofHtml(pl, city) {
+    var ls = pl.filter(function (x) { return !x.p.card; }).sort(function (a, b) { return b.p.full - a.p.full; });
+    if (!ls.length) return '';
+    var k = '', r = RATE[city] || RATE['Timișoara'];
+    for (var i = 0; i < ls.length && !k; i++) k = caseOf(ls[i]);
+    var c = k && CASES[k], good = goodOf(ls[0]);
+    return '<div class="sh-proof" aria-label="De ce e sigur">' +
+      (c ? '<button type="button" class="sh-proof-pic" data-proof aria-label="Mărește rezultatul: ' + esc(c[1]) + '" aria-expanded="false" style="--ar:' + (c[3] / c[4]).toFixed(3) + '"><img src="/brand_asset/catalog/' + c[0] + '-800.webp" alt="Înainte și după: ' + esc(c[1]) + ', ' + esc(c[2]) + '" loading="lazy" decoding="async" width="' + c[3] + '" height="' + c[4] + '"><small><span>Rezultat real</span><span>' + esc(c[1]) + ' · ' + esc(c[2]) + '</span></small></button>' : '') +
+      '<div class="sh-proof-t"><p class="sh-proof-r" aria-label="' + r[0] + ' din 5 pe Google, ' + r[1] + ' recenzii, Centrul360 ' + esc(city || 'Timișoara') + '"><span class="st" aria-hidden="true">★★★★★</span><b>' + r[0] + '</b> pe Google · ' + esc(city || 'Timișoara') + '</p>' +
+      (good.length ? '<ul>' + good.map(function (g) { return '<li>' + I.check + '<span>' + esc(g) + '</span></li>'; }).join('') + '</ul>' : '') + '</div>' +
+      '<p class="sh-proof-f">' + LOCK + '<span>Plată securizată myPOS, doar cu cardul. Nu poți ajunge? Ne anunți din timp și mutăm ora.</span></p></div>';
+  }
+  // the picture grows into the block where it is, and back (the owner's „Tap. Don't cut. Carry.”)
+  function proofZoom(b) {
+    var box = b.closest('.sh-proof'); if (!box) return;
+    var a = b.getBoundingClientRect(), on = !box.classList.contains('big');
+    box.classList.toggle('big', on); b.setAttribute('aria-expanded', String(on));
+    if (reduce || !b.animate) return;
+    var z = b.getBoundingClientRect();
+    b.animate([{ transform: 'translate(' + (a.left - z.left) + 'px,' + (a.top - z.top) + 'px) scale(' + (a.width / z.width) + ',' + (a.height / z.height) + ')' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' });
+  }
+  // ---- an app's own browser (Facebook, Instagram): the payment often stalls there (its pages, the bank's 3-D Secure, the bank's
+  // app; 4.12: half of the unpaid tries were in it). Offered only inside „Nu merge plata?” (the owner, 4.12: nothing extra on the
+  // pay page), its first button: the same order in the phone's browser, her saved checkout (/api/pay-go?w=, the order's own link,
+  // api/_lib/pay.js resumeLink), the same lines, the same price. Never „mai sigur” (the owner: it sounds like a scam), no Apple Pay /
+  // Google Pay promised (myPOS's payment request page does not document them).
+  // Android: Chrome, by an intent (the link itself when Chrome is not there). iPhone: no link can leave the app for sure, so the
+  // link is copied and the page's own address becomes the order's link for a while, so the app's „••• → Deschide în Safari”
+  // opens the same order (WKWebView's address follows history.replaceState); back to the shop's address when the sheet closes
+  var UA = navigator.userAgent || '';
+  var IN_FBIG = /FBAN|FBAV|FB_IAB|FBIOS|Instagram/.test(UA), IOS = /iPhone|iPad|iPod/.test(UA), ANDROID = /Android/.test(UA);
+  var inAppOn = function () { return IN_FBIG && (IOS || ANDROID); };
+  var BROWSER = ANDROID ? 'Chrome' : 'Safari';
+  var payPost = function (b) { return fetch('/api/pay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json(); }, function () { return { error: 'net' }; }); };
+  function copyText(t) {
+    try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return copyOld(t); }); } catch (e) { /* the old way */ }
+    return Promise.resolve(copyOld(t));
+  }
+  function copyOld(t) { try { var a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(a); a.select(); var ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; } }
+  var addrWas = '';
+  function addrBack() { if (!addrWas) return; try { history.replaceState(history.state, '', addrWas); } catch (e) { /* fine */ } addrWas = ''; }
+  function addrTo(url) { try { var u = new URL(url); if (u.origin !== location.origin) return; if (!addrWas) addrWas = location.pathname + location.search + location.hash; history.replaceState(history.state, '', u.pathname + u.search); } catch (e) { /* another site's link, an old browser */ } }
+  // her name and phone: the pay step's fields (the order's own, saved by c360-pay.js), else what this device gave
+  function payWho() {
+    var el = pane('pay'), nm = el && $('[name="cp-name"]', el), ph = el && $('[name="cp-phone"]', el), me = null;
+    try { me = JSON.parse(localStorage.getItem('c360-book-me') || 'null'); } catch (e) { /* none */ }
+    var name = nm && nm.value.trim() ? nm.value.trim() : (me && me.name) || '', phone = ph && ph.value.trim() ? ph.value.trim() : (me && me.phone) || '';
+    return { name: name, phone: phone };
+  }
+  function browserGo(btn, box, o) {
+    var say = $('[data-clinic-bsay]', box);
+    var tell = function (h) { say.innerHTML = h; };
+    var w = payWho();
+    if (w.name.length < 2 || w.phone.replace(/\D/g, '').length < 9) { tell('Scrie întâi numele și telefonul la plată.'); return; }
+    btn.disabled = true; btn.classList.add('busy');
+    payPost({ action: 'contact', orderId: o.orderId, key: o.key, name: w.name, phone: w.phone, notice: 'whatsapp-confirmation' }).then(function (c) {
+      if (c && c.error) return c;
+      try { localStorage.setItem('c360-book-me', JSON.stringify({ name: w.name, phone: w.phone })); } catch (e) { /* private mode */ }
+      return payPost({ action: 'resume', orderId: o.orderId, key: o.key });
+    }).then(function (r) {
+      btn.disabled = false; btn.classList.remove('busy');
+      if (!r || !r.url || !/^https:\/\//.test(r.url)) { tell(r && r.error === 'bad_phone' ? 'Numărul de telefon nu pare corect.' : r && r.error === 'already_paid' ? 'Comanda e deja plătită.' : 'Nu am putut pregăti linkul. Încearcă din nou într-o clipă.'); return; }
+      S.inApp = Date.now();
+      addrTo(r.url);
+      if (ANDROID) {
+        payPost({ action: 'trace', orderId: o.orderId, key: o.key, step: 'popup', code: 'tap-android' });
+        location.href = 'intent://' + r.url.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(r.url) + ';end';
+        tell('Se deschide în Chrome. Dacă nu se deschide, apasă ⋮ sus, apoi Deschide în Chrome.');
+        return;
+      }
+      payPost({ action: 'trace', orderId: o.orderId, key: o.key, step: 'popup', code: 'tap-ios' });
+      copyText(r.url).then(function (ok) {
+        btn.classList.add('done'); btn.innerHTML = I.check + (ok ? 'Linkul e copiat' : 'Linkul e gata');
+        tell('Apasă <b>•••</b> sus, apoi <b>Deschide în Safari</b>.');
+      });
+    });
+  }
+  // ---- „Nu merge plata?”: never by default. Her card refused twice, or once with an error, or 3 minutes on a payment she started
+  // without it passing. Inside Facebook's or Instagram's browser its first button is the phone's browser (above); then the hour she
+  // chose booked now, to pay at the clinic (api/_lib/pay.js shopToClinic), at the usual price (the online price is for paying
+  // online, as the slip's „plătesc în clinică”), asked first without booking (dry: the hour still hers, the price), so the sheet
+  // only says what is true; then „Mai încerc cu cardul”. Once per order; each step on the order's trace
+  var WAIT_PAY = 3 * 60e3;
+  function payTrouble(x) {
+    var o = S.payOrder; if (!o || !x) return;
+    if (x.type === 'started') { if (!S.payStart) S.payStart = Date.now(); clearTimeout(S.payTimer); S.payTimer = setTimeout(payLate, WAIT_PAY + 500); return; }
+    if (x.type === 'refused') { S.payBad = (S.payBad || 0) + 1; if (x.hard || S.payBad >= 2) clinicOffer(x.hard ? 'hard' : 'refused', o); }
+  }
+  function payLate() {
+    var o = S.payOrder;
+    if (!o || !S.payStart || Date.now() - S.payStart < WAIT_PAY || document.hidden || S.inApp) return;
+    if (sheetOn && S.step === 'pay') clinicOffer('time', o);
+  }
+  // back on the page (the app's browser kept it, or she came back from myPOS's page): the 3 minutes are counted from her tap
+  addEventListener('pageshow', function () { setTimeout(payLate, 400); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(payLate, 400); });
+  // the page opened again after myPOS's page (c360-pay.js resume: her tap's order still open): the same offer, on its own
+  addEventListener('c360:pay-pending', function (e) {
+    var d = e && e.detail; if (!d || !d.orderId || !d.key) return;
+    var left = WAIT_PAY - (Date.now() - (Number(d.at) || 0));
+    setTimeout(function () { if (!document.hidden && !(sheetOn && S.step === 'done')) clinicOffer('time', { orderId: d.orderId, key: d.key, title: d.title }); }, Math.max(0, left));
+  });
+  var clinicSaid = {};
+  function clinicOffer(why, o) {
+    // (once per order on a page; „Mai încerc cu cardul” keeps it away for this visit)
+    if (!o || clinicSaid[o.orderId] || ss.get('c360-clinic-no-' + o.orderId)) return;
+    clinicSaid[o.orderId] = 1;
+    var app = inAppOn();
+    payPost({ action: 'clinic', orderId: o.orderId, key: o.key, dry: true, why: why }).then(function (d) {
+      // the hour no longer to be had (taken, too close): in an app's browser the phone's browser is still offered, else nothing
+      var hour = !!(d && d.ok && d.date);
+      if (!hour && !app) { delete clinicSaid[o.orderId]; return; }
+      var inSheet = sheetOn && S.step === 'pay' && S.payOrder && S.payOrder.orderId === o.orderId;
+      var host = inSheet ? sheet : document.body;
+      var old = $('.sh-clinic', host); if (old) old.remove();
+      var box = document.createElement('div');
+      box.className = 'sh-clinic' + (inSheet ? '' : ' alone') + (app ? ' app' : '');
+      box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'shCl');
+      var card = hour ? '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(d.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(d.time) + '</b><small>Centrul360 ' + esc(d.city) + ' · ' + esc(ADDR[d.city] || '') + '</small></span></div>' +
+        '<div><i>' + I.bag + '</i><span><b>La clinică plătești ' + lei(d.amount) + '</b><small>Prețul obișnuit. Reducerea rămâne doar pentru plata online.</small></span></div></div>' : '';
+      var say = '<div class="sh-clinic-say" data-clinic-say hidden></div>';
+      var clinicBtn = '<button type="button" class="sh-go' + (app ? ' sec' : '') + '" data-clinic-go>Rezerv acum, plătesc la clinică</button>';
+      var noBtn = '<button type="button" class="sh-go l" data-clinic-x>Mai încerc cu cardul</button>';
+      box.innerHTML = '<div class="sh-clinic-bg" data-clinic-x></div><div class="sh-clinic-p"><i class="sh-clinic-h" aria-hidden="true"></i><h3 id="shCl">Nu merge plata?</h3>' +
+        (app
+          // Facebook / Instagram: the phone's browser first, then the clinic, then the card again
+          ? '<div class="sh-clinic-o"><button type="button" class="sh-go" data-clinic-browser>Încearcă din nou în ' + BROWSER + '</button><p class="sh-clinic-n" data-clinic-bsay>Aceeași comandă, același preț.</p></div>' +
+            (hour ? '<div class="sh-clinic-o">' + card + say + clinicBtn + '<p class="sh-clinic-n">Îți păstrăm ora.</p></div>' : '') + noBtn
+          : '<p>Îți păstrăm ora: rezervi acum și plătești la clinică.</p>' + card + say + clinicBtn + noBtn) + '</div>';
+      host.appendChild(box);
+      void box.offsetWidth; box.classList.add('on');
+      if (app) payPost({ action: 'trace', orderId: o.orderId, key: o.key, step: 'popup', code: 'browser-' + (ANDROID ? 'chrome' : 'safari') });
+      var shut = function () { addrBack(); box.classList.remove('on'); setTimeout(function () { box.remove(); }, 450); };
+      box.addEventListener('click', function (e) {
+        if (e.target.closest('[data-clinic-x]')) { ss.set('c360-clinic-no-' + o.orderId, '1'); payPost({ action: 'trace', orderId: o.orderId, key: o.key, step: 'clinic', code: 'no' }); shut(); return; }
+        var bb = e.target.closest('[data-clinic-browser]'); if (bb) { browserGo(bb, box, o); return; }
+        var b = e.target.closest('[data-clinic-go]'); if (!b) return;
+        b.disabled = true; b.textContent = 'Rezerv…';
+        payPost({ action: 'trace', orderId: o.orderId, key: o.key, step: 'clinic', code: 'tap' });
+        payPost({ action: 'clinic', orderId: o.orderId, key: o.key }).then(function (r) {
+          if (!r || !r.ok) {
+            b.disabled = false; b.textContent = 'Rezerv acum, plătesc la clinică';
+            var s = $('[data-clinic-say]', box);
+            s.textContent = r && r.error === 'taken' ? 'Ora tocmai s-a ocupat. Alege altă oră, din pasul de dinainte.' : r && r.error === 'expired' ? 'Ora e prea aproape. Alege altă oră, din pasul de dinainte.' : r && r.error === 'missing_contact' ? 'Scrie numele și telefonul la plată, apoi încearcă din nou.' : 'Nu am putut rezerva. Încearcă din nou într-o clipă.';
+            s.hidden = false; return;
+          }
+          // booked: the payment on this page stops, the cart is done, her done screen says she pays at the clinic
+          try { localStorage.removeItem('c360-pay-pending'); } catch (x) { /* private mode */ }
+          clearTimeout(S.payTimer); S.payStart = 0;
+          try { if (window.C360Pay && window.C360Pay.close) window.C360Pay.close(); } catch (x) { /* nothing running */ }
+          S.hold = null; S.cart = S.cart.filter(function (l) { return cardTier(l.id); }); save(); S.time = ''; S.days = null; daysKey = '';
+          S.paid = { clinic: true, amount: r.amount, date: r.date, time: r.time, city: r.city, lines: inSheet && S.payWords ? S.payWords : [String(o.title || '').replace(/^Comandă online\s*[:·]\s*/i, '')], visit: S.visit };
+          shut();
+          if (inSheet) { S.payRun = null; go('done'); } else openSheet('done');
+          changed(); repaintAll();
+        });
+      });
+    });
+  }
   function panePay() {
     if (packNorm()) changed();
     var el = pane('pay'), t = totals(), mine = {};
@@ -2262,7 +2446,11 @@
       '<button type="button" role="radio" class="sh-pm sh-card' + (dep ? '' : ' on') + '" aria-checked="' + !dep + '" data-paymode="full"><i></i><span><b>Plătesc tot acum, ' + lei(t.amount) + '</b><small>La clinică nu mai plătești nimic.</small></span></button></div>' : '';
     el.innerHTML = '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(S.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(S.time) + '</b><small>' + (S.visit === 'consult' ? 'Consultația gratuită, 30 min' : 'Prima ședință') + ' · Centrul360 ' + esc(S.city) + '</small></span></div>' +
       '<div><i>' + I.bag + '</i><span><b>' + ws.map(esc).join('<br>') + '</b><small>' + esc(ADDR[S.city]) + '</small></span></div></div>' +
-      modes + '<div data-pay><div class="sh-wait">Pregătesc plata…</div></div>' + TRUST;
+      modes + '<div data-pay><div class="sh-wait">Pregătesc plata…</div></div>' + proofHtml(pl, S.city);
+    // (the block says the payment is secured: the payment's own line under the button goes, one screen on a phone)
+    el.classList.toggle('proof', !!$('.sh-proof', el));
+    // (4.12: the order, what she started, what was refused: for the browser switch and the last resort)
+    S.payOrder = null; S.payStart = 0; S.payBad = 0; S.inApp = 0; S.payWords = ws; clearTimeout(S.payTimer);
     fev('pay');
     var src = null; try { src = window.C360Src ? window.C360Src() : null; } catch (e) { /* none */ }
     var prevHold = S.hold; S.hold = null;
@@ -2281,11 +2469,13 @@
           });
         var me = null; try { me = JSON.parse(localStorage.getItem('c360-book-me') || 'null'); } catch (e) { /* none */ }
         P.open({
-          kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el),
+          kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el), payText: 'Rezervă oferta',
           preview: dep ? { amount: DEPOSIT, full: DEPOSIT, title: 'Avans · ' + ws.join(' · '), bonusText: 'Avans · restul de ' + lei(rest) + ' la clinică' }
             : { amount: t.amount, full: t.full, title: ws.join(' · '), bonusText: '-' + pctOf(t.full, t.amount + t.x.off) + '% Reduceri de Crăciun' + (t.x.off > 0 ? ', -' + lei(t.x.off) + ' pentru ' + t.x.word : '') },
           contact: me && me.name ? { name: me.name, phone: me.phone } : undefined,
           onContact: function (c) { try { localStorage.setItem('c360-book-me', JSON.stringify({ name: c.name, phone: c.phone })); } catch (e) { /* private mode */ } },
+          onOrder: function (r) { if (S.payRun === mine) S.payOrder = { orderId: r.orderId, key: r.key, title: ws.join(' · ') }; },
+          onTrouble: function (x) { if (S.payRun === mine) payTrouble(x); },
           onError: function (code) {
             if (S.payRun !== mine || code === 'gone') return;
             if (code === 'sold_out') { $('[data-pay]', el).innerHTML = '<div class="sh-alert">Pachetele de epilare laser s-au terminat.</div><button type="button" class="sh-go" data-go="cart" style="margin-top:14px">Înapoi la coș</button>'; return; }
@@ -2359,6 +2549,15 @@
       el.innerHTML = '<div class="sh-done"><div class="ok">' + I.check + '</div><h2>' + (p.confirmed ? 'Plata a ajuns.' : 'Plata se confirmă.') + '</h2><p>Cardul îți vine pe WhatsApp în câteva minute.</p>' +
         '<div class="sh-sum sh-card"><div><i>' + I.bag + '</i><span><b>' + esc(p.name) + '</b><small>Plătit online ' + lei(p.amount) + '. Primești ' + lei(p.get) + ' pe tratamente.</small></span></div>' +
         '<div><i>' + I.pin + '</i><span><b>Centrul360 ' + esc(p.city) + '</b><small>' + esc(ADDR[p.city]) + '</small></span></div></div></div>';
+      foot('<button type="button" class="sh-go" data-close style="flex:1">Închide</button>');
+      return;
+    }
+    // booked to pay at the clinic (the pay step's last resort, 4.12): nothing paid, the usual price at the clinic
+    if (p.clinic) {
+      el.innerHTML = '<div class="sh-done"><div class="ok">' + I.check + '</div><h2>Rezervat. Ne vedem ' + esc(nice(p.date)) + '.</h2><p>Ora e a ta. Plătești la clinică, în ziua programării. Îți scriem pe WhatsApp să confirmi programarea.</p>' +
+        '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(p.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(p.time) + '</b><small>' + (p.visit === 'consult' ? 'Consultația gratuită' : 'Prima ședință') + '</small></span></div>' +
+        '<div><i>' + I.bag + '</i><span><b>La clinică plătești ' + lei(p.amount) + '</b><small>' + (p.lines || []).map(esc).join('<br>') + '</small></span></div>' +
+        '<div><i>' + I.pin + '</i><span><b>Centrul360 ' + esc(p.city) + '</b><small>' + esc(ADDR[p.city] || '') + (MAPS[p.city] ? ' · <a href="' + MAPS[p.city] + '" target="_blank" rel="noopener">Vezi pe hartă</a>' : '') + '</small></span></div></div></div>';
       foot('<button type="button" class="sh-go" data-close style="flex:1">Închide</button>');
       return;
     }
@@ -2560,6 +2759,8 @@
       var top0 = $('[data-bfo]'); if (top0) scrollTo({ top: top0.getBoundingClientRect().top + scrollY - 90, behavior: reduce ? 'auto' : 'smooth' }); return; }
     var pk = t.closest('[data-pack]'); if (pk) { toPack(pk.getAttribute('data-pk-from'), pk.getAttribute('data-pack')); return; }
     var pln = t.closest('[data-plan]'); if (pln) { choosePlan(pln.getAttribute('data-plan')); return; }
+    // (the pay step, 4.12: the result's picture)
+    var prf = t.closest('[data-proof]'); if (prf) { proofZoom(prf); return; }
     var pm = t.closest('[data-paymode]'); if (pm) { var full = pm.getAttribute('data-paymode') === 'full'; if (full !== (S.payFull === true) && S.step === 'pay' && S.hold) { S.payFull = full; panePay(); } return; }
     var plus = t.closest('[data-plus]');
     if (plus) {

@@ -18,6 +18,10 @@
        mount: an element to draw in (the slip); without it a sheet of its own opens over the page
        contact: false to not ask (the caller has them); { name, phone } to fill them in
        onPaid({ orderId, key, amount, confirmed }) · onClinic({ name, phone }) (button shown only when given) · onClose()
+       payText: the pay button's own words instead of „Plătesc <sum>” (v2/shop.js, 4.12: „Rezervă oferta”, the price stays in the
+         summary above it); the tranches keep their own words
+       onTrouble({ type: 'started' | 'refused', hard }): the payment started (her tap, the card form begun) or did not pass
+         (refused by the bank; hard: an error, not a refusal), for a caller's last resort (v2/shop.js, 4.12)
        onOrder({ orderId, key, amount }) · onContact({ name, phone }) · onError(code): the ref's promise failed (the caller
          takes over, e.g. the hour was taken)
      → Promise<{ paid, orderId, amount, confirmed }>
@@ -140,6 +144,8 @@
   .cp-btn{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:56px; margin-top:14px; border:0; border-radius:999px; color:#fff; background:#0f9083; box-shadow:0 10px 24px -12px rgba(16,145,132,.75);
     font:inherit; font-size:16.5px; font-weight:800; letter-spacing:-.01em; text-decoration:none; cursor:pointer; -webkit-tap-highlight-color:transparent; box-sizing:border-box; }
   .cp-btn:active{ background:#0b7f74; }
+  .cp-btn.busy{ pointer-events:none; opacity:.82; }
+  .cp-btn.busy::before{ content:''; flex:none; width:16px; height:16px; border-radius:50%; border:2.2px solid rgba(255,255,255,.35); border-top-color:#fff; animation:cpSp .8s linear infinite; }
   .cp-ghost{ display:block; width:100%; min-height:50px; margin-top:10px; border-radius:999px; border:0; background:#fff; color:#0b0b0d; box-shadow:0 0 0 1px rgba(11,11,13,.14) inset; font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; }
   .cp-safe{ display:flex; align-items:center; justify-content:center; gap:6px; margin:12px 0 0; font-size:12.5px; color:#7a818b; text-align:center; }
   .cp-w{ margin:12px 0 0; }
@@ -243,6 +249,8 @@
     const me = { destroy, id: ++seq };
     active = me;
     const finish = (r) => { if (done) return; done = true; polling++; settle(r); };
+    // the caller hears that the payment started or did not pass (never breaks the payment)
+    const trouble = (type, hard) => { try { if (o.onTrouble && !done) o.onTrouble({ type, hard: !!hard }); } catch (e) { /* the caller's own */ } };
     let polling = 0;
     function destroy() {
       if (active === me) active = null;
@@ -294,7 +302,7 @@
     }
     // a sum over 990 lei is paid in parts, one after another (28.11: myPOS takes at most ~1.000 lei in one online payment here)
     const partsOfOrder = () => (order && Array.isArray(order.parts) && order.parts.length > 1 ? order.parts : null);
-    const payLabel = () => { const ps = partsOfOrder(); return ps ? 'Plătesc tranșa 1 din ' + ps.length + ' · ' + lei(ps[0]) : 'Plătesc ' + lei((order || view).amount); };
+    const payLabel = () => { const ps = partsOfOrder(); return ps ? 'Plătesc tranșa 1 din ' + ps.length + ' · ' + lei(ps[0]) : o.payText ? String(o.payText) : 'Plătesc ' + lei((order || view).amount); };
     const partsLine = () => { const ps = partsOfOrder(); return ps ? 'Plătești acum ' + lei(order.amount) + ' în ' + ps.length + ' tranșe, una după alta: ' + ps.map(lei).join(' + ') + '. Prețul rămâne același.' : ''; };
     const refreshSum = () => {
       const s = $('[data-cp-sum]'); if (s && order) s.innerHTML = sumInner(order, o.kind === 'shop');
@@ -411,15 +419,24 @@
       if (b.hasAttribute('data-cp-pay') && !valid()) { needContact(); return; }
       // the page of myPOS made already: opened in this very tap
       const inApp = IN_APP.test(navigator.userAgent || '');
-      if (link) { note('tap', 'link'); if (inApp) { sameTab(link); return; } const w = window.open(link, '_blank'); if (!w) sameTab(link); else waitPaid(); return; }
+      if (link) { note('tap', 'link'); trouble('started'); if (inApp) { busy(b); sameTab(link); return; } const w = window.open(link, '_blank'); if (!w) { busy(b); sameTab(link); } else waitPaid(); return; }
       // the order there, its page not yet: a new tab of ours makes it and goes there by itself (iOS stops this page as soon
       // as the tab opens, so nothing is left to do here: 23.11); an app's browser that opens no tabs: the same tab
-      if (order) { note('tap', inApp ? 'go-self' : 'go'); go(inApp ? '_self' : '_blank'); return; }
+      if (order) { note('tap', inApp ? 'go-self' : 'go'); trouble('started'); if (inApp) busy(b); go(inApp ? '_self' : '_blank'); return; }
       // the order not made yet (a tap in the first second): it is waited for here, then the same tab (a tab opened now would
       // stop this page before the order is made)
-      const label = b.textContent; b.disabled = true; b.textContent = 'Se pregătește plata…';
-      ensureOrder().then(() => { note('tap', 'late'); if (link) sameTab(link); else go('_self'); }, (err) => { b.disabled = false; b.textContent = label; showErr(err); });
+      const label = b.textContent; b.disabled = true; b.classList.add('busy'); b.textContent = 'Se pregătește plata…';
+      ensureOrder().then(() => { note('tap', 'late'); trouble('started'); b.textContent = 'Se deschide plata…'; if (link) sameTab(link); else go('_self'); }, (err) => { b.disabled = false; b.classList.remove('busy'); b.textContent = label; showErr(err); });
     });
+    // the tap that leaves this page (myPOS's page in the same tab): the button says so until the page goes; back on it (the
+    // browser kept it) or nothing left after 12 s, its words again
+    function busy(b) {
+      if (!b || b.classList.contains('busy')) return;
+      const label = b.textContent; b.disabled = true; b.classList.add('busy'); b.textContent = 'Se deschide plata…';
+      let t = 0;
+      const back = () => { clearTimeout(t); removeEventListener('pageshow', back); if (!b.isConnected) return; b.disabled = false; b.classList.remove('busy'); b.textContent = label; };
+      addEventListener('pageshow', back); t = setTimeout(back, 12000);
+    }
     // the tap's tab: a form sent to /api/pay-go (her name and phone in the body, never in a URL); that tab saves them, makes
     // the myPOS page and goes there by itself. A new tab that did not open (an app's browser): the same tab after a moment.
     function go(target) {
@@ -446,8 +463,9 @@
       store.set('c360-pay-pending', { orderId: order.orderId, key: order.key, amount: order.amount, title: order.title, kind: order.kind || o.kind, at: Date.now() });
       location.assign(url);
     }
-    function fail(msg) {
+    function fail(msg, hard) {
       destroy(); active = me;
+      trouble('refused', hard);
       // a sum above 990 refused on the online store (28.11: its own limit, not known yet): the same sum in tranches
       const split = order && order.provider === 'embedded' && !o.split && lastStatus && lastStatus.bigFrom && Number(order.amount) > Number(lastStatus.bigFrom);
       paint(stateHtml('bad', 'Plata nu a trecut', esc(msg || 'Banca nu a aprobat plata. Banii nu au fost luați.') + (split ? ' Poți plăti aceeași sumă în tranșe de cel mult 990 lei, una după alta.' : ''),
@@ -488,6 +506,7 @@
         // the payment did not pass on myPOS's page (27.11): she hears it here, and what to do; the desk calls her too
         if (r.refused && !said.refused) {
           said.refused = true;
+          trouble('refused');
           // a cart above 990 lei refused whole (George 29.11: „lasă așa o plată, dacă nu merge zicem să lase un avans de 990”):
           // the hour reserved with a 990 lei deposit, the rest paid at the clinic (api/_lib/shop.js); a new order, on her tap
           const dep = !!(order && order.canDeposit && !o.deposit), restLei = dep ? Math.round((Number(order.amount) - 990) * 100) / 100 : 0;
@@ -585,7 +604,7 @@
     // name and phone first)
     async function embedded() {
       let M;
-      try { M = await sdk(); } catch (e) { fail('Formularul de plată nu s-a încărcat. Încearcă din nou.'); return; }
+      try { M = await sdk(); } catch (e) { fail('Formularul de plată nu s-a încărcat. Încearcă din nou.', true); return; }
       if (active !== me) return;
       const sandbox = !!order.sandbox;
       if (ask && contactSaved) host.querySelectorAll('[data-cp-tap]').forEach((x) => { x.hidden = true; });
@@ -602,9 +621,9 @@
       const slow = setTimeout(() => { if (active !== me || !$('.cp-load')) return; note('form', 'slow'); const x = $('[data-cp-slow]'); if (x) { x.hidden = false; try { x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* old browser */ } } }, 20000);
       // what the form says on its way, kept on the order's trace (myPOS's refusals show inside its frame; 28.11: a card refused)
       const said = (d) => String((d && typeof d === 'object' ? d.message || d.code || d.status || d.type || Object.keys(d).join('.') : d) || '').slice(0, 30);
-      M.createPayment('cpC' + n, params, { isSandbox: sandbox, onSuccess: () => { note('form', 'success'); confirm(); }, onError: (d) => { note('form', 'error-' + said(d)); fail(); }, onDecline: (d) => { note('form', 'decline-' + said(d)); fail(); },
-        onPaymentStarted: () => note('form', 'start'), onPaymentStopped: () => { note('form', 'stop'); fail(); }, onMessageReceived: (d) => note('form', 'msg-' + said(d)) }, look)
-        .then(() => { clearTimeout(slow); const l = $('.cp-load'); if (l) l.remove(); const x = $('[data-cp-slow]'); if (x) x.hidden = true; }).catch(() => { clearTimeout(slow); fail('Formularul de plată nu s-a încărcat. Încearcă din nou.'); });
+      M.createPayment('cpC' + n, params, { isSandbox: sandbox, onSuccess: () => { note('form', 'success'); confirm(); }, onError: (d) => { note('form', 'error-' + said(d)); fail('', true); }, onDecline: (d) => { note('form', 'decline-' + said(d)); fail(); },
+        onPaymentStarted: () => { note('form', 'start'); trouble('started'); }, onPaymentStopped: () => { note('form', 'stop'); fail(); }, onMessageReceived: (d) => note('form', 'msg-' + said(d)) }, look)
+        .then(() => { clearTimeout(slow); const l = $('.cp-load'); if (l) l.remove(); const x = $('[data-cp-slow]'); if (x) x.hidden = true; }).catch(() => { clearTimeout(slow); fail('Formularul de plată nu s-a încărcat. Încearcă din nou.', true); });
     }
 
     function start() {
@@ -614,7 +633,7 @@
       if (o.preview || lastStatus) screen(); else paint('<div class="cp-state"><div class="cp-ico"><i class="spin"></i></div></div>');
       ensureOrder().then(() => { if (!host.querySelector('[data-cp-sum]')) screen(); }, (e) => {
         if (e && e.fromRef) return; // the caller took over (onError)
-        fail(ERR[e && e.code] || (o.kind === 'test' && e && e.said ? 'myPOS: ' + e.said : 'Nu am putut porni plata. Încearcă din nou.'));
+        fail(ERR[e && e.code] || (o.kind === 'test' && e && e.said ? 'myPOS: ' + e.said : 'Nu am putut porni plata. Încearcă din nou.'), true);
       });
     }
     // a ref given as a promise that fails (the hour was taken): the caller decides
@@ -661,6 +680,8 @@
     }, () => {});
     // shown only once there is something to say (a payment still waiting on her side shows nothing until it is paid)
     post({ action: 'check', orderId: p.orderId, key: p.key }).then((r) => {
+      // (still open: a page's cart hears it, for its last resort, v2/shop.js; p.at is her tap)
+      if (!r.paid && (!r.status || r.status === 'open') && p.kind === 'shop') { try { window.dispatchEvent(new CustomEvent('c360:pay-pending', { detail: { orderId: p.orderId, key: p.key, at: p.at, title: p.title || '', amount: p.amount || 0 } })); } catch (e) { /* an old browser */ } }
       if (!r.paid && !q.get('plata') && (!r.status || r.status === 'open') && !(r.part && r.part.paid > 0 && r.part.paid < r.part.count)) { const t = setInterval(() => post({ action: 'check', orderId: p.orderId, key: p.key }).then((x) => { if (x.paid) { clearInterval(t); show(); check(0); } }, () => {}), 5000); setTimeout(() => clearInterval(t), 10 * 60e3); return; }
       show(); say('wait', 'Verificăm plata…', 'Durează câteva secunde.'); check(0);
     }, () => {});
@@ -704,5 +725,7 @@
       }, () => {});
   }
 
-  window.C360Pay = { ready, status, preload, open, resume, preview: PREVIEW };
+  // the payment on the page stopped by its caller (v2/shop.js: booked to pay at the clinic, 4.12): no more asking the server
+  function close() { if (active) active.destroy(); }
+  window.C360Pay = { ready, status, preload, open, resume, close, preview: PREVIEW };
 })();

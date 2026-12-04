@@ -132,6 +132,8 @@ function clean(input, prev) {
 function components(t, handle) {
   const c = [];
   if (t.headerType === 'IMAGE') c.push({ type: 'HEADER', format: 'IMAGE', example: { header_handle: [handle || ''] } });
+  // a video header (made in code only, never in the editor: api/_lib/pay-recovery-fast.js), reviewed with its example video
+  else if (t.headerType === 'VIDEO') c.push({ type: 'HEADER', format: 'VIDEO', example: { header_handle: [handle || ''] } });
   else if (t.headerType === 'LOCATION') c.push({ type: 'HEADER', format: 'LOCATION' });
   else if (t.header) c.push({ type: 'HEADER', format: 'TEXT', text: t.header });
   const body = { type: 'BODY', text: t.body };
@@ -154,10 +156,10 @@ async function graph(token, method, path, params) {
 
 // the parts Meta reviews: an image header goes with its example picture, uploaded with the account's access
 async function compsFor(t, a) {
-  if (t.headerType !== 'IMAGE') return { c: components(t) };
+  if (t.headerType !== 'IMAGE' && t.headerType !== 'VIDEO') return { c: components(t) };
   const buf = t.samplePath ? await readBinary(t.samplePath) : null;
-  if (!buf) return { error: 'lipsește poza exemplu' };
-  const h = await WA.resumableHandle(a.token, buf, buf[0] === 0x89 && buf[1] === 0x50 ? 'image/png' : 'image/jpeg');
+  if (!buf) return { error: t.headerType === 'VIDEO' ? 'lipsește video-ul exemplu' : 'lipsește poza exemplu' };
+  const h = await WA.resumableHandle(a.token, buf, t.headerType === 'VIDEO' ? 'video/mp4' : buf[0] === 0x89 && buf[1] === 0x50 ? 'image/png' : 'image/jpeg');
   if (h.error) return { error: 'poza exemplu: ' + h.error };
   return { c: components(t, h.h) };
 }
@@ -182,6 +184,7 @@ async function submit(d, id, cities) {
   t.name = name;
   const errors = [];
   if (t.headerType === 'IMAGE' && !t.samplePath) return { error: 'Adaugă poza exemplu (Meta o cere ca să aprobe un șablon cu imagine).' };
+  if (t.headerType === 'VIDEO' && !t.samplePath) return { error: 'Lipsește video-ul exemplu (Meta îl cere ca să aprobe un șablon cu video).' };
   for (const a of todo) {
     const comps = await compsFor(t, a);
     if (comps.error) { errors.push(a.cities.join(' + ') + ': ' + comps.error); continue; }
