@@ -1542,6 +1542,9 @@ const GADS_AR_WIDE = gx('gads-ar-wide-2026-12-04', 'Google Ads: Arad, căutări 
   { campaignCriterionOperation: { create: { campaign: 'customers/{cid}/campaigns/24593428316', proximity: { geoPoint: { latitudeInMicroDegrees: 46182332, longitudeInMicroDegrees: 21330247 }, radius: 25, radiusUnits: 'KILOMETERS' } } } },
   { campaignCriterionOperation: { remove: 'customers/{cid}/campaignCriteria/24593428316~2511366297726' } },
 ]);
+// 4.12 ~18 Romania: the local search campaigns showed on other salons' names (a 3.94 lei click on one) and off-topic phrases
+const GADS_NEG_WORDS = ['eva salon', 'evasalon', 'lovely skin', 'epilux', 'laserty', 'noelle beauty', 'elysium', 'abeauty', 'mirage clinic', 'hera clinic', 'dermasan', 'burta mare', 'ce e hifu', 'ce este hifu', 'injectii', 'injecții', 'peptide', 'crema', 'cremă'];
+const GADS_NEG_LOCAL = gx('gads-neg-local-2026-12-04', 'Google Ads: căutarea locală TM și AR nu mai apare pe numele altor saloane (eva salon, lovely skin, epilux…) și pe căutări fără legătură', ['24599056459', '24593428316'].flatMap((c) => GADS_NEG_WORDS.map((text) => ({ campaignCriterionOperation: { create: { campaign: 'customers/{cid}/campaigns/' + c, negative: true, keyword: { text, matchType: 'PHRASE' } } } }))));
 const GADS_LOCAL = require('./gads-local').jobs();
 const GADS_STRENGTH = gx('gads-strength-2026-12-03', 'Google Ads: PMax primește titlurile lungi și descrierile care lipseau (puterea reclamelor era „slabă”), căutarea din Timișoara până la 9 lei pe clic (pierdea 30% din afișări la licitație)', GX.strengthOps());
 // 3.12 evening, George in Google Ads (the Arad HIFU ad „Nesatisfăcător”, „Apelează-ne” to an old number, the laser ad with no
@@ -1643,6 +1646,7 @@ const JOBS = [
   ...GADS_LOCAL,
   GADS_LOCAL_CLICKS,
   GADS_AR_WIDE,
+  GADS_NEG_LOCAL,
   GADS_STRENGTH,
   GADS_FIX_CALL,
   GADS_FIX_ADS,
