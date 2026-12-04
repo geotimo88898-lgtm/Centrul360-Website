@@ -55,6 +55,22 @@
   // read with the page: nothing more is asked of a live visitor)
   var TWO0 = BASE === '/v2/';
   var twoOn = function () { return TWO0 || !!(D && D.terms && D.terms.two); };
+  // the gift for paying online, by what the cart's treatments cost (George, 4.12; the same steps as api/_lib/pay-two.js GIFTS, its
+  // value the catalog's list price): the facial massage, BioLifting from 300 lei, Tratament intensiv antirid from 900 lei
+  var GIFTS2 = [[900, 'antirid', 'Tratament intensiv antirid', 'Tratament antirid'], [300, 'biolifting', 'BioLifting, o zonă', 'BioLifting, o zonă'], [0, 'masaj-facial', 'Masaj facial clasic', 'masaj facial']];
+  function giftOf(g) { var p = byId(g[1]); return { at: g[0], id: g[1], name: g[2], short: g[3], full: p && p.full ? p.full : 0 }; }
+  function giftAt(sum) { for (var i = 0; i < GIFTS2.length; i++) if (sum >= GIFTS2[i][0]) return giftOf(GIFTS2[i]); return giftOf(GIFTS2[GIFTS2.length - 1]); }
+  function giftNext(sum) { for (var i = GIFTS2.length - 1; i >= 0; i--) if (GIFTS2[i][0] > sum) return giftOf(GIFTS2[i]); return null; }
+  // what the cart's treatments cost (the Card de Sărbători apart, the extra for more taken off), as the server counts it
+  function tlSum(tl, x) { return tl.reduce(function (s, y) { return s + y.pr * y.qty; }, 0) - ((x && x.off) || 0); }
+  var giftBadge = function (g) { return g.id === 'masaj-facial' ? '🎁 + masaj facial CADOU' : '🎁 + CADOU ' + g.short + (g.full ? ', valoare ' + lei(g.full) : ''); };
+  var giftWords = function (g) { return 'CADOU ' + g.name + (g.full ? ' (valoare ' + lei(g.full) + ')' : ''); };
+  // the cart's line under the total: the gift reached now, and what brings the next one
+  function giftLine(t) {
+    if (!twoOn() || !bfOn() || !t.tl.length) return '';
+    var sum = tlSum(t.tl, t.x), g = giftAt(sum), nx = giftNext(sum);
+    return '<b>🎁 La plata online: ' + esc(giftWords(g)) + '</b>' + (nx ? '<small>Mai adaugi ' + lei(Math.ceil(nx.at - sum)) + ' și primești ' + esc(giftWords(nx)) + '.</small>' : '');
+  }
   var OFFERS = BASE + 'oferte';
   var END0 = '2026-12-06T21:59:59.000Z'; // the server's end (api/_lib/shop.js BF.end); the timer starts with it, the server's word replaces it
   var ADDR = { 'Timișoara': 'Str. Bucegi 7, Timișoara', Arad: 'Str. Ioan Alexandru 16-18, Arad' };
@@ -2026,6 +2042,8 @@
     set('[data-t-full]', lei(t.full)); set('[data-t-saved]', '-' + lei(t.full - t.sub)); set('[data-t-amount]', lei(t.amount)); set('[data-t-save]', 'Economisești ' + lei(t.saved));
     var xr = $('[data-t-x]', el), nx = $('[data-t-nx]', el), w = xNext(t.x);
     if (xr) { xr.hidden = !(t.x.off > 0); $('[data-t-xl]', xr).textContent = xLab(t.x); if (t.x.off > 0) roll($('[data-t-xv]', xr), '-' + lei(t.x.off)); }
+    // (the gift for paying online, the two ways, 4.12)
+    var gl = $('[data-t-g]', el); if (gl) { var gh = giftLine(t); if (gl.innerHTML !== gh) gl.innerHTML = gh; gl.hidden = !gh; }
     if (nx) {
       var hv = xHave(t.x), na = $('[data-t-nxa]', nx), nb = $('[data-t-nxb]', nx);
       nx.hidden = !hv && !w;
@@ -2096,7 +2114,8 @@
         '<div class="sv" data-t-x' + (t.x.off > 0 ? '' : ' hidden') + '><span data-t-xl>' + esc(xLab(t.x)) + '</span><span data-t-xv>-' + lei(t.x.off) + '</span></div>' +
         '<div class="tot"><span>Total</span><b data-t-amount>' + lei(t.amount) + '</b></div></div>') +
       (t.saved > 0 ? '<p class="sh-save">' + I.tag + '<span data-t-save>Economisești ' + lei(t.saved) + '</span></p>' : '') +
-      '<p class="sh-fine">' + (onlyCard ? 'Plata online, cu cardul bancar. Cardul de Sărbători îți vine pe WhatsApp după plată.' : (twoOn() && !t.cards.length ? 'Plătești online sau la clinică, același preț.' + (bfOn() ? ' Online primești cadou un masaj facial.' : '')
+      (onlyCard ? '' : '<p class="sh-gnext" data-t-g' + (giftLine(t) ? '>' + giftLine(t) : ' hidden>') + '</p>') +
+      '<p class="sh-fine">' + (onlyCard ? 'Plata online, cu cardul bancar. Cardul de Sărbători îți vine pe WhatsApp după plată.' : (twoOn() && !t.cards.length ? 'Plătești online sau la clinică, același preț.' + (bfOn() ? ' Online primești și un cadou.' : '')
         : 'Plata doar online, cu cardul. Programarea se confirmă după plată.' + (t.cards.length && !mixOn() ? ' Cardul de Sărbători îl plătești imediat după.' : ''))) + '</p>';
     if (window.C360Arrows) window.C360Arrows(el);
     if (onlyCard) thumbAll();
@@ -2462,6 +2481,8 @@
     // the two ways (4.12): not with the deposit, nor with the Card de Sărbători paid in the same payment (it is paid online). Both
     // ways in sight on a phone: what she booked in one row (the day, the hour, the clinic, what), the address on the done screen
     var two = twoOn() && !dep && !mix;
+    // its gift for paying online, by the treatments' sum (4.12)
+    var gift2 = giftAt(tlSum(pl.filter(function (x) { return !x.p.card; }), px0));
     el.innerHTML = (two ? '<div class="sh-sum sh-card sh-sum1"><div><i>' + I.cal + '</i><span><b>' + esc(nice(S.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(S.time) + '</b><small>' + ws.map(esc).join(', ') + ' · ' + (S.visit === 'consult' ? 'Consultația gratuită · ' : '') + 'Centrul360 ' + esc(S.city) + '</small></span></div></div>'
       : '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(S.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(S.time) + '</b><small>' + (S.visit === 'consult' ? 'Consultația gratuită, 30 min' : 'Prima ședință') + ' · Centrul360 ' + esc(S.city) + '</small></span></div>' +
       '<div><i>' + I.bag + '</i><span><b>' + ws.map(esc).join('<br>') + '</b><small>' + esc(ADDR[S.city]) + '</small></span></div></div>') +
@@ -2490,7 +2511,7 @@
         var me = null; try { me = JSON.parse(localStorage.getItem('c360-book-me') || 'null'); } catch (e) { /* none */ }
         P.open({
           kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el), payText: two ? 'Plătesc online acum →' : 'Rezervă oferta →',
-          payGift: two && bfOn() ? '🎁 + masaj facial CADOU' : '',
+          payGift: two && bfOn() ? giftBadge(gift2) : '',
           alt: two ? { text: 'Rezerv acum, plătesc la clinică', note: 'Același preț, ' + lei(t.amount) + ', îl plătești la clinică.', busy: 'Rezerv…', onTap: function (c) {
             var o = { orderId: c.orderId, key: c.key, title: ws.join(' · ') };
             payPost({ action: 'trace', orderId: c.orderId, key: c.key, step: 'clinic', code: 'pick' });
@@ -2516,7 +2537,7 @@
             if (S.payRun !== mine) return;
             // a 990 lei deposit paid after the whole sum was refused (c360-pay.js, George 29.11): the rest is said, at the clinic
             var paidAmt = Number(r.amount) || 0, restAfter = paidAmt > 0 && paidAmt < t.amount ? Math.round((t.amount - paidAmt) * 100) / 100 : 0;
-            S.paid = { amount: r.amount || (dep ? DEPOSIT : t.amount), rest: dep ? rest : restAfter, confirmed: r.confirmed, date: S.date, time: S.time, city: S.city, lines: ws, visit: S.visit, orderId: r.orderId, key: r.key, gift: twoOn() && !dep && bfOn() };
+            S.paid = { amount: r.amount || (dep ? DEPOSIT : t.amount), rest: dep ? rest : restAfter, confirmed: r.confirmed, date: S.date, time: S.time, city: S.city, lines: ws, visit: S.visit, orderId: r.orderId, key: r.key, gift: two && bfOn() ? gift2 : null };
             S.hold = null; S.cart = mix ? [] : S.cart.filter(function (l) { return cardTier(l.id); }); save(); S.time = ''; S.days = null; daysKey = '';
             go('done'); changed(); repaintAll();
           },
@@ -2597,7 +2618,7 @@
       '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(p.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(p.time) + '</b><small>' + (p.visit === 'consult' ? 'Consultația gratuită' : 'Prima ședință') + '</small></span></div>' +
       '<div><i>' + I.bag + '</i><span><b>' + lei(p.amount) + (p.rest > 0 ? ' avans, plătit online' : ', plătit online') + '</b><small>' + (p.rest > 0 ? 'Restul de ' + lei(p.rest) + ' îl plătești la clinică.<br>' : '') + p.lines.map(esc).join('<br>') + '</small></span></div>' +
       // the gift for paying online (the two ways, 4.12; api/_lib/pay-two.js): on her booking, said here
-      (p.gift ? '<div class="sh-gift"><i aria-hidden="true">🎁</i><span><b>Masaj facial clasic</b><small>Cadoul tău pentru plata online, la prima vizită</small></span><em>Gratuit</em></div>' : '') +
+      (p.gift ? '<div class="sh-gift"><i aria-hidden="true">🎁</i><span><b>' + esc(p.gift.name) + '</b><small>Cadoul tău pentru plata online' + (p.gift.full ? ', valoare ' + lei(p.gift.full) : '') + '</small></span><em>Gratuit</em></div>' : '') +
       '<div><i>' + I.pin + '</i><span><b>Centrul360 ' + esc(p.city) + '</b><small>' + esc(ADDR[p.city]) + ' · <a href="' + MAPS[p.city] + '" target="_blank" rel="noopener">Vezi pe hartă</a></small></span></div></div>' +
       (left ? '<div class="sh-cdnext sh-card"><b>Mai ai în coș: ' + esc(left.p.name) + '</b><small>Plătești ' + lei(left.p.price) + '. Primești ' + lei(left.p.get) + ' pe tratamente.</small></div>' : '') +
       '<div data-up></div></div>';

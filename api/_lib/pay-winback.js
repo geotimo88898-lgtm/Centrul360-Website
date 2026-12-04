@@ -207,10 +207,14 @@ async function checkoutOf(o) {
   if (!lines.length) lines.push({ name: what(o), full: Number(o.full) > Number(o.amount) ? o.full : 0, price: o.amount });
   let giftFull = GIFT.full;
   try { const g = require('./shop').catalog(o.city || 'Timișoara').find((p) => p.id === GIFT.id); if (g && g.full) giftFull = g.full; } catch (e) { /* the list's price above */ }
-  const full = lines.reduce((s, l) => s + (Number(l.full) || Number(l.price) || 0), 0) + giftFull;
-  // (the gift for paying online, the pay step with two ways, George 4.12: api/_lib/pay-two.js; the same massage, once)
-  const byMsg = giftFor(await load(), o.phone), giftOn = byMsg || (await require('./pay-two').giftAhead(o).catch(() => false));
-  return { lines, gift: { name: GIFT.name, full: giftFull }, amount: Number(o.amount), saved: Math.max(0, full - Number(o.amount)), city: o.city || '', hour, kind: o.kind, giftOn, giftBy: giftOn ? (byMsg ? 'msg' : 'online') : '', parts: partsView(o) };
+  // (the gift for paying online, the pay step with two ways, George 4.12: api/_lib/pay-two.js, by the cart's sum; one gift, the
+  // higher of the message's massage and the online one)
+  const byMsg = giftFor(await load(), o.phone), online = await require('./pay-two').giftAhead(o).catch(() => null);
+  const useOnline = !!online && !(byMsg && !(Number(online.full) > giftFull));
+  const gift = useOnline ? { name: online.name + (online.note ? ' (' + online.note + ')' : ''), full: online.full || giftFull } : { name: GIFT.name, full: giftFull };
+  const giftOn = byMsg || useOnline;
+  const full = lines.reduce((s, l) => s + (Number(l.full) || Number(l.price) || 0), 0) + (giftOn ? gift.full : giftFull);
+  return { lines, gift, amount: Number(o.amount), saved: Math.max(0, full - Number(o.amount)), city: o.city || '', hour, kind: o.kind, giftOn, giftBy: giftOn ? (useOnline ? 'online' : 'msg') : '', parts: partsView(o) };
 }
 // a sum above 990 lei is paid in parts, one after another (George, 28.11: „vreau totul acum, 1000+”): the part due now, what
 // is paid and what is left (an order whose page was made for the whole sum before the parts gets its parts at the tap, go())
@@ -252,7 +256,7 @@ function pageHtml(c, w, name) {
     '.help{margin:22px 0 0;text-align:center;font-size:14px;color:var(--tx2)}.help a{color:var(--teal2);font-weight:600}</style></head><body><main>' +
     '<p class="logo">CENTRUL360</p>' +
     '<h1>' + (name ? esc(first(name)) + ', comanda ta' : 'Comanda ta') + ' e salvată</h1>' +
-    '<p class="lead">' + (c.giftOn ? 'Totul e cum ai lăsat-o, plus un masaj facial cadou. Plătești și e gata.' : 'Totul e cum ai lăsat-o. Plătești și e gata.') + '</p>' +
+    '<p class="lead">' + (c.giftOn ? 'Totul e cum ai lăsat-o, plus ' + (c.giftBy === 'online' ? esc(c.gift.name) + ' cadou' : 'un masaj facial cadou') + '. Plătești și e gata.' : 'Totul e cum ai lăsat-o. Plătești și e gata.') + '</p>' +
     '<div class="card"><ul>' + c.lines.map(row).join('') + gift + '</ul>' +
     '<div class="tot"><span>Total</span><b>' + lei(c.amount) + '</b></div>' + (c.saved > 0 ? '<div class="sv">Economisești ' + lei(c.saved) + '</div>' : '') + '</div>' +
     (c.city ? '<p class="meta">' + esc(c.city) + (c.hour ? ' · ' + esc(c.hour) + ' (o confirmăm după plată)' : ' · ora o alegi cu noi după plată, te sunăm') + '</p>' : '') +
@@ -261,7 +265,7 @@ function pageHtml(c, w, name) {
       : 'Plătești acum totul în ' + pt.count + ' tranșe, una după alta: ' + pt.amounts.map(leiX).join(' + ') + '.') +
       ' După fiecare tranșă, revino la acest link pentru următoarea.</p>' : '') +
     '<a class="b" href="/api/pay-go?w=' + esc(w) + '&amp;go=1">Plătesc ' + (pt ? 'tranșa ' + pt.n + ' din ' + pt.count + ' · ' + leiX(pt.amount) : lei(c.amount)) + '</a>' +
-    '<ul class="tr"><li>Plată securizată prin myPOS, cu cardul</li><li>Prețul rămâne cel din coș</li>' + (c.giftOn ? '<li>' + (c.giftBy === 'online' ? 'Masajul facial e cadou la plata online' : 'Masajul facial cadou e valabil pentru plățile de azi') + '</li>' : '') + '</ul>' +
+    '<ul class="tr"><li>Plată securizată prin myPOS, cu cardul</li><li>Prețul rămâne cel din coș</li>' + (c.giftOn ? '<li>' + (c.giftBy === 'online' ? esc(c.gift.name) + ': cadou la plata online' : 'Masajul facial cadou e valabil pentru plățile de azi') + '</li>' : '') + '</ul>' +
     '<p class="help">O întrebare sau o problemă cu cardul? <a href="https://wa.me/' + wa + '">Scrie-ne pe WhatsApp</a></p>' +
     '</main></body></html>';
 }
@@ -301,19 +305,25 @@ async function go(id) {
 // ---- the gift, on her payment (api/_lib/pay.js markPaid): any order of a phone that got the message, paid the same day as
 // that message. Once per order: the order carries it, her booking's note says it, the desk hears it.
 // Also (the pay step with two ways, George 4.12 ~13:10, api/_lib/pay-two.js): a cart paid online while the site's offer runs,
-// on the new step; the same massage, never two (the order's gift is set once, whichever reason comes first)
+// on the new step, by its sum (api/_lib/pay-two.js GIFTS); never two: the higher one (the order's gift is set once)
 async function onPaid(orderId) {
   const P = require('./pay');
   const { data: o } = await P.readOrder(orderId);
   if (!o || o.status !== 'paid' || o.test || o.gift) return null;
   const doc = await load();
   const k = p9(o.phone);
-  const byMsg = !!k && doc.sent.some((x) => x.p9 === k) && giftFor(doc, o.phone, Date.parse(o.paidAt) || Date.now());
-  const online = !byMsg && (await require('./pay-two').giftOn(o).catch(() => false));
+  const msg = !!k && doc.sent.some((x) => x.p9 === k) && giftFor(doc, o.phone, Date.parse(o.paidAt) || Date.now());
+  // the online one by the cart's sum (George 4.12: the massage, BioLifting from 300 lei, Tratament intensiv antirid from 900); with the
+  // message's massage too, the higher one
+  const og = await require('./pay-two').giftOn(o).catch(() => null);
+  const online = !!og && !(msg && !(Number(og.full) > GIFT.full));
+  const byMsg = msg && !online;
   if (!byMsg && !online) return null;
+  const g = online ? og : { name: GIFT.name, full: GIFT.full };
+  const gname = g.name + (g.note ? ' (' + g.note + ')' : '');
   const day = byMsg ? sentDay(doc, o.phone) : dayRO(Date.parse(o.paidAt) || Date.now());
-  const text = 'CADOU: ' + GIFT.name + (byMsg ? ' (mesajul de pe WhatsApp, ' : ' (plata online pe site, ') + day.slice(8, 10) + '.' + day.slice(5, 7) + ')';
-  const saved = await P.setGift(o.id, { name: GIFT.name, why: (byMsg ? 'winback-' : 'online-') + day, at: nowISO() });
+  const text = 'CADOU: ' + gname + (byMsg ? ' (mesajul de pe WhatsApp, ' : ' (plata online pe site, ' + (g.full ? 'valoare ' + g.full + ' lei, ' : '')) + day.slice(8, 10) + '.' + day.slice(5, 7) + ')';
+  const saved = await P.setGift(o.id, Object.assign({ name: gname, why: (byMsg ? 'winback-' : 'online-') + day, at: nowISO() }, online ? { id: g.id, zone: g.zone || '', full: g.full || 0 } : {}));
   if (!saved) return null;
   // her booking (the held hour placed by the payment, or the booking she paid)
   let apptId = '';
@@ -324,14 +334,15 @@ async function onPaid(orderId) {
     for (let round = 0; round < 4; round++) {
       const { data: appts, etag } = await store.readJSONTagged('data/appointments.json', []);
       const a = appts.find((x) => x && x.id === apptId);
-      if (!a || String(a.note || '').includes('CADOU: ' + GIFT.name)) break;
+      if (!a || String(a.note || '').includes('CADOU: ' + gname)) break;
       a.note = clip([a.note, text].filter(Boolean).join(' · '), 600);
       if (await store.writeJSONIf('data/appointments.json', appts, etag)) break;
     }
   }
   const d2 = await load(); d2.gifts.push(Object.assign({ p9: k, id: o.id, at: nowISO() }, online ? { by: 'online' } : {})); await writeJSON(KEY, d2, { quiet: true });
-  await P.ringDesk(o, '🎁 CADOU MASAJ FACIAL', (o.name || 'Clienta') + ' a plătit ' + what(o) + (byMsg ? ' după mesajul de azi' : ' online, pe site') + ': îi dăm cadou un masaj facial. ' + (apptId ? 'E trecut în nota programării ei.' : 'Trece-l la programarea ei.'), { tone: 'good', go: apptId ? 'programari' : 'incasari' });
-  return { gift: true, appt: !!apptId, ...(online ? { online: true } : {}) };
+  const massage = !online || g.id === 'masaj-facial';
+  await P.ringDesk(o, massage ? '🎁 CADOU MASAJ FACIAL' : '🎁 CADOU ' + g.short.toUpperCase(), (o.name || 'Clienta') + ' a plătit ' + what(o) + (byMsg ? ' după mesajul de azi' : ' online, pe site') + ': îi dăm cadou ' + (massage ? 'un masaj facial' : gname + (g.full ? ', valoare ' + g.full + ' lei' : '')) + '. ' + (apptId ? 'E trecut în nota programării ei.' : 'Trece-l la programarea ei.'), { tone: 'good', go: apptId ? 'programari' : 'incasari' });
+  return { gift: true, appt: !!apptId, name: gname, ...(online ? { online: true } : {}) };
 }
 
 // ---- one order, by hand (Admin → Site → Comenzi și plăți, the owner's „Trimite mesaj”, 27.11): the same message to her phone,

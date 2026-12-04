@@ -117,7 +117,7 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
   rung.length = 0;
   const r1 = await W.onPaid(g1.id);
   check('gift: a preview cart paid online gets the facial massage', r1 && r1.gift && r1.online && get(g1.id).gift && get(g1.id).gift.name === 'Masaj facial clasic' && /^online-2026-12-04$/.test(get(g1.id).gift.why), { r1, g: get(g1.id).gift });
-  check('gift: written in her booking\'s note', /CADOU: Masaj facial clasic \(plata online pe site, 04\.12\)/.test(appt(g1.id).note), appt(g1.id).note);
+  check('gift: written in her booking\'s note', /CADOU: Masaj facial clasic \(plata online pe site, valoare 160 lei, 04\.12\)/.test(appt(g1.id).note), appt(g1.id).note);
   check('gift: the desk hears „🎁 CADOU MASAJ FACIAL”', rung.length === 1 && /^🎁 CADOU MASAJ FACIAL/.test(rung[0].title) && /online, pe site/.test(rung[0].text), rung);
   check('gift: counted with the others, marked online', (await W.load()).gifts.some((x) => x.id === g1.id && x.by === 'online'));
   rung.length = 0;
@@ -149,10 +149,42 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
   const g7h = await hold({ time: '18:00', page: '/v2/oferte' });
   const g7 = order('C360-twogift7', { ref: g7h.id, phone: '0700000617' });
   const c7 = await W.checkoutOf(g7);
-  check('her saved checkout: the massage shown on a preview cart, its own words', c7.giftOn === true && c7.giftBy === 'online' && /Masajul facial e cadou la plata online/.test(W.pageHtml(c7, 'w', 'Ana')) && /Gratuit/.test(W.pageHtml(c7, 'w', 'Ana')), c7);
+  check('her saved checkout: the massage shown on a preview cart, its own words', c7.giftOn === true && c7.giftBy === 'online' && /Masaj facial clasic: cadou la plata online/.test(W.pageHtml(c7, 'w', 'Ana')) && /Gratuit/.test(W.pageHtml(c7, 'w', 'Ana')), c7);
   const g8h = await hold({ time: '18:00', date: '2026-12-07', page: '/oferte' });
   const c8 = await W.checkoutOf(order('C360-twogift8', { ref: g8h.id, phone: '0700000618' }));
   check('her saved checkout: nothing on a live page\'s cart (until LIVE)', c8.giftOn === false, c8);
+
+  // ---- the gift by the cart's sum (George 4.12): the massage, „BioLifting, o zonă” from 300 lei, Tratament intensiv antirid from
+  // 900 lei; its value the site's own list price; one gift, the higher one
+  const gf = (n) => T.giftFor(n, 'Arad');
+  check('tiers: under 300 the massage (160), 300+ BioLifting one zone (170), 900+ the anti-wrinkle treatment (370), list prices', gf(190).id === 'masaj-facial' && gf(190).full === 160 && gf(299.99).id === 'masaj-facial' && gf(300).id === 'biolifting' && gf(300).name === 'BioLifting, o zonă' && gf(397).full === 170 && gf(899).id === 'biolifting' && gf(900).id === 'antirid' && gf(1020).name === 'Tratament intensiv antirid' && gf(1020).full === 370, [gf(190), gf(397), gf(1020)]);
+  const tier = async (id, price, time, phone) => { const h = await hold({ time, date: '2026-12-09', page: '/v2/oferte', svc: { id: 'custom', title: 'Prima ședință · comandă online: X', price, old: price * 2, minutes: 45, cat: 'faciale', treatment: 'hifu' } }); return paid(id, h, { phone, amount: price, full: price * 2 }); };
+  const t1 = await tier('C360-twotier1', 397, '10:00', '0700000621');
+  rung.length = 0;
+  const rt1 = await W.onPaid(t1.id);
+  check('tiers: a 397 lei cart gets „BioLifting, o zonă”, valued 170, on the order, the note and at the desk', rt1 && rt1.online && get(t1.id).gift.name === 'BioLifting, o zonă' && get(t1.id).gift.id === 'biolifting' && get(t1.id).gift.full === 170 &&
+    /CADOU: BioLifting, o zonă \(plata online pe site, valoare 170 lei, 04\.12\)/.test(appt(t1.id).note) && rung.length === 1 && /^🎁 CADOU BIOLIFTING, O ZONĂ/.test(rung[0].title) && /BioLifting, o zonă, valoare 170 lei/.test(rung[0].text), { g: get(t1.id).gift, note: appt(t1.id).note, r: rung[0] });
+  const t2 = await tier('C360-twotier2', 1020, '11:00', '0700000622');
+  await W.onPaid(t2.id);
+  check('tiers: a 1.020 lei cart gets the anti-wrinkle treatment, valued 370', get(t2.id).gift.name === 'Tratament intensiv antirid (1 ședință, 60 min)' && get(t2.id).gift.full === 370 && /CADOU: Tratament intensiv antirid \(1 ședință, 60 min\) \(plata online pe site, valoare 370 lei/.test(appt(t2.id).note), { g: get(t2.id).gift, n: appt(t2.id).note });
+  // the recovery message's massage and a 397 lei cart: one gift, the higher (BioLifting)
+  const t3 = await tier('C360-twotier3', 397, '12:00', '0700000623');
+  const d3 = await W.load(); d3.sent.push({ p9: '700000623', id: t3.id, at: new Date(NOW - 3600e3).toISOString(), by: 'rapid' }); mem.set(W.KEY, d3);
+  await W.onPaid(t3.id);
+  check('tiers: with the recovery message\'s massage too, only the higher gift', get(t3.id).gift.name === 'BioLifting, o zonă' && /^online-/.test(get(t3.id).gift.why) && (await W.onPaid(t3.id)) === null && (await W.load()).gifts.filter((x) => x.id === t3.id).length === 1, get(t3.id).gift);
+  const tA = await tier('C360-twotier4', 1020, '13:00', '0700000624');
+  const D2 = await PO.detail(tA.id).catch(() => null);
+  await W.onPaid(tA.id);
+  const D3 = await PO.detail(tA.id);
+  check('tiers: the admin order shows the gift „Gratuit” with its value', D3.lines.some((l) => l.gift && l.price === 0 && l.full === 370 && /Tratament intensiv antirid/.test(l.name)), D3.lines);
+  // her saved checkout before paying: the gift of her sum
+  const t5h = await hold({ time: '14:00', date: '2026-12-09', page: '/v2/oferte', svc: { id: 'custom', title: 'X', price: 397, old: 794, minutes: 45 } });
+  const c5 = await W.checkoutOf(order('C360-twotier5', { ref: t5h.id, phone: '0700000625', amount: 397 }));
+  check('tiers: her saved checkout shows „BioLifting, o zonă” Gratuit, valued 170', c5.giftOn && c5.giftBy === 'online' && c5.gift.name === 'BioLifting, o zonă' && c5.gift.full === 170 && /BioLifting, o zonă/.test(W.pageHtml(c5, 'w', 'Ana')), c5.gift);
+  // the page: the same steps as the server, the badge, the nudge
+  const SJ0 = fs.readFileSync(path.join(__dirname, '..', 'v2', 'shop.js'), 'utf8');
+  check('page: the same steps and names as the server', /\[900, 'antirid', 'Tratament intensiv antirid', 'Tratament antirid'\], \[300, 'biolifting', 'BioLifting, o zonă', 'BioLifting, o zonă'\], \[0, 'masaj-facial', 'Masaj facial clasic'/.test(SJ0) && T.GIFTS.map((g) => g.at + g.id).join() === '900antirid,300biolifting,0masaj-facial');
+  check('page: the badge with its value, the cart\'s next step', /'🎁 \+ CADOU ' \+ g\.short \+ \(g\.full \? ', valoare ' \+ lei\(g\.full\)/.test(SJ0) && /Mai adaugi ' \+ lei\(Math\.ceil\(nx\.at - sum\)\) \+ ' și primești '/.test(SJ0));
 
   // ---- Admin → Site: the bookings at the clinic apart, the gifts online counted
   mem.set(P.INDEX, [oL, oP, oP2, g1].map((o) => ({ id: o.id, at: o.createdAt, kind: o.kind })));
@@ -167,7 +199,7 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
   // ---- the page (v2/shop.js, c360-pay.js): the two ways only where TWO is on
   const SJ = fs.readFileSync(path.join(__dirname, '..', 'v2', 'shop.js'), 'utf8'), CP = fs.readFileSync(path.join(__dirname, '..', 'c360-pay.js'), 'utf8');
   check('page: the two ways on the preview, or by the server\'s word with the catalog', /var TWO0 = BASE === '\/v2\/';/.test(SJ) && /TWO0 \|\| !!\(D && D\.terms && D\.terms\.two\)/.test(SJ) && /require\('\.\/pay-two'\)\.LIVE \? \{ two: true \} : \{\}/.test(fs.readFileSync(lib('shop.js'), 'utf8')));
-  check('page: the online button, its gift, the clinic\'s way', /payText: two \? 'Plătesc online acum →'/.test(SJ) && /payGift: two && bfOn\(\) \? '🎁 \+ masaj facial CADOU'/.test(SJ) && /text: 'Rezerv acum, plătesc la clinică'/.test(SJ) && /action: 'clinic', orderId: c\.orderId, key: c\.key, chosen: true/.test(SJ));
+  check('page: the online button, its gift, the clinic\'s way', /payText: two \? 'Plătesc online acum →'/.test(SJ) && /payGift: two && bfOn\(\) \? giftBadge\(gift2\)/.test(SJ) && /'🎁 \+ masaj facial CADOU'/.test(SJ) && /text: 'Rezerv acum, plătesc la clinică'/.test(SJ) && /action: 'clinic', orderId: c\.orderId, key: c\.key, chosen: true/.test(SJ));
   check('page: not with the deposit or the card paid together', /var two = twoOn\(\) && !dep && !mix;/.test(SJ));
   check('c360-pay: the gift and the second way only when given', /o\.payGift \?/.test(CP) && /o\.alt && o\.alt\.text \?/.test(CP) && /data-cp-alt/.test(CP));
   check('page: no long dash in the new words', ![SJ, CP, fs.readFileSync(lib('pay-two.js'), 'utf8')].some((x) => /[–—]/.test(x)));

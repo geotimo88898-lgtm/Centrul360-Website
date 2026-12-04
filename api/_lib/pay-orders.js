@@ -203,7 +203,7 @@ async function detail(id) {
     .map((x) => ({ id: x.id, at: x.createdAt, title: clean(x.title), amount: r2(x.amount), state: STATE[stateOf(x, false)] }));
   return {
     // (the gift given with it, the massage: its own line, „Gratuit”)
-    row, steps, source: sourceOf(o), lines: (c ? c.lines : []).concat(o.gift ? [{ name: '🎁 ' + o.gift.name, full: c && c.gift ? c.gift.full : W.GIFT.full, price: 0, gift: true }] : []), hour: c ? c.hour : '', giftToday: ph.giftToday, others, booking,
+    row, steps, source: sourceOf(o), lines: (c ? c.lines : []).concat(o.gift ? [{ name: '🎁 ' + o.gift.name, full: Number(o.gift.full) > 0 ? o.gift.full : c && c.gift ? c.gift.full : W.GIFT.full, price: 0, gift: true }] : []), hour: c ? c.hour : '', giftToday: ph.giftToday, others, booking,
     pay: { provider: o.provider === 'requests' ? 'Pagină de plată myPOS' : 'Formularul de card myPOS', hasPage: !!(o.request && o.request.code), bonus: o.bonusText || '', consent: !!o.consent },
     message: row.canMsg ? W.TPL.body.replace('{prenume}', String(o.name || '').trim().split(/\s+/)[0] || 'dragă').replace('{serviciu}', clean(o.title).slice(0, 60) || 'comanda ta') : '',
   };
