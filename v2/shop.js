@@ -51,8 +51,10 @@
   var BASE = /^\/v2\//.test(location.pathname) ? '/v2/' : '/';
   // the pay step with two ways (George, 4.12 ~13:10: „pune în față rezervarea cu plata la clinică și dă ceva în plus pentru plata
   // online”; api/_lib/pay-two.js): „Plătesc online acum →” with „🎁 + masaj facial CADOU”, and under it „Rezerv acum, plătesc la
-  // clinică”, both at the offer price. On the /v2/ preview; on every page once the server says so (/api/pay?status=1, two)
-  var TWO = BASE === '/v2/';
+  // clinică”, both at the offer price. On the /v2/ preview; on every page once the server says so (the catalog's terms.two,
+  // read with the page: nothing more is asked of a live visitor)
+  var TWO0 = BASE === '/v2/';
+  var twoOn = function () { return TWO0 || !!(D && D.terms && D.terms.two); };
   var OFFERS = BASE + 'oferte';
   var END0 = '2026-12-06T21:59:59.000Z'; // the server's end (api/_lib/shop.js BF.end); the timer starts with it, the server's word replaces it
   var ADDR = { 'Timișoara': 'Str. Bucegi 7, Timișoara', Arad: 'Str. Ioan Alexandru 16-18, Arad' };
@@ -1468,8 +1470,6 @@
     }
     if (sheetOn) { go(step || 'cart'); return; }
     sheetOn = true; sheetFrom = from || null; S.keep = {}; S.zkeep = {};
-    // (the two ways switched on for every page: the cart's words follow, 4.12)
-    if (!TWO) payScript().then(function (P) { return P.status ? P.status() : null; }).then(function (st) { if (st && st.two && !TWO) { TWO = true; if (sheetOn && S.step === 'cart') paneCart(); } }, function () {});
     bar();
     document.body.classList.add('sh-lock');
     go(step || 'cart', true);
@@ -2096,7 +2096,7 @@
         '<div class="sv" data-t-x' + (t.x.off > 0 ? '' : ' hidden') + '><span data-t-xl>' + esc(xLab(t.x)) + '</span><span data-t-xv>-' + lei(t.x.off) + '</span></div>' +
         '<div class="tot"><span>Total</span><b data-t-amount>' + lei(t.amount) + '</b></div></div>') +
       (t.saved > 0 ? '<p class="sh-save">' + I.tag + '<span data-t-save>Economisești ' + lei(t.saved) + '</span></p>' : '') +
-      '<p class="sh-fine">' + (onlyCard ? 'Plata online, cu cardul bancar. Cardul de Sărbători îți vine pe WhatsApp după plată.' : (TWO && !t.cards.length ? 'Plătești online sau la clinică, același preț.' + (bfOn() ? ' Online primești cadou un masaj facial.' : '')
+      '<p class="sh-fine">' + (onlyCard ? 'Plata online, cu cardul bancar. Cardul de Sărbători îți vine pe WhatsApp după plată.' : (twoOn() && !t.cards.length ? 'Plătești online sau la clinică, același preț.' + (bfOn() ? ' Online primești cadou un masaj facial.' : '')
         : 'Plata doar online, cu cardul. Programarea se confirmă după plată.' + (t.cards.length && !mixOn() ? ' Cardul de Sărbători îl plătești imediat după.' : ''))) + '</p>';
     if (window.C360Arrows) window.C360Arrows(el);
     if (onlyCard) thumbAll();
@@ -2283,7 +2283,7 @@
       (c ? '<button type="button" class="sh-proof-pic" data-proof aria-label="Mărește rezultatul: ' + esc(c[1]) + '" aria-expanded="false" style="--ar:' + (c[3] / c[4]).toFixed(3) + '"><img src="/brand_asset/catalog/' + c[0] + '-800.webp" alt="Înainte și după: ' + esc(c[1]) + ', ' + esc(c[2]) + '" loading="lazy" decoding="async" width="' + c[3] + '" height="' + c[4] + '"><small><span>Rezultat real</span><span>' + esc(c[1]) + ' · ' + esc(c[2]) + '</span></small></button>' : '') +
       '<div class="sh-proof-t"><p class="sh-proof-r" aria-label="' + r[0] + ' din 5 pe Google, ' + r[1] + ' recenzii, Centrul360 ' + esc(city || 'Timișoara') + '"><span class="st" aria-hidden="true">★★★★★</span><b>' + r[0] + '</b> pe Google · ' + esc(city || 'Timișoara') + '</p>' +
       (good.length ? '<ul>' + good.map(function (g) { return '<li>' + I.check + '<span>' + esc(g) + '</span></li>'; }).join('') + '</ul>' : '') + '</div>' +
-      '<p class="sh-proof-f">' + LOCK + '<span>' + (TWO ? 'Plata online e securizată prin myPOS.' : 'Plată securizată myPOS, doar cu cardul.') + ' Nu poți ajunge? Ne anunți din timp și mutăm ora.</span></p></div>';
+      '<p class="sh-proof-f">' + LOCK + '<span>' + (twoOn() ? 'Plata online e securizată prin myPOS.' : 'Plată securizată myPOS, doar cu cardul.') + ' Nu poți ajunge? Ne anunți din timp și mutăm ora.</span></p></div>';
   }
   // the picture grows into the block where it is, and back (the owner's „Tap. Don't cut. Carry.”)
   function proofZoom(b) {
@@ -2461,7 +2461,7 @@
       '<button type="button" role="radio" class="sh-pm sh-card' + (dep ? '' : ' on') + '" aria-checked="' + !dep + '" data-paymode="full"><i></i><span><b>Plătesc tot acum, ' + lei(t.amount) + '</b><small>La clinică nu mai plătești nimic.</small></span></button></div>' : '';
     // the two ways (4.12): not with the deposit, nor with the Card de Sărbători paid in the same payment (it is paid online). Both
     // ways in sight on a phone: what she booked in one row (the day, the hour, the clinic, what), the address on the done screen
-    var two = TWO && !dep && !mix;
+    var two = twoOn() && !dep && !mix;
     el.innerHTML = (two ? '<div class="sh-sum sh-card sh-sum1"><div><i>' + I.cal + '</i><span><b>' + esc(nice(S.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(S.time) + '</b><small>' + ws.map(esc).join(', ') + ' · ' + (S.visit === 'consult' ? 'Consultația gratuită · ' : '') + 'Centrul360 ' + esc(S.city) + '</small></span></div></div>'
       : '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(S.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(S.time) + '</b><small>' + (S.visit === 'consult' ? 'Consultația gratuită, 30 min' : 'Prima ședință') + ' · Centrul360 ' + esc(S.city) + '</small></span></div>' +
       '<div><i>' + I.bag + '</i><span><b>' + ws.map(esc).join('<br>') + '</b><small>' + esc(ADDR[S.city]) + '</small></span></div></div>') +
@@ -2516,7 +2516,7 @@
             if (S.payRun !== mine) return;
             // a 990 lei deposit paid after the whole sum was refused (c360-pay.js, George 29.11): the rest is said, at the clinic
             var paidAmt = Number(r.amount) || 0, restAfter = paidAmt > 0 && paidAmt < t.amount ? Math.round((t.amount - paidAmt) * 100) / 100 : 0;
-            S.paid = { amount: r.amount || (dep ? DEPOSIT : t.amount), rest: dep ? rest : restAfter, confirmed: r.confirmed, date: S.date, time: S.time, city: S.city, lines: ws, visit: S.visit, orderId: r.orderId, key: r.key, gift: TWO && !dep && bfOn() };
+            S.paid = { amount: r.amount || (dep ? DEPOSIT : t.amount), rest: dep ? rest : restAfter, confirmed: r.confirmed, date: S.date, time: S.time, city: S.city, lines: ws, visit: S.visit, orderId: r.orderId, key: r.key, gift: twoOn() && !dep && bfOn() };
             S.hold = null; S.cart = mix ? [] : S.cart.filter(function (l) { return cardTier(l.id); }); save(); S.time = ''; S.days = null; daysKey = '';
             go('done'); changed(); repaintAll();
           },

@@ -166,9 +166,9 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
 
   // ---- the page (v2/shop.js, c360-pay.js): the two ways only where TWO is on
   const SJ = fs.readFileSync(path.join(__dirname, '..', 'v2', 'shop.js'), 'utf8'), CP = fs.readFileSync(path.join(__dirname, '..', 'c360-pay.js'), 'utf8');
-  check('page: TWO is the preview, or the server\'s word', /var TWO = BASE === '\/v2\/';/.test(SJ) && /st && st\.two && !TWO/.test(SJ));
+  check('page: the two ways on the preview, or by the server\'s word with the catalog', /var TWO0 = BASE === '\/v2\/';/.test(SJ) && /TWO0 \|\| !!\(D && D\.terms && D\.terms\.two\)/.test(SJ) && /require\('\.\/pay-two'\)\.LIVE \? \{ two: true \} : \{\}/.test(fs.readFileSync(lib('shop.js'), 'utf8')));
   check('page: the online button, its gift, the clinic\'s way', /payText: two \? 'Plătesc online acum →'/.test(SJ) && /payGift: two && bfOn\(\) \? '🎁 \+ masaj facial CADOU'/.test(SJ) && /text: 'Rezerv acum, plătesc la clinică'/.test(SJ) && /action: 'clinic', orderId: c\.orderId, key: c\.key, chosen: true/.test(SJ));
-  check('page: not with the deposit or the card paid together', /var two = TWO && !dep && !mix;/.test(SJ));
+  check('page: not with the deposit or the card paid together', /var two = twoOn\(\) && !dep && !mix;/.test(SJ));
   check('c360-pay: the gift and the second way only when given', /o\.payGift \?/.test(CP) && /o\.alt && o\.alt\.text \?/.test(CP) && /data-cp-alt/.test(CP));
   check('page: no long dash in the new words', ![SJ, CP, fs.readFileSync(lib('pay-two.js'), 'utf8')].some((x) => /[–—]/.test(x)));
 

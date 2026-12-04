@@ -6,7 +6,7 @@
 //   „Rezerv acum, plătesc la clinică”: her hour booked now, unpaid (api/_lib/pay.js shopToClinic), at the OFFER price (the online
 //      price), to pay at the clinic; before this, a clinic booking paid the usual price („reducerea doar online”)
 // PREVIEW FIRST (George wants to see it on his phone): it works only on the /v2/ preview pages (the hold's and the order's page)
-// until LIVE is true. Switching it on for everyone: LIVE = true below, then push (the pages read it from /api/pay?status=1, two).
+// until LIVE is true. Switching it on for everyone: LIVE = true below, then push (the pages read it from the shop's catalog, /api/shop terms.two; /api/pay?status=1 says two as well).
 const LIVE = false;
 
 const PREVIEW = /^\/v2\//;

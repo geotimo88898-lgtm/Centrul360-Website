@@ -386,7 +386,9 @@ function catalog(city, at) {
 async function terms(at) {
   const now = at || Date.now();
   return { now, bf: bfOn(now), end: BF.end, start: BF.start, pct: bfOn(now) ? BF.pct : require('./pay').BONUS_PCT, tiers: await tiers(), needs: NEEDS, impulse: IMPULSE, show: SHOW, epiStock: await epiStock(),
-    extra: { steps: EXTRA.steps.map((s) => s.slice()), cap: EXTRA.cap } };
+    extra: { steps: EXTRA.steps.map((s) => s.slice()), cap: EXTRA.cap },
+    // the pay step with two ways (George, 4.12, api/_lib/pay-two.js), on for every page: the cart's pages read it here
+    ...(require('./pay-two').LIVE ? { two: true } : {}) };
 }
 
 // the cart, priced here. items: [{ id: product id, qty: 1-10, zone }] → { lines, full, amount, saved, main }
