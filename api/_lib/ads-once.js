@@ -1058,6 +1058,12 @@ const FB_WEAK_OFF_0412 = { id: 'meta-weak-off-2026-12-04-am', act: 'act_45024945
 ] };
 // 4.12 ~07:20 Bucharest, George: „hai să pornim și la riduri… alea cu 145 lei”: the HIFU laba gâștei 145 site campaigns
 // (case 23, white layout, stopped 3.12 15:53), Timișoara and Arad, back on at 70 lei/day each
+// 4.12 evening, George: „strict contează să găsim leaduri ieftine”: the cheapest proven lead ad (B3 iPad TM, 17 leads at ~8 lei
+// in 7 days, paused when the money moved to the site) back on, a proven winner recycled
+const B3_BACK = { id: 'meta-b3-back-2026-12-04', act: 'act_4502494523405059', why: 'Video-ul iPad HIFU gușă TM repornit (17 leaduri la ~8 lei în 7 zile), George vrea leaduri ieftine', actions: [
+  { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 70, why: 'buget 70 lei/zi' },
+  { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', status: 'ACTIVE', why: 'câștigătoare dovedită, ~8 lei pe lead' },
+] };
 const O145_BACK = { id: 'meta-o145-back-2026-12-04', act: 'act_4502494523405059', why: 'George: ridurile (HIFU laba gâștei 145) pornite, TM și AR, 70 lei/zi', actions: [
   { campaignId: '120252284814520103', name: 'C360 · TM · HIFU Ochi 145 · site', daily: 70, why: 'buget 70 lei/zi' },
   { campaignId: '120252285065970103', name: 'C360 · AR · HIFU Ochi 145 · site', daily: 70, why: 'buget 70 lei/zi' },
@@ -1625,6 +1631,7 @@ const JOBS = [
   TM_SEZON_OFF,
   FB_WEAK_OFF_0412,
   O145_BACK,
+  B3_BACK,
   SITE_O145_MORE,
   LEADS_O145B,
   TM_HG_UP,
