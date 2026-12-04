@@ -59,7 +59,7 @@ async function hold(req, res, cfg, b) {
   const h = await H.add({ key: crypto.randomBytes(12).toString('hex'), city, svc: { id: svc.id, title: svc.title, price: svc.price, old: svc.old || 0, minutes: svc.minutes, cat: svc.cat || '', treatment: svc.treatment || '' },
     date, time, endTime: B.hhmm(B.toMin(time) + svc.minutes), page: clip(b.page, 120), src: b.src && typeof b.src === 'object' ? b.src : null, cookie: /(^|;\s*)_fbc=fb\./.test(String((req.headers && req.headers.cookie) || '')) ? '_fbc=fb.' : '', // only whether Facebook sent her (sourceOf)
     app: B.appOf(req.headers && req.headers['user-agent']), // only the app whose browser she is in (sourceOf)
-    track: capi.fromRequest(req, b.page) });
+    track: capi.trackFor(req, b.page, capi.adConsent(b)) });
   // two at the same second: the later one gives way
   const again = await H.all();
   const mine = again.find((x) => x.id === h.id);
@@ -250,7 +250,7 @@ module.exports = async (req, res) => {
     if (!B.freeOn(cfg, city, date, svc.minutes, appts.concat(H.asAppts(await H.all()))).includes(time)) { res.status(409).json({ error: 'taken' }); return; }
 
     const placed = await place({ cfg, city, svc, date, time, name, phone, page: b.page, src: b.src, cookie: req.headers && req.headers.cookie, ua: req.headers && req.headers['user-agent'],
-      track: payAmount ? capi.fromRequest(req, b.page) : null, pay, payAmount, viaCheckout, appts, bonus: vb });
+      track: payAmount ? capi.trackFor(req, b.page, capi.adConsent(b)) : null, pay, payAmount, viaCheckout, appts, bonus: vb });
     if (placed.error) { res.status(409).json({ error: placed.error }); return; }
     const { entry, lead } = placed;
     res.status(200).json({ ok: true, appointment: { id: entry.id, date, time, endTime: entry.endTime, nice: nice(date), location: city, treatment: svc.title, ...(viaCheckout ? { payAmount } : {}) } });

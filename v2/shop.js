@@ -2459,7 +2459,7 @@
       return P.ready().then(function (on) {
         if (S.payRun !== mine) return;
         if (!on) { $('[data-pay]', el).innerHTML = '<div class="sh-alert">Plata online nu e pornită încă pe această pagină.</div>'; return; }
-        var holdP = fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'hold', city: S.city, items: t.lines.filter(function (x) { return !x.p.card; }).map(function (x) { return { id: x.p.id, zone: x.zone, qty: x.qty }; }), card: mix ? { tier: totals().cards[0].p.card, qty: 1 } : undefined, deposit: dep, prev: prevHold ? prevHold.id : undefined, prevKey: prevHold ? prevHold.key : undefined, visit: S.visit, date: S.date, time: S.time, page: location.pathname, src: src }) })
+        var holdP = fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'hold', city: S.city, items: t.lines.filter(function (x) { return !x.p.card; }).map(function (x) { return { id: x.p.id, zone: x.zone, qty: x.qty }; }), card: mix ? { tier: totals().cards[0].p.card, qty: 1 } : undefined, deposit: dep, prev: prevHold ? prevHold.id : undefined, prevKey: prevHold ? prevHold.key : undefined, visit: S.visit, date: S.date, time: S.time, page: location.pathname, src: src, adc: window.C360_CONSENT === true ? 1 : 0 }) })
           .then(function (r) { return r.json(); }, function () { return { error: 'net' }; })
           .then(function (d) {
             if (S.payRun !== mine) { if (d && d.hold) fetch('/api/booking', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ release: d.hold.id, key: d.hold.key }) }).catch(function () {}); return Promise.reject({ code: 'gone' }); }

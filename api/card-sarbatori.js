@@ -82,9 +82,11 @@ async function treatments() {
 // address, and what her browser told Meta (fbp, fbc, ip, ua), kept on the order so the payment, confirmed later
 // in myPOS, goes back to Meta as a Purchase of that very click (_lib/card-sarbatori.js confirm)
 // ct: her personal link's token (site-pulse.js, from ?c= of the page she came to), so Admin → Campanii ties the order to her
-function trackOf(req, page, ct) {
-  const rq = capi.fromRequest(req, page);
-  const t = { fbp: rq.fbp, fbc: rq.fbc, ip: rq.ip, ua: rq.ua, url: rq.url };
+// her browser's ids (for Meta's Purchase) only with her „Accept” on the cookie bar (4.12: consent, the page's event_id or adc);
+// the address's tags always (first-party: which ad or campaign brought the order)
+function trackOf(req, page, ct, consent) {
+  const rq = capi.trackFor(req, page, consent);
+  const t = { fbp: rq.fbp, fbc: rq.fbc, ip: rq.ip, ua: rq.ua, url: rq.url, consent: !!consent };
   try {
     const q = new URL(String(page || '')).searchParams;
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'c360_ad'].forEach((k) => { const v = q.get(k); if (v) t[k] = String(v).slice(0, 200); });
@@ -437,7 +439,7 @@ module.exports = async (req, res) => {
 
     // nothing is issued now: the codes come when the payment is confirmed (the owner, 21.11)
     const entry = { id: newId, created: new Date().toISOString(), name, phone, city, tier, qty, amount: payAmount, credit: C.TIERS[tier] * qty, forWho: gift ? 'cadou' : 'eu', disc: (op && op.disc) || (emb && C.isVip(tier)) ? true : undefined, checkout: emb ? { at: new Date().toISOString() } : undefined, leadEv: later && /^[A-Za-z0-9._-]{8,80}$/.test(String(b.event_id || '')) ? String(b.event_id) : undefined,
-      cards: names.map((n) => ({ code: '', recipient: n })), recipient: names[0] || '', status: online ? 'asteptare' : 'rezervat', via: 'site', pay: online ? 'online' : 'clinica', page: clip(b.page, 200), track: trackOf(req, b.page, b.ct),
+      cards: names.map((n) => ({ code: '', recipient: n })), recipient: names[0] || '', status: online ? 'asteptare' : 'rezervat', via: 'site', pay: online ? 'online' : 'clinica', page: clip(b.page, 200), track: trackOf(req, b.page, b.ct, capi.adConsent(b)),
       src: require('./_lib/booking').sourceOf(b.src, req.headers.cookie, req.headers['user-agent']) };
     // where the name on the card comes from (the portal says it): typed on the site; else hers in our files (clients, then
     // leads, the newest first): her greeting and her card's name, nothing asked on WhatsApp; else asked once paid

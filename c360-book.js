@@ -557,7 +557,7 @@
       '<p class="bk-when">' + esc(niceDay(S.date).replace(/^./, (c) => c.toUpperCase())) + ', ora ' + esc(S.time) + '<small>' + esc((S.service || {}).title || '') + ' · Centrul360 ' + esc(S.city) + '</small></p>' +
       '<div data-bk-checkout></div>';
   }
-  const holdBody = () => ({ hold: true, city: S.city, service: S.svc, label: S.svc === 'custom' ? S.label : '', treatment: S.svc === 'custom' && S.pick ? S.pick.treatment || '' : '', date: S.date, time: S.time, page: PAGE, src: SRC });
+  const holdBody = () => ({ hold: true, city: S.city, service: S.svc, label: S.svc === 'custom' ? S.label : '', treatment: S.svc === 'custom' && S.pick ? S.pick.treatment || '' : '', date: S.date, time: S.time, page: PAGE, src: SRC, adc: window.C360_CONSENT === true ? 1 : 0 });
   function releaseHold(beacon) {
     const h = S && S.hold;
     if (!h || S.paid) return;
@@ -697,7 +697,7 @@
     S.busy = true; S.err = ''; paint();
     // one id for this booking's Schedule: the portal gets it (Conversions API) and the pixel too, so Meta counts it once
     const eid = 'bk.' + Date.now().toString(36) + '.' + Math.random().toString(36).slice(2, 10);
-    const booking = { city: S.city, service: S.svc, label: S.svc === 'custom' ? S.label : '', date: S.date, time: S.time, name: S.name, phone: S.phone, consent: true, page: PAGE, src: SRC, event_id: window.C360_CONSENT === true ? eid : '' };
+    const booking = { city: S.city, service: S.svc, label: S.svc === 'custom' ? S.label : '', date: S.date, time: S.time, name: S.name, phone: S.phone, consent: true, page: PAGE, src: SRC, event_id: window.C360_CONSENT === true ? eid : '', adc: window.C360_CONSENT === true ? 1 : 0 };
     if (payable() && S.pay === 'clinic') booking.pay = 'clinic';
     if (S.svc === 'custom' && S.pick && S.pick.treatment) booking.treatment = S.pick.treatment;
     (payOnline() && !S.embed ? startOnlinePay({ offer: S.service, amount: payAmount(S.service.price), booking }) : book(booking)).then(({ r, d }) => {

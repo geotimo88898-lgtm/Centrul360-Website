@@ -54,7 +54,7 @@ async function hold(req, res, b) {
     ...(b.deposit === true && S.depositOf(q.amount, !!b.card) ? { deposit: S.depositOf(q.amount, !!b.card) } : {}),
     date, time, endTime: B.hhmm(B.toMin(time) + minutes), page: clip(b.page, 120), src: b.src && typeof b.src === 'object' && JSON.stringify(b.src).length < 4000 ? b.src : null,
     cookie: /(^|;\s*)_fbc=fb\./.test(String((req.headers && req.headers.cookie) || '')) ? '_fbc=fb.' : '',
-    app: B.appOf(req.headers && req.headers['user-agent']), track: capi.fromRequest(req, b.page),
+    app: B.appOf(req.headers && req.headers['user-agent']), track: capi.trackFor(req, b.page, capi.adConsent(b)),
   });
   const again = await H.all();
   const mine = again.find((x) => x.id === h.id);

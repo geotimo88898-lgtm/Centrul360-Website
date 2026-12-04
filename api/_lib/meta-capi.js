@@ -19,7 +19,10 @@
 // with "Trimite live" on and no test code. Until then nothing leaves. The token is the one kept for the ads (Integrări → Facebook,
 // conn.userToken), read the way _lib/meta-ads.js reads it; it is never logged and never sent to the browser.
 // Personal data goes hashed (SHA-256): the phone as digits with the country code (40…), the email trimmed and in
-// lower case, the CRM lead id as external_id. No treatment names are sent from here.
+// lower case. The CRM steps carry only Meta's lead id (4.12): nothing of hers, not even hashed. No treatment names are sent.
+// The site (4.12, legal): a site event with what her browser said (ip, browser, Meta's click ids) only for a visitor who pressed
+// „Accept” on the cookie bar (the order or booking keeps it: track.consent, from the page's adc / event_id); without it nothing
+// of her visit goes to Meta, only a sale of a lead-form lead, by Meta's lead id alone. The switch: data/meta-capi.json on.
 // A failure never breaks the caller: every export catches, logs one short line without personal data, and moves on.
 
 const crypto = require('crypto');
@@ -130,6 +133,14 @@ function fromRequest(req, pageUrl) {
   // came from an ad but the pixel hasn't kept the click yet: the click id from the page's address
   if (!fbc && url) { const id = new URL(url).searchParams.get('fbclid'); if (id && /^[\w.-]{8,700}$/.test(id)) fbc = 'fb.1.' + Date.now() + '.' + id; }
   return { ip: /^[0-9a-fA-F:.]{3,45}$/.test(ip) ? ip : '', ua: String(h['user-agent'] || '').slice(0, 512), fbp, fbc, url };
+}
+
+// her visit's ids for a later event (the order, the booking, the hold), only with her „Accept” on the cookie bar (4.12): the
+// page says it (adc: 1, or an event_id, which the page makes only then); without it only the page's address is kept
+const adConsent = (b) => !!b && (b.adc === 1 || b.adc === '1' || b.adc === true || EID_RE.test(String(b.event_id || '')));
+function trackFor(req, pageUrl, consent) {
+  if (consent) return Object.assign(fromRequest(req, pageUrl), { consent: true });
+  return { url: siteUrl(pageUrl) || siteUrl(((req && req.headers) || {}).referer), consent: false };
 }
 
 // ---------------------------------------------------------------- settings
@@ -267,7 +278,9 @@ function crmPayload(lead, leadgenId, e) {
   if (e.value > 0) Object.assign(custom, { value: e.value, currency: 'RON' });
   return {
     event_name: e.name, event_time: Math.floor(e.time / 1000), event_id: 'crm.' + leadgenId + '.' + e.name, action_source: 'system_generated',
-    user_data: userData({ phone: lead.phone, email: lead.email, externalId: lead.id, leadId: leadgenId }), custom_data: custom,
+    // only Meta's own lead id (4.12, the owner: the lead form's feedback with nothing of hers: no phone, no email, no name, no
+    // id of ours): Meta knows the lead by it, the one it made itself
+    user_data: userData({ leadId: leadgenId }), custom_data: custom,
   };
 }
 // One site event, with the browser's event_id (the same as its pixel event)
@@ -477,6 +490,15 @@ async function laterEvent(o, rq) {
     const mode = modeOf(cfg);
     if (!SENDS.includes(mode)) return { skipped: mode };
     const r = rq || {};
+    // only for a visitor who accepted the cookies (4.12, legal: track.consent, kept on the order); without it, a sale of a
+    // lead-form lead goes by Meta's lead id alone (nothing of her visit), anything else not at all
+    if (r.consent !== true) {
+      if (!/^\d{5,25}$/.test(String(o.metaLeadId || ''))) return { skipped: 'no_consent' };
+      const lv = sitePayload({ name: o.name, eventId: o.eventId, metaLeadId: o.metaLeadId, custom: o.custom }, { url: '' }, o.time);
+      lv.action_source = 'system_generated'; delete lv.event_source_url;
+      const res0 = await deliver(cfg, mode, [lv], 'site');
+      return { sent: res0.sent.length, mode, leadOnly: true };
+    }
     const ev = sitePayload(o, { ip: r.ip || '', ua: r.ua || '', fbp: r.fbp || '', fbc: r.fbc || '', url: siteUrl(r.url || o.url) }, o.time);
     if (!ev.user_data.client_user_agent) ev.action_source = 'system_generated';
     const res = await deliver(cfg, mode, [ev], 'site');
@@ -538,7 +560,7 @@ async function loadStatus() {
 
 module.exports = {
   DEFAULT_PIXEL, CFG_KEY, STATUS_KEY, SENT_KEY, CRM_EVENTS, SITE_EVENTS, DEFAULT_STAGES, TEST_RE, PIXEL_RE, EID_RE, GRAPH, LEAD_SOURCE,
-  normPhone, normEmail, sha, userData, dataJson, cookies, fromRequest, siteUrl,
+  normPhone, normEmail, sha, userData, dataJson, cookies, fromRequest, siteUrl, adConsent, trackFor,
   cleanConfig, cleanMap, loadConfig, modeOf, defaultEvent, stageEvents, loadStages,
   leadgenOf, crmReached, crmPayload, sitePayload, targetsOf,
   crmSync, sweep, siteEvent, laterEvent, soon, checkPixel, testEvent, loadStatus,

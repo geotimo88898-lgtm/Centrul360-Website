@@ -318,7 +318,7 @@
         const st = await status();
         // her name and phone known already (this device): the myPOS page is made in the same call
         const known = ask && valid() ? { name: fv('name'), phone: fv('phone') } : null;
-        order = await post(Object.assign({ action: 'create', split: !!o.split, deposit: !!o.deposit, via: o.via === 'page' ? 'page' : '', kind: o.kind, ref, upKey: o.upKey || undefined, city: o.city, name: ask ? fv('name') || who.name : o.name, phone: ask ? fv('phone') || who.phone : o.phone, page: o.page || location.pathname, src: o.src || srcNow() },
+        order = await post(Object.assign({ action: 'create', split: !!o.split, deposit: !!o.deposit, via: o.via === 'page' ? 'page' : '', kind: o.kind, ref, upKey: o.upKey || undefined, city: o.city, name: ask ? fv('name') || who.name : o.name, phone: ask ? fv('phone') || who.phone : o.phone, page: o.page || location.pathname, src: o.src || srcNow(), adc: window.C360_CONSENT === true ? 1 : 0 },
           known ? { link: true, notice: 'whatsapp-confirmation' } : {}));
         if (known && order.url) link = order.url;
         if (known && !order.contactError && known.name === fv('name') && known.phone === fv('phone')) saidContact(known);

@@ -207,7 +207,7 @@
     };
     // to HighLevel (as before) and to the portal (Pipeline, the team's notification, the WhatsApp from the city's number)
     const send = (url, extra) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(extra ? Object.assign({}, payload, extra) : payload) }).then((r) => r.ok, () => false);
-    Promise.all([send(WEBHOOK), send('/api/site-lead', { event_id: eid })]).then((r) => (r[0] || r[1] ? done() : failed()), failed);
+    Promise.all([send(WEBHOOK), send('/api/site-lead', { event_id: window.C360_CONSENT === true ? eid : '' })]).then((r) => (r[0] || r[1] ? done() : failed()), failed);
   }
 
   // Which buttons sell the consultation: booking verbs, unless they explicitly say WhatsApp / a phone.

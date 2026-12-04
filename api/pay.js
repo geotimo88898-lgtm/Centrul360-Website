@@ -54,7 +54,7 @@ module.exports = async (req, res) => {
     const r = await P.createOrder({
       kind, ref: b.ref, input: { city: b.city, name: b.name, phone: b.phone, page: b.page, notice: b.notice, src: b.src, cookie: req.headers.cookie, ua: req.headers['user-agent'], split: b.split === true, deposit: b.deposit === true, via: b.via === 'page' ? 'page' : '', upKey: kind === 'upgrade' ? String(b.upKey || '').slice(0, 64) : '' },
       host: /^(www|admin)\.centrul360\.com$/.test(String(req.headers.host || '')) ? 'www.centrul360.com' : String(req.headers.host || 'www.centrul360.com'),
-      track: kind === 'offer' || kind === 'treatment' ? capi.fromRequest(req, b.page) : null,
+      track: kind === 'offer' || kind === 'treatment' ? capi.trackFor(req, b.page, capi.adConsent(b)) : null,
     });
     // with her name and phone already (known on this device) and link: true → the myPOS page in the same call
     if (!r.error && r.provider === 'requests' && b.link && b.name && b.phone) {
