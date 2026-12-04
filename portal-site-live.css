@@ -100,9 +100,16 @@ html.ui-nou .sl-fl-tw{ overflow-x:auto; max-width:100%; -webkit-overflow-scrolli
 html.ui-nou .sl-fl-t{ width:100%; border-collapse:collapse; font-size:13.5px; font-variant-numeric:tabular-nums; }
 html.ui-nou .sl-fl-t th, html.ui-nou .sl-fl-t td{ padding:7px 8px; text-align:right; vertical-align:baseline; white-space:nowrap; border-top:1px solid var(--line); }
 html.ui-nou .sl-fl-t thead th{ border-top:0; font-size:11.5px; font-weight:650; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
-html.ui-nou .sl-fl-t th:first-child{ text-align:left; font-weight:650; }
+html.ui-nou .sl-fl-t th:first-child{ text-align:left; font-weight:650; position:sticky; left:0; z-index:1; background:var(--paper); }
 html.ui-nou .sl-fl-t td small{ display:block; font-size:11px; color:var(--muted-2); }
 html.ui-nou .sl-fl-conv{ font-weight:700; color:var(--n-teal2); }
+html.ui-nou .sl-fl li.is-na{ background:color-mix(in srgb, var(--fg) 1.5%, transparent); }
+html.ui-nou .sl-fl li > b.sl-fl-na{ font-size:13px; font-weight:600; color:var(--muted); }
+html.ui-nou .sl-fl-from{ font-style:normal; font-weight:500; font-size:12px; color:var(--muted); margin-left:6px; }
+html.ui-nou .sl-na{ color:var(--muted-2); }
+html.ui-nou .sl-fl-t sup{ color:var(--muted); font-size:10px; margin-left:1px; }
+html.ui-nou .sl-fl-note{ display:flex; align-items:flex-start; gap:8px; margin:0; font-size:12.5px; color:var(--muted); }
+html.ui-nou .sl-fl-note .k-ic{ width:15px; height:15px; flex:none; margin-top:1px; }
 /* the globe's feed: her step in the checkout */
 html.ui-nou .st2 .ev .k.c.s-y, html.ui-nou .st2 .ev .k.c.s-w{ color:#fff; background:var(--grad); }
 html.ui-nou .st2 .ev .k.c.s-c{ color:var(--n-teal2); background:var(--n-tint); }

@@ -603,10 +603,29 @@ for (let dd = 0; dd < 7; dd++) {
       const far = r < 50 ? 0 : r < 78 ? 1 : r < 88 ? 2 : r < 93 ? 3 : r < 96 ? 4 : r < 98 ? 5 : 6;
       let mask = 0; for (let j = 0; j <= far; j++) mask |= ROAD[j];
       if (far >= 2 && i % 4 === 0) mask |= B.extra;
+      // before 4.12 (api/_lib/site-funnel.js TRACK) a row kept only its page's source and the steps measured then
+      if (ro(at).slice(0, 10) < '2026-12-04') { doc.s['qaRoad' + dd + '-' + (n++)] = [g === 'meta' ? (i % 2 ? 'facebook' : 'instagram') : src, mask & (B.visit | B.cart | B.checkout | B.pay), '', 0, i % 3 ? 'm' : 'd']; continue; }
       doc.s['qaRoad' + dd + '-' + (n++)] = [src, mask, '', 0, i % 3 ? 'm' : 'd', far >= 2 || i % 2 ? city : '', '', g];
     }
   });
   fs.writeFileSync(f(k), JSON.stringify(doc));
 }
+// the site's orders of the days before (the road's payments come from the orders, for every day): an ad's, Google's, Instagram's,
+// a direct one; paid, paid in part, left
+const pidx = JSON.parse(fs.readFileSync(f('data/pay-index.json'), 'utf8'));
+let on = 0;
+for (let dd = 1; dd < 7; dd++) {
+  [['meta', 'Timișoara', 'paid', 990], ['meta', 'Arad', 'expired', 640], ['google', 'Timișoara', 'paid', 435], ['organic', 'Timișoara', dd % 2 ? 'paid' : 'expired', 290], ['direct', 'Arad', dd % 3 ? 'expired' : 'paid', 1780]].forEach(([g, city, status, amount]) => {
+    const id = 'C360-qaroad' + (++on) + 'x';
+    const at = new Date(now - dd * 864e5 - (on % 5) * 3600e3).toISOString();
+    const src = g === 'meta' ? { tag: { ad: '1202123456789' + (10000 + on) }, land: '/oferte', at } : g === 'google' ? { tag: { source: 'google', medium: 'cpc', gclid: 1 }, land: '/', at } : g === 'organic' ? { ref: 'l.instagram.com', tag: {}, land: '/', at } : { tag: {}, land: '/', at };
+    const o = { id, key: 'k' + on, kind: 'shop', ref: 'r' + on, amount, full: amount * 2, title: 'Comandă online: proba drum ' + on, city, name: 'Clienta Drum ' + on, phone: '07221' + String(10000 + on).slice(-5), status: status === 'paid' ? 'paid' : 'expired',
+      createdAt: at, paidAt: status === 'paid' ? new Date(Date.parse(at) + 600e3).toISOString() : '', provider: 'requests', src };
+    fs.writeFileSync(f('data/pay/' + id + '.json'), JSON.stringify(o));
+    pidx.push({ id, at, kind: 'shop' });
+  });
+}
+pidx.sort((x, y) => (x.at < y.at ? -1 : 1));
+fs.writeFileSync(f('data/pay-index.json'), JSON.stringify(pidx));
 console.log('Site carts seeded:', Object.keys(today.s).length + Object.keys(y.s).length, '· live', live.length);
 })();

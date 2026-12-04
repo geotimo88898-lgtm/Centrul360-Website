@@ -215,37 +215,105 @@ async function view(days) {
 }
 
 // ------------------------------------------------------------------ the road to the payment, kept per day
-// one day's numbers: { g: { '<meta|google|organic|direct>|<Timișoara|Arad|>': { visit, product, ..., paid } } }; the steps she
-// skipped count as passed (a cart put from the offers page, without a treatment's page, still went through that step)
+// The visits' steps come from the visitors' rows (this file's documents); the payments from the site's own orders (Admin →
+// Comenzi și plăți, api/_lib/pay-orders.js), for every day, whatever the page measured then. A step the page did not measure yet
+// is never a 0: FROM says from which day each one is measured (the owner, 4.12: „nu 0 doar pentru că nu se măsura”).
+//   visit since the counter (7.11) · pay (the payment page opened) since 21.11 · cart, checkout since the shop (24.11)
+//   product, extra, and the visitors' clinic and source in four words, since 4.12 (TRACK); before it, a visit's source is what
+//   its page said then: a Google ad (utm cpc / gclid) and an ad link with utm paid are known, direct, WhatsApp, TikTok, a story
+//   are organic or direct, but Facebook / Instagram without tags may have been an ad (Meta's links carried only c360_ad, which
+//   was not kept): „unknown”, never counted as Meta, organic or direct.
+//   orders  an order made by the site's checkout (the payment page made it: on her way to myPOS) · paid  paid, or paid in part
+const TRACK = '2026-12-04';
+const FROM = { visit: '2026-11-07', pay: '2026-11-21', cart: '2026-11-24', checkout: '2026-11-24', product: TRACK, extra: TRACK };
+const VROAD = ['visit', 'product', 'cart', 'checkout', 'pay'];
+const OLD = ['visit', 'cart', 'checkout', 'pay'];
+// a row from before TRACK: where she came from, as far as its page said
+function oldGroup(src) {
+  const [net, med] = String(src || '').split(':');
+  if (!net || net === 'direct') return 'direct';
+  const g = require('./site-carts').channel(src, '', '', '').g;
+  if (g === 'meta' || g === 'google') return g;
+  if ((net === 'facebook' || net === 'instagram') && !med) return 'unknown';
+  return g;
+}
+// one day's visits: { v: 2, g: { '<meta|google|organic|direct|unknown>|<Timișoara|Arad|>': { visit, product, cart, extra, checkout, pay } } }
+// (each visitor once, as far as she got: a step she skipped counts as passed, among the steps her row measured)
 function flowOfDoc(doc) {
   const g = {};
   Object.values((doc && doc.s) || {}).forEach((row) => {
     if (!Array.isArray(row)) return;
-    const mask = row[1] || 0;
+    const mask = row[1] || 0, tracked = !!row[7];
+    const road = tracked ? VROAD : OLD;
     let last = -1;
-    FLOW.forEach((s, i) => { if (mask & BIT[s]) last = i; });
+    road.forEach((s, i) => { if (mask & BIT[s]) last = i; });
     if (last < 0) return;
-    const k = (row[7] || 'direct') + '|' + (row[5] || '');
+    const k = (tracked ? row[7] : oldGroup(row[0])) + '|' + (tracked ? row[5] || '' : '');
     const o = g[k] = g[k] || {};
-    FLOW.forEach((s, i) => {
-      // extra is its own sub-row: only who really added more
-      if (s === 'extra') { if (mask & BIT.extra) o.extra = (o.extra || 0) + 1; return; }
-      if (i <= last) o[s] = (o[s] || 0) + 1;
-    });
+    road.forEach((s, i) => { if (i <= last) o[s] = (o[s] || 0) + 1; });
+    if (tracked && (mask & BIT.extra)) o.extra = (o.extra || 0) + 1;
   });
-  return { v: 1, g };
+  return { v: 2, g };
 }
-// GET ?view=flow: the days asked (YYYY-MM-DD; api/site-pulse.js rangeOf), each with its numbers, and the sum
+// an order's source in four words (its saved src: c360-book.js, api/_lib/booking.js sourceOf; app: the browser it was paid in,
+// its trace's 'ua' code, e.g. ios-ig: read in Instagram, so not typed in by hand)
+function orderGroup(src, app) {
+  const s = src && typeof src === 'object' ? src : null;
+  if (!s) return 'unknown';
+  const t = s.tag || {}, us = String(t.source || '').toLowerCase(), um = String(t.medium || '').toLowerCase();
+  if (/^\d{5,25}$/.test(String(t.ad || '')) || (/facebook|^fb$|instagram|^ig$|meta/.test(us) && /paid|cpc|ad|ppc/.test(um))) return 'meta';
+  if (t.gclid || t.gbraid || t.wbraid || (/google/.test(us) && /cpc|ppc|paid|ad/.test(um))) return 'google';
+  if (!s.ref && !us && !t.fbclid && !t.ttclid && !s.app && !/-(ig|fb|tt)$/.test(String(app || ''))) return 'direct';
+  return 'organic';
+}
+// the site's orders of these days, per day: { <day>: { '<group>|<city>': { orders, paid, paidLei } } }; each person once a day
+// (her phone; an order without one on its own), a desk's payment link (custom) and the owner's own orders out. 60 s in memory.
+const ORD = new Map();
+async function ordersOf(list) {
+  if (!list.length) return {};
+  const key = list[0] + '_' + list[list.length - 1];
+  const hit = ORD.get(key);
+  if (hit && Date.now() - hit.at < 60e3) return hit.v;
+  const P = require('./pay'), O = require('./pay-orders');
+  const set = new Set(list);
+  const dayOf = (iso) => ro(new Date(Date.parse(iso) || 0));
+  const idx = ((await readJSON(P.INDEX, [])) || []).filter((x) => x && x.id && set.has(dayOf(x.at)));
+  const all = [];
+  for (let i = 0; i < idx.length; i += 16) {
+    const part = await Promise.all(idx.slice(i, i + 16).map((x) => P.readOrder(x.id).then((r) => r.data, () => null)));
+    part.forEach((o) => { if (o && !o.test && o.kind !== 'test' && o.kind !== 'custom') all.push(o); });
+  }
+  const out = {}, seen = new Set(), paidSeen = new Set();
+  O.withoutOwner(all).forEach((o) => {
+    const day = dayOf(o.createdAt);
+    if (!set.has(day)) return;
+    const who = String(o.phone || '').replace(/\D/g, '').slice(-9) || o.id;
+    const ua = ((o.trace || []).find((x) => x && x.step === 'ua') || {}).code;
+    const k = orderGroup(o.src, ua) + '|' + (o.city === 'Arad' || o.city === 'Timișoara' ? o.city : '');
+    const r = (out[day] = out[day] || {})[k] = out[day][k] || { orders: 0, paid: 0, paidLei: 0 };
+    if (!seen.has(day + who)) { seen.add(day + who); r.orders++; }
+    const st = O.stateOf(o, false);
+    if (st === 'paid' || st === 'partial') {
+      if (!paidSeen.has(day + who)) { paidSeen.add(day + who); r.paid++; }
+      r.paidLei += st === 'partial' && Array.isArray(o.parts) ? o.parts.filter((x) => x.paidAt).reduce((t, x) => t + Number(x.amount || 0), 0) : Number(o.amount) || 0;
+    }
+  });
+  Object.values(out).forEach((d) => Object.values(d).forEach((r) => { r.paidLei = Math.round(r.paidLei); }));
+  ORD.set(key, { at: Date.now(), v: out });
+  if (ORD.size > 30) ORD.delete(ORD.keys().next().value);
+  return out;
+}
+// GET ?view=flow: the days asked (YYYY-MM-DD; api/site-pulse.js rangeOf), each with its visits (g) and its orders (o)
 async function flow(days) {
   const list = (Array.isArray(days) ? days : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d))).slice(-180);
   const today = ro(new Date());
-  const per = await Promise.all(list.map(async (day) => {
-    if (day < today) { const c = await readJSON('data/site/flow-' + day + '.json', null).catch(() => null); if (c && c.g) return c; }
+  const [per, ord] = await Promise.all([Promise.all(list.map(async (day) => {
+    if (day < today) { const c = await readJSON('data/site/flow-' + day + '.json', null).catch(() => null); if (c && c.v === 2 && c.g) return c; }
     const f = flowOfDoc(await readJSON(keyOf(day), null).catch(() => null));
     if (day < today) await writeJSON('data/site/flow-' + day + '.json', f, { quiet: true }).catch(() => {});
     return f;
-  }));
-  return { ok: true, steps: FLOW, days: list.map((day, i) => ({ day, g: per[i].g })) };
+  })), ordersOf(list).catch(() => ({}))]);
+  return { ok: true, steps: FLOW, from: FROM, track: TRACK, days: list.map((day, i) => ({ day, g: per[i].g, o: ord[day] || {} })) };
 }
 
-module.exports = { STEPS, CARD, FLOW, record, view, flow, flowOfDoc, segments, cleanSource, cleanCamp, sourceOfTrack };
+module.exports = { STEPS, CARD, FLOW, FROM, TRACK, record, view, flow, flowOfDoc, orderGroup, oldGroup, segments, cleanSource, cleanCamp, sourceOfTrack };

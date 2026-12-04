@@ -217,18 +217,25 @@
 
   // ------------------------------------------------------------------ the road to the payment, kept per day (the owner, 4.12)
   // „Drumul până la plată”: how many came in, saw a treatment, put something in the cart (and, apart, added one more from the cart),
-  // reached the hour, the payment, pressed „Plătesc” (to myPOS), paid; each step with what share of the step before went on and
-  // how many left there, per source (Meta, Google, organic, direct) and clinic, and day by day. /api/site-pulse?view=flow
-  // (api/_lib/site-funnel.js flow). On Acum it has its own days (Azi, Ieri, 7, 30 de zile); on a period, the period's.
+  // reached the hour, the payment; then the payments themselves, from the site's own orders (an order made: on her way to myPOS;
+  // paid, with its lei), for any period. Each step with what share of the step before went on and how many left, per source
+  // (Meta, Google, organic, direct) and clinic, and day by day. A step the site did not measure on a day is never a 0 there
+  // (the owner, 4.12): „nemăsurat” (a dash in the tables), and a step measured on part of the days says from when; the shares
+  // compare only days where both steps were measured. /api/site-pulse?view=flow (api/_lib/site-funnel.js flow: from, track).
+  // On Acum it has its own days (Azi, Ieri, 7, 30 de zile); on a period, the period's.
   var FLOW = [['visit', 'Au intrat pe site'], ['product', 'Au văzut un tratament'], ['cart', 'Au pus în coș'], ['extra', 'Au mai adăugat din coș'], ['checkout', 'Au ajuns la oră'],
-    ['pay', 'Au ajuns la plată'], ['tap', 'Au apăsat Plătesc (myPOS)'], ['paid', 'Au plătit']];
+    ['pay', 'Au ajuns la plată'], ['tap', 'Au început plata în myPOS (comenzi)'], ['paid', 'Au plătit (comenzi)']];
   var FCOL = [['visit', 'Intră'], ['product', 'Tratament'], ['cart', 'Coș'], ['checkout', 'Ora'], ['pay', 'Plată'], ['tap', 'myPOS'], ['paid', 'Plătit']];
-  var GROUPS = [['all', 'Toate'], ['meta', 'Reclame Meta'], ['google', 'Reclame Google'], ['organic', 'Organic'], ['direct', 'Direct']];
-  var CITIES = [['all', 'Toate'], ['Timișoara', 'Timișoara'], ['Arad', 'Arad'], ['', 'Alt oraș']];
+  var ORDER_STEP = { tap: 'orders', paid: 'paid' };
+  var GROUPS = [['all', 'Toate'], ['meta', 'Reclame Meta'], ['google', 'Reclame Google'], ['organic', 'Organic'], ['direct', 'Direct'], ['unknown', 'Sursă nemăsurată (înainte de 4.12)']];
+  var CITIES = [['all', 'Toate'], ['Timișoara', 'Timișoara'], ['Arad', 'Arad'], ['', 'Altul sau necunoscut']];
   var NOWD = [['1', 'Azi'], ['y', 'Ieri'], ['7', '7 zile'], ['30', '30 de zile']];
+  var NOTE = 'Pașii pe site se măsoară din 4 decembrie; plățile sunt din comenzi, pentru toată perioada.';
+  var NOTE2 = '* doar din zilele în care pasul se măsura; procentele compară doar zilele în care se măsurau ambii pași.';
   var F = { g: 'all', c: 'all', d: '1', q: null, data: null, seq: 0, el: null };
   var pct = function (a, b) { return b ? Math.round(a / b * 1000) / 10 : 0; };
   var pctTxt = function (a, b) { return pct(a, b).toLocaleString('ro-RO') + '%'; };
+  var NA = '<span class="sl-na" title="nemăsurat">-</span>';
   function flowQuery() {
     if (F.q) return F.q;
     if (F.d === 'y') { var y = dayOf(Date.now() - 864e5); return 'from=' + y + '&to=' + y; }
@@ -244,42 +251,85 @@
     return K().api('/api/site-pulse?view=flow&' + flowQuery()).then(function (d) { if (my !== F.seq) return; F.data = d; flowDraw(); },
       function (e) { if (my !== F.seq) return; el.innerHTML = '<section class="k-card sl-card sl-flow">' + K().empty('alert', 'Nu am putut citi drumul până la plată', esc(K().errText ? K().errText(e) : '')) + '</section>'; });
   }
-  function sumOf(days, pick) {
-    var o = {};
-    days.forEach(function (x) { Object.keys(x.g || {}).forEach(function (k) { if (!pick(k)) return; var r = x.g[k]; FLOW.forEach(function (s) { if (r[s[0]]) o[s[0]] = (o[s[0]] || 0) + r[s[0]]; }); }); });
-    return o;
-  }
   var keyOk = function (g, c) { return function (k) { var a = k.split('|'); return (g === 'all' || a[0] === g) && (c === 'all' || (a[1] || '') === c); }; };
+  // was this step measured on this day, for this source and clinic? The payments: always (the orders). The visits' steps: from
+  // their first day; a source or a clinic of a visit only from the day the site kept them (track); the old rows' own „unknown” apart
+  function meas(step, day, g, c) {
+    var d = F.data || {}, from = d.from || {};
+    if (ORDER_STEP[step]) return true;
+    if (!from[step] || day < from[step]) return false;
+    // the rows of before have no treatment page and no „one more” (their source unmeasured is those rows only)
+    if (g === 'unknown' && (step === 'product' || step === 'extra')) return false;
+    return ((g === 'all' || g === 'unknown') && c === 'all') || day >= (d.track || '');
+  }
+  // one step over the days where it was measured: { n, lei, md: measured days, all } or null when none
+  function val(step, days, g, c) {
+    var ok = days.filter(function (x) { return meas(step, x.day, g, c); });
+    if (!ok.length) return null;
+    var n = 0, lei = 0, pick = keyOk(g, c);
+    ok.forEach(function (x) {
+      var src = ORDER_STEP[step] ? x.o : x.g;
+      Object.keys(src || {}).forEach(function (k) { if (!pick(k)) return; n += src[k][ORDER_STEP[step] || step] || 0; if (step === 'paid') lei += src[k].paidLei || 0; });
+    });
+    return { n: n, lei: lei, md: ok, all: days.length };
+  }
+  // a step against the one before, over the days both were measured
+  function pair(step, prev, days, g, c) {
+    var both = days.filter(function (x) { return meas(step, x.day, g, c) && meas(prev, x.day, g, c); });
+    if (!both.length) return null;
+    var a = val(step, both, g, c), b = val(prev, both, g, c);
+    return { n: a.n, prev: b.n };
+  }
+  var prevOf = function (i) { return i === 0 ? null : FLOW[i - 1][0] === 'extra' ? FLOW[i - 2][0] : FLOW[i - 1][0]; };
+  var since = function (v) { return v && v.md.length < v.all ? ' <em class="sl-fl-from">din ' + esc(dayLabel(v.md[0].day).replace(/^\S+ /, '')) + '</em>' : ''; };
   function flowDraw() {
     var el = F.el, d = F.data; if (!el || !d) return;
-    var days = d.days || [], t = sumOf(days, keyOk(F.g, F.c)), top = t.visit || 0;
+    var days = d.days || [], g0 = F.g, c0 = F.c;
+    var vVisit = val('visit', days, g0, c0), top = vVisit ? vVisit.n : 0, partial = false;
     var span = days.length === 1 ? (days[0].day === dayOf(Date.now()) ? 'azi' : dayLabel(days[0].day)) : days.length + ' zile';
     var steps = FLOW.map(function (s, i) {
-      var n = t[s[0]] || 0;
+      var v = val(s[0], days, g0, c0);
+      if (!v || v.md.length < v.all) partial = true;
       if (s[0] === 'extra') {
-        return '<li class="sl-fl-x" style="--i:' + i + '"><span class="sl-fl-l">' + esc(s[1]) + '</span><b>' + num(n) + '</b><small>' + (t.cart ? pctTxt(n, t.cart) + ' din cele cu coș' : '') + '</small></li>';
+        var pe = pair('extra', 'cart', days, g0, c0);
+        return '<li class="sl-fl-x" style="--i:' + i + '"><span class="sl-fl-l">' + esc(s[1]) + since(v) + '</span>' + (v ? '<b>' + num(v.n) + '</b>' : '<b class="sl-fl-na">nemăsurat</b>') +
+          '<small>' + (pe && pe.prev ? pctTxt(pe.n, pe.prev) + ' din cele cu coș' : '') + '</small></li>';
       }
-      var prevK = i === 0 ? null : FLOW[i - 1][0] === 'extra' ? FLOW[i - 2][0] : FLOW[i - 1][0], prev = prevK ? t[prevK] || 0 : 0;
-      var lost = prevK ? Math.max(0, prev - n) : 0;
-      return '<li style="--i:' + i + ';--w:' + Math.max(n ? 3 : 0, pct(n, top)) + '%"><span class="sl-fl-l">' + esc(s[1]) + '</span><b>' + num(n) + '</b>' +
-        '<small>' + (prevK ? (prev ? pctTxt(n, prev) + ' merg mai departe' + (lost ? ' · ' + num(lost) + ' pleacă' : '') : '') : (top ? '100%' : '')) + '</small><i></i></li>';
+      var pk = prevOf(i), p = pk ? pair(s[0], pk, days, g0, c0) : null;
+      var lost = p ? Math.max(0, p.prev - p.n) : 0;
+      var sub = !v ? 'nu se măsura în zilele alese' : pk ? (p && p.prev && p.n <= p.prev ? pctTxt(p.n, p.prev) + ' merg mai departe' + (lost ? ' · ' + num(lost) + ' pleacă' : '') : '') : (top ? '100%' : '');
+      if (v && s[0] === 'paid' && v.lei) sub += (sub ? ' · ' : '') + esc(lei(v.lei)) + ' încasați';
+      return '<li style="--i:' + i + ';--w:' + (v ? Math.max(v.n ? 3 : 0, Math.min(100, pct(v.n, top))) : 0) + '%"' + (v ? '' : ' class="is-na"') + '><span class="sl-fl-l">' + esc(s[1]) + since(v) + '</span>' +
+        (v ? '<b>' + num(v.n) + '</b>' : '<b class="sl-fl-na">nemăsurat</b>') + '<small>' + sub + '</small><i></i></li>';
     }).join('');
-    // per source: each its own row, the steps as columns
-    var rows = GROUPS.slice(1).map(function (g) {
-      var r = sumOf(days, keyOk(g[0], F.c));
-      if (!r.visit) return '';
-      return '<tr><th>' + esc(g[1]) + '</th>' + FCOL.map(function (c, i) { return '<td>' + num(r[c[0]] || 0) + (i ? '<small>' + pctTxt(r[c[0]] || 0, r[FCOL[i - 1][0]] || 0) + '</small>' : '') + '</td>'; }).join('') +
-        '<td class="sl-fl-conv">' + pctTxt(r.paid || 0, r.visit) + '</td></tr>';
+    // a table cell: the number, the share of the column before (both measured), a dash where it was not measured
+    var cell = function (dd, gk, ck, c, i) {
+      var v = val(c[0], dd, gk, ck);
+      if (!v) return '<td>' + NA + '</td>';
+      var p = i ? pair(c[0], FCOL[i - 1][0], dd, gk, ck) : null;
+      return '<td>' + num(v.n) + (v.md.length < v.all ? '<sup title="din ' + esc(dayLabel(v.md[0].day)) + '">*</sup>' : '') + (p && p.prev && p.n <= p.prev ? '<small>' + pctTxt(p.n, p.prev) + '</small>' : '') + '</td>';
+    };
+    // „Plătesc”: paid against came in, only over the days both were measured for that row, never for the unmeasured source
+    var conv = function (dd, gk, ck) { if (gk === 'unknown') return NA; var p = pair('paid', 'visit', dd, gk, ck); return p && p.prev ? pctTxt(p.n, p.prev) : NA; };
+    var hasUnknown = days.some(function (x) { return Object.keys(x.g || {}).some(function (k) { return /^unknown\|/.test(k); }); });
+    var groups = GROUPS.filter(function (g) { return g[0] !== 'unknown' || hasUnknown || F.g === 'unknown'; });
+    var rows = groups.slice(1).map(function (g) {
+      var vv = val('visit', days, g[0], c0), pp = val('paid', days, g[0], c0), tt = val('tap', days, g[0], c0);
+      if (!(vv && vv.n) && !(pp && pp.n) && !(tt && tt.n)) return '';
+      return '<tr><th>' + esc(g[1]) + '</th>' + FCOL.map(function (c, i) { return cell(days, g[0], c0, c, i); }).join('') +
+        '<td>' + (pp ? esc(lei(pp.lei)) : NA) + '</td><td class="sl-fl-conv">' + conv(days, g[0], c0) + '</td></tr>';
     }).join('');
-    var perDay = days.length > 1 ? '<div class="sl-fl-days"><h4>Zi cu zi</h4><div class="sl-fl-tw"><table class="sl-fl-t"><thead><tr><th>Ziua</th>' + FCOL.map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      days.slice().reverse().map(function (x) { var r = sumOf([x], keyOk(F.g, F.c)); return '<tr><th>' + esc(dayLabel(x.day)) + '</th>' + FCOL.map(function (c) { return '<td>' + num(r[c[0]] || 0) + '</td>'; }).join('') + '</tr>'; }).join('') +
+    var perDay = days.length > 1 ? '<div class="sl-fl-days"><h4>Zi cu zi</h4><div class="sl-fl-tw"><table class="sl-fl-t"><thead><tr><th>Ziua</th>' + FCOL.map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') + '<th>Lei</th></tr></thead><tbody>' +
+      days.slice().reverse().map(function (x) { var pp = val('paid', [x], g0, c0); return '<tr><th>' + esc(dayLabel(x.day)) + '</th>' + FCOL.map(function (c) { var v = val(c[0], [x], g0, c0); return '<td>' + (v ? num(v.n) : NA) + '</td>'; }).join('') + '<td>' + (pp ? esc(lei(pp.lei)) : NA) + '</td></tr>'; }).join('') +
       '</tbody></table></div></div>' : '';
-    el.innerHTML = '<section class="k-card sl-card sl-flow"><div class="k-card-head"><h3>' + ic('trend') + 'Drumul până la plată</h3><small>' + esc(span) + (top ? ' · ' + pctTxt(t.paid || 0, top) + ' din vizitatori plătesc' : '') + '</small></div>' +
+    var paidAll = val('paid', days, g0, c0), cv = g0 === 'unknown' ? null : pair('paid', 'visit', days, g0, c0);
+    el.innerHTML = '<section class="k-card sl-card sl-flow"><div class="k-card-head"><h3>' + ic('trend') + 'Drumul până la plată</h3><small>' + esc(span) +
+        (cv && cv.prev ? ' · ' + pctTxt(cv.n, cv.prev) + ' din vizitatori plătesc' : '') + (paidAll && paidAll.lei ? ' · ' + esc(lei(paidAll.lei)) + ' încasați' : '') + '</small></div>' +
       (d.clipped ? '<p class="k-range-note">' + ic('info') + '<span>' + esc(d.clipped) + '</span></p>' : '') +
-      '<div class="sl-fl-bar">' + (F.q ? '' : seg('d', NOWD, F.d, 'Zilele')) + seg('g', GROUPS, F.g, 'Sursa') + seg('c', CITIES, F.c, 'Clinica') + '</div>' +
-      (top ? '<ol class="sl-fl">' + steps + '</ol>' : '<p class="sl-none">' + ic('trend') + 'Încă nimeni în ' + esc(span) + (F.g !== 'all' || F.c !== 'all' ? ' pentru ce ai ales' : '') + '.</p>') +
-      (rows ? '<div class="sl-fl-src"><h4>Pe surse</h4><div class="sl-fl-tw"><table class="sl-fl-t"><thead><tr><th>Sursa</th>' + FCOL.map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') + '<th>Plătesc</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' : '') +
-      perDay + '</section>';
+      '<div class="sl-fl-bar">' + (F.q ? '' : seg('d', NOWD, F.d, 'Zilele')) + seg('g', groups, F.g, 'Sursa') + seg('c', CITIES, F.c, 'Clinica') + '</div>' +
+      (top || (paidAll && paidAll.n) ? '<ol class="sl-fl">' + steps + '</ol>' : '<p class="sl-none">' + ic('trend') + 'Încă nimeni în ' + esc(span) + (F.g !== 'all' || F.c !== 'all' ? ' pentru ce ai ales' : '') + '.</p>') +
+      (rows ? '<div class="sl-fl-src"><h4>Pe surse</h4><div class="sl-fl-tw"><table class="sl-fl-t"><thead><tr><th>Sursa</th>' + FCOL.map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') + '<th>Lei</th><th>Plătesc</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' : '') +
+      perDay + (partial ? '<p class="sl-fl-note">' + ic('info') + '<span>' + esc(NOTE) + (rows.indexOf('<sup') > -1 ? '<br>' + esc(NOTE2) : '') + '</span></p>' : '') + '</section>';
   }
   function seg(k, list, on, label) {
     return '<div class="k-seg sl-fl-seg" role="radiogroup" aria-label="' + esc(label) + '">' + list.map(function (x) { return '<button type="button" role="radio" data-fl-' + k + '="' + esc(x[0]) + '" aria-checked="' + (x[0] === on) + '" class="' + (x[0] === on ? 'is-on' : '') + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';

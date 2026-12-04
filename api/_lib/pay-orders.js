@@ -237,4 +237,5 @@ async function forPhone(phone) {
   });
 }
 
-module.exports = { list, detail, check, forPhone, KIND, STATE };
+// withoutOwner, stateOf: also for Admin → Site → „Drumul până la plată” (api/_lib/site-funnel.js orders)
+module.exports = { list, detail, check, forPhone, KIND, STATE, withoutOwner, stateOf };
