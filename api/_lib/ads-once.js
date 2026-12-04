@@ -1197,6 +1197,25 @@ const ELYSION_U2 = { id: 'elysion-u3-sale-2026-12-04', why: 'George 4.12: Elysio
     description: 'Certificat medical · în loc de 23.000 €',
     interests: ['Beauty salon', 'Cosmetics', 'Aesthetics', 'Laser hair removal'], behaviors: ['Small business owners'] },
 } };
+// 5.12 ~02:30 Bucharest, George: „Pune aparatul la 16.000 de euro… fără alte aparate” (salon owners asked for the laser alone;
+// 16.000 € is the price he gives them). Euro or lei is tested: the same ad, two campaigns of 50 lei/day (85.600 lei = 16.000 €
+// at the ECB rate of 4.12, 5,3496); the · 3 campaign (18.900 €) stops once these exist
+const ELY16_TEXT = (price, old) => 'PROPRIETARI DE SALOANE DIN ROMÂNIA! 📍 Laser Elysion Pro U, certificat medical: ' + price + ' în loc de ' + old + '.\n\n' +
+  '✅ Folosit foarte puțin, doar 6 luni\n✅ Își scoate banii din ~30 de pachete Full Body\n✅ Clienta revine de 6-8 ori: venit recurent din fiecare clientă\n✅ Producător european: Cocoon Medical (Spania)\n\n' +
+  '🎁 BONUS: îți aducem primii 20 de clienți, cu reclamele noastre.\n➕ Livrare gratuită oriunde în țară.\n\n' +
+  '📞 Sună acum: 0726 088 115 sau completează formularul și te sunăm azi.';
+const ely16 = (cur, price, old, img) => ({ id: 'elysion-16k-' + cur + '-2026-12-05', why: 'George 5.12: Elysion Pro U la 16.000 €, doar laserul, varianta în ' + (cur === 'eur' ? 'euro' : 'lei'), b2b: {
+  interest: ELYSION_U.b2b.interest,
+  form: Object.assign({}, ELYSION_U.b2b.form, { name: 'Elysion Pro U · vânzare · saloane · ' + price + ' · 4',
+    intro: { title: 'Laser Elysion Pro U · ' + price, text: 'Certificat medical. În loc de ' + old + '. Îți aducem noi primii 20 de clienți pe aparat. Răspunde la 4 întrebări și te sunăm azi.' } }),
+  campaign: { name: 'C360 · Vânzare laser Elysion Pro U · formular · 4 · ' + (cur === 'eur' ? 'euro' : 'lei'), adsetName: 'România · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · ' + price,
+    cbo: true, budget: 50, ages: [25, 60], image: img, cta: 'APPLY_NOW', text: ELY16_TEXT(price, old),
+    headlines: ['Laser Elysion Pro U · ' + price, 'BONUS: îți aducem primii 20 de clienți', 'Își scoate banii din ~30 de pachete'],
+    description: 'Certificat medical · în loc de ' + old,
+    interests: ['Beauty salon', 'Cosmetics', 'Aesthetics', 'Laser hair removal'], behaviors: ['Small business owners'] },
+} });
+const ELY16_EUR = ely16('eur', '16.000 €', '23.000 €', 'elysion-u-16k-eur.jpg');
+const ELY16_LEI = ely16('lei', '85.600 lei', '123.040 lei', 'elysion-u-16k-lei.jpg');
 const SITE_40K = { id: 'site-40k-slim-2026-12-03', why: 'George 3.12 („Publică-le așa”): 40K Slim, 3 video-uri × TM (70) și AR (50) lei/zi, pe site', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 60], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed'],
@@ -1733,6 +1752,8 @@ const JOBS = [
   O145_TM_SITE_OFF,
   FORM_LASER_TM2,
   ELYSION_U2,
+  ELY16_EUR,
+  ELY16_LEI,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
   SITE_LASER_EL,
