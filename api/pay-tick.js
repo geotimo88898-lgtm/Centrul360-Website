@@ -18,9 +18,14 @@ module.exports = async (req, res) => {
     // the fast message (api/_lib/pay-recovery-fast.js, 4.12): 15 to 30 minutes after, once the owner switches it on; until then
     // its template is made and sent to Meta, so it is approved by the time he says yes (after the first one: they share the
     // per-phone log, so never two the same day)
+    // (on since the owner's OK, 4.12, with the facial massage gift: its template made and sent to Meta by itself, then the
+    // minute flow and, once, the carts of the 7 days before his OK)
     const F = require('./_lib/pay-recovery-fast');
-    if ((await F.settings()).on) out.fast = await F.run(P).catch((e) => ({ error: e.message }));
-    else out.fastTemplate = await F.template().then((t) => t.state, (e) => 'eroare: ' + e.message);
+    out.fastTemplate = await F.active().then((t) => t.variant + ':' + t.state, (e) => 'eroare: ' + e.message);
+    if ((await F.settings()).on) {
+      out.fast = await F.run(P).catch((e) => ({ error: e.message }));
+      out.fastBacklog = await F.backlog(P).then((b) => ({ done: b.done, wait: b.wait, sent: b.sent, counts: b.counts }), (e) => ({ error: e.message }));
+    }
     res.status(200).json(out);
   } catch (err) {
     console.error('pay-tick', err.message);

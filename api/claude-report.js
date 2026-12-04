@@ -370,7 +370,9 @@ async function adset(id) {
 async function pay(days) {
   const r = await require('./_lib/pay-orders').list({ days });
   const rows = (r.rows || []).map(({ name, phone, msg, lead, ...x }) => Object.assign(x, { messaged: !!msg }));
-  return { days: r.days, at: r.at, totals: r.totals, rows };
+  // the fast recovery message with the gift (api/_lib/pay-recovery-fast.js, 4.12): its switch, its template at Meta, counts
+  const fast = await require('./_lib/pay-recovery-fast').status().then(({ text, ...x }) => x, (e) => ({ error: e.message }));
+  return { days: r.days, at: r.at, totals: r.totals, fast, rows };
 }
 
 // Google Ads (30.11): the account through the API when Google lets the project in, otherwise as the Google Ads script in

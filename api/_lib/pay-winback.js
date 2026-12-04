@@ -389,4 +389,4 @@ async function status() {
     errors: d.failed.slice(-5).map((x) => x.error), gift: 'plătit în ziua mesajului' };
 }
 
-module.exports = { KEY, SINCE, TPL, GIFT, token, wOf, fromW, recipients, template, send, sendOne, forPhone, load, sentDay, giftFor, textOf, checkoutOf, pageHtml, go, onPaid, status, quiet };
+module.exports = { KEY, SINCE, TPL, GIFT, EXCLUDE_ORDERS, token, wOf, fromW, recipients, template, send, sendOne, forPhone, load, sentDay, giftFor, textOf, checkoutOf, pageHtml, go, onPaid, status, quiet };

@@ -1,7 +1,8 @@
 // The pay step's last resort and the fast recovery message (the owner, 4.12): the cart's hour booked to pay at the clinic
 // (api/_lib/pay.js shopToClinic: the usual price, once, only her own free hour), her order's own link for the phone's browser
-// (resumeLink), and the fast WhatsApp 15-30 minutes after (api/_lib/pay-recovery-fast.js: OFF by default, one message a day per
-// phone across both recovery messages, the quiet hours, every guard of the first one). In memory, no network, the clock by hand.
+// (resumeLink), and the fast WhatsApp 15-30 minutes after (api/_lib/pay-recovery-fast.js: ON since the owner's OK 4.12, with the
+// facial massage gift and its picture, one message a day per phone across both recovery messages, the quiet hours, every guard of
+// the first one; the carts of the 7 days before his OK, once). In memory, no network, the clock by hand.
 //   node qa/pay-fast.cjs      Exits 1 on a failure.
 const path = require('path'), Module = require('module');
 const LIB = path.join(__dirname, '..', 'api', '_lib');
@@ -62,7 +63,7 @@ const order = (id, o) => {
   return x;
 };
 const get = (id) => mem.get('data/pay/' + id + '.json');
-const APPROVED = async () => ({ state: 'APPROVED', t: { name: 'plata_site_neterminata_pret_pastrat', map: ['prenume', 'locatie', 'serviciu', 'suma'], meta: { w1: { status: 'APPROVED', name: 'plata_site_neterminata_pret_pastrat' } } } });
+const APPROVED = async () => ({ state: 'APPROVED', t: { name: 'plata_site_neterminata_masaj_facial_cadou_rapid', headerType: 'IMAGE', headerImagePath: 'wa-media/tpl-gift.jpg', map: ['prenume', 'locatie', 'serviciu', 'suma'], meta: { w1: { status: 'APPROVED', name: 'plata_site_neterminata_masaj_facial_cadou_rapid' } } } });
 
 (async () => {
   // ---- the pay-at-clinic booking of a cart's hour
@@ -113,11 +114,14 @@ const APPROVED = async () => ({ state: 'APPROVED', t: { name: 'plata_site_neterm
   const o7 = order('C360-fastres3', { ref: 'h-z', phone: '0700000407', status: 'paid' });
   check('resume: a paid order: „already_paid”', (await P.resumeLink(o7.id, o7.key)).error === 'already_paid');
 
-  // ---- the fast message: off by default
-  check('fast: off by default (no switch file)', (await F.settings()).on === false);
-  check('fast: the switch keeps its quiet hours', (await F.setOn(false, { quietFrom: 22 })).quietFrom === 22 && (await F.setOn(false, { quietFrom: 21 })).on === false);
+  // ---- the fast message: on since the owner's OK (4.12); a switch written after it is obeyed
+  check('fast: on since the owner\'s OK (no switch file)', (await F.settings()).on === true);
+  mem.set(F.SWITCH, { on: false, at: '2026-12-04T09:00:00.000Z' });
+  check('fast: a switch written before his OK counts as on', (await F.settings()).on === true);
+  check('fast: the switch keeps its quiet hours, an off after his OK is obeyed', (await F.setOn(false, { quietFrom: 22 })).quietFrom === 22 && (await F.setOn(false, { quietFrom: 21 })).on === false);
   const tpl = F.TPL;
-  check('fast: the template is the owner\'s text, a marketing one with a link button', /Ți-am păstrat prețul de \{suma\} lei până azi la 23:59/.test(tpl.body) && tpl.category === 'MARKETING' && tpl.button.type === 'URL' && /\{\{1\}\}$/.test(tpl.button.url) && tpl.button.text === 'Finalizez plata' && !/[\u2014\u2013]/.test(tpl.body));
+  check('fast: the template is the owner\'s text with the gift, its picture, a marketing one with a link button', /Ți-am păstrat prețul de \{suma\} lei până diseară\. Și dacă finalizezi azi, îți facem cadou un masaj facial la prima vizită 🎁/.test(tpl.body) && tpl.purpose === 'pay-recovery-fast-gift' && tpl.headerType === 'IMAGE' && tpl.pic === '/brand_asset/wa-offers/cadou-masaj-facial.jpg' && require('fs').existsSync(path.join(__dirname, '..', tpl.pic)) && tpl.category === 'MARKETING' && tpl.button.type === 'URL' && /\{\{1\}\}$/.test(tpl.button.url) && tpl.button.text === 'Finalizez plata' && tpl.footer === 'Centrul360' && !/[\u2014\u2013]/.test(tpl.body));
+  check('fast: the text-only one (if Meta refuses the picture) has the same words', F.TPL_TEXT.body === tpl.body && !F.TPL_TEXT.headerType && F.TPL_TEXT.purpose !== tpl.purpose && F.TPL_OLD.purpose === 'pay-recovery-fast');
   // her order at 12:00 Romania, her last sign 12:00
   mem.set('data/pay-open.json', []);
   const a = order('C360-fasta1', { phone: '0700000501', name: 'Maria Ionescu', city: 'Arad', amount: 320, ref: 'hh', activityAt: '2026-12-04T10:00:00.000Z' });
@@ -129,8 +133,11 @@ const APPROVED = async () => ({ state: 'APPROVED', t: { name: 'plata_site_neterm
   const m = wa[0] || {};
   check('fast: sent at 15 minutes, from her clinic, with her words', r.sent === 1 && m.from === 'Arad' && JSON.stringify(m.params) === JSON.stringify(['Maria', 'Arad', 'Liposonix Abdomen inferior', '320']), { r, m });
   check('fast: its button is her saved checkout', m.buttonUrl && m.buttonUrl.index === 0 && m.buttonUrl.text === W.wOf(a.id), m.buttonUrl);
+  check('fast: the gift\'s picture on top', m.headerImagePath === 'wa-media/tpl-gift.jpg', m);
+  check('fast: the gift written in the win-back\'s list (her checkout shows it, a payment today gets it)', (await W.load()).sent.some((x) => x.id === a.id && x.p9 === '700000501' && x.by === 'rapid') && W.giftFor(await W.load(), '0700000501'));
+  check('fast: her saved checkout shows the massage', (await W.checkoutOf(get(a.id))).giftOn === true);
   check('fast: the order marked, the shared log has it', get(a.id).recovery && get(a.id).recovery.state === 'sent' && get(a.id).recovery.fast && (mem.get(R.LOG).sent || []).some((x) => x.id === a.id && x.fast));
-  check('fast: the chat shows what she got', ((mem.get('data/whatsapp-conversations.json') || [])[0] || { messages: [] }).messages.some((x) => /Ți-am păstrat prețul de 320 lei/.test(x.text)));
+  check('fast: the chat shows what she got', ((mem.get('data/whatsapp-conversations.json') || [])[0] || { messages: [] }).messages.some((x) => /Ți-am păstrat prețul de 320 lei până diseară/.test(x.text) && /^\[Poză: Cadou, masaj facial\]/.test(x.text)));
   // a second order of hers the same day: nothing
   order('C360-fasta2', { phone: '0700000501', name: 'Maria Ionescu', ref: 'hh2', createdAt: '2026-12-04T10:20:00.000Z', activityAt: '2026-12-04T10:20:00.000Z' });
   setNow('2026-12-04T10:37:00Z');
@@ -178,7 +185,57 @@ const APPROVED = async () => ({ state: 'APPROVED', t: { name: 'plata_site_neterm
   r = await F.run(P, { dry: true, deps: { template: APPROVED, settings: { on: true, quietFrom: 21, quietTo: 9 } } });
   check('fast: the dry run only says', wa.length === n0 && r.items.some((x) => x.id === 'C360-fastg1' && x.would === 'send') && !get('C360-fastg1').recovery, r);
   // the text as she reads it
-  check('fast: the text', F.textOf({ prenume: 'Maria', locatie: 'Arad', serviciu: 'Liposonix Abdomen inferior', suma: '320' }) === 'Bună, Maria! 💛 Sunt de la Centrul360 Arad. Am văzut că ți-ai ales Liposonix Abdomen inferior, dar plata nu s-a finalizat. Ți-am păstrat prețul de 320 lei până azi la 23:59. Termini plata în 30 de secunde, de aici 👇 Dacă te-a încurcat ceva la card, răspunde-mi aici și te ajut eu pe loc.');
+  check('fast: the text', F.textOf({ prenume: 'Maria', locatie: 'Arad', serviciu: 'Liposonix Abdomen inferior', suma: '320' }) === 'Bună, Maria! Sunt de la Centrul360 Arad 😊 Am văzut că ai vrut să-ți rezervi Liposonix Abdomen inferior, dar plata nu s-a terminat.\n\nȚi-am păstrat prețul de 320 lei până diseară. Și dacă finalizezi azi, îți facem cadou un masaj facial la prima vizită 🎁\n\nPoți termina de aici, durează câteva secunde 👇\nDacă te-a încurcat ceva la plată, scrie-mi și te ajut.');
+  // the gift on her payment the day of the message (the win-back's own onPaid)
+  const ga = get(a.id); mem.set('data/pay/' + a.id + '.json', Object.assign(ga, { status: 'paid', paidAt: '2026-12-04T12:00:00.000Z' }));
+  setNow('2026-12-04T12:00:00Z');
+  const gp = await W.onPaid(a.id);
+  check('fast: paid the day of the message → the massage on the order', gp && gp.gift && get(a.id).gift && get(a.id).gift.name === 'Masaj facial clasic', gp);
+  // its window passed while it could not send (the template waiting for Meta): it goes once it can, within the day
+  mem.set(F.SWITCH, { on: true, v: 2, at: '2026-12-05T07:00:00.000Z' });
+  order('C360-fasth1', { phone: '0700000508', ref: 'hh8', createdAt: '2026-12-05T07:30:00.000Z', activityAt: '2026-12-05T07:30:00.000Z' });
+  setNow('2026-12-05T08:30:00Z');
+  r = await F.run(P, { deps: { template: async () => ({ state: 'PENDING' }), settings: { on: true, quietFrom: 21, quietTo: 9 } } });
+  check('catch-up: the template waiting, nothing marked too late', !get('C360-fasth1').recovery && r.items.some((x) => x.id === 'C360-fasth1' && x.wait === 'sablon_pending'), r);
+  setNow('2026-12-05T10:00:00Z');
+  r = await F.run(P, { deps: { template: APPROVED, settings: { on: true, quietFrom: 21, quietTo: 9 } } });
+  check('catch-up: approved → it goes, readyAt kept', wa.some((x) => x.phone === '0700000508') && (await F.settings()).readyAt === '2026-12-05T10:00:00.000Z', r);
+  order('C360-fasti1', { phone: '0700000509', ref: 'hi9', createdAt: '2026-12-05T10:05:00.000Z', activityAt: '2026-12-05T10:05:00.000Z' });
+  setNow('2026-12-05T11:00:00Z');
+  r = await F.run(P, { deps: { template: APPROVED, settings: { on: true, quietFrom: 21, quietTo: 9 } } });
+  check('catch-up: after readyAt the 30 minutes rule again', !wa.some((x) => x.phone === '0700000509') && r.items.some((x) => x.id === 'C360-fasti1' && x.skip === 'prea_tarziu'), r);
+
+  // ---- the carts of the 7 days before his OK, once
+  const bo = (id, phone, o) => { const x = order(id, Object.assign({ phone, ref: 'b-' + id }, o)); mem.set('data/pay-index.json', (mem.get('data/pay-index.json') || []).concat({ id, at: x.createdAt, kind: x.kind })); return x; };
+  bo('C360-bk1old', '0711000001', { createdAt: '2026-12-01T10:00:00.000Z', status: 'expired' });
+  bo('C360-bk1new', '0711000001', { createdAt: '2026-12-02T10:00:00.000Z', status: 'expired', amount: 450 });
+  bo('C360-bkx2xx', '0711000002', { createdAt: '2026-12-02T10:00:00.000Z', status: 'expired' });
+  bo('C360-bk2paid', '0711000002', { createdAt: '2026-12-02T11:00:00.000Z', status: 'paid', paidAt: '2026-12-02T11:05:00.000Z' });
+  bo('C360-bkx3xx', '0711000003', { createdAt: '2026-12-03T10:00:00.000Z', status: 'open' });
+  mem.set('data/appointments.json', (mem.get('data/appointments.json') || []).concat({ id: 'ap-b3', clientPhone: '0711000003', date: '2026-12-09', status: 'programata', createdAt: '2026-11-20T10:00:00.000Z' }));
+  bo('C360-bkx4xx', '0700000000', { createdAt: '2026-12-03T10:00:00.000Z', status: 'expired' });
+  bo('C360-bkx5xx', '0711000005', { createdAt: '2026-11-20T10:00:00.000Z', status: 'expired' });
+  bo('C360-bkx6xx', '0711000006', { createdAt: '2026-12-04T11:00:00.000Z', status: 'expired' });
+  bo('C360-bkx7xx', '0711000007', { createdAt: '2026-12-03T12:00:00.000Z', status: 'expired' });
+  const wd7 = await W.load(); wd7.sent.push({ p9: '711000007', id: 'x', at: '2026-12-05T09:00:00.000Z', by: 'toate' }); mem.set(W.KEY, wd7);
+  bo('C360-bkx8xx', '0711000008', { createdAt: '2026-12-03T13:00:00.000Z', status: 'expired' });
+  mem.set('data/sales.json', [{ clientPhone: '0711000008', createdAt: '2026-12-03T15:00:00.000Z', amount: 100 }]);
+  setNow('2026-12-05T20:30:00Z'); // 22:30 Romania
+  let bk = await F.backlog(P, { deps: { template: APPROVED, settings: { on: true, quietFrom: 21, quietTo: 9 }, transactions: async () => false } });
+  check('backlog: not in the quiet hours', bk.wait === 'ora_9' && !wa.some((x) => /^07110/.test(x.phone)), bk);
+  setNow('2026-12-06T08:00:00Z');
+  bk = await F.backlog(P, { deps: { template: async () => ({ state: 'PENDING' }), settings: { on: true, quietFrom: 21, quietTo: 9 } } });
+  check('backlog: waits for the template', bk.wait === 'sablon_pending', bk);
+  bk = await F.backlog(P, { deps: { template: APPROVED, settings: { on: true, quietFrom: 21, quietTo: 9 }, transactions: async () => false } });
+  const sentB = wa.filter((x) => /^07110/.test(x.phone));
+  const res = (id) => ((mem.get(F.BACKLOG) || {}).items || {})[id] || {};
+  check('backlog: one message to the phone with no payment, about her newest order', sentB.length === 1 && sentB[0].phone === '0711000001' && sentB[0].buttonUrl.text === W.wOf('C360-bk1new') && sentB[0].params[3] === '450' && res('C360-bk1new').r === 'trimis', { sentB, items: bk.items });
+  check('backlog: skipped: paid since, a booking, the test number, before the 7 days, after the OK, a win-back in 24h, money in Încasări', res('C360-bkx2xx').r === 'a_platit' && res('C360-bkx3xx').r === 'programare' && res('C360-bkx4xx').r === 'numar_test' && !res('C360-bkx5xx').r && res('C360-bkx6xx').r === 'dupa_ok' && res('C360-bkx7xx').r === 'winback_24h' && res('C360-bkx8xx').r === 'incasare', mem.get(F.BACKLOG));
+  check('backlog: the gift written, the shared log too', (await W.load()).sent.some((x) => x.id === 'C360-bk1new' && x.by === 'rapid') && (mem.get(R.LOG).sent || []).some((x) => x.id === 'C360-bk1new' && x.backlog));
+  check('backlog: done once, ids and counts only', bk.done === true && (mem.get(F.BACKLOG) || {}).counts.trimis === 1 && !JSON.stringify(mem.get(F.BACKLOG)).includes('0711'), mem.get(F.BACKLOG));
+  const n1 = wa.length;
+  bk = await F.backlog(P, { deps: { template: APPROVED, settings: { on: true, quietFrom: 21, quietTo: 9 }, transactions: async () => false } });
+  check('backlog: never again', bk.done && wa.length === n1, bk);
   // the video variant: never made without its video
   check('fast: no video template without a video', (await F.template(false, F.TPL_VIDEO)).state === 'fără video');
 
