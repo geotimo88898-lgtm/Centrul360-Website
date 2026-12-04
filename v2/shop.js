@@ -49,6 +49,10 @@
   if (window.C360Shop) return;
   var KEY = 'c360-shop3';
   var BASE = /^\/v2\//.test(location.pathname) ? '/v2/' : '/';
+  // the pay step with two ways (George, 4.12 ~13:10: „pune în față rezervarea cu plata la clinică și dă ceva în plus pentru plata
+  // online”; api/_lib/pay-two.js): „Plătesc online acum →” with „🎁 + masaj facial CADOU”, and under it „Rezerv acum, plătesc la
+  // clinică”, both at the offer price. On the /v2/ preview; on every page once the server says so (/api/pay?status=1, two)
+  var TWO = BASE === '/v2/';
   var OFFERS = BASE + 'oferte';
   var END0 = '2026-12-06T21:59:59.000Z'; // the server's end (api/_lib/shop.js BF.end); the timer starts with it, the server's word replaces it
   var ADDR = { 'Timișoara': 'Str. Bucegi 7, Timișoara', Arad: 'Str. Ioan Alexandru 16-18, Arad' };
@@ -1464,6 +1468,8 @@
     }
     if (sheetOn) { go(step || 'cart'); return; }
     sheetOn = true; sheetFrom = from || null; S.keep = {}; S.zkeep = {};
+    // (the two ways switched on for every page: the cart's words follow, 4.12)
+    if (!TWO) payScript().then(function (P) { return P.status ? P.status() : null; }).then(function (st) { if (st && st.two && !TWO) { TWO = true; if (sheetOn && S.step === 'cart') paneCart(); } }, function () {});
     bar();
     document.body.classList.add('sh-lock');
     go(step || 'cart', true);
@@ -2090,7 +2096,8 @@
         '<div class="sv" data-t-x' + (t.x.off > 0 ? '' : ' hidden') + '><span data-t-xl>' + esc(xLab(t.x)) + '</span><span data-t-xv>-' + lei(t.x.off) + '</span></div>' +
         '<div class="tot"><span>Total</span><b data-t-amount>' + lei(t.amount) + '</b></div></div>') +
       (t.saved > 0 ? '<p class="sh-save">' + I.tag + '<span data-t-save>Economisești ' + lei(t.saved) + '</span></p>' : '') +
-      '<p class="sh-fine">' + (onlyCard ? 'Plata online, cu cardul bancar. Cardul de Sărbători îți vine pe WhatsApp după plată.' : 'Plata doar online, cu cardul. Programarea se confirmă după plată.' + (t.cards.length && !mixOn() ? ' Cardul de Sărbători îl plătești imediat după.' : '')) + '</p>';
+      '<p class="sh-fine">' + (onlyCard ? 'Plata online, cu cardul bancar. Cardul de Sărbători îți vine pe WhatsApp după plată.' : (TWO && !t.cards.length ? 'Plătești online sau la clinică, același preț.' + (bfOn() ? ' Online primești cadou un masaj facial.' : '')
+        : 'Plata doar online, cu cardul. Programarea se confirmă după plată.' + (t.cards.length && !mixOn() ? ' Cardul de Sărbători îl plătești imediat după.' : ''))) + '</p>';
     if (window.C360Arrows) window.C360Arrows(el);
     if (onlyCard) thumbAll();
     foot('<div class="sh-ft-t"><small data-ft-n>' + ftN(t) + '</small><b><span data-ft-a>' + lei(t.amount) + '</span>' + (t.saved > 0 ? '<s data-ft-f>' + lei(t.full) + '</s>' : '') + '</b></div>' +
@@ -2276,7 +2283,7 @@
       (c ? '<button type="button" class="sh-proof-pic" data-proof aria-label="Mărește rezultatul: ' + esc(c[1]) + '" aria-expanded="false" style="--ar:' + (c[3] / c[4]).toFixed(3) + '"><img src="/brand_asset/catalog/' + c[0] + '-800.webp" alt="Înainte și după: ' + esc(c[1]) + ', ' + esc(c[2]) + '" loading="lazy" decoding="async" width="' + c[3] + '" height="' + c[4] + '"><small><span>Rezultat real</span><span>' + esc(c[1]) + ' · ' + esc(c[2]) + '</span></small></button>' : '') +
       '<div class="sh-proof-t"><p class="sh-proof-r" aria-label="' + r[0] + ' din 5 pe Google, ' + r[1] + ' recenzii, Centrul360 ' + esc(city || 'Timișoara') + '"><span class="st" aria-hidden="true">★★★★★</span><b>' + r[0] + '</b> pe Google · ' + esc(city || 'Timișoara') + '</p>' +
       (good.length ? '<ul>' + good.map(function (g) { return '<li>' + I.check + '<span>' + esc(g) + '</span></li>'; }).join('') + '</ul>' : '') + '</div>' +
-      '<p class="sh-proof-f">' + LOCK + '<span>Plată securizată myPOS, doar cu cardul. Nu poți ajunge? Ne anunți din timp și mutăm ora.</span></p></div>';
+      '<p class="sh-proof-f">' + LOCK + '<span>' + (TWO ? 'Plata online e securizată prin myPOS.' : 'Plată securizată myPOS, doar cu cardul.') + ' Nu poți ajunge? Ne anunți din timp și mutăm ora.</span></p></div>';
   }
   // the picture grows into the block where it is, and back (the owner's „Tap. Don't cut. Carry.”)
   function proofZoom(b) {
@@ -2385,7 +2392,7 @@
       box.className = 'sh-clinic' + (inSheet ? '' : ' alone') + (app ? ' app' : '');
       box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'shCl');
       var card = hour ? '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(d.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(d.time) + '</b><small>Centrul360 ' + esc(d.city) + ' · ' + esc(ADDR[d.city] || '') + '</small></span></div>' +
-        '<div><i>' + I.bag + '</i><span><b>La clinică plătești ' + lei(d.amount) + '</b><small>Prețul obișnuit. Reducerea rămâne doar pentru plata online.</small></span></div></div>' : '';
+        '<div><i>' + I.bag + '</i><span><b>La clinică plătești ' + lei(d.amount) + '</b><small>' + (d.offer ? 'Prețul ofertei rămâne al tău.' : 'Prețul obișnuit. Reducerea rămâne doar pentru plata online.') + '</small></span></div></div>' : '';
       var say = '<div class="sh-clinic-say" data-clinic-say hidden></div>';
       var clinicBtn = '<button type="button" class="sh-go' + (app ? ' sec' : '') + '" data-clinic-go>Rezerv acum, plătesc la clinică</button>';
       var noBtn = '<button type="button" class="sh-go l" data-clinic-x>Mai încerc cu cardul</button>';
@@ -2409,21 +2416,29 @@
           if (!r || !r.ok) {
             b.disabled = false; b.textContent = 'Rezerv acum, plătesc la clinică';
             var s = $('[data-clinic-say]', box);
-            s.textContent = r && r.error === 'taken' ? 'Ora tocmai s-a ocupat. Alege altă oră, din pasul de dinainte.' : r && r.error === 'expired' ? 'Ora e prea aproape. Alege altă oră, din pasul de dinainte.' : r && r.error === 'missing_contact' ? 'Scrie numele și telefonul la plată, apoi încearcă din nou.' : 'Nu am putut rezerva. Încearcă din nou într-o clipă.';
+            s.textContent = clinicErr(r);
             s.hidden = false; return;
           }
-          // booked: the payment on this page stops, the cart is done, her done screen says she pays at the clinic
-          try { localStorage.removeItem('c360-pay-pending'); } catch (x) { /* private mode */ }
-          clearTimeout(S.payTimer); S.payStart = 0;
-          try { if (window.C360Pay && window.C360Pay.close) window.C360Pay.close(); } catch (x) { /* nothing running */ }
-          S.hold = null; S.cart = S.cart.filter(function (l) { return cardTier(l.id); }); save(); S.time = ''; S.days = null; daysKey = '';
-          S.paid = { clinic: true, amount: r.amount, date: r.date, time: r.time, city: r.city, lines: inSheet && S.payWords ? S.payWords : [String(o.title || '').replace(/^Comandă online\s*[:·]\s*/i, '')], visit: S.visit };
           shut();
-          if (inSheet) { S.payRun = null; go('done'); } else openSheet('done');
-          changed(); repaintAll();
+          clinicBooked(r, o, inSheet);
         });
       });
     });
+  }
+  // why the hour could not be booked to pay at the clinic, in her words
+  function clinicErr(r) {
+    return r && r.error === 'taken' ? 'Ora tocmai s-a ocupat. Alege altă oră, din pasul de dinainte.' : r && r.error === 'expired' ? 'Ora e prea aproape. Alege altă oră, din pasul de dinainte.' : r && r.error === 'missing_contact' ? 'Scrie numele și telefonul la plată, apoi încearcă din nou.' : 'Nu am putut rezerva. Încearcă din nou într-o clipă.';
+  }
+  // booked to pay at the clinic („Nu merge plata?”, or the pay step's second way): the payment on this page stops, the cart is
+  // done, her done screen says she pays at the clinic (the price the server booked: the offer's with the two ways)
+  function clinicBooked(r, o, inSheet) {
+    try { localStorage.removeItem('c360-pay-pending'); } catch (x) { /* private mode */ }
+    clearTimeout(S.payTimer); S.payStart = 0;
+    try { if (window.C360Pay && window.C360Pay.close) window.C360Pay.close(); } catch (x) { /* nothing running */ }
+    S.hold = null; S.cart = S.cart.filter(function (l) { return cardTier(l.id); }); save(); S.time = ''; S.days = null; daysKey = '';
+    S.paid = { clinic: true, offer: !!r.offer, full: r.full, amount: r.amount, date: r.date, time: r.time, city: r.city, lines: inSheet && S.payWords ? S.payWords : [String(o.title || '').replace(/^Comandă online\s*[:·]\s*/i, '')], visit: S.visit };
+    if (inSheet) { S.payRun = null; go('done'); } else openSheet('done');
+    changed(); repaintAll();
   }
   function panePay() {
     if (packNorm()) changed();
@@ -2468,8 +2483,20 @@
             return d.hold.id;
           });
         var me = null; try { me = JSON.parse(localStorage.getItem('c360-book-me') || 'null'); } catch (e) { /* none */ }
+        // the two ways (4.12): not with the deposit, nor with the Card de Sărbători paid in the same payment (it is paid online)
+        var two = TWO && !dep && !mix;
         P.open({
-          kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el), payText: 'Rezervă oferta →',
+          kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el), payText: two ? 'Plătesc online acum →' : 'Rezervă oferta →',
+          payGift: two && bfOn() ? '🎁 + masaj facial CADOU' : '',
+          alt: two ? { text: 'Rezerv acum, plătesc la clinică', note: 'Același preț, ' + lei(t.amount) + ', îl plătești la clinică.', busy: 'Rezerv…', onTap: function (c) {
+            var o = { orderId: c.orderId, key: c.key, title: ws.join(' · ') };
+            payPost({ action: 'trace', orderId: c.orderId, key: c.key, step: 'clinic', code: 'pick' });
+            return payPost({ action: 'clinic', orderId: c.orderId, key: c.key, chosen: true }).then(function (r) {
+              if (!r || !r.ok) return { said: clinicErr(r) };
+              if (S.payRun === mine) clinicBooked(r, o, true);
+              return { ok: true };
+            });
+          } } : null,
           preview: dep ? { amount: DEPOSIT, full: DEPOSIT, title: 'Avans · ' + ws.join(' · '), bonusText: 'Avans · restul de ' + lei(rest) + ' la clinică' }
             : { amount: t.amount, full: t.full, title: ws.join(' · '), bonusText: '-' + pctOf(t.full, t.amount + t.x.off) + '% Reduceri de Crăciun' + (t.x.off > 0 ? ', -' + lei(t.x.off) + ' pentru ' + t.x.word : '') },
           contact: me && me.name ? { name: me.name, phone: me.phone } : undefined,
@@ -2486,7 +2513,7 @@
             if (S.payRun !== mine) return;
             // a 990 lei deposit paid after the whole sum was refused (c360-pay.js, George 29.11): the rest is said, at the clinic
             var paidAmt = Number(r.amount) || 0, restAfter = paidAmt > 0 && paidAmt < t.amount ? Math.round((t.amount - paidAmt) * 100) / 100 : 0;
-            S.paid = { amount: r.amount || (dep ? DEPOSIT : t.amount), rest: dep ? rest : restAfter, confirmed: r.confirmed, date: S.date, time: S.time, city: S.city, lines: ws, visit: S.visit, orderId: r.orderId, key: r.key };
+            S.paid = { amount: r.amount || (dep ? DEPOSIT : t.amount), rest: dep ? rest : restAfter, confirmed: r.confirmed, date: S.date, time: S.time, city: S.city, lines: ws, visit: S.visit, orderId: r.orderId, key: r.key, gift: TWO && !dep && bfOn() };
             S.hold = null; S.cart = mix ? [] : S.cart.filter(function (l) { return cardTier(l.id); }); save(); S.time = ''; S.days = null; daysKey = '';
             go('done'); changed(); repaintAll();
           },
@@ -2552,11 +2579,12 @@
       foot('<button type="button" class="sh-go" data-close style="flex:1">Închide</button>');
       return;
     }
-    // booked to pay at the clinic (the pay step's last resort, 4.12): nothing paid, the usual price at the clinic
+    // booked to pay at the clinic (the pay step's last resort, 4.12; its second way, the two ways): nothing paid, the price the
+    // server booked (the usual one, or the offer's with the two ways)
     if (p.clinic) {
       el.innerHTML = '<div class="sh-done"><div class="ok">' + I.check + '</div><h2>Rezervat. Ne vedem ' + esc(nice(p.date)) + '.</h2><p>Ora e a ta. Plătești la clinică, în ziua programării. Îți scriem pe WhatsApp să confirmi programarea.</p>' +
         '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(p.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(p.time) + '</b><small>' + (p.visit === 'consult' ? 'Consultația gratuită' : 'Prima ședință') + '</small></span></div>' +
-        '<div><i>' + I.bag + '</i><span><b>La clinică plătești ' + lei(p.amount) + '</b><small>' + (p.lines || []).map(esc).join('<br>') + '</small></span></div>' +
+        '<div><i>' + I.bag + '</i><span><b>La clinică plătești ' + lei(p.amount) + (p.offer && p.full > p.amount ? ' <s>' + lei(p.full) + '</s>' : '') + '</b><small>' + (p.offer ? 'Prețul ofertei, păstrat.<br>' : '') + (p.lines || []).map(esc).join('<br>') + '</small></span></div>' +
         '<div><i>' + I.pin + '</i><span><b>Centrul360 ' + esc(p.city) + '</b><small>' + esc(ADDR[p.city] || '') + (MAPS[p.city] ? ' · <a href="' + MAPS[p.city] + '" target="_blank" rel="noopener">Vezi pe hartă</a>' : '') + '</small></span></div></div></div>';
       foot('<button type="button" class="sh-go" data-close style="flex:1">Închide</button>');
       return;
@@ -2565,6 +2593,8 @@
     el.innerHTML = '<div class="sh-done"><div class="ok">' + I.check + '</div><h2>' + (p.rest > 0 ? 'Rezervat' : 'Plătit') + '. Ne vedem ' + esc(nice(p.date)) + '.</h2><p>' + (p.confirmed ? 'Programarea e confirmată: întâi consultația, apoi procedura. Îți trimitem confirmarea și pe WhatsApp.' : 'Banca mai confirmă plata câteva clipe. Îți scriem pe WhatsApp imediat ce vine.') + '</p>' +
       '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(p.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(p.time) + '</b><small>' + (p.visit === 'consult' ? 'Consultația gratuită' : 'Prima ședință') + '</small></span></div>' +
       '<div><i>' + I.bag + '</i><span><b>' + lei(p.amount) + (p.rest > 0 ? ' avans, plătit online' : ', plătit online') + '</b><small>' + (p.rest > 0 ? 'Restul de ' + lei(p.rest) + ' îl plătești la clinică.<br>' : '') + p.lines.map(esc).join('<br>') + '</small></span></div>' +
+      // the gift for paying online (the two ways, 4.12; api/_lib/pay-two.js): on her booking, said here
+      (p.gift ? '<div class="sh-gift"><i aria-hidden="true">🎁</i><span><b>Masaj facial clasic</b><small>Cadoul tău pentru plata online, la prima vizită</small></span><em>Gratuit</em></div>' : '') +
       '<div><i>' + I.pin + '</i><span><b>Centrul360 ' + esc(p.city) + '</b><small>' + esc(ADDR[p.city]) + ' · <a href="' + MAPS[p.city] + '" target="_blank" rel="noopener">Vezi pe hartă</a></small></span></div></div>' +
       (left ? '<div class="sh-cdnext sh-card"><b>Mai ai în coș: ' + esc(left.p.name) + '</b><small>Plătești ' + lei(left.p.price) + '. Primești ' + lei(left.p.get) + ' pe tratamente.</small></div>' : '') +
       '<div data-up></div></div>';

@@ -912,7 +912,9 @@ async function toClinic(orderId, key, opts) {
 // The cart's last resort (the owner, 4.12: „Rezerv acum, plătesc la clinică”, never shown by default: only after her card was
 // refused or failed, or she sat 3 minutes on the payment she started; v2/shop.js): the hour she held becomes a booking now,
 // unpaid, to pay at the clinic. At the clinic she pays the usual price (the cart's full price, as the slip's „plătesc în
-// clinică” and toClinic above: the online price is for paying online). Once per hold (two taps: one books); her name and phone
+// clinică” and toClinic above: the online price is for paying online); with the pay step with two ways (George 4.12 ~13:10,
+// api/_lib/pay-two.js: the clinic option shown next to the online one, opts.chosen) the offer's price, while the offer runs.
+// Once per hold (two taps: one books); her name and phone
 // are the ones the payment screen saved; dry: the same checks, nothing booked. → { ok, booked, date, time, city, amount } | { error: 'missing_contact' | 'taken' |
 // 'expired' | 'not_found' | 'paid' | 'busy' }
 async function shopToClinic(o, opts) {
@@ -920,8 +922,11 @@ async function shopToClinic(o, opts) {
   const H = require('./booking-holds');
   const h = await H.get(o.ref);
   if (!h || !h.cart || !h.svc) return { error: 'not_found' };
-  const amount = r2(Number(h.svc.old) > 0 ? h.svc.old : h.svc.price);
-  const said = { ok: true, booked: true, date: h.date, time: h.time, city: h.city, amount };
+  // the pay step with two ways (George, 4.12 ~13:10; api/_lib/pay-two.js): while the offer runs, at the clinic she pays the offer
+  // price too (the order's own). Only where it is on (the /v2/ preview until it goes live); elsewhere the usual price
+  const offer = require('./pay-two').clinicPrice(o, h);
+  const amount = offer != null ? offer : r2(Number(h.svc.old) > 0 ? h.svc.old : h.svc.price);
+  const said = { ok: true, booked: true, date: h.date, time: h.time, city: h.city, amount, ...(offer != null ? { offer: true, full: r2(Number(h.svc.old) > 0 ? h.svc.old : amount) } : {}) };
   if (h.bookingId) return h.clinic ? said : { error: 'paid' };
   const c = h.contact && h.contact.phone ? h.contact : { name: o.name, phone: o.phone };
   if (!c.phone) return { error: 'missing_contact' };
@@ -944,11 +949,11 @@ async function shopToClinic(o, opts) {
   let r;
   try {
     r = await require('../booking').place({ cfg, city: h.city, svc, date: h.date, time: h.time, name: c.name || o.name || 'Clientă site', phone: c.phone,
-      page: h.page, src: h.src, cookie: h.cookie, ua: h.app, track: h.track, pay: 'clinic', holdId: h.id, order: h.order, multi: h.multi, clinic: { full: amount, online: r2(o.amount) } });
+      page: h.page, src: h.src, cookie: h.cookie, ua: h.app, track: h.track, pay: 'clinic', holdId: h.id, order: h.order, multi: h.multi, clinic: { full: amount, online: r2(o.amount), ...(offer != null ? { offer: true, chosen: !!(opts && opts.chosen) } : {}) } });
   } catch (e) { await store.writeJSON(lockKey, null).catch(() => {}); throw e; }
   if (!r || !r.entry) { await store.writeJSON(lockKey, null).catch(() => {}); return { error: (r && r.error) || 'taken' }; }
   await H.patch(h.id, (x) => { if (x.bookingId) return false; x.bookingId = r.entry.id; x.clinic = nowISO(); });
-  await update(o.id, (x) => { if (x.status === 'paid') return false; x.status = 'expired'; x.failWhy = 'clinic'; x.clinicAt = nowISO(); x.clinicAppt = r.entry.id; x.activityAt = nowISO(); x.trace = (x.trace || []).concat({ at: nowISO(), step: 'clinic', code: 'done' }).slice(-25); });
+  await update(o.id, (x) => { if (x.status === 'paid') return false; x.status = 'expired'; x.failWhy = 'clinic'; x.clinicAt = nowISO(); x.clinicAppt = r.entry.id; x.clinicLei = amount; x.activityAt = nowISO(); x.trace = (x.trace || []).concat({ at: nowISO(), step: 'clinic', code: 'done' }).slice(-25); });
   await openList((l) => l.filter((x) => x.id !== o.id));
   return said;
 }
@@ -1229,7 +1234,9 @@ async function isCheckoutPayment(p) {
 async function status() {
   const pv = await provider();
   if (!pv) return { on: false, bonusPct: BONUS_PCT };
-  return Object.assign(pv.name === 'embedded' ? IPC.publicOf(pv.c) : { on: true, live: pv.live, sandbox: pv.sandbox }, { provider: pv.name, bonusPct: BONUS_PCT }, bigReady(pv) ? { big: 'embedded', bigFrom: PART_MAX } : pv.name === 'embedded' && pv.alt ? { bigFrom: PART_MAX } : {});
+  return Object.assign(pv.name === 'embedded' ? IPC.publicOf(pv.c) : { on: true, live: pv.live, sandbox: pv.sandbox }, { provider: pv.name, bonusPct: BONUS_PCT }, bigReady(pv) ? { big: 'embedded', bigFrom: PART_MAX } : pv.name === 'embedded' && pv.alt ? { bigFrom: PART_MAX } : {},
+    // the pay step with two ways (George, 4.12), on for every page (api/_lib/pay-two.js LIVE); the /v2/ preview has it anyway
+    require('./pay-two').LIVE ? { two: true } : {});
 }
 
 // her last sign of life on the order (the screen's contact, a tap, the tab of the tap): the recovery message waits 10

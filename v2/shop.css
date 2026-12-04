@@ -409,6 +409,22 @@ body.ck-open .sh-bar{ transform:translateY(calc(100% + 40px)); visibility:hidden
 .sh-sheet .cp-safe{ color:var(--l3); align-items:flex-start; justify-content:flex-start; gap:8px; text-align:left; line-height:1.45; }
 .sh-sheet .cp-safe svg{ flex:none; width:14px; height:14px; margin-top:2px; }
 .sh-sheet .cp-ico{ background:var(--l-bg); box-shadow:none; }
+/* the pay step with two ways (George, 4.12; api/_lib/pay-two.js): the online button with its gift on it (they stay together at
+   the foot while she scrolls), then „sau” and the clinic's way, clearly a button, quieter than the first */
+.sh-sheet .cp-main{ position:sticky; z-index:2; bottom:12px; margin-top:24px; }
+.sh-sheet .cp-main .cp-btn{ position:relative; bottom:auto; margin-top:0; }
+.sh-sheet .cp-gift{ color:var(--rgx); background:var(--rg); font-size:13.5px; padding:5px 12px; box-shadow:0 8px 18px -10px rgba(160,90,70,.8), 0 0 0 2px #fff; }
+.sh-sheet .cp-main .cp-gift{ top:-13px; right:14px; }
+.sh-sheet .cp-alt .cp-or{ margin:18px 0 0; color:var(--l3); }
+.sh-sheet .cp-alt .cp-ghost{ min-height:54px; margin-top:12px; color:var(--l1); background:#fff; box-shadow:inset 0 0 0 1.5px rgba(11,11,13,.22); font-size:15.5px; font-weight:700; transition:transform .3s var(--e); }
+.sh-sheet .cp-alt .cp-ghost:active{ transform:scale(.985); background:var(--l-bg); }
+.sh-sheet .cp-altn{ margin-top:8px; text-align:center; color:var(--l2); }
+/* her online payment's gift, on the done screen */
+.sh-sum .sh-gift{ align-items:center; }
+.sh-sum .sh-gift i{ font-style:normal; font-size:17px; background:linear-gradient(125deg,rgba(231,179,163,.35),rgba(248,220,207,.5)); }
+.sh-sum .sh-gift span{ flex:1; min-width:0; }
+.sh-sum .sh-gift em{ flex:none; font-style:normal; font-size:14px; font-weight:700; color:#a2543f; }
+.sh-sum b s{ margin-left:4px; font-weight:500; color:var(--l3); }
 /* the end */
 .sh-done{ text-align:center; padding-top:16px; }
 .sh-done .ok{ width:64px; height:64px; margin:8px auto 16px; border-radius:50%; display:grid; place-items:center; color:#fff; background:#1d1d1f; animation:shPop .7s var(--e); }

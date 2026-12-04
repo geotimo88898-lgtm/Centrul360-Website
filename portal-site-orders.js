@@ -23,13 +23,13 @@
     return Number(d.slice(8, 10)) + '.' + d.slice(5, 7) + ', ' + hm(iso);
   };
   var TONE = { paid: 'is-good', partial: 'is-warn', checking: 'is-warn', refused: 'is-bad', unfinished: 'is-bad', open: 'is-accent', later: '', clinic: '', double: '' };
-  var FILTERS = [['all', 'Toate'], ['paid', 'Plătite'], ['lost', 'Neterminate'], ['checking', 'De verificat']];
+  var FILTERS = [['all', 'Toate'], ['paid', 'Plătite'], ['lost', 'Neterminate'], ['clinic', 'La clinică'], ['checking', 'De verificat']];
   // the period: the portal's one control (portal-range.js, 2.12), 7 days each time the page opens (20.10: every page on its
   // default); the days this device kept before (c360.orders.days): gone
   try { localStorage.removeItem('c360.orders.days'); } catch (e) { /* nothing kept */ }
   var RO = window.K.range.use('site.orders', { def: '7d', onChange: function () { S.d = null; draw(); load(); } });
   var roQuery = function () { var r = RO.get(); return r.p === 'max' ? 'period=max' : 'since=' + r.since + '&until=' + r.until; };
-  var inFilter = function (r, f) { return f === 'all' || (f === 'paid' ? r.state === 'paid' : f === 'lost' ? ['unfinished', 'refused', 'open', 'partial'].indexOf(r.state) > -1 : r.state === 'checking'); };
+  var inFilter = function (r, f) { return f === 'all' || (f === 'paid' ? r.state === 'paid' : f === 'lost' ? ['unfinished', 'refused', 'open', 'partial'].indexOf(r.state) > -1 : f === 'clinic' ? r.state === 'clinic' : r.state === 'checking'); };
 
   // Trafic (the live site) first, always (the owner, 1.12: „aici vreau să fie prima asta cu site-ul live”)
   var S = { view: 'traffic', kind: 'all', filter: 'all', q: '', d: null, err: null, seq: 0, at: 0 };
@@ -114,11 +114,13 @@
     if (!d) { box.innerHTML = bar + (S.err ? K().empty('alert', 'Nu am putut citi comenzile', esc(S.err)) : '<div class="k-skel" style="height:110px;border-radius:18px"></div><div class="k-skel" style="height:320px;margin-top:1rem;border-radius:18px"></div>'); return; }
     var t = d.totals;
     box.innerHTML = bar + (d.cut ? '<p class="k-range-note">' + ic('info') + '<span>' + esc(d.cut) + '</span></p>' : '') +
-      '<div class="so-tiles">' +
+      '<div class="so-tiles n5">' +
         tile('wallet', 'Plătite online', lei(t.paidLei), t.paid + (t.paid === 1 ? ' comandă' : ' comenzi'), 'is-good', 'paid') +
         tile('alert', 'Neterminate', lei(t.lostLei), t.lost + (t.lost === 1 ? ' comandă, ' : ' comenzi, ') + t.lostPeople + (t.lostPeople === 1 ? ' clientă' : ' cliente') + (t.messaged ? ', ' + t.messaged + ' cu mesaj' : ''), 'is-bad', 'lost') +
         tile('clock', 'De verificat în myPOS', String(t.checking), t.checking ? 'bani intrați, de potrivit' : 'nimic de verificat', t.checking ? 'is-warn' : '', 'checking') +
-        tile('gift', 'Cadouri date', String(t.gifts), t.open ? t.open + ' în curs acum' : 'după mesajul de readucere', '', '') +
+        // booked to pay at the clinic (4.12): bookings, apart from the unfinished payments
+        tile('calendar', 'Rezervate la clinică', lei(t.clinicLei || 0), (t.clinic || 0) + ((t.clinic || 0) === 1 ? ' programare' : ' programări') + ', plata la clinică', '', 'clinic') +
+        tile('gift', 'Cadouri date', String(t.gifts), t.open ? t.open + ' în curs acum' : t.giftsOnline ? 'masaj facial, ' + t.giftsOnline + ' la plata online' : 'după mesajul de readucere', '', '') +
       '</div>' + split(t.split) +
       '<div class="so-tools"><div class="k-seg so-f" role="tablist" aria-label="Filtru">' + FILTERS.map(function (x) {
         return '<button type="button" data-so-f="' + x[0] + '" class="' + (S.filter === x[0] ? 'is-on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
@@ -170,7 +172,7 @@
   }
   function fill(h, d) {
     var r = d.row, s = d.source || {}, b = d.booking;
-    var lines = (d.lines || []).map(function (l) { return '<li><span>' + esc(l.name) + '</span><span>' + (l.full && l.full > l.price ? '<s>' + lei(l.full) + '</s>' : '') + '<b>' + lei(l.price) + '</b></span></li>'; }).join('');
+    var lines = (d.lines || []).map(function (l) { return '<li><span>' + esc(l.name) + '</span><span>' + (l.full && l.full > l.price ? '<s>' + lei(l.full) + '</s>' : '') + '<b>' + (l.gift ? 'Gratuit' : lei(l.price)) + '</b></span></li>'; }).join('');
     var steps = (d.steps || []).map(function (x) { return '<li class="' + (x.tone ? 'is-' + x.tone : '') + '"><time>' + esc(when(x.at)) + '</time><span>' + esc(x.t) + (x.d ? '<small>' + esc(x.d) + '</small>' : '') + '</span></li>'; }).join('');
     // her contact card, on her history (2.12), next to Sună (her name above opens it too)
     var card = r.phone && K().personAttrs ? K().personAttrs({ name: r.name, phone: r.phone, city: r.city }) : '';

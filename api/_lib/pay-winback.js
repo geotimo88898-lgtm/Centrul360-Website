@@ -208,7 +208,9 @@ async function checkoutOf(o) {
   let giftFull = GIFT.full;
   try { const g = require('./shop').catalog(o.city || 'Timișoara').find((p) => p.id === GIFT.id); if (g && g.full) giftFull = g.full; } catch (e) { /* the list's price above */ }
   const full = lines.reduce((s, l) => s + (Number(l.full) || Number(l.price) || 0), 0) + giftFull;
-  return { lines, gift: { name: GIFT.name, full: giftFull }, amount: Number(o.amount), saved: Math.max(0, full - Number(o.amount)), city: o.city || '', hour, kind: o.kind, giftOn: giftFor(await load(), o.phone), parts: partsView(o) };
+  // (the gift for paying online, the pay step with two ways, George 4.12: api/_lib/pay-two.js; the same massage, once)
+  const byMsg = giftFor(await load(), o.phone), giftOn = byMsg || (await require('./pay-two').giftAhead(o).catch(() => false));
+  return { lines, gift: { name: GIFT.name, full: giftFull }, amount: Number(o.amount), saved: Math.max(0, full - Number(o.amount)), city: o.city || '', hour, kind: o.kind, giftOn, giftBy: giftOn ? (byMsg ? 'msg' : 'online') : '', parts: partsView(o) };
 }
 // a sum above 990 lei is paid in parts, one after another (George, 28.11: „vreau totul acum, 1000+”): the part due now, what
 // is paid and what is left (an order whose page was made for the whole sum before the parts gets its parts at the tap, go())
@@ -259,7 +261,7 @@ function pageHtml(c, w, name) {
       : 'Plătești acum totul în ' + pt.count + ' tranșe, una după alta: ' + pt.amounts.map(leiX).join(' + ') + '.') +
       ' După fiecare tranșă, revino la acest link pentru următoarea.</p>' : '') +
     '<a class="b" href="/api/pay-go?w=' + esc(w) + '&amp;go=1">Plătesc ' + (pt ? 'tranșa ' + pt.n + ' din ' + pt.count + ' · ' + leiX(pt.amount) : lei(c.amount)) + '</a>' +
-    '<ul class="tr"><li>Plată securizată prin myPOS, cu cardul</li><li>Prețul rămâne cel din coș</li>' + (c.giftOn ? '<li>Masajul facial cadou e valabil pentru plățile de azi</li>' : '') + '</ul>' +
+    '<ul class="tr"><li>Plată securizată prin myPOS, cu cardul</li><li>Prețul rămâne cel din coș</li>' + (c.giftOn ? '<li>' + (c.giftBy === 'online' ? 'Masajul facial e cadou la plata online' : 'Masajul facial cadou e valabil pentru plățile de azi') + '</li>' : '') + '</ul>' +
     '<p class="help">O întrebare sau o problemă cu cardul? <a href="https://wa.me/' + wa + '">Scrie-ne pe WhatsApp</a></p>' +
     '</main></body></html>';
 }
@@ -298,17 +300,20 @@ async function go(id) {
 
 // ---- the gift, on her payment (api/_lib/pay.js markPaid): any order of a phone that got the message, paid the same day as
 // that message. Once per order: the order carries it, her booking's note says it, the desk hears it.
+// Also (the pay step with two ways, George 4.12 ~13:10, api/_lib/pay-two.js): a cart paid online while the site's offer runs,
+// on the new step; the same massage, never two (the order's gift is set once, whichever reason comes first)
 async function onPaid(orderId) {
   const P = require('./pay');
   const { data: o } = await P.readOrder(orderId);
   if (!o || o.status !== 'paid' || o.test || o.gift) return null;
   const doc = await load();
   const k = p9(o.phone);
-  if (!k || !doc.sent.some((x) => x.p9 === k)) return null;
-  if (!giftFor(doc, o.phone, Date.parse(o.paidAt) || Date.now())) return null;
-  const day = sentDay(doc, o.phone);
-  const text = 'CADOU: ' + GIFT.name + ' (mesajul de pe WhatsApp, ' + day.slice(8, 10) + '.' + day.slice(5, 7) + ')';
-  const saved = await P.setGift(o.id, { name: GIFT.name, why: 'winback-' + day, at: nowISO() });
+  const byMsg = !!k && doc.sent.some((x) => x.p9 === k) && giftFor(doc, o.phone, Date.parse(o.paidAt) || Date.now());
+  const online = !byMsg && (await require('./pay-two').giftOn(o).catch(() => false));
+  if (!byMsg && !online) return null;
+  const day = byMsg ? sentDay(doc, o.phone) : dayRO(Date.parse(o.paidAt) || Date.now());
+  const text = 'CADOU: ' + GIFT.name + (byMsg ? ' (mesajul de pe WhatsApp, ' : ' (plata online pe site, ') + day.slice(8, 10) + '.' + day.slice(5, 7) + ')';
+  const saved = await P.setGift(o.id, { name: GIFT.name, why: (byMsg ? 'winback-' : 'online-') + day, at: nowISO() });
   if (!saved) return null;
   // her booking (the held hour placed by the payment, or the booking she paid)
   let apptId = '';
@@ -324,9 +329,9 @@ async function onPaid(orderId) {
       if (await store.writeJSONIf('data/appointments.json', appts, etag)) break;
     }
   }
-  const d2 = await load(); d2.gifts.push({ p9: k, id: o.id, at: nowISO() }); await writeJSON(KEY, d2, { quiet: true });
-  await P.ringDesk(o, '🎁 CADOU MASAJ FACIAL', (o.name || 'Clienta') + ' a plătit ' + what(o) + ' după mesajul de azi: îi dăm cadou un masaj facial. ' + (apptId ? 'E trecut în nota programării ei.' : 'Trece-l la programarea ei.'), { tone: 'good', go: apptId ? 'programari' : 'incasari' });
-  return { gift: true, appt: !!apptId };
+  const d2 = await load(); d2.gifts.push(Object.assign({ p9: k, id: o.id, at: nowISO() }, online ? { by: 'online' } : {})); await writeJSON(KEY, d2, { quiet: true });
+  await P.ringDesk(o, '🎁 CADOU MASAJ FACIAL', (o.name || 'Clienta') + ' a plătit ' + what(o) + (byMsg ? ' după mesajul de azi' : ' online, pe site') + ': îi dăm cadou un masaj facial. ' + (apptId ? 'E trecut în nota programării ei.' : 'Trece-l la programarea ei.'), { tone: 'good', go: apptId ? 'programari' : 'incasari' });
+  return { gift: true, appt: !!apptId, ...(online ? { online: true } : {}) };
 }
 
 // ---- one order, by hand (Admin → Site → Comenzi și plăți, the owner's „Trimite mesaj”, 27.11): the same message to her phone,

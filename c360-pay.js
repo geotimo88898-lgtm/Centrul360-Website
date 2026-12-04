@@ -24,6 +24,11 @@
          (refused by the bank; hard: an error, not a refusal), for a caller's last resort (v2/shop.js, 4.12)
        onOrder({ orderId, key, amount }) · onContact({ name, phone }) · onError(code): the ref's promise failed (the caller
          takes over, e.g. the hour was taken)
+       payGift: a short line on the pay button (v2/shop.js, the pay step with two ways, 4.12: „🎁 + masaj facial CADOU”)
+       alt: { text, note, busy, onTap({ orderId, key, name, phone }) → Promise<{ ok } | { said }> }: a second way under the pay
+         button (v2/shop.js, 4.12: „Rezerv acum, plătesc la clinică”); her name and phone are checked and saved on the order
+         first; ok ends this payment (the caller shows what follows), said is shown here
+     C360Pay.status()                        → Promise of /api/pay?status=1 (the same answer ready() reads)
      → Promise<{ paid, orderId, amount, confirmed }>
    ============================================================ */
 (function () {
@@ -148,6 +153,15 @@
   .cp-btn.busy::before{ content:''; flex:none; width:16px; height:16px; border-radius:50%; border:2.2px solid rgba(255,255,255,.35); border-top-color:#fff; animation:cpSp .8s linear infinite; }
   .cp-ghost{ display:block; width:100%; min-height:50px; margin-top:10px; border-radius:999px; border:0; background:#fff; color:#0b0b0d; box-shadow:0 0 0 1px rgba(11,11,13,.14) inset; font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; }
   .cp-safe{ display:flex; align-items:center; justify-content:center; gap:6px; margin:12px 0 0; font-size:12.5px; color:#7a818b; text-align:center; }
+  .cp-main{ position:relative; margin-top:14px; }
+  .cp-main .cp-btn{ margin-top:0; }
+  .cp-gift{ display:inline-flex; align-items:center; gap:4px; max-width:100%; padding:4px 11px; border-radius:999px; font-size:13px; font-weight:800; line-height:1.25; letter-spacing:-.005em; color:#3b1c14; background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); box-shadow:0 6px 14px -8px rgba(160,90,70,.7); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cp-main .cp-gift{ position:absolute; z-index:3; top:-11px; right:16px; pointer-events:none; }
+  .cp-giftl{ margin:10px 0 0; text-align:center; }
+  .cp-alt .cp-or{ margin:16px 0 0; }
+  .cp-alt .cp-ghost{ min-height:54px; margin-top:12px; font-size:15.5px; font-weight:700; }
+  .cp-ghost.busy{ pointer-events:none; opacity:.7; }
+  .cp-altn{ text-align:center; }
   .cp-w{ margin:12px 0 0; }
   .cp-w:empty{ display:none; }
   .cp-w iframe{ display:block; width:100% !important; height:52px !important; border:0; border-radius:26px; }
@@ -286,6 +300,9 @@
 
     // the one screen, drawn once (typing never redraws it)
     function screen() {
+      // (the pay step with two ways, 4.12: the gift on the pay button, the second way under it; only when the caller gives them)
+      const gift = o.payGift ? '<span class="cp-gift">' + esc(o.payGift) + '</span>' : '';
+      const alt = o.alt && o.alt.text ? '<div class="cp-alt"><p class="cp-or">sau</p><button type="button" class="cp-ghost cp-altb" data-cp-alt>' + esc(o.alt.text) + '</button>' + (o.alt.note ? '<p class="cp-note cp-altn">' + esc(o.alt.note) + '</p>' : '') + '</div>' : '';
       paint((order && order.sandbox ? '<p class="cp-test">Cont de test myPOS: plătește doar cu un card de test.</p>' : '') +
         '<div class="cp-sum" data-cp-sum>' + sumInner(order || view, o.kind === 'shop') + '</div>' +
         (ask ? '<div class="cp-two">' +
@@ -296,8 +313,8 @@
         (way === 'embedded'
           ? '<div class="cp-box" id="cpWB' + n + '" hidden><div class="cp-w" id="cpW' + n + '"></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div><p class="cp-or" id="cpO' + n + '" hidden>sau cu cardul</p>' +
             '<div class="cp-slow" data-cp-slow hidden><p>Formularul de plată se încarcă greu.</p><button type="button" class="cp-btn" data-cp-page>Plătesc pe pagina myPOS</button><button type="button" class="cp-ghost" data-cp-retry>Încearcă din nou aici</button></div>' +
-            '<div class="cp-box"><div class="cp-card" id="cpC' + n + '"><div class="cp-load"><div><i></i>Se încarcă formularul securizat…</div></div></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div>'
-          : '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button><p class="cp-note" data-cp-parts' + (partsLine() ? '>' + partsLine() : ' hidden>') + '</p>') +
+            '<div class="cp-box"><div class="cp-card" id="cpC' + n + '"><div class="cp-load"><div><i></i>Se încarcă formularul securizat…</div></div></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div>' + (gift ? '<p class="cp-giftl">' + gift + '</p>' : '')
+          : (gift ? '<div class="cp-main">' + gift + '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button></div>' : '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button>') + '<p class="cp-note" data-cp-parts' + (partsLine() ? '>' + partsLine() : ' hidden>') + '</p>') + alt +
         '<p class="cp-safe">' + ICON.lock + (way === 'embedded' ? 'Plată securizată prin myPOS. Datele cardului nu ajung la noi.' : 'Pe pagina securizată myPOS completezi doar cardul. Emailul și telefonul de acolo nu sunt obligatorii.') + '</p>');
     }
     // a sum over 990 lei is paid in parts, one after another (28.11: myPOS takes at most ~1.000 lei in one online payment here)
@@ -407,6 +424,20 @@
       if (b.hasAttribute('data-cp-deposit')) { o.deposit = true; note('tap', 'deposit'); start(); return; }
       if (b.hasAttribute('data-cp-page')) { o.via = 'page'; note('tap', 'page'); start(); return; }
       if (b.hasAttribute('data-cp-done')) { closeSheet(); return; }
+      // the second way (the caller's: the pay step with two ways, 4.12): her name and phone first, saved on the order, then hers
+      if (b.hasAttribute('data-cp-alt')) {
+        e.preventDefault();
+        if (!o.alt || typeof o.alt.onTap !== 'function' || b.disabled) return;
+        if (!valid()) { needContact(); return; }
+        const label = b.textContent;
+        b.disabled = true; b.classList.add('busy'); b.textContent = o.alt.busy || 'Un moment…'; say('');
+        const back = (msg) => { if (!b.isConnected) return; b.disabled = false; b.classList.remove('busy'); b.textContent = label; if (msg) say(msg); };
+        ensureOrder().then(() => saveContact()).then(() => o.alt.onTap({ orderId: order.orderId, key: order.key, name: fv('name'), phone: fv('phone') })).then((r) => {
+          if (r && r.ok) { destroy(); finish({ paid: false, alt: true }); return; }
+          back((r && r.said) || 'Nu a mers. Încearcă din nou într-o clipă.');
+        }, (err) => { if (err && err.fromRef) { back(''); return; } if (err && (err.code === 'bad_phone' || err.code === 'missing_name')) { back(''); showErr(err); return; } back((err && ERR[err.code]) || 'Nu a mers. Încearcă din nou într-o clipă.'); });
+        return;
+      }
       if (b.hasAttribute('data-cp-clinic')) {
         b.disabled = true;
         const leave = () => { destroy(); if (sheet) closeSheet(); if (o.onClinic) o.onClinic({ name: fv('name') || who.name, phone: fv('phone') || who.phone }); finish({ paid: false, clinic: true }); };

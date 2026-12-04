@@ -29,7 +29,7 @@ function withoutOwner(orders) {
 const GROUP = { shop: 'bf', hold: 'bf', treatment: 'bf', card: 'card' };
 
 const KIND = { shop: 'Coș online', hold: 'Coș cu ora aleasă', treatment: 'Pagina tratamentului', offer: 'Ofertă', booking: 'Programare', card: 'Card de Sărbători', custom: 'Link de plată', upgrade: 'Trecere la pachet' };
-const STATE = { paid: 'Plătită', partial: 'Plătită parțial', checking: 'De verificat în myPOS', refused: 'Plata nu a trecut', open: 'În curs', unfinished: 'Neterminată', later: 'A plătit altă comandă', clinic: 'Plătește la clinică', double: 'Plată dublă oprită' };
+const STATE = { paid: 'Plătită', partial: 'Plătită parțial', checking: 'De verificat în myPOS', refused: 'Plata nu a trecut', open: 'În curs', unfinished: 'Neterminată', later: 'A plătit altă comandă', clinic: 'Rezervată, plătește la clinică', double: 'Plată dublă oprită' };
 const p9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 // one formatter for every order (a new one per call cost about 40 µs: 85 ms of CPU for an index of 2.000)
@@ -101,9 +101,9 @@ function rowOf(o, ctx) {
   const last = msgs[msgs.length - 1] || null;
   const canMsg = !['paid', 'partial', 'clinic', 'double', 'later', 'checking'].includes(state) && k.length === 9 && k !== '700000000' && W.sentDay({ sent: msgs }, o.phone) !== dayRO(Date.now());
   return {
-    id: o.id, at: o.createdAt, kind: o.kind, group: GROUP[o.kind] || 'other', kindLabel: KIND[o.kind] || o.kind, title: clean(o.title), amount: r2(o.amount), full: r2(o.full || o.amount), city: o.city || '',
+    id: o.id, at: o.createdAt, kind: o.kind, group: GROUP[o.kind] || 'other', kindLabel: KIND[o.kind] || o.kind, title: clean(o.title), amount: r2(state === 'clinic' && Number(o.clinicLei) > 0 ? o.clinicLei : o.amount), // (at the clinic: the sum she pays there) full: r2(o.full || o.amount), city: o.city || '',
     state, stateLabel: STATE[state], paidAt: o.paidAt || '', name: o.name || '', phone: o.phone || '', src: sourceOf(o).from,
-    tries: k ? (ctx.byPhone.get(k) || 0) : 1, msg: last ? { at: last.at, by: last.by || 'toate' } : null, gift: o.gift ? o.gift.name : '', canMsg, lead: o.leadId || '',
+    tries: k ? (ctx.byPhone.get(k) || 0) : 1, msg: last ? { at: last.at, by: last.by || 'toate' } : null, gift: o.gift ? o.gift.name : '', giftBy: o.gift ? (/^online-/.test(String(o.gift.why || '')) ? 'online' : 'msg') : '', canMsg, lead: o.leadId || '',
     deposit: !!(o.bonusText && /avans/i.test(o.bonusText)) || /^Avans/i.test(String(o.title || '')),
     parts: Array.isArray(o.parts) && o.parts.length ? { count: o.parts.length, paid: Number(o.partsPaid) || 0, paidLei: r2(o.parts.filter((x) => x.paidAt).reduce((t, x) => t + Number(x.amount), 0)) } : null,
   };
@@ -139,9 +139,10 @@ async function list(opts) {
       paid: rows.filter((r) => r.state === 'paid').length, paidLei: r2(sum((r) => r.state === 'paid') + rows.reduce((s, r) => s + inLei(r), 0)),
       lost: rows.filter(lost).length, lostLei: r2(rows.filter(lost).reduce((s, r) => s + leftLei(r), 0)), lostPeople: lostPhones.size,
       checking: rows.filter((r) => r.state === 'checking').length, open: rows.filter((r) => r.state === 'open').length,
-      messaged: rows.filter((r) => lost(r) && r.msg).length, gifts: rows.filter((r) => r.gift).length,
-      // booked to pay at the clinic after the online payment did not work (the cart's last resort, 4.12)
-      clinic: rows.filter((r) => r.state === 'clinic').length,
+      messaged: rows.filter((r) => lost(r) && r.msg).length, gifts: rows.filter((r) => r.gift).length, giftsOnline: rows.filter((r) => r.giftBy === 'online').length,
+      // booked to pay at the clinic (the cart's last resort, 4.12; next to the online payment, the pay step with two ways, 4.12):
+      // bookings, never unfinished payments
+      clinic: rows.filter((r) => r.state === 'clinic').length, clinicLei: sum((r) => r.state === 'clinic'),
       all: rows.length,
       split: Object.fromEntries(['bf', 'card', 'other'].map((g) => {
         const rs = rows.filter((r) => r.group === g), paid = rs.filter((r) => r.state === 'paid');
@@ -155,7 +156,7 @@ async function list(opts) {
 const STEP = { ua: 'A deschis plata', prep: 'Pagina de plată nu s-a pregătit', tap: 'A apăsat „Plătește”', tab: 'Pagina myPOS nu s-a deschis într-un tab nou' };
 // the pay step's own (4.12): „Nu merge plata?” (the phone's browser from an app's browser, the pay-at-clinic offer), the fast message
 const STEP2 = { 'popup:browser-chrome': '„Nu merge plata?”: i-am oferit Chrome', 'popup:browser-safari': '„Nu merge plata?”: i-am oferit Safari', 'popup:tap-android': 'A deschis plata în Chrome, din „Nu merge plata?”', 'popup:tap-ios': 'A copiat linkul pentru Safari, din „Nu merge plata?”', 'browser:page': 'A deschis comanda în browserul telefonului', 'browser:go': 'Din browser, spre pagina myPOS',
-  'clinic:shown-refused': 'I-am oferit plata la clinică (cardul refuzat)', 'clinic:shown-hard': 'I-am oferit plata la clinică (eroare la plată)', 'clinic:shown-time': 'I-am oferit plata la clinică (3 minute fără plată)', 'clinic:tap': 'A ales să plătească la clinică', 'clinic:no': 'A ales să mai încerce cu cardul', 'clinic:done': 'Rezervată, plătește la clinică', 'recovery:fast-sent': 'Mesajul rapid pe WhatsApp a plecat' };
+  'clinic:shown-refused': 'I-am oferit plata la clinică (cardul refuzat)', 'clinic:shown-hard': 'I-am oferit plata la clinică (eroare la plată)', 'clinic:shown-time': 'I-am oferit plata la clinică (3 minute fără plată)', 'clinic:tap': 'A ales să plătească la clinică', 'clinic:pick': 'A ales la plată „Rezerv acum, plătesc la clinică”', 'clinic:no': 'A ales să mai încerce cu cardul', 'clinic:done': 'Rezervată, plătește la clinică', 'recovery:fast-sent': 'Mesajul rapid pe WhatsApp a plecat' };
 const TAP = { link: '', go: '', 'go-self': ' (în aceeași pagină)', late: ' (după o așteptare)' };
 async function detail(id) {
   const { data: o } = await P.readOrder(id);
@@ -187,7 +188,7 @@ async function detail(id) {
   ph.failed.forEach((m) => steps.push({ at: m.at, t: 'Mesajul de readucere nu a plecat', d: m.error, tone: 'bad' }));
   if (o.status === 'expired' && o.failWhy === 'clinic' && !o.clinicAt) steps.push({ at: o.expiredAt || o.activityAt || o.createdAt, t: 'A ales să plătească la clinică' });
   if (o.paidAt) steps.push({ at: o.paidAt, t: 'Plătit online', d: r2(o.amount) + ' lei', tone: 'good' });
-  if (o.gift) steps.push({ at: o.gift.at, t: 'Cadou: ' + o.gift.name, tone: 'good' });
+  if (o.gift) steps.push({ at: o.gift.at, t: 'Cadou: ' + o.gift.name + (/^online-/.test(String(o.gift.why || '')) ? ' (plata online)' : ''), tone: 'good' });
   steps.sort((a, b) => (String(a.at) < String(b.at) ? -1 : 1));
   // her checkout as she left it (the lines, the hour held) and her booking
   const c = await W.checkoutOf(o).catch(() => null);
@@ -201,7 +202,8 @@ async function detail(id) {
   const others = mine.filter((x) => x.id !== o.id).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 8)
     .map((x) => ({ id: x.id, at: x.createdAt, title: clean(x.title), amount: r2(x.amount), state: STATE[stateOf(x, false)] }));
   return {
-    row, steps, source: sourceOf(o), lines: c ? c.lines : [], hour: c ? c.hour : '', giftToday: ph.giftToday, others, booking,
+    // (the gift given with it, the massage: its own line, „Gratuit”)
+    row, steps, source: sourceOf(o), lines: (c ? c.lines : []).concat(o.gift ? [{ name: '🎁 ' + o.gift.name, full: c && c.gift ? c.gift.full : W.GIFT.full, price: 0, gift: true }] : []), hour: c ? c.hour : '', giftToday: ph.giftToday, others, booking,
     pay: { provider: o.provider === 'requests' ? 'Pagină de plată myPOS' : 'Formularul de card myPOS', hasPage: !!(o.request && o.request.code), bonus: o.bonusText || '', consent: !!o.consent },
     message: row.canMsg ? W.TPL.body.replace('{prenume}', String(o.name || '').trim().split(/\s+/)[0] || 'dragă').replace('{serviciu}', clean(o.title).slice(0, 60) || 'comanda ta') : '',
   };
