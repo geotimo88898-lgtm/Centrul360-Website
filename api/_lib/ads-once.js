@@ -1179,7 +1179,7 @@ const ELYSION_U2 = { id: 'elysion-u2-sale-2026-12-04', why: 'George 4.12: Elysio
   interest: ELYSION_U.b2b.interest,
   form: Object.assign({}, ELYSION_U.b2b.form, { name: 'Elysion Pro U · vânzare · saloane · 18.900 € · 2' }),
   campaign: { name: 'C360 · Vânzare laser Elysion Pro U · formular · 2', adsetName: 'România · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · Proprietari de saloane',
-    cbo: true, budget: 100, ages: [25, 60], image: 'elysion-u-f.jpg', cta: 'APPLY_NOW', text: ELYSION_U2_TEXT,
+    cbo: true, budget: 100, ages: [25, 60], image: 'elysion-u-g.jpg', cta: 'APPLY_NOW', text: ELYSION_U2_TEXT,
     headlines: ['Laser Elysion Pro U · 18.900 €', 'BONUS: îți aducem primii 20 de clienți', 'Își scoate banii din ~30 de pachete'],
     description: 'Certificat medical · în loc de 23.000 €',
     interests: ['Beauty salon', 'Cosmetics', 'Aesthetics', 'Laser hair removal'], behaviors: ['Small business owners'] },
