@@ -1175,10 +1175,12 @@ const ELYSION_U2_TEXT = 'PROPRIETARI DE SALOANE DIN ROMÂNIA! 📍 Laser Elysion
   '🎁 BONUS: îți aducem primii 20 de clienți, cu reclamele noastre.\n' +
   '➕ Livrare gratuită oriunde în țară.\n\n' +
   '📞 Sună acum: 0726 088 115 sau completează formularul și te sunăm azi.';
-const ELYSION_U2 = { id: 'elysion-u2-sale-2026-12-04', why: 'George 4.12: Elysion Pro U cu creativ nou (titlul care a vândut), formular, CBO 100 lei/zi, toată România', b2b: {
+// the first run made form „· 2” for an earlier version of the picture; the approved version could not reuse its name (Meta: name
+// taken), so the job ran out of tries: a new id, form and campaign „· 3”
+const ELYSION_U2 = { id: 'elysion-u3-sale-2026-12-04', why: 'George 4.12: Elysion Pro U cu creativ nou (titlul care a vândut), formular, CBO 100 lei/zi, toată România', b2b: {
   interest: ELYSION_U.b2b.interest,
-  form: Object.assign({}, ELYSION_U.b2b.form, { name: 'Elysion Pro U · vânzare · saloane · 18.900 € · 2' }),
-  campaign: { name: 'C360 · Vânzare laser Elysion Pro U · formular · 2', adsetName: 'România · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · Proprietari de saloane',
+  form: Object.assign({}, ELYSION_U.b2b.form, { name: 'Elysion Pro U · vânzare · saloane · 18.900 € · 3' }),
+  campaign: { name: 'C360 · Vânzare laser Elysion Pro U · formular · 3', adsetName: 'România · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · Proprietari de saloane',
     cbo: true, budget: 100, ages: [25, 60], image: 'elysion-u-h.jpg', cta: 'APPLY_NOW', text: ELYSION_U2_TEXT,
     headlines: ['Laser Elysion Pro U · 18.900 €', 'BONUS: îți aducem primii 20 de clienți', 'Își scoate banii din ~30 de pachete'],
     description: 'Certificat medical · în loc de 23.000 €',
