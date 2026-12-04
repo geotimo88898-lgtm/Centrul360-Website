@@ -1527,6 +1527,15 @@ const GADS_ALL_OFF = gx('gads-all-off-2026-12-03', 'Google Ads: toate campaniile
 // until the first bookings, then back to conversions
 const GADS_LOCAL_CLICKS = gx('gads-local-clicks-2026-12-04', 'Google Ads: căutarea locală TM și AR pe maximizează clicurile (max 4 lei/clic), 0 afișări pe conversii',
   ['24599056459', '24593428316'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, targetSpend: { cpcBidCeilingMicros: '4000000' } }, updateMask: 'target_spend.cpc_bid_ceiling_micros' } })));
+// 4.12 17:00 Bucharest: on Maximize clicks Timișoara serves (29 impressions, a click by 17:00), Arad barely (1 impression all day):
+// George's „da” (13:00) for Arad: broad match on the main searches with the city + the radius 15 → 25 km, the same budget
+const AR_BROAD = [['211058913308', ['hifu arad', 'gusa arad', 'tratament gusa arad', 'barbie dubla arad']], ['203054750616', ['hifu facial arad', 'lifting facial arad']],
+  ['211058913508', ['liposonix arad', 'grasime abdominala arad']], ['199591869061', ['cavitatie arad', '40k slim arad']]];
+const GADS_AR_WIDE = gx('gads-ar-wide-2026-12-04', 'Google Ads: Arad, căutări mai largi (broad) pe cuvintele principale cu orașul și raza 25 km (George)', [
+  ...AR_BROAD.flatMap(([ag, kws]) => kws.map((text) => ({ adGroupCriterionOperation: { create: { adGroup: 'customers/{cid}/adGroups/' + ag, status: 'ENABLED', keyword: { text, matchType: 'BROAD' } } } }))),
+  { campaignCriterionOperation: { create: { campaign: 'customers/{cid}/campaigns/24593428316', proximity: { geoPoint: { latitudeInMicroDegrees: 46182332, longitudeInMicroDegrees: 21330247 }, radius: 25, radiusUnits: 'KILOMETERS' } } } },
+  { campaignCriterionOperation: { remove: 'customers/{cid}/campaignCriteria/24593428316~2511366297726' } },
+]);
 const GADS_LOCAL = require('./gads-local').jobs();
 const GADS_STRENGTH = gx('gads-strength-2026-12-03', 'Google Ads: PMax primește titlurile lungi și descrierile care lipseau (puterea reclamelor era „slabă”), căutarea din Timișoara până la 9 lei pe clic (pierdea 30% din afișări la licitație)', GX.strengthOps());
 // 3.12 evening, George in Google Ads (the Arad HIFU ad „Nesatisfăcător”, „Apelează-ne” to an old number, the laser ad with no
@@ -1626,6 +1635,7 @@ const JOBS = [
   GADS_CONV_CALL,
   ...GADS_LOCAL,
   GADS_LOCAL_CLICKS,
+  GADS_AR_WIDE,
   GADS_STRENGTH,
   GADS_FIX_CALL,
   GADS_FIX_ADS,
