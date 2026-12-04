@@ -184,7 +184,7 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
   // the page: the same steps as the server, the badge, the nudge
   const SJ0 = fs.readFileSync(path.join(__dirname, '..', 'v2', 'shop.js'), 'utf8');
   check('page: the same steps and names as the server', /\[900, 'antirid', 'Tratament intensiv antirid', 'Tratament antirid'\], \[300, 'biolifting', 'BioLifting, o zonă', 'BioLifting, o zonă'\], \[0, 'masaj-facial', 'Masaj facial clasic'/.test(SJ0) && T.GIFTS.map((g) => g.at + g.id).join() === '900antirid,300biolifting,0masaj-facial');
-  check('page: the badge with its value, the cart\'s next step', /'🎁 \+ CADOU ' \+ g\.short \+ \(g\.full \? ', valoare ' \+ lei\(g\.full\)/.test(SJ0) && /Mai adaugi ' \+ lei\(Math\.ceil\(nx\.at - sum\)\) \+ ' și primești '/.test(SJ0));
+  check('page: the badge with its value, the cart\'s next step', /g\.id === 'masaj-facial' \? 'Masaj facial' : g\.name\) \+ \(g\.full \? ' · valoare ' \+ lei\(g\.full\)/.test(SJ0) && /linear-gradient\(120deg,#d9a441,#f3d27a 50%,#b8862b\)/.test(fs.readFileSync(path.join(__dirname, '..', 'c360-pay.js'), 'utf8')) && /Mai adaugi ' \+ lei\(Math\.ceil\(nx\.at - sum\)\) \+ ' și primești '/.test(SJ0));
 
   // ---- Admin → Site: the bookings at the clinic apart, the gifts online counted
   mem.set(P.INDEX, [oL, oP, oP2, g1].map((o) => ({ id: o.id, at: o.createdAt, kind: o.kind })));
@@ -199,7 +199,7 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
   // ---- the page (v2/shop.js, c360-pay.js): the two ways only where TWO is on
   const SJ = fs.readFileSync(path.join(__dirname, '..', 'v2', 'shop.js'), 'utf8'), CP = fs.readFileSync(path.join(__dirname, '..', 'c360-pay.js'), 'utf8');
   check('page: the two ways on the preview, or by the server\'s word with the catalog', /var TWO0 = BASE === '\/v2\/';/.test(SJ) && /TWO0 \|\| !!\(D && D\.terms && D\.terms\.two\)/.test(SJ) && /require\('\.\/pay-two'\)\.LIVE \? \{ two: true \} : \{\}/.test(fs.readFileSync(lib('shop.js'), 'utf8')));
-  check('page: the online button, its gift, the clinic\'s way', /payText: two \? 'Plătesc online acum →'/.test(SJ) && /payGift: two && bfOn\(\) \? giftBadge\(gift2\)/.test(SJ) && /'🎁 \+ masaj facial CADOU'/.test(SJ) && /text: 'Rezerv acum, plătesc la clinică'/.test(SJ) && /action: 'clinic', orderId: c\.orderId, key: c\.key, chosen: true/.test(SJ));
+  check('page: the online button, its gift, the clinic\'s way', /payText: two \? 'Plătesc online acum →'/.test(SJ) && /payGift: two && bfOn\(\) \? giftBadge\(gift2\)/.test(SJ) && /'🎁 CADOU LA PLATA ONLINE:\\n'/.test(SJ) && /text: 'Rezerv acum, plătesc la clinică'/.test(SJ) && /action: 'clinic', orderId: c\.orderId, key: c\.key, chosen: true/.test(SJ));
   check('page: not with the deposit or the card paid together', /var two = twoOn\(\) && !dep && !mix;/.test(SJ));
   check('c360-pay: the gift and the second way only when given', /o\.payGift \?/.test(CP) && /o\.alt && o\.alt\.text \?/.test(CP) && /data-cp-alt/.test(CP));
   check('page: no long dash in the new words', ![SJ, CP, fs.readFileSync(lib('pay-two.js'), 'utf8')].some((x) => /[–—]/.test(x)));

@@ -63,7 +63,8 @@
   function giftNext(sum) { for (var i = GIFTS2.length - 1; i >= 0; i--) if (GIFTS2[i][0] > sum) return giftOf(GIFTS2[i]); return null; }
   // what the cart's treatments cost (the Card de Sărbători apart, the extra for more taken off), as the server counts it
   function tlSum(tl, x) { return tl.reduce(function (s, y) { return s + y.pr * y.qty; }, 0) - ((x && x.off) || 0); }
-  var giftBadge = function (g) { return g.id === 'masaj-facial' ? '🎁 + masaj facial CADOU' : '🎁 + CADOU ' + g.short + (g.full ? ', valoare ' + lei(g.full) : ''); };
+  // the gold tag on the pay button (George, 4.12): two short lines, „🎁 CADOU LA PLATA ONLINE:” and the gift with its value
+  var giftBadge = function (g) { return '🎁 CADOU LA PLATA ONLINE:\n' + (g.id === 'masaj-facial' ? 'Masaj facial' : g.name) + (g.full ? ' · valoare ' + lei(g.full) : ''); };
   var giftWords = function (g) { return 'CADOU ' + g.name + (g.full ? ' (valoare ' + lei(g.full) + ')' : ''); };
   // the cart's line under the total: the gift reached now, and what brings the next one
   function giftLine(t) {

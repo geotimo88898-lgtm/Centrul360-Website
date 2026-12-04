@@ -153,10 +153,14 @@
   .cp-btn.busy::before{ content:''; flex:none; width:16px; height:16px; border-radius:50%; border:2.2px solid rgba(255,255,255,.35); border-top-color:#fff; animation:cpSp .8s linear infinite; }
   .cp-ghost{ display:block; width:100%; min-height:50px; margin-top:10px; border-radius:999px; border:0; background:#fff; color:#0b0b0d; box-shadow:0 0 0 1px rgba(11,11,13,.14) inset; font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; }
   .cp-safe{ display:flex; align-items:center; justify-content:center; gap:6px; margin:12px 0 0; font-size:12.5px; color:#7a818b; text-align:center; }
-  .cp-main{ position:relative; margin-top:14px; }
-  .cp-main .cp-btn{ margin-top:0; }
-  .cp-gift{ display:inline-flex; align-items:center; gap:4px; max-width:100%; padding:4px 11px; border-radius:999px; font-size:13px; font-weight:800; line-height:1.25; letter-spacing:-.005em; color:#3b1c14; background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); box-shadow:0 6px 14px -8px rgba(160,90,70,.7); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .cp-main .cp-gift{ position:absolute; z-index:3; top:-11px; right:16px; pointer-events:none; }
+  /* the pay button with a gift (v2/shop.js, 4.12, George: „chenar auriu, ca o fundă de cadou”): a gold border around it, a soft
+     glow, and the gift's tag set into the top of the border, like a legend; its lines wrap, never out of the button */
+  .cp-main{ position:relative; margin-top:30px; padding:3px; border-radius:999px; background:linear-gradient(120deg,#d9a441,#f3d27a 50%,#b8862b); box-shadow:0 0 0 1px rgba(184,134,43,.25), 0 8px 26px -6px rgba(217,164,65,.55); }
+  .cp-main .cp-btn{ margin-top:0; min-height:62px; padding:14px 18px 8px; }
+  .cp-gift{ display:flex; flex-direction:column; align-items:center; gap:0; max-width:100%; padding:4px 12px; border-radius:12px; font-size:11.5px; font-weight:800; line-height:1.25; letter-spacing:.01em; text-align:center; color:#3a2606; background:linear-gradient(120deg,#d9a441,#f3d27a 50%,#c9963a); box-shadow:0 0 0 3px #fff, 0 6px 14px -8px rgba(120,80,10,.7); overflow-wrap:anywhere; }
+  .cp-gift > span{ display:block; max-width:100%; }
+  .cp-gift > span + span{ font-size:12.5px; letter-spacing:-.005em; }
+  .cp-main .cp-gift{ position:absolute; z-index:3; top:auto; bottom:calc(100% - 20px); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 40px); box-sizing:border-box; pointer-events:none; }
   .cp-giftl{ margin:10px 0 0; text-align:center; }
   .cp-alt .cp-or{ margin:16px 0 0; }
   .cp-alt .cp-ghost{ min-height:54px; margin-top:12px; font-size:15.5px; font-weight:700; }
@@ -301,7 +305,8 @@
     // the one screen, drawn once (typing never redraws it)
     function screen() {
       // (the pay step with two ways, 4.12: the gift on the pay button, the second way under it; only when the caller gives them)
-      const gift = o.payGift ? '<span class="cp-gift">' + esc(o.payGift) + '</span>' : '';
+      // (its lines: one per line of the text, the gold tag set in the button's gold border)
+      const gift = o.payGift ? '<span class="cp-gift">' + String(o.payGift).split('\n').map((x) => '<span>' + esc(x) + '</span>').join('') + '</span>' : '';
       const alt = o.alt && o.alt.text ? '<div class="cp-alt"><p class="cp-or">sau</p><button type="button" class="cp-ghost cp-altb" data-cp-alt>' + esc(o.alt.text) + '</button>' + (o.alt.note ? '<p class="cp-note cp-altn">' + esc(o.alt.note) + '</p>' : '') + '</div>' : '';
       paint((order && order.sandbox ? '<p class="cp-test">Cont de test myPOS: plătește doar cu un card de test.</p>' : '') +
         '<div class="cp-sum" data-cp-sum>' + sumInner(order || view, o.kind === 'shop') + '</div>' +
