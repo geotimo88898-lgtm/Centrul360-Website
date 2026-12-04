@@ -35,6 +35,18 @@ async function hit(req, res) {
   if (origin && !ORIGIN.test(origin) && !/^http:\/\/localhost(:\d+)?$/.test(origin)) { res.status(403).end(); return; }
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
   const now = Date.now();
+  // a page asked with an ad's id, seen by the Worker itself (cf/worker.js adLanding; its own token, never from outside):
+  // the landing counted for that ad (api/_lib/ad-landings.js), no page view (the page's own beacon counts that)
+  // (a landing that does not come from the Worker itself counts nowhere)
+  if (req.body && req.body.land && !(globalThis.__C360_INTERNAL && req.headers['x-c360-internal'] === globalThis.__C360_INTERNAL)) { res.status(204).end(); return; }
+  if (req.body && req.body.land) {
+    const ua0 = String(req.headers['user-agent'] || '');
+    if (!/bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|meta-externalagent/i.test(ua0)) {
+      const sid0 = crypto.createHmac('sha256', String(process.env.PORTAL_SECRET || 'c360')).update(dayOf(new Date(now)) + '|' + ip + '|' + ua0).digest('base64url').slice(0, 16);
+      await require('./_lib/ad-landings').record('e', sid0, String(req.body.ad || ''), now);
+    }
+    res.status(204).end(); return;
+  }
   const mine = (tries.get(ip) || []).filter((t) => now - t < 60e3);
   if (mine.length >= 40) { res.status(204).end(); return; }
   tries.set(ip, mine.concat(now));
@@ -59,6 +71,11 @@ async function hit(req, res) {
   const fmeta = preview ? null : { camp: clip(b.c, 40), path, dev: b.d === 'm' ? 'm' : b.d === 'd' ? 'd' : '', tok: /^[A-Za-z0-9_-]{6,24}$/.test(String(b.k || '')) ? String(b.k) : '',
     // the road to the payment (api/_lib/site-funnel.js FLOW): her clinic (chosen, else her city), the ad and the click she came with
     city: b.ci === 'Arad' || b.ci === 'Timișoara' ? b.ci : '', geo: geo ? geo[1] : '', ad: /^\d{5,25}$/.test(String(b.ad || '')) ? String(b.ad) : '', ck: /^[fgt]$/.test(String(b.ck || '')) ? String(b.ck) : '' };
+  // the ad she came from, seen by the page (api/_lib/ad-landings.js b): a test id (starting with 0) counts only there,
+  // never in the site's views, steps or carts
+  const AL = require('./_lib/ad-landings');
+  if (fmeta && fmeta.ad && !beat && !b.e && !b.x) await AL.record('b', sid, fmeta.ad, now);
+  if (fmeta && fmeta.ad && AL.isTest(fmeta.ad)) { res.status(204).end(); return; }
   if (b.e) { await F.record(sid, fsrc, String(b.e).slice(0, 12), 0, fmeta); res.status(204).end(); return; }
   // her cart or her step in the checkout changed (never the preview: the owner's own looking)
   if (b.x) { if (!preview) await require('./_lib/site-carts').record(sid, b, { path, dev: fmeta.dev, geo, src: F.cleanSource(b.s), camp: clip(b.c, 40) }); res.status(204).end(); return; }
@@ -82,7 +99,8 @@ async function hit(req, res) {
     else if (known) { known[1] = now; known[2] = path; }
     if (!beat) bump(h.p, path);
     if (!known) { bump(h.r, ref || (utm ? 'campanie: ' + utm : 'direct')); bump(h.d, dev); if (utm) bump(h.u, utm); if (geo) { h.g = h.g || {}; bump(h.g, geo[1] ? geo[1] + ', ' + geo[0] : geo[0]); } }
-    if (ms && !beat) { h.t[0] += ms; h.t[1]++; }
+    // the load time: with the visit, or (4.12, the visit now leaves as soon as the page is read) a moment later, on its own
+  if (ms && (!beat || b.lt)) { h.t[0] += ms; h.t[1]++; }
     try {
       const ok = etag ? await writeJSONIf(key, h, etag, { quiet: true }) : (await writeJSON(key, h, { quiet: true }), true);
       if (ok) break; // someone else counted at the same moment: read again and add ours on top

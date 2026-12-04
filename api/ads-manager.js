@@ -79,14 +79,39 @@ async function withSite(view, period, range, conn) {
   const zero = (x) => { Object.values(SITE_KEYS).forEach((k) => { x[k] = 0; }); return x; };
   const addTo = (x, box) => { Object.keys(SITE_KEYS).forEach((k) => { x[SITE_KEYS[k]] = Math.round(((Number(x[SITE_KEYS[k]]) || 0) + (Number(box[k]) || 0)) * 100) / 100; }); };
   camps.forEach((c) => { zero(c); c.adsets.forEach((s) => { zero(s); s.ads.forEach(zero); }); });
+  // Meta's landing_page_view as lpv on every row (the lead-form ads' too: their visits stay Meta's), for the column next to visits
+  const lp = (x) => { if (x.lpv == null) x.lpv = Number(x.visits) || 0; };
+  view.campaigns.forEach((c) => { lp(c); (c.adsets || []).forEach((s) => { lp(s); (s.ads || []).forEach(lp); }); });
   if (!camps.length) return [];
   const adsOf = (c) => c.adsets.flatMap((s) => s.ads.map((a) => ({ a, s, c })));
   const all = camps.flatMap(adsOf);
   const key = require('crypto').createHash('sha1').update(all.map((x) => x.a.id).sort().join('.')).digest('hex').slice(0, 16);
-  const [ours, linked] = await Promise.all([
+  const [ours, linked, landed] = await Promise.all([
     SS.byAd(periodRange(period, range)),
     AC.cached('site-links-' + key, 12 * 3600e3, () => ads.adLinks(conn, camps.map((c) => c.id)), { keep: true }).catch((e) => ({ error: e.message })),
+    require('./_lib/ad-landings').byAd(periodRange(period, range)).catch((e) => { console.error('site landings:', e.message); return null; }),
   ]);
+  // the visits (4.12): Meta's landing_page_view needs the pixel, which loads only after „Accept” on the cookie bar (a few
+  // of the clicks); the site counts every landing with the ad's id itself (api/_lib/ad-landings.js). Meta's stays as lpv;
+  // the site's is the visits once the whole period is counted (from 4.12), else Meta's as before (visitsBy says which).
+  // Again on the same view (a kept reading) gives the same numbers: lpv is taken once, the visits always from it.
+  if (landed) {
+    camps.forEach((c) => {
+      let dc = 0;
+      c.adsets.forEach((s) => {
+        let ds = 0;
+        s.ads.forEach((a) => {
+          const l = landed.ads[a.id] || { visits: 0, landed: 0, ran: 0, served: 0 };
+          a.siteVisits = l.visits; a.siteLanded = l.landed; a.siteRan = l.ran; a.siteServed = l.served;
+          a.visits = landed.covered ? l.visits : a.lpv; a.visitsBy = landed.covered ? 'site' : 'meta';
+          ds += a.visits - a.lpv;
+        });
+        s.visits = s.lpv + ds; dc += ds;
+      });
+      c.visits = c.lpv + dc;
+    });
+    view.visitsBy = landed.covered ? 'site' : 'meta'; view.visitsFrom = landed.from;
+  }
   const links = (linked && linked.links) || {};
   const byId = new Map(all.map((x) => [x.a.id, x]));
   // the ads of a utm_campaign + utm_content, and the campaigns of a utm_campaign (the running ads first)

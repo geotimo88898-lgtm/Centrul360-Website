@@ -16,8 +16,9 @@
     "binding": "ASSETS",
     "html_handling": "drop-trailing-slash",
     // the Worker first: its routes, and the videos it slices into byte ranges (cf/worker.js ranged(); iPhone Safari plays
-    // a video only that way), /brand_asset/ads/ included (2.12: the ads' videos on the Transit cards)
-    "run_worker_first": ["/", "/login", "/portal", "/portal.html", "/portal-login", "/portal-login.html", "/fise/*", "/academy-fisa/*", "/api/*", "/creative", "/creative/*", "/__c360/*", "/academy-vsl/*", "/brand_asset/vsl/*", "/brand_asset/ads/*", "/brand_asset/ba-hifu-profil.mp4", "/brand_asset/epilare.mp4", "/brand_asset/hifu-procedura.mp4", "/brand_asset/offer-epilare-4zone.mp4", "/brand_asset/promo-summer.mp4", "/brand_asset/video-client.mp4", "/brand_asset/video-prezentare.mp4"]
+    // a video only that way), /brand_asset/ads/ included (2.12: the ads' videos on the Transit cards); the pages the ads land
+    // on (4.12, /tratament-*, /pachet-*, /oferte, /programare, /card-sarbatori): a landing with c360_ad counted (cf/worker.js adLanding)
+    "run_worker_first": ["/", "/tratament-*", "/pachet-*", "/oferte", "/programare", "/card-sarbatori", "/login", "/portal", "/portal.html", "/portal-login", "/portal-login.html", "/fise/*", "/academy-fisa/*", "/api/*", "/creative", "/creative/*", "/__c360/*", "/academy-vsl/*", "/brand_asset/vsl/*", "/brand_asset/ads/*", "/brand_asset/ba-hifu-profil.mp4", "/brand_asset/epilare.mp4", "/brand_asset/hifu-procedura.mp4", "/brand_asset/offer-epilare-4zone.mp4", "/brand_asset/promo-summer.mp4", "/brand_asset/video-client.mp4", "/brand_asset/video-prezentare.mp4"]
   },
   "alias": {
     "@vercel/blob": "./cf/blob-r2.js",

@@ -146,11 +146,36 @@ async function route(request, env, ctx) {
       const to = r.headers.get("x-middleware-rewrite");
       if (!to) return r;
       const t = new URL(to);
-      return stamp(await env.ASSETS.fetch(new Request(new URL(t.pathname + url.search, url), request)), t.pathname);
+      return adLanding(request, url, host, ctx, stamp(await env.ASSETS.fetch(new Request(new URL(t.pathname + url.search, url), request)), t.pathname));
     }
   }
   if (p.endsWith(".mp4") && (request.method === "GET" || request.method === "HEAD")) return ranged(request, env, url);
-  return stamp(await env.ASSETS.fetch(request), p);
+  return adLanding(request, url, host, ctx, stamp(await env.ASSETS.fetch(request), p));
+}
+
+// A page of the site asked from a Meta ad's link (c360_ad={{ad.id}}, 4.12): the landing counted for that ad on the server,
+// after the answer (api/site-pulse.js land → api/_lib/ad-landings.js), so a woman who closes the in-app browser before the
+// page's own beacon still counts. Real browsers only: a page (no file), answered 200, asked as the page itself (not a
+// prefetch, a preview or a frame), not a bot. Nothing of hers is kept: the counter makes its daily fingerprint, as for a visit.
+// The pages ads land on run through the Worker for this (wrangler.jsonc run_worker_first: /tratament-*, /pachet-*, ...).
+const LAND_BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|meta-externalagent|prerender/i;
+function adLanding(request, url, host, ctx, res) {
+  try {
+    const ad = url.searchParams.get("c360_ad") || "";
+    if (!/^\d{5,25}$/.test(ad) || request.method !== "GET" || host !== "www.centrul360.com" || !res || res.status !== 200) return res;
+    if (!/text\/html/.test(res.headers.get("content-type") || "") || /\.[a-z0-9]{2,5}$/i.test(url.pathname.replace(/\.html$/, ""))) return res;
+    const h = request.headers, ua = h.get("user-agent") || "";
+    const purpose = [h.get("sec-purpose"), h.get("purpose"), h.get("x-purpose"), h.get("x-moz"), h.get("x-fb-prefetch")].filter(Boolean).join(" ");
+    const dest = h.get("sec-fetch-dest");
+    if (!ua || LAND_BOT.test(ua) || /prefetch|preview|prerender/i.test(purpose) || h.has("x-fb-prefetch") || (dest && dest !== "document")) return res;
+    const fn = API["site-pulse"];
+    if (!fn || !ctx || !ctx.waitUntil) return res;
+    const hd = { "content-type": "application/json", "user-agent": ua, "x-c360-internal": internalToken(), origin: "https://www.centrul360.com" };
+    const ip = h.get("cf-connecting-ip"); if (ip) hd["cf-connecting-ip"] = ip;
+    const rq = new Request("https://www.centrul360.com/api/site-pulse", { method: "POST", headers: hd, body: JSON.stringify({ land: 1, ad, p: url.pathname }) });
+    ctx.waitUntil(runNode(fn, rq, { __internal: true, waitUntil: (x) => ctx.waitUntil(x) }).catch((e) => console.error("ad landing:", e.message)));
+  } catch (e) { /* the page is answered the same */ }
+  return res;
 }
 
 // The portal's page names its own scripts and styles with a version (?b=…). The service worker keeps those files

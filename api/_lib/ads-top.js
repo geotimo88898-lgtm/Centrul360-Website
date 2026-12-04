@@ -170,6 +170,9 @@ async function top(conn, period, range) {
       spend: r2(a.spend), spendNew: r2(a.spendNew), leads, booked: n(a.oBooked), showed: n(a.oShowed), clients: n(a.oClients),
       cashed: r2(a.oCashed), cardsPaid: n(a.oCardPaid), cardsPaidLei: r2(a.oCardPaidLei), cardsReserved: n(a.oCardRes),
       impressions: n(a.impressions), linkClicks: n(a.linkClicks), visits: n(a.visits),
+      // the visits (4.12): the site's own count of the landings with the ad's id once the period is counted by it (visitsBy
+      // 'site', api/_lib/ad-landings.js), else Meta's; lpv is always Meta's landing_page_view (pixel, only after „Accept”)
+      visitsBy: a.visitsBy || 'meta', lpv: n(a.lpv != null ? a.lpv : a.visits), siteVisits: n(a.siteVisits), siteLanded: n(a.siteLanded), siteRan: n(a.siteRan), siteServed: n(a.siteServed),
       // the website's steps as Meta counts them (pixel), and the site's own paid orders and cards with the ad's tags (c360_ad)
       carts: n(a.carts), checkouts: n(a.checkouts), purchases: n(a.purchases), purchaseValue: r2(a.purchaseValue),
       sitePaid: n(a.sPay) + n(a.sCardPaid), sitePaidLei: r2(n(a.sPayLei) + n(a.sCardPaidLei)),

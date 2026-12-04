@@ -206,7 +206,8 @@
     ctr: { label: 'CTR', group: 'Meta', fmt: 'pct', val: (x) => per(x.clicks, x.impressions) },
     linkCtr: { label: 'CTR link', group: 'Meta', fmt: 'pct', val: (x) => per(x.linkClicks, x.impressions) },
     cpc: { label: 'CPC', group: 'Meta', fmt: 'money', val: (x) => per(x.spend, x.linkClicks || x.clicks), hint: 'Cost pe click pe link' },
-    visits: { label: 'Vizite pe pagină', group: 'Site', fmt: 'num', strong: true, val: (x) => x.visits || 0, hint: 'Pagina s-a deschis după click (landing page view)' },
+    visits: { label: 'Vizite pe pagină', group: 'Site', fmt: 'num', strong: true, val: (x) => x.visits || 0, hint: 'Vizitele numărate de site, fără cookie: pagina deschisă din reclamă (din 4.12; înainte, cele din pixelul Meta)' },
+    lpv: { label: 'Vizite Meta (pixel)', short: 'Viz. Meta', group: 'Site', fmt: 'num', val: (x) => (x.lpv != null ? x.lpv : x.visits || 0), hint: 'Landing page view, cum le numără Meta din pixel: doar cine a apăsat „Accept” la cookie-uri' },
     costVisit: { label: 'Cost/vizită', group: 'Site', fmt: 'money', val: (x) => per(x.spend, x.visits) },
     carts: { label: 'Adăugări în coș', group: 'Site', fmt: 'num', val: (x) => x.carts || 0 },
     checkouts: { label: 'Începe plata', group: 'Site', fmt: 'num', val: (x) => x.checkouts || 0 },
@@ -216,7 +217,7 @@
     siteRoas: { label: 'ROAS site', group: 'Site', fmt: 'x', val: (x) => per(x.purchaseValue, x.spend), hint: 'Valoarea achizițiilor de pe site / cheltuit' },
     campaignsOn: { label: 'Campanii pornite', group: 'Meta', fmt: 'num', only: ['cards'], val: (x) => x.on },
   };
-  const SUMS = ['spend', 'spendNew', 'leads', 'impressions', 'reach', 'clicks', 'linkClicks', 'pLeads', 'booked', 'showed', 'clients', 'revenue', 'upsells', 'upsellValue', 'visits', 'carts', 'checkouts', 'purchases', 'purchaseValue',
+  const SUMS = ['spend', 'spendNew', 'leads', 'impressions', 'reach', 'clicks', 'linkClicks', 'pLeads', 'booked', 'showed', 'clients', 'revenue', 'upsells', 'upsellValue', 'visits', 'lpv', 'carts', 'checkouts', 'purchases', 'purchaseValue',
     'schedules', 'pixelLeads', 'sCardPaid', 'sCardPaidLei', 'sCardRes', 'sCardResLei', 'sCardOpen', 'sBook', 'sPay', 'sPayLei', 'sLead',
     'uLeads', 'oBooked', 'oShowed', 'oCardRes', 'oCardPaid', 'oCardPaidLei', 'oCardOpen', 'oCashed', 'oCashedOnline', 'oClients'];
   // what the ads spent in the days our own data counts (from 16.10.2026, 22:05): the costs after the form use it
@@ -341,7 +342,8 @@
     cpc: { label: 'CPC', group: 'Meta', hint: 'Cost pe click pe link', v: (x, o) => [!o.multi && x.cpcMeta != null ? money(x.cpcMeta) : costOf(nOr(x.spend), nOr(x.linkClicks) || nOr(x.clicks))] },
     // the website's steps (3.12, the owner: the site ads' clicks and sales), as Meta counts them from the pixel and the
     // conversions API, and the site's own paid orders with the ad's tags (c360_ad in the link)
-    visits: { label: 'Vizite pe pagină', group: 'Site', site: true, hint: 'Pagina s-a deschis după click (landing page view)', v: (x) => [K.num(nOr(x.visits))] },
+    visits: { label: 'Vizite pe pagină', group: 'Site', site: true, hint: 'Vizitele numărate de site, fără cookie: pagina deschisă din reclamă (din 4.12; înainte, cele din pixelul Meta)', v: (x) => [K.num(nOr(x.visits))] },
+    lpv: { label: 'Vizite Meta (pixel)', group: 'Site', site: true, hint: 'Landing page view, cum le numără Meta din pixel: doar cine a apăsat „Accept” la cookie-uri', v: (x) => [K.num(nOr(x.lpv != null ? x.lpv : x.visits))] },
     costVisit: { label: 'Cost/vizită', group: 'Site', site: true, hint: 'Cheltuit / vizite pe pagină', v: (x) => [costOf(nOr(x.spend), nOr(x.visits))] },
     carts: { label: 'Adăugări în coș', group: 'Site', site: true, hint: 'Cum le numără Meta, din pixel', v: (x) => [K.num(nOr(x.carts))] },
     checkouts: { label: 'Plăți începute', group: 'Site', site: true, hint: 'Checkout început, cum îl numără Meta', v: (x) => [K.num(nOr(x.checkouts))] },
@@ -354,7 +356,7 @@
   };
   // a lead-form ad: the numbers of before; a website ad (3.12): what its clicks did on the site first
   const TILE_DEF = ['spend', 'leads', 'booked', 'cardsPaid', 'cashed', 'roas', 'showed', 'cardsRes', 'cpl', 'costBooked', 'costCard'];
-  const SITE_DEF = ['spend', 'linkClicks', 'linkCtr', 'cpc', 'purchases', 'siteRoas', 'visits', 'carts', 'checkouts', 'purchaseValue', 'costPurchase', 'costVisit', 'sitePaid'];
+  const SITE_DEF = ['spend', 'linkClicks', 'linkCtr', 'cpc', 'purchases', 'siteRoas', 'visits', 'lpv', 'carts', 'checkouts', 'purchaseValue', 'costPurchase', 'costVisit', 'sitePaid'];
   const tileItem = (id) => ({ id, label: TILE[id].label, group: TILE[id].group, hint: TILE[id].hint });
   // two lists in „Coloane”: the lead-form ads' (the choice kept from before) and the website ads'
   const CA = K.cols.use('reclame', { title: 'Coloane', parts: [
@@ -963,6 +965,7 @@
     ['ctr', 'CTR link', (x) => (x.impressions > 0 ? (x.linkClicks || 0) / x.impressions : null), 'pct', -1],
     ['cpc', 'CPC', (x) => cost(x.spend, x.linkClicks), 'money', 1],
     ['visits', 'Vizite pe pagină', (x) => x.visits, 'num', -1],
+    ['lpv', 'Vizite Meta (pixel)', (x) => (x.lpv != null ? x.lpv : x.visits), 'num', -1],
     // the website ads (3.12): their steps on the site as Meta counts them (pixel), and the site's own paid orders
     ['costVisit', 'Cost/vizită', (x) => cost(x.spend, x.visits), 'money', 1],
     ['carts', 'Adăugări în coș', (x) => x.carts, 'num', -1],
@@ -974,7 +977,7 @@
     ['sitePaid', 'Plăți pe site', (x) => x.sitePaid, 'num', -1],
   ];
   // the table's head is narrow: a shorter name where the full one doesn't fit (the full one on hover and on a phone's card)
-  const SHORT = { cpb: 'Cost/progr.', cps: 'Cost/prez.', cardsPaid: 'Carduri', costClient: 'Cost/cl.', cardsRes: 'Rezervate', linkClicks: 'Clickuri', visits: 'Vizite',
+  const SHORT = { cpb: 'Cost/progr.', cps: 'Cost/prez.', cardsPaid: 'Carduri', costClient: 'Cost/cl.', cardsRes: 'Rezervate', linkClicks: 'Clickuri', visits: 'Vizite', lpv: 'Viz. Meta',
     costVisit: 'Cost/viz.', carts: 'Coș', checkouts: 'Checkout', purchaseValue: 'Valoare', costPurchase: 'Cost/ach.', sitePaid: 'Plăți site' };
   const TCOL = Object.fromEntries(TCOLS.map(([id, label, val, f, dir]) => [id, { id, label, short: SHORT[id] || label, val, f, dir }]));
   const TLIST = Object.values(TCOL);

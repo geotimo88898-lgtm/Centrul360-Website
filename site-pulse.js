@@ -62,9 +62,11 @@
       if (navigator.sendBeacon && navigator.sendBeacon('/api/site-pulse', new Blob([b], { type: 'application/json' }))) return;
       fetch('/api/site-pulse', { method: 'POST', body: b, headers: { 'content-type': 'application/json' }, keepalive: true }).catch(function () {});
     };
-    var send = function (beat) {
+    var send = function (beat, lt) {
       var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-      post({ p: location.pathname, r: ref, u: utm, c: camp, k: tok, s: src, d: dev, t: nav ? Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd || 0) : 0, h: beat ? 1 : 0, ad: ad, ck: ck });
+      // the load time goes once: with the visit if the page had already loaded, else with the timing that follows
+      var t = nav && (beat ? lt : document.readyState === 'complete') ? Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd || 0) : 0;
+      post({ p: location.pathname, r: ref, u: utm, c: camp, k: tok, s: src, d: dev, t: t, h: beat ? 1 : 0, lt: lt ? 1 : 0, ad: ad, ck: ck });
     };
     // the cart: the last state the shop said, sent a moment after it settles (a burst of taps is one message), and once more
     // as the page goes away if it was still waiting. An empty cart nobody sent before on this page: nothing to say
@@ -102,8 +104,12 @@
       if (!(e.target && e.target.closest && e.target.closest('[data-cp-pay],[data-cp-next],[data-cp-page],[data-cp-split],[data-cp-deposit]'))) return;
       ev('tap'); if (cart && !cart.tp) cartSet(Object.assign({}, cart, { tp: 1 }));
     }, true);
-    var go = function () { setTimeout(function () { send(false); }, 0); };
-    if (document.readyState === 'complete') go(); else addEventListener('load', go);
+    // the visit leaves as soon as the page is read (4.12: it waited for the whole load, pictures and all, and a woman who
+    // closed the in-app browser before that, 1.5 s on 4G, almost 5 on a slow network, was never counted); its load time
+    // follows on its own once the page has loaded
+    var loaded = document.readyState === 'complete';
+    send(false);
+    if (!loaded) addEventListener('load', function () { setTimeout(function () { send(true, true); }, 0); });
     // while the page stays open and visible, a quiet "still here" every minute (for 30 minutes at most): the live view knows she is reading
     var n = 0, beat = setInterval(function () { if (++n > 30) { clearInterval(beat); return; } if (!document.hidden) send(true); }, 60000);
   } catch (e) { /* the site works the same without it */ }

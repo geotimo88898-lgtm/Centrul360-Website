@@ -109,7 +109,7 @@ async function results(sinceQ) {
     after: { booked: a.oBooked || 0, showed: a.oShowed || 0, cardsReserved: a.oCardRes || 0, cardsPaid: a.oCardPaid || 0, cardsPaidLei: a.oCardPaidLei || 0, cardsPending: a.oCardOpen || 0,
       cashed: a.oCashed || 0, cashedOnline: a.oCashedOnline || 0, exact: a.oExact || 0, byPhone: a.oByPhone || 0 },
     // a website ad (23.11): Meta's steps on the site and what its visitors did there (our records, by the ad's tags)
-    ...(c.site ? { site: true, visits: a.visits || 0, checkouts: a.checkouts || 0, purchases: a.purchases || 0, purchaseValue: a.purchaseValue || 0, schedules: a.schedules || 0, pixelLeads: a.pixelLeads || 0,
+    ...(c.site ? { site: true, visits: a.visits || 0, lpv: a.lpv || 0, checkouts: a.checkouts || 0, purchases: a.purchases || 0, purchaseValue: a.purchaseValue || 0, schedules: a.schedules || 0, pixelLeads: a.pixelLeads || 0,
       cardsPaid: a.sCardPaid || 0, cardsPaidLei: a.sCardPaidLei || 0, cardsReserved: a.sCardRes || 0, cardsReservedLei: a.sCardResLei || 0, cardsStarted: a.sCardOpen || 0,
       siteBookings: a.sBook || 0, sitePaid: a.sPay || 0, sitePaidLei: a.sPayLei || 0, siteLeads: a.sLead || 0 } : {}),
   }))));
@@ -249,9 +249,9 @@ module.exports = async (req, res) => {
       const c = view && !view.error ? (view.campaigns || []).find((x) => x.id === id) : null;
       const row = meta.ok ? (meta.j.data || [])[0] || null : null;
       const pick = (o) => o && { name: o.name, objective: o.objective, site: o.site, status: o.status, spend: o.spend, impressions: o.impressions, clicks: o.clicks, linkClicks: o.linkClicks,
-        visits: o.visits, carts: o.carts, checkouts: o.checkouts, purchases: o.purchases, purchaseValue: o.purchaseValue, leads: o.leads, schedules: o.schedules, pixelLeads: o.pixelLeads,
+        visits: o.visits, lpv: o.lpv, carts: o.carts, checkouts: o.checkouts, purchases: o.purchases, purchaseValue: o.purchaseValue, leads: o.leads, schedules: o.schedules, pixelLeads: o.pixelLeads,
         ours: { cardsPaid: o.sCardPaid, cardsPaidLei: o.sCardPaidLei, cardsReserved: o.sCardRes, cardsReservedLei: o.sCardResLei, cardsStarted: o.sCardOpen, bookings: o.sBook, paid: o.sPay, paidLei: o.sPayLei, leads: o.sLead },
-        perAd: (o.adsets || []).flatMap((s) => (s.ads || []).map((a) => ({ id: a.id, name: a.name, status: a.status, spend: a.spend, impressions: a.impressions, linkClicks: a.linkClicks, visits: a.visits,
+        perAd: (o.adsets || []).flatMap((s) => (s.ads || []).map((a) => ({ id: a.id, name: a.name, status: a.status, spend: a.spend, impressions: a.impressions, linkClicks: a.linkClicks, visits: a.visits, lpv: a.lpv,
           purchases: a.purchases, checkouts: a.checkouts, schedules: a.schedules, pixelLeads: a.pixelLeads, cardsPaid: a.sCardPaid, cardsPaidLei: a.sCardPaidLei, cardsReserved: a.sCardRes, cardsReservedLei: a.sCardResLei,
           cardsStarted: a.sCardOpen, bookings: a.sBook, paid: a.sPay, paidLei: a.sPayLei, leads: a.sLead }))),
         ads: (o.adsets || []).reduce((n, s) => n + (s.ads || []).length, 0), adsOn: (o.adsets || []).reduce((n, s) => n + (s.status === 'ACTIVE' ? (s.ads || []).filter((a) => a.status === 'ACTIVE').length : 0), 0) };
