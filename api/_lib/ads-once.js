@@ -1056,6 +1056,14 @@ const FB_WEAK_OFF_0412 = { id: 'meta-weak-off-2026-12-04-am', act: 'act_45024945
   { campaignId: '120252288408770103', name: 'C360 · TM · 40K Slim · doar video · site', status: 'PAUSED', why: '22 lei, nimic în coș' },
   { campaignId: '120252288582830103', name: 'C360 · TM · HIFU G pagina · site', status: 'PAUSED', why: '2 zile, nimic în coș' },
 ] };
+// 4.12 ~07:20 Bucharest, George: „hai să pornim și la riduri… alea cu 145 lei”: the HIFU laba gâștei 145 site campaigns
+// (case 23, white layout, stopped 3.12 15:53), Timișoara and Arad, back on at 70 lei/day each
+const O145_BACK = { id: 'meta-o145-back-2026-12-04', act: 'act_4502494523405059', why: 'George: ridurile (HIFU laba gâștei 145) pornite, TM și AR, 70 lei/zi', actions: [
+  { campaignId: '120252284814520103', name: 'C360 · TM · HIFU Ochi 145 · site', daily: 70, why: 'buget 70 lei/zi' },
+  { campaignId: '120252285065970103', name: 'C360 · AR · HIFU Ochi 145 · site', daily: 70, why: 'buget 70 lei/zi' },
+  { campaignId: '120252284814520103', name: 'C360 · TM · HIFU Ochi 145 · site', status: 'ACTIVE', why: 'cerut de George' },
+  { campaignId: '120252285065970103', name: 'C360 · AR · HIFU Ochi 145 · site', status: 'ACTIVE', why: 'cerut de George' },
+] };
 // and Meta's own automated rules (Ads Manager → Reguli) in centru pls that act on our campaigns: DISABLED (a rule that only
 // notifies is left as it is). Only a rule scoped to campaigns, ad sets or ads that are all ours (by id, or by a name filter
 // that isn't another business's prefix); one on the whole account or mixed with ARANCA / BRAZI is not touched, only listed
@@ -1496,6 +1504,7 @@ const JOBS = [
   LASER_FORM_OFF,
   TM_SEZON_OFF,
   FB_WEAK_OFF_0412,
+  O145_BACK,
   FORM_LASER_TM2,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
