@@ -1243,6 +1243,10 @@ const CPL_SHIFT = { id: 'meta-cpl-shift-2026-12-04', act: 'act_4502494523405059'
   { campaignId: '120252297182460103', name: 'C360 · AR · HIFU Ochi 145 · formular', daily: 100, why: '6,7 lei/lead' },
   { campaignId: '120252287588520103', name: 'C360 · AR · HIFU G · copertă 50+', factor: 1.3, why: '14,3 lei/lead' },
 ] };
+// 4.12 ~11:50 Bucharest, George („și la cele pe site?”): 40K Slim TM video simplu, the site's best (51 lei, 5 coșuri, 1 la plată), +30%
+const K40_TM_UP = { id: 'meta-40k-tm-up-2026-12-04', act: 'act_4502494523405059', why: 'George: 40K Slim TM simplu (5 coșuri) +30%', actions: [
+  { campaignId: '120252288398640103', name: 'C360 · TM · 40K Slim · video simplu · site', factor: 1.3, why: '5 coșuri la 51 lei' },
+] };
 // B3, Timișoara: the iPad video with the real case (case 16 on the clinic's iPad, HIFU gușă 190; she says „hifu” and
 // „mai avem doar 5 locuri săptămâna aceasta”, so the text says 5), cut to 4:5, on the simple form
 const B3_TEXT = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
@@ -1554,6 +1558,7 @@ const JOBS = [
   LEADS_O145B,
   TM_HG_UP,
   CPL_SHIFT,
+  K40_TM_UP,
   FORM_LASER_TM2,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
