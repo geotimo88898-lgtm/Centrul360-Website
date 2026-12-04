@@ -2469,7 +2469,7 @@
           });
         var me = null; try { me = JSON.parse(localStorage.getItem('c360-book-me') || 'null'); } catch (e) { /* none */ }
         P.open({
-          kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el), payText: 'Rezervă oferta',
+          kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el), payText: 'Rezervă oferta →',
           preview: dep ? { amount: DEPOSIT, full: DEPOSIT, title: 'Avans · ' + ws.join(' · '), bonusText: 'Avans · restul de ' + lei(rest) + ' la clinică' }
             : { amount: t.amount, full: t.full, title: ws.join(' · '), bonusText: '-' + pctOf(t.full, t.amount + t.x.off) + '% Reduceri de Crăciun' + (t.x.off > 0 ? ', -' + lei(t.x.off) + ' pentru ' + t.x.word : '') },
           contact: me && me.name ? { name: me.name, phone: me.phone } : undefined,

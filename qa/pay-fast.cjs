@@ -186,7 +186,7 @@ const APPROVED = async () => ({ state: 'APPROVED', t: { name: 'plata_site_neterm
   // the phone's browser only inside „Nu merge plata?”, and only in Facebook's / Instagram's own browser
   const fs = require('fs');
   const SJ = fs.readFileSync(path.join(__dirname, '..', 'v2', 'shop.js'), 'utf8'), CP = fs.readFileSync(path.join(__dirname, '..', 'c360-pay.js'), 'utf8');
-  check('page: the cart\'s pay button says „Rezervă oferta”, c360-pay.js takes payText', /payText: 'Rezervă oferta'/.test(SJ) && /o\.payText \? String\(o\.payText\)/.test(CP));
+  check('page: the cart\'s pay button says „Rezervă oferta”, c360-pay.js takes payText', /payText: 'Rezervă oferta →'/.test(SJ) && /o\.payText \? String\(o\.payText\)/.test(CP));
   check('page: no browser row on the pay step', !/data-inapp|Nu merge plata aici|inAppHtml/.test(SJ));
   check('page: the pop-up\'s browser button, by phone, its two lines', />Încearcă din nou în ' \+ BROWSER/.test(SJ) && /Aceeași comandă, același preț\./.test(SJ) && /Îți păstrăm ora\./.test(SJ) && /Apasă <b>•••<\/b> sus, apoi <b>Deschide în Safari<\/b>\./.test(SJ) && /var BROWSER = ANDROID \? 'Chrome' : 'Safari'/.test(SJ));
   check('page: the browser button only in Facebook / Instagram', /var app = inAppOn\(\);/.test(SJ) && /IN_FBIG && \(IOS \|\| ANDROID\)/.test(SJ));
