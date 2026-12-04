@@ -1286,6 +1286,15 @@ const ELYSION_U_OFF = { id: 'meta-elysion-u-off-2026-12-04', act: 'act_450249452
 const K40_AR_COMPLET_OFF = { id: 'meta-40k-ar-complet-off-2026-12-04', act: 'act_4502494523405059', why: '40K Slim AR complet: 14 lei pe vizită, 0 coșuri azi', actions: [
   { campaignId: '120252288413390103', name: 'C360 · AR · 40K Slim · video complet · site', status: 'PAUSED', why: '28 lei azi, 2 vizite, 0 coșuri' },
 ] };
+// 4.12 ~14:00 Bucharest, George: „lasă-le doar pe cele cu cost pe vizită bun / cost pe lead bun” (good: lead ≤ ~15 lei, real visit
+// ≤ ~3 lei, ieri+azi): off the 40K Slim pair (4,3 and 4,6 lei per real visit), riduri TM formular (21 lei/lead) and AR copertă 50+
+// (18 lei/lead). Stay: TM hifu gușă (10), riduri AR formular (11), riduri AR site (1,6-2,5 lei/visit), Elysion (new)
+const ONLY_GOOD_0412 = { id: 'meta-only-good-2026-12-04', act: 'act_4502494523405059', why: 'George: rămân doar cele cu cost pe vizită / lead bun', actions: [
+  { campaignId: '120252288398640103', name: 'C360 · TM · 40K Slim · video simplu · site', status: 'PAUSED', why: '4,3 lei pe vizită reală' },
+  { campaignId: '120252288415120103', name: 'C360 · AR · 40K Slim · video simplu · site', status: 'PAUSED', why: '4,6 lei pe vizită reală' },
+  { campaignId: '120252297137130103', name: 'C360 · TM · HIFU Ochi 145 · formular', status: 'PAUSED', why: '21 lei/lead' },
+  { campaignId: '120252287588520103', name: 'C360 · AR · HIFU G · copertă 50+', status: 'PAUSED', why: '18 lei/lead' },
+] };
 // B3, Timișoara: the iPad video with the real case (case 16 on the clinic's iPad, HIFU gușă 190; she says „hifu” and
 // „mai avem doar 5 locuri săptămâna aceasta”, so the text says 5), cut to 4:5, on the simple form
 const B3_TEXT = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
@@ -1602,6 +1611,7 @@ const JOBS = [
   LEADS_O145B,
   TM_HG_UP,
   CPL_SHIFT,
+  ONLY_GOOD_0412,
   K40_AR_COMPLET_OFF,
   ELYSION_U_OFF,
   O145_TM_SITE_OFF,
