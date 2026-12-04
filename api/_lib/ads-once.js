@@ -1237,11 +1237,11 @@ const TM_HG_UP = { id: 'meta-tm-hg-up-2026-12-04', act: 'act_4502494523405059', 
 ] };
 // 4.12 ~11:40 Bucharest, George: „stinge ce are cpl mare și împinge spre cele cu cpl mic” (ieri+azi): off TM copertă 50+
 // (27,8 lei/lead) and AR hifu gușă (22 lei/lead); up AR riduri formular (6,7 lei/lead) 70 → 100 and AR copertă 50+ (14,3) → +30%
+// George, ~11:55: „nu creștem momentan nimic, creștem doar după ce vedem vânzări, acum doar omorâm ce nu merge”: the two
+// increases taken out before they ran (only the two stops stay); K40_TM_UP out of JOBS
 const CPL_SHIFT = { id: 'meta-cpl-shift-2026-12-04', act: 'act_4502494523405059', why: 'George: oprite cele cu cost/lead mare, bugetul spre cele ieftine', actions: [
   { campaignId: '120251796512940103', name: 'TM HIFU G · copertă 50+', status: 'PAUSED', why: '27,8 lei/lead' },
   { campaignId: '120252287589300103', name: 'C360 · AR · HIFU G · hifu gușă', status: 'PAUSED', why: '22 lei/lead' },
-  { campaignId: '120252297182460103', name: 'C360 · AR · HIFU Ochi 145 · formular', daily: 100, why: '6,7 lei/lead' },
-  { campaignId: '120252287588520103', name: 'C360 · AR · HIFU G · copertă 50+', factor: 1.3, why: '14,3 lei/lead' },
 ] };
 // 4.12 ~11:50 Bucharest, George („și la cele pe site?”): 40K Slim TM video simplu, the site's best (51 lei, 5 coșuri, 1 la plată), +30%
 const K40_TM_UP = { id: 'meta-40k-tm-up-2026-12-04', act: 'act_4502494523405059', why: 'George: 40K Slim TM simplu (5 coșuri) +30%', actions: [
@@ -1558,7 +1558,6 @@ const JOBS = [
   LEADS_O145B,
   TM_HG_UP,
   CPL_SHIFT,
-  K40_TM_UP,
   FORM_LASER_TM2,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
