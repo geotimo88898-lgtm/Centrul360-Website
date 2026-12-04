@@ -604,7 +604,7 @@ body.tp-buy-on .sh-bar{ transform:translateY(calc(100% + 40px)) !important; visi
 .tp-tag,.tp-cd-l,.tp-l,.tp-pct,.tp-leg{ font-size:13.5px; }
 .tp-fine{ font-size:14px; }
 .tp-bf,.tp-tm small{ font-size:12px; }
-/* Reduceri de Crăciun · doar online, on one line on a phone (3.12) */
+/* Reduceri de Crăciun · și la clinică, on one line on a phone (3.12; the words 4.12) */
 @media (max-width:480px){ .tp-bf{ letter-spacing:.09em; gap:8px; } }
 @media (min-width:370px) and (max-width:480px){ .tp-bf{ white-space:nowrap; } }
 .tp-tm{ font-size:13px; }

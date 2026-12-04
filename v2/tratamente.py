@@ -803,7 +803,7 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
         % (e(src), e(x['name']), re.sub(r'[^a-z0-9-]', '', ppid), pos),
         '<div class="tp-in">',
         # Black Friday and the time left, big (the owner, 2.12: „timerul e bun, poți să-l faci mai mare, să se vadă”)
-        '<div class="tp-top"><span class="tp-bf"><i></i>Reduceri de Crăciun · online sau la clinică</span></div>',
+        '<div class="tp-top"><span class="tp-bf"><i></i>Reduceri de Crăciun · și la clinică</span></div>',
         '<div class="tp-cells md" data-tp-tm role="timer" aria-label="Oferta se încheie în">%s</div>' % TM_CELLS,
         # the name, the price, the rating, three short reasons; no kicker, no promise, no second price line (2.12)
         '<h1>%s</h1>' % name_h,
