@@ -1295,6 +1295,12 @@ const ONLY_GOOD_0412 = { id: 'meta-only-good-2026-12-04', act: 'act_450249452340
   { campaignId: '120252297137130103', name: 'C360 · TM · HIFU Ochi 145 · formular', status: 'PAUSED', why: '21 lei/lead' },
   { campaignId: '120252287588520103', name: 'C360 · AR · HIFU G · copertă 50+', status: 'PAUSED', why: '18 lei/lead' },
 ] };
+// 4.12 ~18:05 Bucharest, George's screenshot (Instagram Story): in the stories the lead form's first question covers the price and
+// the bonus of the 4:5 picture. The Elysion · 3 ad set to the feeds only (Facebook and Instagram), where the picture shows whole
+const ELYSION_FEEDS = { id: 'meta-elysion3-feeds-2026-12-04', act: 'act_4502494523405059', why: 'Elysion: doar în feed (în story întrebarea acoperă prețul)', actions: [
+  { campaignId: '120252301949820103', ofCampaign: true, name: 'C360 · Vânzare laser Elysion Pro U · formular · 3', why: 'doar feed',
+    targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed'], instagram_positions: ['stream'] } },
+] };
 // B3, Timișoara: the iPad video with the real case (case 16 on the clinic's iPad, HIFU gușă 190; she says „hifu” and
 // „mai avem doar 5 locuri săptămâna aceasta”, so the text says 5), cut to 4:5, on the simple form
 const B3_TEXT = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
@@ -1620,6 +1626,7 @@ const JOBS = [
   LEADS_O145B,
   TM_HG_UP,
   CPL_SHIFT,
+  ELYSION_FEEDS,
   ONLY_GOOD_0412,
   K40_AR_COMPLET_OFF,
   ELYSION_U_OFF,
@@ -2842,7 +2849,7 @@ async function run(opts) {
       const OTHER = { act_4502494523405059: true, act_989208510351291: 'status' };
       if (j.act && !OTHER[j.act]) { console.error('ads-once: account not allowed', j.act); continue; }
       const cn = j.act ? Object.defineProperty(Object.assign({}, conn, { adAccountId: j.act, scope: require('./ads-scope').forAccount(require('./ads-scope').DEFAULT, j.act) }), 'fx', { value: 0, enumerable: false }) : conn;
-      for (const a of j.actions) {
+      for (let a of j.actions) {
         if (logged(j, a)) continue;
         if (j.act && OTHER[j.act] === 'status' && !a.status) { console.error('ads-once: only on/off on', j.act); continue; }
         const base = { job: j.id, at: new Date().toISOString(), campaignId: a.campaignId, campaignName: a.name, why: a.why };
@@ -2855,6 +2862,13 @@ async function run(opts) {
         } else if (a.targeting) {
           // a change to an ad set's audience (30.11: Meta's own widening of a retargeting switched off): the ad set's
           // audience as Meta keeps it, the given keys set on it, written back whole; only an ad set of ours
+          // a.ofCampaign (4.12): campaignId is a campaign; its (first) ad set is the one changed
+          if (a.ofCampaign) {
+            const cg = await ads.call('GET', '/' + a.campaignId, cn.userToken, { fields: 'adsets{id}' });
+            const sid = cg.ok && cg.j && cg.j.adsets && cg.j.adsets.data && cg.j.adsets.data[0] && cg.j.adsets.data[0].id;
+            if (!sid) { failed.push(short(a.name) + ': setul campaniei nu se găsește'); continue; }
+            a = Object.assign({}, a, { campaignId: sid, ofCampaign: false });
+          }
           const g = await ads.call('GET', '/' + a.campaignId, cn.userToken, { fields: 'account_id,targeting,campaign{name}' });
           if (!g.ok || !g.j || !g.j.targeting) { failed.push(short(a.name) + ': setul nu se citește'); continue; }
           if ('act_' + g.j.account_id !== cn.adAccountId || !ads.ours(cn, (g.j.campaign && g.j.campaign.name) || '')) { failed.push(short(a.name) + ': setul nu e al nostru'); continue; }
