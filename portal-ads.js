@@ -358,7 +358,7 @@
     kSales: { label: 'Vânzări', group: 'Site', site: true, hint: 'Comenzile și cardurile plătite online cu eticheta reclamei, din evidența site-ului (din 4.12)',
       v: (x) => { const [v, sub] = byK(nOr(x.siteSales), nOr(x.purchases)); return [v, (siteK() ? leiOf(x.siteLei) + ' · ' : '') + sub]; } },
     kLei: { label: 'Încasat pe site', group: 'Site', site: true, hint: 'Lei plătiți online din reclamă, din evidența site-ului (din 4.12)', v: (x) => byK(nOr(x.siteLei), nOr(x.purchaseValue), money) },
-    kCostSale: { label: 'Cost/vânzare', group: 'Site', site: true, hint: 'Cheltuit / vânzări', v: (x) => [costOf(nOr(x.spend), siteK() ? nOr(x.siteSales) : nOr(x.purchases)), siteK() ? '' : 'Meta (pixel)'] },
+    kCostSale: { label: 'Cost pe vânzare', group: 'Site', site: true, hint: 'Cheltuit / vânzări', v: (x) => [costOf(nOr(x.spend), siteK() ? nOr(x.siteSales) : nOr(x.purchases)), siteK() ? '' : 'Meta (pixel)'] },
     kRoas: { label: 'ROAS vânzări', group: 'Site', site: true, hint: 'Lei plătiți pe site / cheltuit', v: (x) => { const l = siteK() ? nOr(x.siteLei) : nOr(x.purchaseValue); return [nOr(x.spend) && l ? fmt('roas', l / nOr(x.spend)) : '-', siteK() ? '' : 'Meta (pixel)']; } },
     // Meta's own count of the same steps (pixel and its server events: only who pressed „Accept” on the cookie bar)
     carts: { label: 'Coș, Meta (pixel)', group: 'Meta (pixel)', site: true, hint: 'Cum le numără Meta, din pixel: doar cine a apăsat „Accept” la cookie-uri', v: (x) => [K.num(nOr(x.carts))] },
