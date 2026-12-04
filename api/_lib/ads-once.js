@@ -1231,6 +1231,10 @@ const LEADS_O145B = { id: 'leads-hifu-o145-2026-12-04', why: 'George 4.12: HIFU 
   cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
   campaigns: [lo145b('tm', 'TIMIȘOARA', 'Timișoara', '4,9', '1422835826597323'), lo145b('ar', 'ARAD', 'Arad', '5,0', '4450331578562312')],
 } };
+// 4.12 ~09:00 Bucharest, George: „Da, crește”: TM HIFU G · hifu gușă (formular) 70 → 100 lei/zi (ieri+azi: 61 lei, 8 leaduri, 7,7 lei/lead)
+const TM_HG_UP = { id: 'meta-tm-hg-up-2026-12-04', act: 'act_4502494523405059', why: 'George: TM hifu gușă (7,7 lei/lead) crescută la 100 lei/zi', actions: [
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', daily: 100, why: '8 leaduri la 7,7 lei' },
+] };
 // B3, Timișoara: the iPad video with the real case (case 16 on the clinic's iPad, HIFU gușă 190; she says „hifu” and
 // „mai avem doar 5 locuri săptămâna aceasta”, so the text says 5), cut to 4:5, on the simple form
 const B3_TEXT = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
@@ -1540,6 +1544,7 @@ const JOBS = [
   O145_BACK,
   SITE_O145_MORE,
   LEADS_O145B,
+  TM_HG_UP,
   FORM_LASER_TM2,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
