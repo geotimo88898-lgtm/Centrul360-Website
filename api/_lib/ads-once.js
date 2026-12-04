@@ -1064,6 +1064,11 @@ const B3_BACK = { id: 'meta-b3-back-2026-12-04', act: 'act_4502494523405059', wh
   { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 70, why: 'buget 70 lei/zi' },
   { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', status: 'ACTIVE', why: 'câștigătoare dovedită, ~8 lei pe lead' },
 ] };
+// 5.12 ~02:00 Bucharest: the B3 iPad video in Arad was published with the plan of 4.12, but George had rejected the same ad in
+// Transit on 2.12 (as „C360 · AR · HIFU G · M2 iPad”); paused until he says again
+const B3_AR_HOLD = { id: 'meta-b3-ar-hold-2026-12-05', act: 'act_4502494523405059', why: 'B3 iPad Arad oprită: George o respinsese pe 2.12, așteaptă confirmarea lui', actions: [
+  { campaignId: '120252311282220103', name: 'C360 · AR · HIFU G · B3 iPad', status: 'PAUSED', why: 'respinsă de George în Transit pe 2.12' },
+] };
 const O145_BACK = { id: 'meta-o145-back-2026-12-04', act: 'act_4502494523405059', why: 'George: ridurile (HIFU laba gâștei 145) pornite, TM și AR, 70 lei/zi', actions: [
   { campaignId: '120252284814520103', name: 'C360 · TM · HIFU Ochi 145 · site', daily: 70, why: 'buget 70 lei/zi' },
   { campaignId: '120252285065970103', name: 'C360 · AR · HIFU Ochi 145 · site', daily: 70, why: 'buget 70 lei/zi' },
@@ -1715,6 +1720,7 @@ const JOBS = [
   O145_AR_SWAP,
   LEADS_B3_AR,
   O145_BACK,
+  B3_AR_HOLD,
   B3_BACK,
   SITE_O145_MORE,
   LEADS_O145B,
