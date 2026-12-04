@@ -219,6 +219,7 @@
   };
   const SUMS = ['spend', 'spendNew', 'leads', 'impressions', 'reach', 'clicks', 'linkClicks', 'pLeads', 'booked', 'showed', 'clients', 'revenue', 'upsells', 'upsellValue', 'visits', 'lpv', 'carts', 'checkouts', 'purchases', 'purchaseValue',
     'schedules', 'pixelLeads', 'sCardPaid', 'sCardPaidLei', 'sCardRes', 'sCardResLei', 'sCardOpen', 'sBook', 'sPay', 'sPayLei', 'sLead',
+    'siteVisits', 'siteCarts', 'siteCheckouts', 'siteSales', 'siteLei',
     'uLeads', 'oBooked', 'oShowed', 'oCardRes', 'oCardPaid', 'oCardPaidLei', 'oCardOpen', 'oCashed', 'oCashedOnline', 'oClients'];
   // what the ads spent in the days our own data counts (from 16.10.2026, 22:05): the costs after the form use it
   const sNew = (x) => (x.spendNew != null ? x.spendNew : x.spend);
@@ -289,7 +290,9 @@
     box.innerHTML =
       (picked.length ? '<div class="ad-scope">' + icon('check') + '<span>Cifrele sunt pentru <b>' + K.plural(picked.length, 'campanie selectată', 'campanii selectate') + '</b></span><button type="button" class="k-btn is-ghost is-sm" data-pick-clear>Toate campaniile</button></div>' : '') +
       sumBoxes(list, t) +
-      (reachesBack() ? '<p class="k-muted ad-partial">Programările, prezentările, cardurile, încasările și costurile lor: de pe 16 oct, 22:05 (datele din portal), cu cheltuiala din aceleași zile.</p>' : '');
+      (reachesBack() ? '<p class="k-muted ad-partial">Programările, prezentările, cardurile, încasările și costurile lor: de pe 16 oct, 22:05 (datele din portal), cu cheltuiala din aceleași zile.</p>' : '') +
+      (list.some((c) => c.site) ? '<p class="k-muted ad-partial">' + (siteK() ? 'Pe site: vizitele, coșurile, plățile începute și vânzările sunt numărate de site, din toate vizitele, fără cookie. „Meta” e ce numără pixelul, doar la cine a apăsat „Accept”.'
+        : 'Perioada începe înainte de 4 dec: pe site sunt cifrele Meta (pixel, doar cine a apăsat „Accept”). Site-ul le numără singur din 4 dec.') + '</p>' : '');
     syncPickAll();
   }
   // the summary: one box; with website campaigns beside the lead-form ones, a second with the website's own numbers (the
@@ -313,6 +316,9 @@
   // CPM-ul”); the first six big, the rest in the compact row. The website ones only on a website campaign. Persoane atinse
   // and Frecvență are Meta's per campaign or ad: over several campaigns they don't add up, so the summary shows „-” there.
   const costOf = (base, n) => (n ? money(base / n) : '-');
+  // whose numbers the website tiles show first (4.12): the site's own once the period is counted by it, else Meta's (pixel)
+  const siteK = () => !!(A.d && A.d.kpiBy === 'site');
+  const byK = (ours, meta, f) => { const show = f || K.num; return siteK() ? [show(ours), 'Meta: ' + show(meta)] : [show(meta), 'Meta (pixel)']; };
   const pctOf = (a, b) => (b ? (Math.round((a / b) * 1000) / 10).toLocaleString('ro-RO') + '%' : '-');
   const TILE = {
     spend: { label: 'Cheltuit', group: 'Bani', v: (x, o) => [money(nOr(x.spend)), o.site && x.impressions ? K.plural(nOr(x.impressions), 'afișare', 'afișări') : ''] },
@@ -342,28 +348,39 @@
     cpc: { label: 'CPC', group: 'Meta', hint: 'Cost pe click pe link', v: (x, o) => [!o.multi && x.cpcMeta != null ? money(x.cpcMeta) : costOf(nOr(x.spend), nOr(x.linkClicks) || nOr(x.clicks))] },
     // the website's steps (3.12, the owner: the site ads' clicks and sales), as Meta counts them from the pixel and the
     // conversions API, and the site's own paid orders with the ad's tags (c360_ad in the link)
-    visits: { label: 'Vizite pe pagină', group: 'Site', site: true, hint: 'Vizitele numărate de site, fără cookie: pagina deschisă din reclamă (din 4.12; înainte, cele din pixelul Meta)', v: (x) => [K.num(nOr(x.visits))] },
-    lpv: { label: 'Vizite Meta (pixel)', group: 'Site', site: true, hint: 'Landing page view, cum le numără Meta din pixel: doar cine a apăsat „Accept” la cookie-uri', v: (x) => [K.num(nOr(x.lpv != null ? x.lpv : x.visits))] },
+    visits: { label: 'Vizite pe pagină', group: 'Site', site: true, hint: 'Vizitele numărate de site, fără cookie: pagina deschisă din reclamă (din 4.12; înainte, cele din pixelul Meta)', v: (x) => [K.num(nOr(x.visits)), siteK() ? 'Meta: ' + K.num(nOr(x.lpv != null ? x.lpv : x.visits)) : 'Meta (pixel)'] },
+    lpv: { label: 'Vizite Meta (pixel)', group: 'Meta (pixel)', site: true, hint: 'Landing page view, cum le numără Meta din pixel: doar cine a apăsat „Accept” la cookie-uri', v: (x) => [K.num(nOr(x.lpv != null ? x.lpv : x.visits))] },
     costVisit: { label: 'Cost/vizită', group: 'Site', site: true, hint: 'Cheltuit / vizite pe pagină', v: (x) => [costOf(nOr(x.spend), nOr(x.visits))] },
-    carts: { label: 'Adăugări în coș', group: 'Site', site: true, hint: 'Cum le numără Meta, din pixel', v: (x) => [K.num(nOr(x.carts))] },
-    checkouts: { label: 'Plăți începute', group: 'Site', site: true, hint: 'Checkout început, cum îl numără Meta', v: (x) => [K.num(nOr(x.checkouts))] },
-    purchases: { label: 'Achiziții', group: 'Site', site: true, hint: 'Cum le numără Meta, din pixel', v: (x) => [K.num(nOr(x.purchases))] },
-    purchaseValue: { label: 'Valoare achiziții', group: 'Site', site: true, hint: 'Cum o numără Meta, din pixel', v: (x) => [money(nOr(x.purchaseValue))] },
-    costPurchase: { label: 'Cost/achiziție', group: 'Site', site: true, hint: 'Cheltuit / achiziții', v: (x) => [costOf(nOr(x.spend), nOr(x.purchases))] },
-    siteRoas: { label: 'ROAS site', group: 'Site', site: true, hint: 'Valoarea achizițiilor / cheltuit', v: (x, o) => [!o.multi && x.roasMeta != null ? fmt('roas', x.roasMeta) : nOr(x.spend) && nOr(x.purchaseValue) ? fmt('roas', nOr(x.purchaseValue) / nOr(x.spend)) : '-'] },
+    // our own results from every visitor (4.12, api/_lib/ad-kpi.js): once the period is counted by the site (from 4.12) they
+    // are the main numbers, Meta's beside them; before it, Meta's, said as Meta's
+    kCarts: { label: 'Coșuri', group: 'Site', site: true, hint: 'Au pus ceva în coș, numărate de site din toate vizitele (din 4.12)', v: (x) => byK(nOr(x.siteCarts), nOr(x.carts)) },
+    kCheckouts: { label: 'Plăți începute', group: 'Site', site: true, hint: 'Au ajuns la plată, numărate de site din toate vizitele (din 4.12)', v: (x) => byK(nOr(x.siteCheckouts), nOr(x.checkouts)) },
+    kSales: { label: 'Vânzări', group: 'Site', site: true, hint: 'Comenzile și cardurile plătite online cu eticheta reclamei, din evidența site-ului (din 4.12)',
+      v: (x) => { const [v, sub] = byK(nOr(x.siteSales), nOr(x.purchases)); return [v, (siteK() ? leiOf(x.siteLei) + ' · ' : '') + sub]; } },
+    kLei: { label: 'Încasat pe site', group: 'Site', site: true, hint: 'Lei plătiți online din reclamă, din evidența site-ului (din 4.12)', v: (x) => byK(nOr(x.siteLei), nOr(x.purchaseValue), money) },
+    kCostSale: { label: 'Cost/vânzare', group: 'Site', site: true, hint: 'Cheltuit / vânzări', v: (x) => [costOf(nOr(x.spend), siteK() ? nOr(x.siteSales) : nOr(x.purchases)), siteK() ? '' : 'Meta (pixel)'] },
+    kRoas: { label: 'ROAS vânzări', group: 'Site', site: true, hint: 'Lei plătiți pe site / cheltuit', v: (x) => { const l = siteK() ? nOr(x.siteLei) : nOr(x.purchaseValue); return [nOr(x.spend) && l ? fmt('roas', l / nOr(x.spend)) : '-', siteK() ? '' : 'Meta (pixel)']; } },
+    // Meta's own count of the same steps (pixel and its server events: only who pressed „Accept” on the cookie bar)
+    carts: { label: 'Coș, Meta (pixel)', group: 'Meta (pixel)', site: true, hint: 'Cum le numără Meta, din pixel: doar cine a apăsat „Accept” la cookie-uri', v: (x) => [K.num(nOr(x.carts))] },
+    checkouts: { label: 'Plăți începute, Meta', group: 'Meta (pixel)', site: true, hint: 'Checkout început, cum îl numără Meta (pixel)', v: (x) => [K.num(nOr(x.checkouts))] },
+    purchases: { label: 'Achiziții, Meta', group: 'Meta (pixel)', site: true, hint: 'Cum le numără Meta, din pixel', v: (x) => [K.num(nOr(x.purchases))] },
+    purchaseValue: { label: 'Valoare, Meta', group: 'Meta (pixel)', site: true, hint: 'Cum o numără Meta, din pixel', v: (x) => [money(nOr(x.purchaseValue))] },
+    costPurchase: { label: 'Cost/achiziție, Meta', group: 'Meta (pixel)', site: true, hint: 'Cheltuit / achizițiile Meta', v: (x) => [costOf(nOr(x.spend), nOr(x.purchases))] },
+    siteRoas: { label: 'ROAS, Meta', group: 'Meta (pixel)', site: true, hint: 'Valoarea achizițiilor Meta / cheltuit', v: (x, o) => [!o.multi && x.roasMeta != null ? fmt('roas', x.roasMeta) : nOr(x.spend) && nOr(x.purchaseValue) ? fmt('roas', nOr(x.purchaseValue) / nOr(x.spend)) : '-'] },
     sitePaid: { label: 'Plăți pe site', group: 'Site', site: true, hint: 'Comenzile și cardurile plătite online cu eticheta reclamei, din evidența site-ului',
       v: (x) => { const n = nOr(x.sPay) + nOr(x.sCardPaid), lei = nOr(x.sPayLei) + nOr(x.sCardPaidLei); return [K.num(n), n ? leiOf(lei) + (nOr(x.spend) ? ' · ' + fmt('roas', lei / nOr(x.spend)) : '') : '']; } },
   };
   // a lead-form ad: the numbers of before; a website ad (3.12): what its clicks did on the site first
   const TILE_DEF = ['spend', 'leads', 'booked', 'cardsPaid', 'cashed', 'roas', 'showed', 'cardsRes', 'cpl', 'costBooked', 'costCard'];
-  const SITE_DEF = ['spend', 'linkClicks', 'linkCtr', 'cpc', 'purchases', 'siteRoas', 'visits', 'lpv', 'carts', 'checkouts', 'purchaseValue', 'costPurchase', 'costVisit', 'sitePaid'];
+  // (4.12) ours first: visits, sales, their cost and ROAS, lei, carts, checkouts; then the clicks and Meta's own
+  const SITE_DEF = ['spend', 'visits', 'kSales', 'kCostSale', 'kRoas', 'kLei', 'kCarts', 'kCheckouts', 'costVisit', 'linkClicks', 'cpc', 'linkCtr', 'lpv', 'purchases', 'siteRoas'];
   const tileItem = (id) => ({ id, label: TILE[id].label, group: TILE[id].group, hint: TILE[id].hint });
   // two lists in „Coloane”: the lead-form ads' (the choice kept from before) and the website ads'
   const CA = K.cols.use('reclame', { title: 'Coloane', parts: [
     { key: '', title: 'Reclamele cu formular', items: Object.keys(TILE).filter((id) => !TILE[id].site).map(tileItem), def: TILE_DEF },
-    { key: 'site', title: 'Reclamele cu site', items: Object.keys(TILE).map(tileItem), def: SITE_DEF },
+    { key: 'site2', title: 'Reclamele cu site', items: Object.keys(TILE).map(tileItem), def: SITE_DEF },
   ], onChange: () => { if (A.d && A.d.ready && panel.querySelector('[data-list]')) { paintStats(); paintList(); } } });
-  const tilesOf = (site) => (site ? CA.get('site') : CA.get('').filter((id) => TILE[id] && !TILE[id].site));
+  const tilesOf = (site) => (site ? CA.get('site2') : CA.get('').filter((id) => TILE[id] && !TILE[id].site));
   function outTiles(x, site, multi) {
     const o = { site, multi };
     const mine = tilesOf(site);
@@ -968,17 +985,26 @@
     ['lpv', 'Vizite Meta (pixel)', (x) => (x.lpv != null ? x.lpv : x.visits), 'num', -1],
     // the website ads (3.12): their steps on the site as Meta counts them (pixel), and the site's own paid orders
     ['costVisit', 'Cost/vizită', (x) => cost(x.spend, x.visits), 'money', 1],
-    ['carts', 'Adăugări în coș', (x) => x.carts, 'num', -1],
-    ['checkouts', 'Plăți începute', (x) => x.checkouts, 'num', -1],
-    ['purchases', 'Achiziții', (x) => x.purchases, 'num', -1],
-    ['purchaseValue', 'Valoare achiziții', (x) => x.purchaseValue, 'money', -1],
-    ['costPurchase', 'Cost/achiziție', (x) => cost(x.spend, x.purchases), 'money', 1],
-    ['siteRoas', 'ROAS site', (x) => (x.spend > 0 && x.purchaseValue > 0 ? x.purchaseValue / x.spend : null), 'x', -1],
+    ['carts', 'Coș, Meta (pixel)', (x) => x.carts, 'num', -1],
+    ['checkouts', 'Plăți începute, Meta', (x) => x.checkouts, 'num', -1],
+    ['purchases', 'Achiziții, Meta', (x) => x.purchases, 'num', -1],
+    ['purchaseValue', 'Valoare, Meta', (x) => x.purchaseValue, 'money', -1],
+    ['costPurchase', 'Cost/achiziție, Meta', (x) => cost(x.spend, x.purchases), 'money', 1],
+    ['siteRoas', 'ROAS, Meta', (x) => (x.spend > 0 && x.purchaseValue > 0 ? x.purchaseValue / x.spend : null), 'x', -1],
     ['sitePaid', 'Plăți pe site', (x) => x.sitePaid, 'num', -1],
+    // (4.12) a website ad's own results from every visitor (api/_lib/ad-kpi.js, row.kpi): the site's once the period is counted
+    // by it (from 4.12), else Meta's (kpi.by)
+    ['kCarts', 'Coșuri', (x) => (x.kpi ? x.kpi.carts : null), 'num', -1],
+    ['kCheckouts', 'Plăți începute', (x) => (x.kpi ? x.kpi.checkouts : null), 'num', -1],
+    ['kSales', 'Vânzări', (x) => (x.kpi ? x.kpi.sales : null), 'num', -1],
+    ['kLei', 'Încasat pe site', (x) => (x.kpi ? x.kpi.lei : null), 'money', -1],
+    ['kCostSale', 'Cost/vânzare', (x) => (x.kpi ? x.kpi.costSale : null), 'money', 1],
+    ['kRoas', 'ROAS vânzări', (x) => (x.kpi ? x.kpi.roas : null), 'x', -1],
   ];
   // the table's head is narrow: a shorter name where the full one doesn't fit (the full one on hover and on a phone's card)
   const SHORT = { cpb: 'Cost/progr.', cps: 'Cost/prez.', cardsPaid: 'Carduri', costClient: 'Cost/cl.', cardsRes: 'Rezervate', linkClicks: 'Clickuri', visits: 'Vizite', lpv: 'Viz. Meta',
-    costVisit: 'Cost/viz.', carts: 'Coș', checkouts: 'Checkout', purchaseValue: 'Valoare', costPurchase: 'Cost/ach.', sitePaid: 'Plăți site' };
+    costVisit: 'Cost/viz.', carts: 'Coș Meta', checkouts: 'Checkout Meta', purchases: 'Ach. Meta', purchaseValue: 'Val. Meta', costPurchase: 'Cost/ach. Meta', siteRoas: 'ROAS Meta', sitePaid: 'Plăți site',
+    kCarts: 'Coșuri', kCheckouts: 'Plăți înc.', kLei: 'Lei site', kCostSale: 'Cost/vânz.', kRoas: 'ROAS vânz.' };
   const TCOL = Object.fromEntries(TCOLS.map(([id, label, val, f, dir]) => [id, { id, label, short: SHORT[id] || label, val, f, dir }]));
   const TLIST = Object.values(TCOL);
   // the columns shown (Coloane, this person on this device): the eleven of before, unless chosen otherwise
@@ -1155,8 +1181,12 @@
     const site = rows.filter((x) => x.site);
     if (site.length) {
       const z = (k) => site.reduce((n, x) => n + (Number(x[k]) || 0), 0), sp = z('spend'), lc = z('linkClicks'), im = z('impressions'), pv = z('purchaseValue'), pu = z('purchases');
+      // (4.12) the site's own results first (kpi: ours once the period is counted by the site, else Meta's), then Meta's
+      const kz = (k) => site.reduce((n, x) => n + (Number(x.kpi && x.kpi[k]) || 0), 0), ks = kz('sales'), kl = kz('lei'), ours = T.d.kpiBy === 'site';
       pairs.push(['Site: cheltuit', money(sp)], ['Clickuri pe link', K.num(lc)], ['CTR link', im > 0 ? tfmt('pct', lc / im) : '-'], ['CPC', lc > 0 ? money(sp / lc) : '-'],
-        ['Vizite pe pagină', K.num(z('visits'))], ['Achiziții', K.num(pu)], ['Valoare achiziții', money(pv)], ['Cost/achiziție', pu > 0 ? money(sp / pu) : '-'], ['ROAS site', sp > 0 && pv > 0 ? tfmt('x', pv / sp) : '-']);
+        ['Vizite pe pagină', K.num(z('visits'))], ['Coșuri' + (ours ? '' : ', Meta'), K.num(kz('carts'))], ['Plăți începute' + (ours ? '' : ', Meta'), K.num(kz('checkouts'))],
+        ['Vânzări' + (ours ? '' : ', Meta'), K.num(ks)], ['Încasat pe site' + (ours ? '' : ', Meta'), money(kl)], ['Cost/vânzare', ks > 0 ? money(sp / ks) : '-'], ['ROAS vânzări', sp > 0 && kl > 0 ? tfmt('x', kl / sp) : '-']);
+      if (ours) pairs.push(['Achiziții, Meta', K.num(pu)], ['Valoare, Meta', money(pv)], ['ROAS, Meta', sp > 0 && pv > 0 ? tfmt('x', pv / sp) : '-']);
     }
     box.innerHTML = '<div class="ad-sx-row at-sum">' + pairs.map(([l, v]) => '<span' + (v === '-' ? ' class="is-none"' : '') + '><small>' + esc(l) + '</small><b>' + esc(v) + '</b></span>').join('') + '</div>';
   }
@@ -1179,8 +1209,12 @@
           pair('Carduri plătite', K.num(x.cardsPaid)) + pair('Bani din carduri', x.cardsPaid ? money(x.cardsPaidLei) : '-') + pair('Carduri rezervate', K.num(x.cardsReserved)) + '</div>' +
           // a website ad: its clicks and its steps on the site (3.12)
           (x.site ? '<div class="ad-sx-row">' + pair('Afișări', K.num(x.impressions || 0)) + pair('Clickuri pe link', K.num(x.linkClicks || 0)) + pair('CTR link', v('ctr')) + pair('CPC', v('cpc')) +
-            pair('Vizite pe pagină', K.num(x.visits || 0)) + pair('Adăugări în coș', K.num(x.carts || 0)) + pair('Plăți începute', K.num(x.checkouts || 0)) + pair('Achiziții', K.num(x.purchases || 0)) +
-            pair('Valoare achiziții', money(x.purchaseValue || 0)) + pair('Cost/achiziție', v('costPurchase')) + pair('ROAS site', v('siteRoas')) +
+            pair('Vizite pe pagină', K.num(x.visits || 0)) + pair('Cost/vizită', v('costVisit')) + '</div>' +
+            // (4.12) its own results from every visitor (the site's from 4.12, else Meta's), then Meta's pixel apart
+            (x.kpi ? '<div class="ad-sx-row">' + pair(x.kpi.by === 'site' ? 'Coșuri (site)' : 'Coșuri (Meta)', K.num(x.kpi.carts)) + pair(x.kpi.by === 'site' ? 'Plăți începute (site)' : 'Plăți începute (Meta)', K.num(x.kpi.checkouts)) +
+              pair(x.kpi.by === 'site' ? 'Vânzări (site)' : 'Vânzări (Meta)', K.num(x.kpi.sales)) + pair('Încasat', money(x.kpi.lei)) + pair('Cost/vânzare', v('kCostSale')) + pair('ROAS vânzări', v('kRoas')) + '</div>' : '') +
+            '<div class="ad-sx-row">' + pair('Vizite Meta (pixel)', K.num(x.lpv != null ? x.lpv : x.visits || 0)) + pair('Coș, Meta', K.num(x.carts || 0)) + pair('Plăți începute, Meta', K.num(x.checkouts || 0)) + pair('Achiziții, Meta', K.num(x.purchases || 0)) +
+            pair('Valoare, Meta', money(x.purchaseValue || 0)) + pair('Cost/achiziție, Meta', v('costPurchase')) + pair('ROAS, Meta', v('siteRoas')) +
             pair('Plăți pe site', x.sitePaid ? K.num(x.sitePaid) + ' · ' + money(x.sitePaidLei) : '0') + '</div>' : '') + '</div>' +
         (x.spendNew < T.min && x.spend >= T.min ? '<p class="k-muted ad-partial">De pe 16 oct a cheltuit sub ' + esc(money(T.min)) + ': costurile de după formular și ROAS-ul nu se calculează.</p>' : '') +
         '<a class="k-btn is-outline is-sm at-ad-link" href="' + esc(link) + '" target="_blank" rel="noopener">' + icon('link') + 'Deschide în Ads Manager</a>',
