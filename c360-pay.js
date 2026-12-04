@@ -157,10 +157,9 @@
      glow, and the gift's tag set into the top of the border, like a legend; its lines wrap, never out of the button */
   .cp-main{ position:relative; margin-top:30px; padding:3px; border-radius:999px; background:linear-gradient(120deg,#d9a441,#f3d27a 50%,#b8862b); box-shadow:0 0 0 1px rgba(184,134,43,.25), 0 8px 26px -6px rgba(217,164,65,.55); }
   .cp-main .cp-btn{ margin-top:0; min-height:62px; padding:14px 18px 8px; }
-  .cp-gift{ display:flex; flex-direction:column; align-items:center; gap:0; max-width:100%; padding:4px 12px; border-radius:12px; font-size:11.5px; font-weight:800; line-height:1.25; letter-spacing:.01em; text-align:center; color:#3a2606; background:linear-gradient(120deg,#d9a441,#f3d27a 50%,#c9963a); box-shadow:0 0 0 3px #fff, 0 6px 14px -8px rgba(120,80,10,.7); overflow-wrap:anywhere; }
-  .cp-gift > span{ display:block; max-width:100%; }
-  .cp-gift > span + span{ font-size:12.5px; letter-spacing:-.005em; }
-  .cp-main .cp-gift{ position:absolute; z-index:3; top:auto; bottom:calc(100% - 20px); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 40px); box-sizing:border-box; pointer-events:none; }
+  .cp-gift{ display:flex; flex-direction:row; justify-content:center; align-items:center; gap:.3em; max-width:100%; padding:5px 14px; border-radius:999px; font-size:12px; font-weight:800; line-height:1.2; letter-spacing:0; text-align:center; white-space:nowrap; overflow:hidden; color:#3a2606; background:linear-gradient(120deg,#d9a441,#f3d27a 50%,#c9963a); box-shadow:0 0 0 3px #fff, 0 6px 14px -8px rgba(120,80,10,.7); }
+  .cp-gift > span{ display:block; }
+  .cp-main .cp-gift{ position:absolute; z-index:3; top:auto; bottom:calc(100% - 14px); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 24px); box-sizing:border-box; pointer-events:none; }
   .cp-giftl{ margin:10px 0 0; text-align:center; }
   .cp-alt .cp-or{ margin:16px 0 0; }
   .cp-alt .cp-ghost{ min-height:54px; margin-top:12px; font-size:15.5px; font-weight:700; }
@@ -300,7 +299,10 @@
     function stateHtml(kind, title, text, buttons) {
       return '<div class="cp-state"><div class="cp-ico' + (kind === 'bad' ? ' bad' : '') + '">' + (kind === 'wait' ? '<i class="spin"></i>' : kind === 'bad' ? ICON.bad : ICON.check) + '</div><h3>' + title + '</h3>' + (text ? '<p>' + text + '</p>' : '') + (buttons || '') + '</div>';
     }
-    const paint = (h) => { if (active === me || done) host.innerHTML = '<div class="cp">' + h + '</div>'; };
+    // the gold tag is one line (George, 4.12 evening): its letters shrink a little until the whole line fits the button
+    const fitGift = () => { const g = host.querySelector('.cp-main .cp-gift'); if (!g || !g.clientWidth) return; let fs = 12; g.style.fontSize = fs + 'px'; while (g.scrollWidth > g.clientWidth + 1 && fs > 8.5) { fs -= 0.5; g.style.fontSize = fs + 'px'; } };
+    let giftRO = null;
+    const paint = (h) => { if (active === me || done) { host.innerHTML = '<div class="cp">' + h + '</div>'; fitGift(); if (window.ResizeObserver && host.querySelector('.cp-main .cp-gift')) { if (giftRO) giftRO.disconnect(); giftRO = new ResizeObserver(fitGift); giftRO.observe(host.querySelector('.cp-main')); } } };
 
     // the one screen, drawn once (typing never redraws it)
     function screen() {
