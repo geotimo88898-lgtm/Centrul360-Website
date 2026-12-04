@@ -1281,6 +1281,11 @@ const O145_TM_SITE_OFF = { id: 'meta-o145-tm-site-off-2026-12-04', act: 'act_450
 const ELYSION_U_OFF = { id: 'meta-elysion-u-off-2026-12-04', act: 'act_4502494523405059', why: 'George: Elysion Pro U oprită (0 leaduri), creativ nou', actions: [
   { campaignId: '120252289834850103', name: 'C360 · Vânzare laser Elysion Pro U · formular · CBO', status: 'PAUSED', why: '60 lei, 0 leaduri' },
 ] };
+// 4.12 ~13:50 Bucharest (the hourly check): 40K Slim AR video complet off: today 28 lei for 2 real visits (14 lei/visit, site count),
+// 0 carts; yesterday+today 37 lei, 1 cart. The AR simplu (5 visits, a checkout) stays
+const K40_AR_COMPLET_OFF = { id: 'meta-40k-ar-complet-off-2026-12-04', act: 'act_4502494523405059', why: '40K Slim AR complet: 14 lei pe vizită, 0 coșuri azi', actions: [
+  { campaignId: '120252288413390103', name: 'C360 · AR · 40K Slim · video complet · site', status: 'PAUSED', why: '28 lei azi, 2 vizite, 0 coșuri' },
+] };
 // B3, Timișoara: the iPad video with the real case (case 16 on the clinic's iPad, HIFU gușă 190; she says „hifu” and
 // „mai avem doar 5 locuri săptămâna aceasta”, so the text says 5), cut to 4:5, on the simple form
 const B3_TEXT = 'TIMIȘOARA! 📍 Căutăm 5 doamne din Timișoara care doresc o bărbie și un gât mai definite, fără operație.\n\n' +
@@ -1597,6 +1602,7 @@ const JOBS = [
   LEADS_O145B,
   TM_HG_UP,
   CPL_SHIFT,
+  K40_AR_COMPLET_OFF,
   ELYSION_U_OFF,
   O145_TM_SITE_OFF,
   FORM_LASER_TM2,
