@@ -317,6 +317,8 @@
         order.kind = o.kind;
         gadsMade(order);
         if (o.onOrder) o.onOrder({ orderId: order.orderId, key: order.key, amount: order.amount });
+        // the live view of the carts (site-pulse.js, Admin → Site): only the order's opaque id, never her name or phone
+        try { document.dispatchEvent(new CustomEvent('c360:order', { detail: { orderId: order.orderId, kind: o.kind } })); } catch (e) { /* old browser */ }
         post({ action: 'trace', orderId: order.orderId, key: order.key, step: 'ua', code: uaWord() }, true).catch(() => {});
         if ((order.provider || st.provider) !== way) { way = order.provider; screen(); } else refreshSum();
         if (way === 'embedded') embedded();

@@ -1,0 +1,131 @@
+/* Centrul360 portal, Admin → Site → Trafic → Acum: the carts, live (portal-site-live.js, 4.12). The section's own cards (k-card,
+   k-stat), the steps of a visit as six small bars, a row that grows in place when tapped. */
+html.ui-nou .sl{ display:grid; gap:1.1rem; margin:0 0 1.1rem; }
+html.ui-nou .sl[hidden]{ display:none; }
+html.ui-nou .sl-kpis{ display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:.85rem; }
+html.ui-nou .sl-t.is-hot{ box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent), var(--n-card); }
+html.ui-nou .sl-tskel{ height:112px; border-radius:22px; }
+html.ui-nou .sl-t{ min-width:0; }
+html.ui-nou .sl-t .k-stat-value{ font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.ui-nou .sl-t .k-stat-sub{ white-space:normal; overflow:visible; text-overflow:clip; }
+html.ui-nou .sl-grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.1rem; align-items:start; }
+html.ui-nou .sl-card{ display:grid; gap:12px; min-width:0; }
+html.ui-nou .sl-card .k-card-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+html.ui-nou .sl-card .k-card-head h3{ display:inline-flex; align-items:center; gap:.5rem; margin:0; }
+html.ui-nou .sl-card .k-card-head h3 .k-ic{ width:18px; height:18px; color:var(--n-teal2); }
+html.ui-nou .sl-card .k-card-head small{ display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:12.5px; }
+html.ui-nou .sl-f{ justify-self:start; max-width:100%; }
+html.ui-nou .sl-f small, html.ui-nou .sl-h small{ font-variant-numeric:tabular-nums; opacity:.7; font-size:.78rem; }
+/* the legend of the six steps, over the live list */
+html.ui-nou .sl-legend{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:4px; }
+html.ui-nou .sl-legend li{ font-size:11px; font-weight:650; letter-spacing:.04em; text-transform:uppercase; color:var(--muted-2); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-top:6px; position:relative; }
+html.ui-nou .sl-legend li::before{ content:''; position:absolute; left:0; right:0; top:0; height:3px; border-radius:3px; background:color-mix(in srgb, var(--accent) calc(18% + var(--i) * 14%), transparent); }
+/* the rows */
+html.ui-nou .sl-rows{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+html.ui-nou .sl-skel{ height:62px; border-radius:16px; }
+html.ui-nou .sl-none{ display:flex; align-items:center; gap:8px; padding:18px 4px; color:var(--muted); font-size:14px; }
+html.ui-nou .sl-none .k-ic{ width:18px; height:18px; }
+html.ui-nou .sl-r{ border-radius:16px; background:color-mix(in srgb, var(--fg) 2.5%, transparent); transition:background .25s var(--e), box-shadow .25s var(--e); min-width:0; }
+html.ui-nou .sl-r.is-new{ animation:n-rise .55s var(--e) calc(var(--i) * 40ms) both; }
+html.ui-nou .sl-r.is-live{ box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 28%, transparent); }
+html.ui-nou .sl-r.is-open{ background:var(--paper); box-shadow:var(--n-card); }
+html.ui-nou .sl-r-h{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"chip t c" "st st st"; align-items:center; column-gap:12px; row-gap:8px; padding:10px 12px; cursor:pointer; border-radius:16px; outline:none; }
+html.ui-nou .sl-r-h:hover{ background:color-mix(in srgb, var(--fg) 3%, transparent); }
+html.ui-nou .sl-r-h:focus-visible{ box-shadow:0 0 0 2px var(--accent); }
+html.ui-nou .sl-chip{ grid-area:chip; display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 10px; border-radius:999px; font-size:12px; font-weight:650; white-space:nowrap; color:var(--muted); background:color-mix(in srgb, var(--fg) 6%, transparent); }
+html.ui-nou .sl-chip.is-hot{ color:var(--n-teal2); background:var(--n-tint); }
+html.ui-nou .sl-chip.s-y.is-hot, html.ui-nou .sl-chip.s-w.is-hot{ color:var(--accent-fg, #fff); background:var(--grad); }
+html.ui-nou .sl-chip.is-good{ color:var(--good); background:var(--good-soft); }
+html.ui-nou .sl-chip.is-bad{ color:var(--bad); background:var(--bad-soft); }
+html.ui-nou .sl-chip.is-warn{ color:var(--warn); background:var(--warn-soft); }
+html.ui-nou .sl-r-t{ grid-area:t; display:grid; gap:2px; min-width:0; }
+html.ui-nou .sl-r-t b{ display:flex; align-items:baseline; gap:6px; font-size:14.5px; font-weight:650; min-width:0; }
+html.ui-nou .sl-r-t b > span, html.ui-nou .sl-r-t b > em{ min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.ui-nou .sl-r-t b > .sl-who{ flex:0 1 auto; display:flex; }
+html.ui-nou .sl-r-t b .k-person{ font:inherit; min-width:0; }
+html.ui-nou .sl-r-t b > em{ flex:0 10 auto; font-style:normal; font-weight:500; color:var(--muted); }
+html.ui-nou .sl-r-t small{ font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.ui-nou .sl-r-c{ grid-area:c; display:grid; justify-items:end; gap:1px; text-align:right; }
+html.ui-nou .sl-r-c b{ font-size:15px; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
+html.ui-nou .sl-r-c small{ display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+html.ui-nou .sl-r-c small .k-ic{ width:13px; height:13px; }
+/* the six steps of the visit */
+html.ui-nou .sl-st{ grid-area:st; display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:4px; }
+html.ui-nou .sl-st i{ height:4px; border-radius:4px; background:color-mix(in srgb, var(--fg) 8%, transparent); transform-origin:0 50%; }
+html.ui-nou .sl-st i.was{ background:color-mix(in srgb, var(--accent) 30%, transparent); }
+html.ui-nou .sl-st i.on{ background:var(--grad, var(--accent)); animation:n-barin .8s var(--e) both; }
+html.ui-nou .sl-st i.now{ animation:sl-now 1.8s var(--e) infinite; }
+@keyframes sl-now{ 0%,100%{ opacity:1; } 50%{ opacity:.45; } }
+/* the details, grown in place */
+html.ui-nou .sl-more{ display:grid; grid-template-rows:0fr; transition:grid-template-rows .45s var(--e); }
+html.ui-nou .sl-r.is-open .sl-more{ grid-template-rows:1fr; }
+html.ui-nou .sl-more > div{ overflow:hidden; min-height:0; display:grid; gap:12px; padding:0 14px; }
+html.ui-nou .sl-r.is-open .sl-more > div{ padding-bottom:14px; }
+html.ui-nou .sl-items{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+html.ui-nou .sl-items li{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:8px 10px; border-radius:12px; background:color-mix(in srgb, var(--fg) 3.5%, transparent); font-size:14px; min-width:0; }
+html.ui-nou .sl-items li span{ font-weight:650; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html.ui-nou .sl-items li small{ color:var(--muted); font-size:12.5px; text-align:right; min-width:0; }
+html.ui-nou .sl-items li small b{ color:var(--fg); }
+html.ui-nou .sl-kv{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 14px; margin:0; font-size:13.5px; }
+html.ui-nou .sl-kv dt{ color:var(--muted); }
+html.ui-nou .sl-kv dd{ margin:0; min-width:0; overflow-wrap:anywhere; }
+html.ui-nou .sl-hx{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
+html.ui-nou .sl-hx li{ display:inline-flex; gap:6px; align-items:baseline; padding:4px 9px; border-radius:999px; font-size:12px; background:color-mix(in srgb, var(--fg) 5%, transparent); }
+html.ui-nou .sl-hx li time{ color:var(--muted); font-variant-numeric:tabular-nums; }
+html.ui-nou .sl-hx li.s-y, html.ui-nou .sl-hx li.s-w{ background:var(--n-tint); }
+html.ui-nou .sl-hx li.s-d{ background:var(--good-soft); color:var(--good); }
+html.ui-nou .sl-order{ display:grid; gap:10px; padding:10px 12px; border-radius:14px; background:var(--n-tint); }
+html.ui-nou .sl-order-a{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0; }
+html.ui-nou .sl-order-a b{ min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+html.ui-nou .sl-order-sum{ margin-left:auto; font-weight:700; font-variant-numeric:tabular-nums; }
+html.ui-nou .sl-acts{ display:flex; gap:8px; flex-wrap:wrap; }
+/* the road to the payment, kept per day */
+html.ui-nou .sl-flow{ gap:14px; min-width:0; }
+html.ui-nou .sl > *, html.ui-nou .sl-flow > *, html.ui-nou [data-flow] > *, html.ui-nou [data-sl-flow] > *{ min-width:0; }
+html.ui-nou [data-flow], html.ui-nou [data-sl-flow]{ min-width:0; max-width:100%; }
+html.ui-nou .sl-fl-bar{ display:flex; flex-wrap:wrap; gap:8px; }
+html.ui-nou .sl-fl-seg{ max-width:100%; }
+html.ui-nou .sl-fl{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+html.ui-nou .sl-fl li{ position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"l n" "s s"; column-gap:12px; row-gap:2px; padding:10px 12px 14px; border-radius:14px; background:color-mix(in srgb, var(--fg) 2.5%, transparent); animation:n-rise .5s var(--e) calc(var(--i) * 40ms) both; min-width:0; }
+html.ui-nou .sl-fl li i{ position:absolute; left:12px; right:12px; bottom:6px; height:4px; border-radius:4px; background:color-mix(in srgb, var(--fg) 7%, transparent); overflow:hidden; }
+html.ui-nou .sl-fl li i::after{ content:''; position:absolute; inset:0 auto 0 0; width:var(--w); border-radius:inherit; background:var(--grad, var(--accent)); transform-origin:0 50%; animation:n-barin 1s var(--e) calc(var(--i) * 60ms) both; }
+html.ui-nou .sl-fl-l{ grid-area:l; font-size:14px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html.ui-nou .sl-fl li > b{ grid-area:n; font-size:17px; font-weight:750; font-variant-numeric:tabular-nums; }
+html.ui-nou .sl-fl li > small{ grid-area:s; font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; min-width:0; }
+html.ui-nou .sl-fl li.sl-fl-x{ margin-left:28px; padding:8px 12px; background:var(--n-tint); }
+html.ui-nou .sl-fl li.sl-fl-x .sl-fl-l{ font-weight:550; }
+html.ui-nou .sl-fl li.sl-fl-x > b{ font-size:15px; }
+html.ui-nou .sl-flow h4{ margin:0 0 8px; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+html.ui-nou .sl-fl-tw{ overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; }
+html.ui-nou .sl-fl-t{ width:100%; border-collapse:collapse; font-size:13.5px; font-variant-numeric:tabular-nums; }
+html.ui-nou .sl-fl-t th, html.ui-nou .sl-fl-t td{ padding:7px 8px; text-align:right; vertical-align:baseline; white-space:nowrap; border-top:1px solid var(--line); }
+html.ui-nou .sl-fl-t thead th{ border-top:0; font-size:11.5px; font-weight:650; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+html.ui-nou .sl-fl-t th:first-child{ text-align:left; font-weight:650; }
+html.ui-nou .sl-fl-t td small{ display:block; font-size:11px; color:var(--muted-2); }
+html.ui-nou .sl-fl-conv{ font-weight:700; color:var(--n-teal2); }
+/* the globe's feed: her step in the checkout */
+html.ui-nou .st2 .ev .k.c.s-y, html.ui-nou .st2 .ev .k.c.s-w{ color:#fff; background:var(--grad); }
+html.ui-nou .st2 .ev .k.c.s-c{ color:var(--n-teal2); background:var(--n-tint); }
+html.ui-nou .st2 .ev .k.c.s-d{ color:var(--good); background:var(--good-soft); }
+/* (its rows a little longer now: the list keeps its width on a phone, and a row's tap area stays inside the list) */
+html.ui-nou .st2 .lv-feed .ev li, html.ui-nou .st2 .lv-feed .ev li.go{ margin:0; padding-left:8px; padding-right:8px; border-radius:10px; }
+@media (max-width:1099px){ html.ui-nou .st2 .lv-hero > .lv-feed{ align-self:stretch; min-width:0; } }
+@media (max-width:1180px){
+  html.ui-nou .sl-kpis{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+  html.ui-nou .sl-grid{ grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:720px){
+  html.ui-nou .sl-kpis{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:.6rem; }
+  html.ui-nou .sl-r-h{ grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"chip c" "t t" "st st"; padding:10px; }
+  html.ui-nou .sl-chip{ justify-self:start; }
+  html.ui-nou .sl-legend li{ font-size:9.5px; letter-spacing:0; }
+  html.ui-nou .sl-more > div{ padding:0 10px; }
+  html.ui-nou .sl-items li{ flex-wrap:wrap; row-gap:2px; }
+  html.ui-nou .sl-items li span{ white-space:normal; }
+  html.ui-nou .sl-items li small{ text-align:left; }
+  html.ui-nou .sl-kv{ grid-template-columns:minmax(0,auto) minmax(0,1fr); font-size:13px; }
+}
+@media (prefers-reduced-motion: reduce){
+  html.ui-nou .sl-r.is-new, html.ui-nou .sl-st i.on, html.ui-nou .sl-st i.now{ animation:none; }
+  html.ui-nou .sl-more{ transition:none; }
+}

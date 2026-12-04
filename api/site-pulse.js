@@ -10,6 +10,9 @@
 //                             the last 7 / 30 days, top pages, where they came from, phones vs computers, load time; plus what
 //                             the site brought: the sign-ups (leads with source "site") and the online bookings.
 //              ?view=health → the main pages asked right now: answer, time, size; kept (the last 400 checks) for the history.
+//              ?view=carts&hours=N → the carts, live (api/_lib/site-carts.js): who is on the site now with her step in the checkout
+//                             and her cart, every cart of the last N hours (24 by default, 48 at most), the numbers on top.
+// POST with x: 1 (site-pulse.js C360P.cart, from v2/shop.js): her cart and her step changed (api/_lib/site-carts.js record).
 
 const { readJSON, readJSONTagged, writeJSON, writeJSONIf } = require('./_lib/store');
 const { requireAdmin } = require('./_lib/auth');
@@ -53,14 +56,20 @@ async function hit(req, res) {
   const preview = /^\/v2(\/|$)/.test(path);
   const fsrc = preview ? 'preview' : b.s;
   // the card's campaign funnel (Admin → Campanii): the link's utm_campaign, the page, phone or computer; never the preview
-  const fmeta = preview ? null : { camp: clip(b.c, 40), path, dev: b.d === 'm' ? 'm' : b.d === 'd' ? 'd' : '', tok: /^[A-Za-z0-9_-]{6,24}$/.test(String(b.k || '')) ? String(b.k) : '' };
+  const fmeta = preview ? null : { camp: clip(b.c, 40), path, dev: b.d === 'm' ? 'm' : b.d === 'd' ? 'd' : '', tok: /^[A-Za-z0-9_-]{6,24}$/.test(String(b.k || '')) ? String(b.k) : '',
+    // the road to the payment (api/_lib/site-funnel.js FLOW): her clinic (chosen, else her city), the ad and the click she came with
+    city: b.ci === 'Arad' || b.ci === 'Timișoara' ? b.ci : '', geo: geo ? geo[1] : '', ad: /^\d{5,25}$/.test(String(b.ad || '')) ? String(b.ad) : '', ck: /^[fgt]$/.test(String(b.ck || '')) ? String(b.ck) : '' };
   if (b.e) { await F.record(sid, fsrc, String(b.e).slice(0, 12), 0, fmeta); res.status(204).end(); return; }
+  // her cart or her step in the checkout changed (never the preview: the owner's own looking)
+  if (b.x) { if (!preview) await require('./_lib/site-carts').record(sid, b, { path, dev: fmeta.dev, geo, src: F.cleanSource(b.s), camp: clip(b.c, 40) }); res.status(204).end(); return; }
   if (!beat) await F.record(sid, fsrc, 'visit', 0, fmeta);
   let ref = clip(b.r, 80).toLowerCase().replace(/^www\./, '');
   if (/centrul360\.com$/.test(ref)) ref = '';
   const utm = clip(b.u, 40).toLowerCase().replace(/[^\w.-]/g, '');
   const dev = b.d === 'm' ? 'm' : 'd';
   const ms = Math.max(0, Math.min(60000, Math.round(Number(b.t) || 0)));
+  // where she came from, for the live view (api/_lib/site-carts.js channel): the page's guess, the ad's id, the click's kind, the campaign
+  const srcRow = [F.cleanSource(b.s), /^\d{5,25}$/.test(String(b.ad || '')) ? String(b.ad) : '', /^[fgt]$/.test(String(b.ck || '')) ? String(b.ck) : '', clip(b.c, 40)];
   const key = hourKey(new Date(now));
   for (let i = 0; i < 4; i++) {
     const { data, etag } = await readJSONTagged(key, null);
@@ -68,7 +77,8 @@ async function hit(req, res) {
     const known = h.s[sid];
     if (beat && !known) break; // a heartbeat from a visit counted in the hour before: nothing to add
     if (!beat) h.views++;
-    if (!known && Object.keys(h.s).length < 6000) h.s[sid] = [now, now, path, dev, ref || utm || '', geo];
+    // [first, last, page, phone or computer, the site or campaign she came from, her city, [source, ad id, click kind, campaign]]
+    if (!known && Object.keys(h.s).length < 6000) h.s[sid] = [now, now, path, dev, ref || utm || '', geo, srcRow];
     else if (known) { known[1] = now; known[2] = path; }
     if (!beat) bump(h.p, path);
     if (!known) { bump(h.r, ref || (utm ? 'campanie: ' + utm : 'direct')); bump(h.d, dev); if (utm) bump(h.u, utm); if (geo) { h.g = h.g || {}; bump(h.g, geo[1] ? geo[1] + ', ' + geo[0] : geo[0]); } }
@@ -157,8 +167,7 @@ async function stats(req, res) {
     readJSON('data/leads.json', []),
   ]);
   // who is on the site now: seen in the last 5 minutes, with the page they are on
-  const live = {};
-  [prev, cur].forEach((h) => Object.keys((h && h.s) || {}).forEach((sid) => { const x = h.s[sid]; if (now - x[1] < LIVE_MS) live[sid] = { path: x[2], dev: x[3], from: x[4], at: x[1], geo: x[5] || null }; }));
+  const live = liveOf(now, cur, prev);
   const sum = (arr, k) => arr.reduce((a, d) => a + (d[k] || 0), 0);
   const merge = (arr) => { const o = emptyDay(); arr.forEach((d) => { o.views += d.views; o.visitors += d.visitors; ['p', 'r', 'd', 'g'].forEach((k) => Object.keys(d[k] || {}).forEach((x) => bump(o[k], x, d[k][x]))); o.t[0] += d.t[0]; o.t[1] += d.t[1]; }); return o; };
   const t = byDay[byDay.length - 1], w = merge(byDay.slice(-7)), m = merge(byDay);
@@ -170,7 +179,7 @@ async function stats(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({
     now: now.toISOString(), counting: !!(sum(byDay, 'views') || cur),
-    live: Object.keys(live).map((k) => live[k]).sort((a, b) => b.at - a.at),
+    live: await withCarts(now, live),
     today: { views: t.views, visitors: t.visitors, hours: t.hours, load: t.t[1] ? Math.round(t.t[0] / t.t[1]) : null, pages: top(t.p, 8), from: top(t.r, 6), dev: t.d },
     week: { views: w.views, visitors: w.visitors, load: w.t[1] ? Math.round(w.t[0] / w.t[1]) : null, pages: top(w.p, 8), from: top(w.r, 8), dev: w.d, places: top(w.g, 8) },
     month: { views: m.views, visitors: m.visitors },
@@ -179,12 +188,21 @@ async function stats(req, res) {
   });
 }
 
-// who is on the site now: seen in the last 5 minutes, with the page they are on
+// who is on the site now: seen in the last 5 minutes, with the page they are on (sid and src stay on the server: withCarts)
+function liveOf(now, cur, prev) {
+  const live = {};
+  [prev, cur].forEach((h) => Object.keys((h && h.s) || {}).forEach((sid) => { const x = h.s[sid]; if (now - x[1] < LIVE_MS) live[sid] = { sid, path: x[2], dev: x[3], from: x[4], at: x[1], geo: x[5] || null, src: Array.isArray(x[6]) ? x[6] : null }; }));
+  return Object.keys(live).map((k) => live[k]).sort((a, b) => b.at - a.at);
+}
 async function liveNow(now) {
   const [cur, prev] = await Promise.all([readJSON(hourKey(now), null).catch(() => null), readJSON(hourKey(new Date(now.getTime() - 3600e3)), null).catch(() => null)]);
-  const live = {};
-  [prev, cur].forEach((h) => Object.keys((h && h.s) || {}).forEach((sid) => { const x = h.s[sid]; if (now - x[1] < LIVE_MS) live[sid] = { path: x[2], dev: x[3], from: x[4], at: x[1], geo: x[5] || null }; }));
-  return Object.keys(live).map((k) => live[k]).sort((a, b) => b.at - a.at);
+  return liveOf(now, cur, prev);
+}
+// the live rows as the page shows them: her step in the checkout and her cart (today's carts), where she came from in words
+async function withCarts(now, live) {
+  const C = require('./_lib/site-carts');
+  const today = await readJSON(C.keyOf(dayOf(now)), null).catch(() => null);
+  return C.decorate(live, today);
 }
 
 // one period, every number of the section over its days: visitors, pages, sources, phone/computer, cities, load,
@@ -210,7 +228,7 @@ async function period(res, now, r) {
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json({
-    now: now.toISOString(), live,
+    now: now.toISOString(), live: await withCarts(now, live),
     period: {
       start: r.from, end: r.to, n: r.list.length, today: r.today, open: r.to === r.today, clipped: r.clipped || '',
       views: m.views, visitors: m.visitors, load: m.t[1] ? Math.round(m.t[0] / m.t[1]) : null,
@@ -249,11 +267,29 @@ module.exports = async (req, res) => {
     if (req.method === 'POST') return await hit(req, res);
     if (req.method !== 'GET') { res.status(405).json({ error: 'method_not_allowed' }); return; }
     // the admin, or Claude's key (server to server, the same one the content intake reads): the funnel audit
-    if (!require('./_lib/content').fromProducer(req)) { const session = await requireAdmin(req, res); if (!session) return; }
+    if (!require('./_lib/content').fromProducer(req)) { const session = await requireAdmin(req, res); if (!session) return; req.c360Admin = true; }
     if ((req.query || {}).view === 'health') return await health(req, res);
+    // the carts, live (Admin → Site → Trafic, the block under the globe): her name and phone only for the admin, from her order
+    if ((req.query || {}).view === 'carts') {
+      const now = new Date();
+      const d = await require('./_lib/site-carts').view(now.getTime(), await liveNow(now), req.query.hours);
+      if (!req.c360Admin) d.carts.forEach((c) => { if (c.order) { delete c.order.name; delete c.order.phone; } });
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json(d);
+      return;
+    }
     // „Organic → vânzări”: the organic sources only, with the keyword messages (api/_lib/organic-sales.js)
     // both take ?days=N or ?from=&to= (Bucharest days, as the stats)
     const v = (req.query || {}).view;
+    // „Drumul până la plată” (4.12): the visitors of each day, step by step, per source and clinic (api/_lib/site-funnel.js flow)
+    if (v === 'flow') {
+      const q = req.query;
+      const r = (q.from != null || q.to != null || q.since != null || q.until != null || q.period === 'max' || q.days != null) ? rangeOf(q) : rangeOf({ days: 1 });
+      if (r && r.error) { res.status(400).json({ error: r.error }); return; }
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json(Object.assign(await require('./_lib/site-funnel').flow(r.list), { clipped: r.clipped || '' }));
+      return;
+    }
     if (v === 'organic' || v === 'funnel') {
       const q = req.query;
       const r = (q.from != null || q.to != null || q.since != null || q.until != null || q.period === 'max') ? rangeOf(q) : null;

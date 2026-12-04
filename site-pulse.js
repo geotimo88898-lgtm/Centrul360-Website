@@ -3,7 +3,12 @@
    And the funnel (21.11): which source she came from (the link's utm, else the app she reads in, else the referrer) and the
    steps she took (a main button, the buying window, a lead, the payment page): window.C360P.ev('cta' | 'open' | 'start' |
    'lead' | 'pay'), counted once per visit on the server (api/_lib/site-funnel.js). The card's own steps ('cs-seen', 'cs-buy',
-   'cs-res', 'cs-sent', from v2/cs-buy.js) go with the link's utm_campaign and phone or computer, for Admin → Campanii. */
+   'cs-res', 'cs-sent', from v2/cs-buy.js) go with the link's utm_campaign and phone or computer, for Admin → Campanii.
+   And the cart, live (4.12): v2/shop.js tells window.C360P.cart({ ln, v, st, ci, w }) what is in the cart (product ids, zones,
+   sessions, the total), the step of the checkout she is on, her clinic and the hour she picked; the payment page's order id
+   (opaque, c360-pay.js 'c360:order') goes with it. Sent only when it changes (api/_lib/site-carts.js), never her name or phone.
+   With it, the ad's id (c360_ad) and which click id the link had (fbclid, gclid…; only that there was one), from the address or
+   what this tab kept when she landed (c360-book.js, c360-src). */
 (function () {
   try {
     if (navigator.webdriver || /^\/(portal|login|creative)/.test(location.pathname)) return;
@@ -30,6 +35,12 @@
     var tok = /^[A-Za-z0-9_-]{6,24}$/.test(q.c || '') ? q.c : '';
     try { if (tok) sessionStorage.setItem('c360_ct', tok); else tok = sessionStorage.getItem('c360_ct') || ''; } catch (e) {}
     var ua = navigator.userAgent || '';
+    // the ad and the click: from the address, else from what this tab kept when she landed (c360-book.js)
+    var kept = null; try { kept = JSON.parse(sessionStorage.getItem('c360-src') || 'null'); } catch (e) { /* private mode */ }
+    var kt = (kept && kept.tag) || {};
+    var ad = /^\d{5,25}$/.test(q.c360_ad || '') ? q.c360_ad : /^\d{5,25}$/.test(String(kt.ad || '')) ? String(kt.ad) : '';
+    var ck = q.fbclid || kt.fbclid ? 'f' : q.gclid || q.gbraid || q.wbraid || kt.gclid || kt.gbraid || kt.wbraid ? 'g' : q.ttclid || kt.ttclid ? 't' : '';
+    if (!camp && kt.campaign) camp = String(kt.campaign).slice(0, 40);
     // the source: the link's own words first (utm_source[:utm_medium]), then the app she reads in, then the site before
     var src = (function () {
       if (utm) return utm + (q.utm_medium ? ':' + q.utm_medium : '');
@@ -53,13 +64,44 @@
     };
     var send = function (beat) {
       var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-      post({ p: location.pathname, r: ref, u: utm, c: camp, k: tok, s: src, d: dev, t: nav ? Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd || 0) : 0, h: beat ? 1 : 0 });
+      post({ p: location.pathname, r: ref, u: utm, c: camp, k: tok, s: src, d: dev, t: nav ? Math.round(nav.loadEventEnd || nav.domContentLoadedEventEnd || 0) : 0, h: beat ? 1 : 0, ad: ad, ck: ck });
     };
+    // the cart: the last state the shop said, sent a moment after it settles (a burst of taps is one message), and once more
+    // as the page goes away if it was still waiting. An empty cart nobody sent before on this page: nothing to say
+    var cart = null, cartSent = '', cartT = 0, order = '', tapped = 0;
+    var cartGo = function () {
+      clearTimeout(cartT); cartT = 0;
+      if (!cart) return;
+      var x = { ln: cart.ln || [], v: cart.v || 0, st: cart.st || '', ci: cart.ci || '', w: cart.w || null, o: order, tp: (cart.tp || tapped) && cart.st === 'y' ? 1 : 0 };
+      tapped = x.tp;
+      var j = JSON.stringify(x);
+      if (j === cartSent) return;
+      if (!cartSent && !x.ln.length && !x.st && !x.o) return;
+      cartSent = j;
+      post({ p: location.pathname, s: src, c: camp, k: tok, d: dev, ad: ad, ck: ck, x: 1, ln: x.ln, v: x.v, st: x.st, ci: x.ci, w: x.w, o: x.o, tp: x.tp });
+    };
+    // one more thing added while the cart is open (an upsell, another zone): the road's „extra” step (Admin → Site)
+    var qty = function (c) { return ((c && c.ln) || []).reduce(function (n, l) { return n + (Number(l[2]) || 1); }, 0); };
+    var cartSet = function (o) {
+      if (!o || typeof o !== 'object') return;
+      if (cart && cart.st === 'c' && o.st === 'c' && qty(cart) > 0 && qty(o) > qty(cart)) ev('extra');
+      cart = o; clearTimeout(cartT); cartT = setTimeout(cartGo, 700);
+    };
+    addEventListener('pagehide', function () { if (cartT) cartGo(); });
+    // the payment page made an order (c360-pay.js): its id goes with her cart, so the admin can open it
+    document.addEventListener('c360:order', function (e) { var id = e && e.detail && e.detail.orderId; if (!/^C360-[a-z0-9]{6,30}$/.test(String(id || ''))) return; order = String(id); if (cart) cartSet(cart); });
     var sent = {};
-    var ev = function (name) { if (!name || sent[name]) return; sent[name] = 1; post({ p: location.pathname, s: src, c: camp, k: tok, d: dev, e: String(name) }); };
-    window.C360P = { ev: ev, src: src, tok: tok };
+    var ev = function (name) { if (!name || sent[name]) return; sent[name] = 1; post({ p: location.pathname, s: src, c: camp, k: tok, d: dev, e: String(name), ad: ad, ck: ck, ci: (cart && cart.ci) || '' }); };
+    window.C360P = { ev: ev, src: src, tok: tok, cart: cartSet };
+    // the shop may have spoken before this file ran
+    if (window.C360Cart) { cartSet(window.C360Cart); window.C360Cart = null; }
     // a main button: the card (buy, reserve), the lead filter, a booking
     document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('[data-cs-buy],[data-cs-reserve],[data-lf],[data-book]')) ev('cta'); }, true);
+    // „Plătesc” pressed on the payment sheet (c360-pay.js: its pay buttons, to myPOS): the road's „tap” step, and her cart says it
+    document.addEventListener('click', function (e) {
+      if (!(e.target && e.target.closest && e.target.closest('[data-cp-pay],[data-cp-next],[data-cp-page],[data-cp-split],[data-cp-deposit]'))) return;
+      ev('tap'); if (cart && !cart.tp) cartSet(Object.assign({}, cart, { tp: 1 }));
+    }, true);
     var go = function () { setTimeout(function () { send(false); }, 0); };
     if (document.readyState === 'complete') go(); else addEventListener('load', go);
     // while the page stays open and visible, a quiet "still here" every minute (for 30 minutes at most): the live view knows she is reading

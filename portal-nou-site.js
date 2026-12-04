@@ -3,6 +3,8 @@
 // oră cu oră și pe 30 de zile, ce a adus site-ul (formulare, programări online, din Pipeline), paginile cele mai văzute, de unde
 // vin, telefon sau calculator, cât de repede se încarcă la ei, și sănătatea paginilor (răspuns, timp, mărime), cu istoric.
 // Datele vin din /api/site-pulse (contorul fără cookie din /site-pulse.js); doar citește.
+// Sub glob (4.12): coșurile, live (portal-site-live.js): pasul fiecărei vizitatoare (pagină, tratament, coș, ora, plata, plătit),
+// coșul ei, de unde a venit, și toate coșurile din ultimele ore, cu cele părăsite la plată și cele plătite.
 (function () {
   'use strict';
   var html = document.documentElement;
@@ -78,6 +80,8 @@
     if (bar) bar.innerHTML = perBar();
     var lv = panel && panel.querySelector('[data-lv]');
     if (lv) lv.hidden = p.p !== 'now';
+    var sl = panel && panel.querySelector('[data-sl]');
+    if (sl) sl.hidden = p.p !== 'now';
     if (p.p === 'now') lvEnter(); else lvLeave(true);
     S.pd = null;
     var body = panel && panel.querySelector('[data-body]');
@@ -130,16 +134,20 @@
           '<div class="lv-c"><small><i class="k" style="background:#bcd3ff"></i>Formulare azi</small><b data-s="forms">0</b><span>de pe site, în Pipeline</span></div>' +
           '<div class="lv-c"><small><i class="k" style="background:#fff"></i>Programări online azi</small><b data-s="books">0</b><span>din pagina de programare</span></div>' +
         '</div></section>' +
+      // the carts, live (portal-site-live.js): only on Acum, as the band
+      '<div data-sl' + (per().p === 'now' ? '' : ' hidden') + '></div>' +
       '<div data-body><div class="k-skel" style="height:260px;border-radius:28px"></div><div class="k-skel" style="height:120px;margin-top:1rem"></div></div>';
     panel.addEventListener('click', function (e) {
       if (e.target.closest('[data-act="check"]')) { health(true); stats(); }
     });
+    if (window.C360SiteLive) window.C360SiteLive.attach(panel.querySelector('[data-sl]'));
     // Comenzi și plăți (portal-site-orders.js, the owner 27.11): its switch on top, this page under „Trafic”
     if (window.C360SiteOrders) window.C360SiteOrders.attach(panel);
   }
   function show() {
     if (window.C360SiteOrders) window.C360SiteOrders.shown();
     if (per().p === 'now') lvEnter();
+    if (window.C360SiteLive) window.C360SiteLive.shown();
     stats(); health(false);
     clearInterval(timer); clearInterval(htimer);
     // Acum: every 15 s; a period with today in it: every minute; a closed period (Ieri, an interval in the past): once
@@ -159,6 +167,8 @@
     if (q) return K().api('/api/site-pulse?view=stats&' + q).then(function (d) { if (my !== S.seq) return; S.err = null; S.pd = d; S.pdAt = Date.now(); draw(); }, fail);
     // Acum: the live page; the funnel per source (7 days) at most once a minute
     if (!S.fn || Date.now() - S.fnAt > 60e3) { S.fnAt = Date.now(); K().api('/api/site-pulse?view=funnel&days=7').then(function (f) { S.fn = f; if (per().p === 'now' && panel) { var b = panel.querySelector('[data-funnel]'); if (b) b.innerHTML = funnelRows(f.total); } }, function () {}); }
+    // the carts, live, with it (portal-site-live.js)
+    if (window.C360SiteLive) window.C360SiteLive.load();
     return K().api('/api/site-pulse?view=stats').then(function (d) { if (my !== S.seq) return; S.err = null; S.d = d; draw(); }, fail);
   }
   function health(btn) {
@@ -276,8 +286,11 @@
         '<section class="k-card st2-card"><div class="k-card-head"><h3>' + ic('send') + 'De unde vin</h3><small>' + span + '</small></div>' + bars(q.from.slice(0, 8)) +
           '<div class="st2-dev">' + devSplit(q.dev) + '</div></section>' +
       '</div>' +
+      // the road to the payment over these days (portal-site-live.js, 4.12)
+      '<div data-flow></div>' +
       '<div class="st2-row">' + placesCard(q.places, span) + funnelCard(d.funnel && d.funnel.total, span) + '</div>' +
       healthCard(h, up);
+    if (window.C360SiteLive && window.C360SiteLive.flow) window.C360SiteLive.flow(body.querySelector('[data-flow]'), perQuery());
     var box = body.querySelector('[data-chart]');
     if (box) K().chart(box, {
       labels: q.days.map(function (x) { return K().dateShort ? K().dateShort(x.d) : x.d.slice(5); }), height: 220, axis: function (v) { return Math.round(v); },
@@ -420,13 +433,17 @@
     setN('now', live.length); setN('vis', d.today.visitors); setN('forms', d.brought.today.forms); setN('books', d.brought.today.books);
     host.querySelector('[data-ss="vis"]').textContent = num(d.today.views) + ' pagini văzute';
     // the list: who is on the site, on which page, from where; a tap turns the globe to them
-    var key = function (v) { return v.at + '|' + v.path + '|' + (v.geo ? v.geo.join(',') : ''); };
+    var key = function (v) { return v.at + '|' + v.path + '|' + (v.geo ? v.geo.join(',') : '') + '|' + (v.st || '') + '|' + (v.n || 0); };
+    // her step in the checkout (4.12, api/_lib/site-carts.js): the cart, the hour, the payment, paid; else her phone or computer
+    var STK = { c: 'în coș', w: 'alege ora', y: 'la plată', d: 'a plătit' };
     var fresh = LV.seen ? live.filter(function (v) { return !LV.seen[key(v)]; }) : [];
     LV.events = live.slice(0, 14);
     var ul = host.querySelector('[data-feed]');
     ul.innerHTML = LV.events.length ? LV.events.map(function (v, i) {
       var book = /programare|multumesc|avans/.test(v.path || ''), g = v.geo && (v.geo[2] || v.geo[3]);
-      return '<li class="' + (LV.seen && fresh.indexOf(v) >= 0 ? 'new' : '') + (g ? ' go" data-i="' + i + '" role="button" tabindex="0" title="Arată pe glob' : '') + '"><img alt="" src="' + ICON + '"><div class="t"><b>' + esc(pageName(v.path)) + '</b><span data-ago="' + v.at + '">' + esc((cityName(v.geo) ? cityName(v.geo) + ' · ' : '') + ago(v.at)) + '</span></div><span class="k ' + (book ? 'c' : 'v') + '">' + (book ? 'programare' : (v.dev === 'm' ? 'telefon' : 'calculator')) + '</span></li>';
+      var stk = STK[v.st], cart = v.n ? ' · ' + (v.n === 1 ? '1 în coș' : v.n + ' în coș') + ', ' + (K().lei ? K().lei(v.v) : num(v.v) + ' lei') : '';
+      var src = v.ch && v.ch.g !== 'direct' ? ' · ' + v.ch.t : '';
+      return '<li class="' + (LV.seen && fresh.indexOf(v) >= 0 ? 'new' : '') + (g ? ' go" data-i="' + i + '" role="button" tabindex="0" title="Arată pe glob' : '') + '"><img alt="" src="' + ICON + '"><div class="t"><b>' + esc(pageName(v.path)) + '</b><span data-ago="' + v.at + '">' + esc((cityName(v.geo) ? cityName(v.geo) + ' · ' : '') + ago(v.at) + cart + src) + '</span></div><span class="k ' + (stk ? 'c s-' + v.st : book ? 'c' : 'v') + '">' + (stk || (book ? 'programare' : (v.dev === 'm' ? 'telefon' : 'calculator'))) + '</span></li>';
     }).join('') : '<li class="none"><span>Nimeni pe site acum.</span></li>';
     LV.seen = {}; live.forEach(function (v) { LV.seen[key(v)] = 1; });
     // the globe: a green light for each visitor in their city, a marker with the city's name and how many are there

@@ -540,3 +540,73 @@ w('data/content/shoots.json', [
 ]);
 console.log('Content seeded:', items.length, 'items · 3 asks · 2 filming requests');
 })();
+
+// 12. Admin → Site → Trafic → Acum: the carts, live (portal-site-live.js, 4.12): people on the site at every step of the checkout
+// (a page, a treatment, the cart, the hour, the payment, paid), carts left at the payment, at the hour, with the cart, two of them
+// with an order (her name from the order); long names, big sums. Their last beat a little ahead, so they stay "on the site" while
+// the overflow run goes through the screens (the live view keeps 5 minutes)
+(() => {
+const f = (p) => path.join(DATA, p.replace(/\//g, '__'));
+const w = (p, d) => fs.writeFileSync(f(p), JSON.stringify(d));
+const now = Date.now(), m = (x) => now - x * 60e3;
+const ro = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).format(new Date(ms)).replace(', ', '-').replace(/[^\d-]/g, '');
+const ahead = now + 25 * 60e3;
+const geoT = ['RO', 'Timisoara', 45.75, 21.23], geoA = ['RO', 'Arad', 46.18, 21.31], geoB = ['RO', 'Bucharest', 44.43, 26.1];
+// [sid, page, phone or computer, where from, geo, [source, ad, click, campaign], first seen (min ago)]
+const live = [
+  ['qaLiveA0000000001', '/tratament-liposonix', 'm', 'facebook', geoT, ['facebook:paid', '120212345678901234', 'f', 'C360 Site Timișoara Liposonix Black Friday'], 14],
+  ['qaLiveB0000000002', '/oferte', 'm', 'instagram', geoA, ['instagram:story', '', '', ''], 9],
+  ['qaLiveC0000000003', '/tratament-hifu', 'd', 'google.com', geoT, ['google', '', 'g', 'gușă-arad'], 6],
+  ['qaLiveD0000000004', '/pachet-corp-2', 'm', 'tiktok', geoB, ['tiktok', '', '', ''], 3],
+  ['qaLiveE0000000005', '/', 'd', '', geoT, ['direct', '', '', ''], 2],
+  ['qaLiveF0000000006', '/card-sarbatori', 'm', 'whatsapp', geoA, ['whatsapp', '', '', 'card-sarbatori'], 11],
+  ['qaLiveG0000000007', '/rezultate', 'm', 'facebook', null, ['facebook', '', 'f', ''], 1],
+  ['qaLiveH0000000008', '/oferte', 'm', 'facebook', geoT, ['facebook:paid', '120212345678909999', 'f', 'C360 Site Timișoara'], 31],
+];
+const hour = { v: 1, views: 40, s: {}, p: {}, r: {}, u: {}, d: {}, t: [0, 0], g: {} };
+live.forEach(([sid, p, d, from, geo, src, first]) => { hour.s[sid] = [m(first), ahead, p, d, from, geo, src]; });
+w('data/site/' + ro(now) + '.json', hour);
+const dayKey = (ms) => 'data/site/carts-' + ro(ms).slice(0, 10) + '.json';
+const hx = (list) => list.map(([s, ago]) => [s, m(ago)]);
+const today = { v: 1, s: {
+  qaLiveA0000000001: { a: m(13), t: ahead, p: '/tratament-liposonix', st: 'y', sa: m(4), top: 'y', ln: [['liposonix', 'Abdomen inferior', 2], ['liposonix', 'Coapse interior', 1], ['radiofrecventa', 'Abdomen', 3], ['hifu-corp', 'Coapse exterior', 1]], v: 2120, ci: 'Timișoara', w: ['2026-12-08', '14:30'], o: 'C360-qapo5x0', d: 'm', src: 'facebook:paid', ad: '120212345678901234', ck: 'f', camp: 'C360 Site Timișoara Liposonix Black Friday', geo: ['RO', 'Timisoara'], hx: hx([['p', 13], ['c', 9], ['w', 7], ['y', 4]]) },
+  qaLiveB0000000002: { a: m(8), t: ahead, p: '/oferte', st: 'w', sa: m(2), top: 'w', ln: [['hifu', 'Gușă', 1], ['biolifting-full-face', '', 4]], v: 705, ci: 'Arad', w: ['2026-12-05', '10:00'], d: 'm', src: 'instagram:story', geo: ['RO', 'Arad'], hx: hx([['c', 5], ['w', 2]]) },
+  qaLiveC0000000003: { a: m(5), t: ahead, p: '/tratament-hifu', st: 'c', sa: m(1), top: 'c', ln: [['hifu', 'Contur mandibular', 3]], v: 435, d: 'd', src: 'google', ck: 'g', camp: 'gușă-arad', geo: ['RO', 'Timisoara'], hx: hx([['p', 5], ['c', 1]]) },
+  qaLiveF0000000006: { a: m(10), t: m(6), p: '/card-sarbatori', st: 'p', sa: m(6), top: 'c', ln: [['card-990', '', 1]], v: 990, ci: 'Arad', d: 'm', src: 'whatsapp', camp: 'card-sarbatori', geo: ['RO', 'Arad'], hx: hx([['c', 8], ['p', 6]]) },
+  qaLiveH0000000008: { a: m(30), t: ahead, p: '/oferte', st: 'd', sa: m(2), top: 'd', pd: m(2), ln: [], v: 0, pl: [['liposonix', 'Abdomen inferior', 2], ['radiofrecventa', 'Abdomen superior', 3], ['hifu-corp', 'Coapse exterior', 1]], pv: 2120, ci: 'Timișoara', o: 'C360-qapo1x0', d: 'm', src: 'facebook:paid', ad: '120212345678909999', ck: 'f', camp: 'C360 Site Timișoara', geo: ['RO', 'Timisoara'], hx: hx([['c', 25], ['w', 20], ['y', 15], ['d', 2]]) },
+  qaGoneJ0000000010: { a: m(200), t: m(170), p: '/tratament-liposonix', st: 'c', sa: m(170), top: 'c', ln: [['liposonix-toate', '', 1], ['ems', 'Abdomen', 6], ['cavitatie', 'Coapse', 6], ['epilare-full-body', '', 1], ['masaj-facial', '', 2]], v: 6890, d: 'd', src: 'direct', geo: ['RO', 'Bucharest'], hx: hx([['c', 190], ['p', 180], ['c', 170]]) },
+  // pressed „Plătesc” 3 minutes ago and went to myPOS's page (the site's page quiet since): on myPOS now
+  qaGoneM0000000013: { a: m(15), t: m(3), p: '/oferte', st: 'y', sa: m(5), top: 'y', tp: m(3), ln: [['hifu-full-face', '', 1], ['masaj-facial', '', 1]], v: 590, ci: 'Arad', w: ['2026-12-06', '11:30'], d: 'm', src: 'facebook:paid', ad: '120212345678907777', ck: 'f', camp: 'C360 Site Arad HIFU', geo: ['RO', 'Arad'], hx: hx([['c', 12], ['w', 9], ['y', 5]]) },
+  qaGoneK0000000011: { a: m(80), t: m(60), p: '/oferte', st: 'w', sa: m(62), top: 'w', ln: [['radiofrecventa', 'Brațe', 6]], v: 1140, ci: 'Timișoara', d: 'm', src: 'instagram', geo: ['RO', 'Timisoara'], hx: hx([['c', 70], ['w', 62]]) },
+} };
+// yesterday (or earlier today, just after midnight): left at the payment, with her order; and one only the 48 hours show
+const y = { v: 1, s: {
+  qaGoneI0000000009: { a: m(26 * 60), t: m(23 * 60), p: '/tratament-hifu', st: 'y', sa: m(23 * 60), top: 'y', ln: [['hifu', 'Gușă', 1]], v: 145, ci: 'Arad', w: ['2026-12-04', '17:00'], o: 'C360-qapo2x0', d: 'm', src: 'facebook:paid', ad: '120212345678905555', ck: 'f', camp: 'C360 Site Arad HIFU gușă', geo: ['RO', 'Arad'], hx: hx([['p', 26 * 60], ['c', 26 * 60 - 3], ['w', 26 * 60 - 5], ['y', 23 * 60]]) },
+  qaGoneL0000000012: { a: m(30 * 60), t: m(30 * 60), p: '/oferte', st: 'c', sa: m(30 * 60), top: 'c', ln: [['ems', 'Coapse', 6]], v: 510, d: 'd', src: 'direct', hx: hx([['c', 30 * 60]]) },
+} };
+if (dayKey(now - 864e5) !== dayKey(now)) { w(dayKey(now), today); w(dayKey(now - 864e5), y); } else { Object.assign(today.s, y.s); w(dayKey(now), today); }
+// the road to the payment (api/_lib/site-funnel.js FLOW): visitors of today and of the 6 days before, each as far as she got,
+// per source and clinic (the funnel rows: [source, steps mask, campaign, segments, device, clinic, , source group])
+const B = { visit: 1, pay: 32, cart: 64, checkout: 128, product: 256, extra: 512, tap: 1024, paid: 2048 };
+const ROAD = [B.visit, B.product, B.cart, B.checkout, B.pay, B.tap, B.paid];
+const fkey = (ms) => 'data/site/funnel-' + ro(ms).slice(0, 10) + '.json';
+for (let dd = 0; dd < 7; dd++) {
+  const at = now - dd * 864e5, k = fkey(at);
+  let doc = { v: 1, s: {}, f: {} };
+  try { doc = JSON.parse(fs.readFileSync(f(k), 'utf8')); doc.s = doc.s || {}; } catch (e) { /* a new one */ }
+  let n = 0;
+  [['meta', 'facebook:paid', 'Timișoara', 140], ['meta', 'facebook:paid', 'Arad', 70], ['google', 'google:cpc', 'Timișoara', 40], ['organic', 'instagram', 'Timișoara', 55], ['organic', 'tiktok', '', 30], ['direct', 'direct', 'Arad', 25]].forEach(([g, src, city, base]) => {
+    const total = Math.round(base * (1 - dd * 0.06));
+    for (let i = 0; i < total; i++) {
+      // how far: about half see a treatment, a fifth put in the cart, then fewer at each step
+      const r = (i * 37 + dd * 11) % 100;
+      const far = r < 50 ? 0 : r < 78 ? 1 : r < 88 ? 2 : r < 93 ? 3 : r < 96 ? 4 : r < 98 ? 5 : 6;
+      let mask = 0; for (let j = 0; j <= far; j++) mask |= ROAD[j];
+      if (far >= 2 && i % 4 === 0) mask |= B.extra;
+      doc.s['qaRoad' + dd + '-' + (n++)] = [src, mask, '', 0, i % 3 ? 'm' : 'd', far >= 2 || i % 2 ? city : '', '', g];
+    }
+  });
+  fs.writeFileSync(f(k), JSON.stringify(doc));
+}
+console.log('Site carts seeded:', Object.keys(today.s).length + Object.keys(y.s).length, '· live', live.length);
+})();

@@ -28,7 +28,11 @@
 
 const { readJSON, readJSONTagged, writeJSON, writeJSONIf } = require('./store');
 
-const STEPS = ['visit', 'cta', 'open', 'start', 'lead', 'pay', 'cart', 'checkout']; // cart, checkout: the shop (v2/shop.js, 24.11): a treatment put in the cart, the checkout opened
+const STEPS = ['visit', 'cta', 'open', 'start', 'lead', 'pay', 'cart', 'checkout', 'product', 'extra', 'tap', 'paid']; // cart, checkout: the shop (v2/shop.js, 24.11): a treatment put in the cart, the checkout opened
+// (4.12, Admin → Site → „Drumul până la plată”): product a treatment's page seen, extra one more thing added from the cart, tap
+// „Plătesc” pressed (to myPOS), paid the payment went through. FLOW is that road, in order; each visitor's row also keeps her
+// clinic (row[5]: the one she chose, else the clinic's city she reads from), and where she came from in four words (row[7]:
+// meta, google, organic, direct). flow(days) adds them up per day (a finished day once, data/site/flow-<day>.json).
 const BIT = STEPS.reduce((o, s, i) => (o[s] = 1 << i, o), {});
 const MAX_SIDS = 8000;
 const MAX_TOKENS = 3000;
@@ -62,6 +66,9 @@ const CBIT = CARD.reduce((o, s, i) => (o[s] = 1 << i, o), {});
 const CARD_EV = { visit: 'visit', 'cs-seen': 'seen', 'cs-buy': 'buy', pay: 'pay', 'cs-res': 'res', 'cs-sent': 'rsent' };
 const cleanCamp = (c) => String(c || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40);
 const CARD_PAGE = /^\/card-sarbatori(\.html)?\/?$/;
+const FLOW = ['visit', 'product', 'cart', 'extra', 'checkout', 'pay', 'tap', 'paid'];
+const PRODUCT = /^\/(v2\/)?(tratament-|pachet-|card-sarbatori|epilare-laser)/;
+const cityOf = (ci, geo) => (ci === 'Arad' || ci === 'Timișoara' ? ci : /^arad$/i.test(String(geo || '')) ? 'Arad' : /^timi[sș]oara$/i.test(String(geo || '')) ? 'Timișoara' : '');
 const roHour = (d) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', hour: '2-digit', hourCycle: 'h23' }).format(d);
 
 // one step of one visitor; a page view is the step 'visit'. meta (optional): { camp: utm_campaign, path, dev: 'm' | 'd' }.
@@ -82,10 +89,16 @@ async function record(sid, source, step, now, meta) {
         row = d.s[sid] = [cleanSource(source), 0];
       }
       let changed = false;
+      // her clinic and where she came from, for the road to the payment (FLOW)
+      const city = cityOf(m.city, m.geo);
+      if (city && (row[5] !== city) && (m.city || !row[5])) { row[5] = city; changed = true; }
+      if (!row[7]) { row[7] = require('./site-carts').channel(row[0], m.ad, m.ck, '').g; changed = true; }
       // the site's funnel: a step counts once a day for her, and a step without a counted visit counts the visit too
       if (BIT[step]) {
         const src = row[0];
-        for (const s of step === 'visit' ? ['visit'] : ['visit', step]) {
+        const steps = step === 'visit' ? ['visit'] : ['visit', step];
+        if (PRODUCT.test(String(m.path || ''))) steps.push('product');
+        for (const s of steps) {
           if (row[1] & BIT[s]) continue;
           row[1] |= BIT[s];
           const f = d.f[src] = d.f[src] || {};
@@ -201,4 +214,38 @@ async function view(days) {
   return { ok: true, steps: STEPS, days: byDay, total };
 }
 
-module.exports = { STEPS, CARD, record, view, segments, cleanSource, cleanCamp, sourceOfTrack };
+// ------------------------------------------------------------------ the road to the payment, kept per day
+// one day's numbers: { g: { '<meta|google|organic|direct>|<Timișoara|Arad|>': { visit, product, ..., paid } } }; the steps she
+// skipped count as passed (a cart put from the offers page, without a treatment's page, still went through that step)
+function flowOfDoc(doc) {
+  const g = {};
+  Object.values((doc && doc.s) || {}).forEach((row) => {
+    if (!Array.isArray(row)) return;
+    const mask = row[1] || 0;
+    let last = -1;
+    FLOW.forEach((s, i) => { if (mask & BIT[s]) last = i; });
+    if (last < 0) return;
+    const k = (row[7] || 'direct') + '|' + (row[5] || '');
+    const o = g[k] = g[k] || {};
+    FLOW.forEach((s, i) => {
+      // extra is its own sub-row: only who really added more
+      if (s === 'extra') { if (mask & BIT.extra) o.extra = (o.extra || 0) + 1; return; }
+      if (i <= last) o[s] = (o[s] || 0) + 1;
+    });
+  });
+  return { v: 1, g };
+}
+// GET ?view=flow: the days asked (YYYY-MM-DD; api/site-pulse.js rangeOf), each with its numbers, and the sum
+async function flow(days) {
+  const list = (Array.isArray(days) ? days : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d))).slice(-180);
+  const today = ro(new Date());
+  const per = await Promise.all(list.map(async (day) => {
+    if (day < today) { const c = await readJSON('data/site/flow-' + day + '.json', null).catch(() => null); if (c && c.g) return c; }
+    const f = flowOfDoc(await readJSON(keyOf(day), null).catch(() => null));
+    if (day < today) await writeJSON('data/site/flow-' + day + '.json', f, { quiet: true }).catch(() => {});
+    return f;
+  }));
+  return { ok: true, steps: FLOW, days: list.map((day, i) => ({ day, g: per[i].g })) };
+}
+
+module.exports = { STEPS, CARD, FLOW, record, view, flow, flowOfDoc, segments, cleanSource, cleanCamp, sourceOfTrack };

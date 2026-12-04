@@ -171,7 +171,20 @@
     save();
     return true;
   };
-  var save = function () { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, city: S.city, cart: S.cart })); } catch (e) { /* private mode */ } };
+  var save = function () { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, city: S.city, cart: S.cart })); } catch (e) { /* private mode */ } pulse(); };
+  // the cart as Admin → Site sees it live (site-pulse.js C360P.cart, 4.12): the lines (product ids, zones, sessions), the total, the
+  // step of the checkout open now ('' closed, c the cart, w the clinic and the hour, y the payment, d paid), her clinic, the hour
+  // she picked. Never her name or phone. Sent by site-pulse.js only when it changes; nothing before the catalog is here (no total yet)
+  var STG = { cart: 'c', when: 'w', pay: 'y', done: 'd' };
+  function pulse() {
+    try {
+      if (!D) return;
+      var t = totals(), st = sheetOn ? STG[S.step] || '' : '';
+      var x = { ln: S.cart.slice(0, 14).map(function (l) { return [l.id, l.zone || '', l.qty || 1]; }), v: Math.round(t.amount || 0), st: st, ci: S.city || '',
+        w: (st === 'w' || st === 'y') && S.date && S.time ? [S.date, S.time] : null };
+      if (window.C360P && window.C360P.cart) window.C360P.cart(x); else window.C360Cart = x;
+    } catch (e) { /* the live view never breaks the shop */ }
+  }
   if (qs.get('oras')) save();
   // this visit only: the offers' order, the slider's card, where the list was (so back from a treatment lands where she was)
   var ss = { get: function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
@@ -1466,6 +1479,7 @@
     sheetOn = false;
     document.body.classList.remove('sh-lock');
     if (S.step === 'done') { S.step = 'cart'; S.paid = null; }
+    pulse();
     var bag = $$('.hx-cart').filter(function (b) { return rectOf(b); })[0];
     var from = sheetFrom && rectOf(sheetFrom) ? sheetFrom : bag || null;
     growOut(sheet, from, radOf(), function () { bar(); });
@@ -1488,7 +1502,7 @@
       if (instant) { void p.offsetWidth; p.style.transition = ''; }
     });
     var cur = pane(step); if (cur) cur.scrollTop = 0;
-    tick(); thumbAll();
+    tick(); thumbAll(); pulse();
   }
   function pane(s) { return $('[data-pane="' + s + '"]', sheet); }
   // a small card: „Merge super în combinație cu” (with the reason) and the other offers; one tap adds it, the card opens its page
@@ -2204,7 +2218,7 @@
     $('[data-slots]', el).innerHTML = '<p class="sh-lab">Ora · ' + esc(nice(S.date)) + '</p><div class="sh-slots" role="radiogroup" aria-label="Ora">' + day.slots.map(function (t) { return '<button type="button" role="radio" data-time="' + t + '" aria-checked="' + (t === S.time) + '">' + t + '</button>'; }).join('') + '</div>';
     whenFoot();
   }
-  function whenFoot() { var w = $('[data-when]', sheet); if (w) w.textContent = whenLine(); var b = $('[data-go="pay"]', sheet); if (b) b.disabled = !S.time || !S.city || clashOf().length > 0; }
+  function whenFoot() { var w = $('[data-when]', sheet); if (w) w.textContent = whenLine(); var b = $('[data-go="pay"]', sheet); if (b) b.disabled = !S.time || !S.city || clashOf().length > 0; pulse(); }
   function nice(date) { var x = new Date(date + 'T12:00:00'); return WDL[x.getDay()] + ' ' + x.getDate() + ' ' + MO[x.getMonth()]; }
 
   var payP = null;
@@ -2636,6 +2650,7 @@
       if (S.cart.some(function (l) { return cardTier(l.id); })) csLoad().then(function () { headCart(); bar(); if (sheetOn && S.step === 'cart') paneCart(); });
       slider(); offers(); needGrids(); ppBuy(); watch(document); headCart(); bar(); tick();
       catOk(D);
+      pulse();
       emit('c360:shop', { terms: D.terms, products: D.products });
       if (/[?&#]cos\b/.test(location.search + location.hash) && lines().length) openSheet('cart');
     }).catch(function () {
