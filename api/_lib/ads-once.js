@@ -1048,6 +1048,14 @@ const LASER_FORM_OFF = { id: 'meta-laser-form-off-2026-12-04', act: 'act_4502494
 const TM_SEZON_OFF = { id: 'meta-tm-sezon-off-2026-12-04', act: 'act_4502494523405059', why: 'George: TM HIFU G · sezon oprită (47 lei pe lead)', actions: [
   { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'PAUSED', why: 'cerut de George' },
 ] };
+// 4.12 ~07:10 Bucharest, George: „oprește ce nu merge pe fb” (yesterday + today): the two 40K Slim videos with a dear click,
+// the TM „doar video” with nothing in the cart, and HIFU gușă pagina TM (two days, nothing in the cart)
+const FB_WEAK_OFF_0412 = { id: 'meta-weak-off-2026-12-04-am', act: 'act_4502494523405059', why: 'George: ce nu merge pe Facebook, oprit', actions: [
+  { campaignId: '120252288388780103', name: 'C360 · TM · 40K Slim · video complet · site', status: 'PAUSED', why: '5,20 lei/click, nimic în coș' },
+  { campaignId: '120252288416980103', name: 'C360 · AR · 40K Slim · doar video · site', status: 'PAUSED', why: '4,27 lei/click' },
+  { campaignId: '120252288408770103', name: 'C360 · TM · 40K Slim · doar video · site', status: 'PAUSED', why: '22 lei, nimic în coș' },
+  { campaignId: '120252288582830103', name: 'C360 · TM · HIFU G pagina · site', status: 'PAUSED', why: '2 zile, nimic în coș' },
+] };
 // and Meta's own automated rules (Ads Manager → Reguli) in centru pls that act on our campaigns: DISABLED (a rule that only
 // notifies is left as it is). Only a rule scoped to campaigns, ad sets or ads that are all ours (by id, or by a name filter
 // that isn't another business's prefix); one on the whole account or mixed with ARANCA / BRAZI is not touched, only listed
@@ -1487,6 +1495,7 @@ const JOBS = [
   SITE_WEAK_OFF,
   LASER_FORM_OFF,
   TM_SEZON_OFF,
+  FB_WEAK_OFF_0412,
   FORM_LASER_TM2,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
