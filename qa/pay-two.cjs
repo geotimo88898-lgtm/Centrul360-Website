@@ -60,8 +60,10 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
 
 (async () => {
   // ---- the switch: off for the live pages, on for the /v2/ preview
-  check('switch: LIVE is off (preview first)', T.LIVE === false);
-  check('switch: on only on the /v2/ preview pages', T.onFor('/v2/oferte') && T.onFor('/v2/tratament-hifu') && !T.onFor('/oferte') && !T.onFor('/') && !T.onFor('') && !T.onFor('/v2x'));
+  // live for everyone since George's „da” (4.12 ~18:05); the checks below run first with it off (the preview's way), then on
+  check('switch: LIVE is on (George, 4.12)', T.LIVE === true && T.onFor('/oferte') && T.onFor('/tratament-hifu'));
+  T._test.setLive(false);
+  check('switch off: only on the /v2/ preview pages', T.LIVE === false && T.onFor('/v2/oferte') && T.onFor('/v2/tratament-hifu') && !T.onFor('/oferte') && !T.onFor('/') && !T.onFor('') && !T.onFor('/v2x'));
   const PJ = fs.readFileSync(lib('pay.js'), 'utf8');
   check('switch: /api/pay?status=1 says two only when LIVE', /require\('\.\/pay-two'\)\.LIVE \? \{ two: true \} : \{\}/.test(PJ));
 
@@ -203,6 +205,18 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
   check('page: not with the deposit or the card paid together', /var two = twoOn\(\) && !dep && !mix;/.test(SJ));
   check('c360-pay: the gift and the second way only when given', /o\.payGift \?/.test(CP) && /o\.alt && o\.alt\.text \?/.test(CP) && /data-cp-alt/.test(CP));
   check('page: no long dash in the new words', ![SJ, CP, fs.readFileSync(lib('pay-two.js'), 'utf8')].some((x) => /[–—]/.test(x)));
+
+  // ---- LIVE on (4.12): a live page's cart has the offer price at the clinic and the gift for paying online
+  T._test.setLive(true);
+  const lv = await hold({ time: '15:00', date: '2026-12-10', page: '/tratament-hifu' });
+  const oV = order('C360-twolive' + (++n), { ref: lv.id });
+  const dV = await P.toClinic(oV.id, oV.key, { dry: true });
+  check('LIVE: a live page\'s clinic reservation at the offer price', dV.ok && dV.amount === 95 && dV.offer === true, dV);
+  const gvh = await hold({ time: '16:00', date: '2026-12-10', page: '/oferte' });
+  const gv = await paid('C360-twolivegift', gvh, { phone: '0700000631' });
+  const rv = await W.onPaid(gv.id);
+  check('LIVE: a live page\'s cart paid online gets its gift', rv && rv.online && get(gv.id).gift && get(gv.id).gift.name === 'Masaj facial clasic', get(gv.id).gift);
+  check('LIVE: the catalog and the payment status say two', /require\('\.\/pay-two'\)\.LIVE \? \{ two: true \} : \{\}/.test(fs.readFileSync(lib('shop.js'), 'utf8')));
 
   console.log('\n' + ok + ' ok, ' + fails.length + ' failed' + (fails.length ? ': ' + fails.join('; ') : ''));
   process.exit(fails.length ? 1 : 0);

@@ -803,7 +803,7 @@ def hero(x, zones, sess, full, epi, img, own, ppid, z0, hasz):
         % (e(src), e(x['name']), re.sub(r'[^a-z0-9-]', '', ppid), pos),
         '<div class="tp-in">',
         # Black Friday and the time left, big (the owner, 2.12: „timerul e bun, poți să-l faci mai mare, să se vadă”)
-        '<div class="tp-top"><span class="tp-bf"><i></i>Reduceri de Crăciun · doar online</span></div>',
+        '<div class="tp-top"><span class="tp-bf"><i></i>Reduceri de Crăciun · online sau la clinică</span></div>',
         '<div class="tp-cells md" data-tp-tm role="timer" aria-label="Oferta se încheie în">%s</div>' % TM_CELLS,
         # the name, the price, the rating, three short reasons; no kicker, no promise, no second price line (2.12)
         '<h1>%s</h1>' % name_h,
@@ -1484,7 +1484,7 @@ def page(x):
         if j < at: at -= 1
         at += 1
         out.insert(at, t)
-    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Doar la plata online, cu cardul, până duminică 6.12, la 23:59. Alegi ziua și ora, apoi plătești.</p>'
+    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Până duminică 6.12, la 23:59, online sau la clinică, același preț. Online primești și un cadou.</p>'
                '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Programează online%s</button></div></div></section>' % (
                    eyebrow('Reduceri de Crăciun · -%d%%' % pct2(f0, p0), ' dk'), e(x['name']),
                    # „la jumătate de preț” only when it is (2.12: some sessions and zones have a price of their own)

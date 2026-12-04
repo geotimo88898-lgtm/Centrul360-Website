@@ -44,6 +44,8 @@ let ok = 0; const fails = [];
 const check = (name, cond, more) => { if (cond) { ok++; console.log('ok   ' + name); } else { fails.push(name); console.log('FAIL ' + name + (more ? ' → ' + JSON.stringify(more).slice(0, 600) : '')); } };
 
 const P = require(path.join(LIB, 'pay.js'));
+// the old way, with the two ways off (api/_lib/pay-two.js, live since 4.12: its own checks in qa/pay-two.cjs)
+require(path.join(LIB, 'pay-two.js'))._test.setLive(false);
 const W = require(path.join(LIB, 'pay-winback.js'));
 const H = require(path.join(LIB, 'booking-holds.js'));
 const order = (id, o) => {

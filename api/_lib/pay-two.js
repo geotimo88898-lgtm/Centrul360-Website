@@ -8,10 +8,11 @@
 //      price), to pay at the clinic; before this, a clinic booking paid the usual price („reducerea doar online”)
 // PREVIEW FIRST (George wants to see it on his phone): it works only on the /v2/ preview pages (the hold's and the order's page)
 // until LIVE is true. Switching it on for everyone: LIVE = true below, then push (the pages read it from the shop's catalog, /api/shop terms.two; /api/pay?status=1 says two as well).
-const LIVE = false;
+const LIVE = true; // George, 4.12 ~18:05: „da”, the two ways for everyone
+let live = LIVE; // (the tests switch it: _test.setLive)
 
 const PREVIEW = /^\/v2\//;
-const onFor = (page) => LIVE || PREVIEW.test(String(page || ''));
+const onFor = (page) => live || PREVIEW.test(String(page || ''));
 const p9 = (p) => String(p || '').replace(/\D/g, '').slice(-9);
 const TEST_P9 = '700000000'; // 07 0000 0000, the site's tests: no gift, the desk is not rung
 
@@ -68,4 +69,4 @@ async function giftAhead(o) {
   return holdOn(h) ? giftFor(cartSum(o, h), o.city || h.city) : null;
 }
 
-module.exports = { LIVE, onFor, holdOn, clinicPrice, GIFTS, giftFor, giftOn, giftAhead, TEST_P9 };
+module.exports = { get LIVE() { return live; }, _test: { setLive: (v) => { live = !!v; } }, onFor, holdOn, clinicPrice, GIFTS, giftFor, giftOn, giftAhead, TEST_P9 };
