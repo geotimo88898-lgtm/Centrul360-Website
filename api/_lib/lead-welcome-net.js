@@ -40,6 +40,8 @@ async function run() {
   // v2 (5.12: a TM laba gâștei lead got nothing and no line in 3 tries: the lead's lock held each try back silently).
   // The leads left without a message get their 3 tries again once, now under the net's own lock.
   if (st.v !== 2) { for (const k of Object.keys(st.leads)) if (!st.leads[k].sent) delete st.leads[k]; st.v = 2; }
+  // v3 (5.12 evening: a new lead whose first try met a lock left behind was taken as „sent before” and dropped): those again
+  if (st.v !== 3) { for (const k of Object.keys(st.leads)) if (st.leads[k].sent === 'înainte') delete st.leads[k]; st.v = 3; }
   let tried = 0;
   for (const l of open) {
     // a form filled again is its own entry (the id and when, in base 36), so a lead done on an earlier day is looked at again
@@ -52,7 +54,8 @@ async function run() {
       const r = await require('./workflows').welcome(l, s.tries ? { source: 'facebook', lock: 'net' } : { source: 'facebook' });
       // nothing sent and no reason: every template of her offer had gone to her before (a returning lead, the lock per lead
       // and template): done, not a failure
-      const before = !r.sent && !r.why;
+      // (only for a returning lead: a new one with nothing sent and no reason is a lock left behind, tried again under the net's lock)
+      const before = !r.sent && !r.why && at > (Date.parse(l.createdAt || '') || 0) + 60e3;
       st.leads[k] = Object.assign(s, { tries: (s.tries || 0) + 1, at: new Date().toISOString(), sent: r.sent || (before ? 'înainte' : 0), why: r.sent || before ? '' : r.why || 'nu a plecat' });
       if (!st.leads[k].sent && st.leads[k].tries >= 3) await noteOn(l.id, st.leads[k].why);
     } catch (e) { st.leads[k] = Object.assign(s, { tries: (s.tries || 0) + 1, error: String(e.message).slice(0, 160) }); }
