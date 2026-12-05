@@ -1086,6 +1086,10 @@ const ELY_REAL_SET = { id: 'meta-ely-real-set-2026-12-05', act: 'act_45024945234
     targeting: { publisher_platforms: undefined, facebook_positions: undefined, instagram_positions: undefined,
       flexible_spec: [{ interests: [{ id: '6002839660079', name: 'Cosmetice' }, { id: '6003088846792', name: 'Saloane de înfrumuseţare' }], behaviors: [{ id: '6002714898572', name: 'Small business owners' }] }] } },
 ] };
+const FDS_CALD_OFF = { id: 'meta-fds-cald-off-2026-12-05', act: 'act_4502494523405059', why: 'Fața de sărbători: varianta caldă pierde clar în fața celei negru-auriu, în ambele orașe (0 leaduri vs 3)', actions: [
+  { campaignId: '120252311271460103', name: 'C360 · TM · Fața de sărbători · formular · cald', status: 'PAUSED', why: '0 leaduri la ~17 lei; negru-auriu din TM: 2 leaduri' },
+  { campaignId: '120252311273500103', name: 'C360 · AR · Fața de sărbători · formular · cald', status: 'PAUSED', why: '0 leaduri la ~19 lei; negru-auriu din AR: 1 lead' },
+] };
 const FDS_STOP = { id: 'meta-fds-stop-2026-12-23', act: 'act_4502494523405059', notBefore: '2026-12-23T21:59:00Z', why: 'Fața de sărbători se termină după 23.12', actions: [
   { campaignId: '120252311271460103', name: 'C360 · TM · Fața de sărbători · formular · cald', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
   { campaignId: '120252311272270103', name: 'C360 · TM · Fața de sărbători · formular · negru-auriu', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
@@ -1780,6 +1784,7 @@ const JOBS = [
   O145_BACK,
   ELY_REAL,
   ELY_REAL_SET,
+  FDS_CALD_OFF,
   FDS_STOP,
   B3_AR_HOLD,
   B3_BACK,
