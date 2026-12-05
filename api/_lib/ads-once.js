@@ -1638,6 +1638,9 @@ const LEADS_0512 = { id: 'leads-new-2026-12-05', why: 'George 5.12: avem nevoie 
       "ARAD! 📍 Căutăm 8 doamne din Arad care doresc un ten odihnit și luminos, fără ace.\n\nTratamentul facial Restart: curățare, hidratare și luminozitate, într-o singură vizită.\nPoza e reală: aceeași clientă, înainte și după o ședință, la noi în clinica din Arad.\n✨ Fără timp de recuperare\n✨ Rezultat vizibil imediat\n✨ 5,0 pe Google\n\nTratament facial Restart la 190 LEI în loc de 300 LEI, în Arad.\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
       ["RESTART: 190 LEI ÎN LOC DE 300 👉", "TEN LUMINOS, O ȘEDINȚĂ ⏰", "VEZI DACĂ E PENTRU TINE 👉"], '190 lei în loc de 300'),
   ] } };
+const ELY_OFF_0512 = { id: 'meta-elysion-off-2026-12-05', act: 'act_4502494523405059', why: 'George 5.12: leadurile pentru aparat n-au fost serioase; Elysion oprit până facem brandul de aparate', actions: [
+  { campaignId: '120252311577770103', name: 'C360 · Vânzare laser Elysion Pro U · formular · 4 · lei', status: 'PAUSED', why: '~350 lei de la 25.11, 9 leaduri, niciunul serios (George)' },
+] };
 const META_0512_PM = { id: 'meta-weak-off-up-2026-12-05', act: 'act_4502494523405059', why: 'George 5.12: oprit ce nu aduce leaduri, mai mult buget pe ce aduce', actions: [
   { campaignId: '120252311274770103', name: 'C360 · AR · HIFU gât · formular · Crăciun', status: 'PAUSED', why: '0 leaduri la 22 lei' },
   { campaignId: '120252311277690103', name: 'C360 · TM · HIFU abdomen · formular · Crăciun', daily: 65, why: '3 leaduri la 9,6 lei' },
@@ -1837,6 +1840,7 @@ const JOBS = [
   LEADS_0512,
   META_0512_PM,
   GADS_PROMO3,
+  ELY_OFF_0512,
   FDS_CALD_OFF,
   FDS_STOP,
   B3_AR_HOLD,
