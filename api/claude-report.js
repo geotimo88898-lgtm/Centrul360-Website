@@ -332,7 +332,7 @@ async function form(formId) {
   const { conn, problem } = await AM.connection();
   if (problem) return { ok: false, reason: problem };
   const tok = conn.pageAccessToken || conn.userToken;
-  const r = await A.call('GET', '/' + formId, tok, { fields: 'id,name,status,locale,created_time,leads_count,expired_leads_count,is_optimized_for_quality,block_display_for_non_targeted_viewer,privacy_policy_url,follow_up_action_url,questions{key,type,label,options},page{id,name},context_card,thank_you_page,question_page_custom_headline' });
+  const r = await A.call('GET', '/' + formId, tok, { fields: 'id,name,status,created_time,leads_count,expired_leads_count,is_optimized_for_quality,block_display_for_non_targeted_viewer,privacy_policy_url,follow_up_action_url,questions{key,type,label,options},page{id,name},context_card,thank_you_page,question_page_custom_headline' });
   if (!r.ok) return { ok: false, error: (r.j && r.j.error && r.j.error.message) || 'meta' };
   const j = r.j || {};
   return { ok: true, id: j.id, name: j.name || '', status: j.status || '', locale: j.locale || '', created: j.created_time || '', leads: Number(j.leads_count) || 0, expired: Number(j.expired_leads_count) || 0,
