@@ -1066,6 +1066,26 @@ const B3_BACK = { id: 'meta-b3-back-2026-12-04', act: 'act_4502494523405059', wh
 ] };
 // 5.12 ~02:00 Bucharest: the B3 iPad video in Arad was published with the plan of 4.12, but George had rejected the same ad in
 // Transit on 2.12 (as „C360 · AR · HIFU G · M2 iPad”); paused until he says again
+// 5.12 ~14:00, George („2. da”, „1. bine”): Elysion in lei with the real photo from the clinic (as the ad that brought 7 leads)
+// and „GARANTAT primii 20 de clienți”, a 9:16 for stories where the price sits in the middle; in the running lei ad set (budget and
+// audience as they are). Then the studio ad stops, and the set goes back to all placements (feed-only made it ~60% dearer); the
+// interest Meta found for „Aesthetics” was the philosophy one, out
+const ELY_REAL_TEXT = 'PROPRIETARI DE SALOANE DIN ROMÂNIA! 📍 Laser Elysion Pro U, certificat medical: 85.600 lei în loc de 123.040 lei.\n\n' +
+  '✅ Folosit foarte puțin, doar 6 luni\n✅ Își scoate banii din ~30 de pachete Full Body\n✅ Clienta revine de 6-8 ori: venit recurent din fiecare clientă\n✅ Producător european: Cocoon Medical (Spania)\n\n' +
+  '🎁 Îți aducem GARANTAT primii 20 de clienți, cu reclamele noastre.\n➕ Livrare personală gratuită oriunde în țară.\n\n' +
+  '📞 Sună acum: 0726 088 115 sau completează formularul și te sunăm azi.';
+const ELY_REAL = { id: 'elysion-real-lei-2026-12-05', why: 'George 5.12: Elysion în lei cu poza reală și GARANTAT, feed + story, în setul care rulează', site: {
+  cta: 'APPLY_NOW', ages: [25, 60], placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+  campaigns: [intoSet({ name: 'C360 · Vânzare laser Elysion Pro U · formular · 4 · lei', adsetName: 'România · 25-60 · saloane · Advantage+', budget: 150, formId: '1528478846006503',
+    ads: [{ name: 'Elysion Pro U · 85.600 lei · poza reală', image: 'elysion-real-lei.jpg', story: 'elysion-real-lei-story.jpg', text: ELY_REAL_TEXT,
+      headlines: ['Laser Elysion Pro U · 85.600 lei', 'Îți aducem GARANTAT primii 20 de clienți', 'Își scoate banii din ~30 de pachete'], description: 'Certificat medical · în loc de 123.040 lei' }] }, '120252311577770103', '120252311579210103')],
+  pauseAfter: [{ campaignId: '120252311582540103', name: 'Elysion Pro U · 85.600 lei (poza de studio)', why: 'înlocuită de reclama cu poza reală' }],
+} };
+const ELY_REAL_SET = { id: 'meta-ely-real-set-2026-12-05', act: 'act_4502494523405059', notBefore: '2026-12-05T12:20:00Z', why: 'Elysion lei: înapoi peste tot (feed, story, reels), fără interesul greșit (filosofie)', actions: [
+  { campaignId: '120252311579210103', name: 'România · 25-60 · saloane · Advantage+ (Elysion lei)', why: 'toate plasările; interesele corecte',
+    targeting: { publisher_platforms: undefined, facebook_positions: undefined, instagram_positions: undefined,
+      flexible_spec: [{ interests: [{ id: '6002839660079', name: 'Cosmetice' }, { id: '6003088846792', name: 'Saloane de înfrumuseţare' }], behaviors: [{ id: '6002714898572', name: 'Small business owners' }] }] } },
+] };
 const FDS_STOP = { id: 'meta-fds-stop-2026-12-23', act: 'act_4502494523405059', notBefore: '2026-12-23T21:59:00Z', why: 'Fața de sărbători se termină după 23.12', actions: [
   { campaignId: '120252311271460103', name: 'C360 · TM · Fața de sărbători · formular · cald', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
   { campaignId: '120252311272270103', name: 'C360 · TM · Fața de sărbători · formular · negru-auriu', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
@@ -1758,6 +1778,8 @@ const JOBS = [
   O145_AR_SWAP,
   LEADS_B3_AR,
   O145_BACK,
+  ELY_REAL,
+  ELY_REAL_SET,
   FDS_STOP,
   B3_AR_HOLD,
   B3_BACK,
