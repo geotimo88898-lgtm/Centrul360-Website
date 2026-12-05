@@ -554,7 +554,9 @@ function stopHit(cond, ctx) {
   if (cond === 'booked') return !!(l && ctx.appointments.some((x) => x.leadId === l.id && x.status !== 'anulata'));
   if (cond === 'appt_inactive') return !a || a.status === 'anulata' || a.status === 'finalizata';
   if (cond === 'appt_confirmed') return !!(a && a.status === 'confirmata');
-  if (cond === 'package') return !!(a && a.package);
+  // an online booking she hasn't paid (several procedures, „rest at the desk”) is not a prepaid session: she gets the
+  // confirmation with the button (5.12: three such bookings got no message at all, the flow took them for a package)
+  if (cond === 'package') return !!(a && a.package && !(a.online && !a.paidOnSite));
   if (cond === 'appt_done') return !!(a && a.status === 'finalizata');
   if (cond === 'appt_cancelled') return !a || a.status === 'anulata';
   if (cond === 'future_appt') {
@@ -1192,4 +1194,4 @@ async function moveRuns(wf, oldSteps) {
 
 module.exports = {
   moveRuns, waitTarget, apptStart, specOf, apptKey,
-  firstName, sendTemplate, sendOnce, repairReminders, enrollUpcoming, CATS, WAIT_MODES, TRIGGERS, STEP_TYPES, STOP_CONDS, VALUE_CONDS, STATUSES, SOURCES, LOCATIONS, RECIPES, MAX_STEPS, loadDoc, saveDoc, loadRuns, validateWorkflow, fromRecipe, emit, tick, render, vars, compile, flat, welcome };
+  firstName, sendTemplate, sendOnce, repairReminders, enrollUpcoming, CATS, WAIT_MODES, TRIGGERS, STEP_TYPES, STOP_CONDS, VALUE_CONDS, STATUSES, SOURCES, LOCATIONS, RECIPES, MAX_STEPS, loadDoc, saveDoc, loadRuns, validateWorkflow, fromRecipe, emit, tick, render, vars, compile, flat, welcome, siteSwap };
