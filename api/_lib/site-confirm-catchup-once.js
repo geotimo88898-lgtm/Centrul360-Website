@@ -29,7 +29,7 @@ async function go() {
     const base = (wa.tpls || []).find((t) => t.label === 'Reamintiri · Confirmare · ' + city);
     if (!base) { out.push({ id: String(a.id).slice(0, 8), why: 'fără șablonul de confirmare pentru ' + city }); continue; }
     const tid = WF.siteSwap(wa, base.id, { appointment: a }, city);
-    const v = WF.vars({ appointment: a }, settings);
+    const v = WF.vars({ appointment: a, lead: null, clients: [] }, settings);
     const key = WF.apptKey(a);
     const r = await WF.sendOnce('appt|' + a.id + '|' + key + '|' + base.id, () => WF.sendTemplate(wa, tid, city, a.clientPhone, v, { appt: a.id, akey: key }));
     out.push({ id: String(a.id).slice(0, 8), sent: !!r.sent, dup: !!r.dup, why: r.sent ? '' : (r.why || '') });
