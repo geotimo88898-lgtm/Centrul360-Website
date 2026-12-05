@@ -403,7 +403,7 @@ async function leadsDiag() {
 
 // the site's online bookings of the last days (5.12, George: „primesc mesaje clientele?”): each booking (no name, no phone),
 // its hour, how it is paid, and every WhatsApp message tied to it (template, Meta's status, error), plus the confirm step
-async function books(days) {
+async function books(days) { const srcOf = 1; void srcOf;
   const store2 = require('./_lib/store');
   const since = Date.now() - days * 864e5;
   const [appts, convos, sc, tdoc] = await Promise.all([store2.readJSON('data/appointments.json', []), store2.readJSON('data/whatsapp-conversations.json', []),
@@ -418,7 +418,7 @@ async function books(days) {
   const runsOf = (id) => ((runsDoc && runsDoc.runs) || []).filter((r) => JSON.stringify(r).includes(id)).map((r) => ({ wf: wfName(r.wf), status: r.status, step: r.step != null ? r.step : r.pos, error: r.error || r.why || r.reason || undefined, at: r.updatedAt || r.createdAt, log: Array.isArray(r.log) ? r.log.slice(-4).map((x) => String(typeof x === 'string' ? x : JSON.stringify(x)).replace(/\+?\d[\d\s.-]{6,}\d/g, '…').slice(0, 200)) : undefined }));
   const rows = (appts || []).filter((a) => a && a.online && Date.parse(a.createdAt || 0) >= since).map((a) => ({
     id: String(a.id).slice(0, 8), createdAt: a.createdAt, date: a.date, time: a.time, city: a.location || a.city || '', status: a.status || '',
-    pay: a.paidOnSite ? 'plătit online' : a.deposit ? 'avans' : a.pay || '', service: String(a.service || a.serviceName || '').slice(0, 80),
+    src: a.src ? (typeof a.src === 'string' ? a.src : (a.src.label || a.src.source || a.src.utm_source || JSON.stringify(a.src).slice(0, 160))) : '', pay: a.paidOnSite ? 'plătit online' : a.deposit ? 'avans' : a.pay || '', service: String(a.service || a.serviceName || '').slice(0, 80),
     messages: out[a.id] || [], confirm: scs[a.id] || null, runs: runsOf(a.id) }));
   const catchup = await store2.readJSON('data/site-confirm-catchup-once-v2.json', null).catch(() => null);
   return { ok: true, days, rows, catchup };
