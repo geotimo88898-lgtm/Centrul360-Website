@@ -1618,7 +1618,7 @@ const LEADS_SARB = { id: 'leads-sarb-2026-12-05', why: 'George 4.12: reclamele d
 // Arad had no HIFU gușă running (B3 Arad stays off): two there. Restart Arad gets its own form, tied to its offer.
 const SARB_Q_RESTART = sarbQ('Ce ai vrea să îmbunătățești cel mai mult? ❤️', ['Tenul obosit, fără strălucire', 'Porii și textura pielii', 'Hidratarea tenului', 'Nu sunt sigură, aș vrea o recomandare'],
   'Ai mai făcut până acum un tratament facial?', ['Nu, ar fi prima dată', 'Da, am mai făcut', 'Fac des tratamente faciale']);
-const FORM_RESTART_AR = sarbForm('form-restart-ar-2026-12-05', 'Formular nou Tratament facial Restart 190, Arad', '2726705401061098', 'Restart 190 · Arad · formular', 'Arad', 'seed-facial-restart', SARB_Q_RESTART, 'Tratament facial Restart: 190 lei în loc de 300', 'restart-form-ar');
+const FORM_RESTART_AR = sarbForm('form-restart-ar-2026-12-05', 'Formular nou Tratament facial Restart 190, Arad', '2726705401061098', 'Restart 190 · Arad · formular · decembrie', 'Arad', 'seed-facial-restart', SARB_Q_RESTART, 'Tratament facial Restart: 190 lei în loc de 300', 'restart-form-ar');
 const LEADS_0512 = { id: 'leads-new-2026-12-05', why: 'George 5.12: avem nevoie de leaduri. 5 reclame noi pe formular: HIFU gușă TM (caz 16), HIFU gușă Arad (2 variante), Liposonix TM (caz 05), Restart Arad (caz 11), 50 lei/zi fiecare', site: {
   cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
   campaigns: [
