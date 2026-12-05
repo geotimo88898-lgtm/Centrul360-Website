@@ -10,7 +10,11 @@ const FROM = '2026-12-04T00:00:00Z';
 
 async function run() {
   const st = (await readJSON(KEY, {})) || {};
-  if (st.done) return { skipped: true };
+  if (st.done || (st.tries || 0) >= 5) return { skipped: true };
+  try { return await go(); } catch (e) { await writeJSON(KEY, { tries: (st.tries || 0) + 1, error: String(e && e.stack || e).slice(0, 600), at: new Date().toISOString() }); return { error: e.message }; }
+}
+
+async function go() {
   const WF = require('./workflows'), WT = require('./wa-templates'), WA = require('./whatsapp');
   const [appts, convos, tdoc, cfg, doc] = await Promise.all([readJSON('data/appointments.json', []), readJSON('data/whatsapp-conversations.json', []), WT.load(), WA.loadConfig(), WF.loadDoc()]);
   const wa = { tpls: tdoc.templates || [], cfg };
