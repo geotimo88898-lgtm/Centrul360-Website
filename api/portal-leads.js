@@ -32,7 +32,7 @@
 
 const crypto = require('crypto');
 const { sendVersioned } = require('./_lib/versioned');
-const { readJSON, writeJSON } = require('./_lib/store');
+const { readJSON, writeJSON, createOnce, readBinary } = require('./_lib/store');
 const { cityOf, inCity } = require('./_lib/city');
 const { requireRole, requireAdmin } = require('./_lib/auth');
 const workflows = require('./_lib/workflows');
@@ -507,12 +507,31 @@ async function createLead({ name, phone, source, location, createdBy, email, int
   const result = validateFields({ name, phone, source, location, email: email || '', interest: interest || '', value: value || 0 }, { partial: false });
   if (result.error) return { error: result.error };
   const stages = await loadStages();
-  const leads = (await readJSON(LEADS_KEY, [])).map(normalizeLead);
+  let leads = (await readJSON(LEADS_KEY, [])).map(normalizeLead);
   const author = authorLabel || (createdBy === 'facebook-webhook' ? 'Facebook Lead Ads' : '');
-  const top = Math.min(0, ...leads.map((l) => l.position || 0)) - 1;
 
   const key = normPhone(result.fields.phone);
-  const existing = key.length >= 6 ? leads.find((l) => normPhone(l.phone) === key && stageKind(stages, l.stage) !== 'won') : null;
+  const findOpen = () => (key.length >= 6 ? leads.find((l) => normPhone(l.phone) === key && stageKind(stages, l.stage) !== 'won') : null);
+  let existing = findOpen();
+  // two requests with the same number at the same moment (5.12: one form, two leads 37 ms apart, two welcomes): the first
+  // makes a short mark for the number; the other waits, reads again and finds her (a mark older than a minute is stale)
+  if (!existing && key.length >= 6) {
+    const mark = 'locks/newlead/' + key + '.txt';
+    const mine = await createOnce(mark, nowISO()).catch(() => true);
+    if (!mine) {
+      const raw = await readBinary(mark).catch(() => null);
+      const at = raw ? Date.parse(String(raw)) : 0;
+      if (at && Date.now() - at < 60e3) {
+        for (let i = 0; i < 4 && !existing; i++) {
+          await new Promise((r) => setTimeout(r, 1500));
+          leads = (await readJSON(LEADS_KEY, [])).map(normalizeLead);
+          existing = findOpen();
+        }
+      }
+      if (!existing) { await require('./_lib/store').removeBinary(mark); await createOnce(mark, nowISO()).catch(() => true); }
+    }
+  }
+  const top = Math.min(0, ...leads.map((l) => l.position || 0)) - 1;
   if (existing) {
     // the same form, the same moment: the webhook and the poll met on one submission
     if (filled && filled.id && filled.sentAt && (existing.forms || []).some((f) => f.id === filled.id && f.sentAt === filled.sentAt)) {
