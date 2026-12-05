@@ -271,7 +271,12 @@ function sourceOf(raw, cookie, ua) {
   const us = fold(tag.source), um = fold(tag.medium);
   const on = (re) => re.test(host);
   const AI = /chatgpt|openai|perplexity|gemini|copilot|claude/;
-  const from = tag.gclid || tag.gbraid || tag.wbraid ? 'Reclamă Google'
+  // our own links (5.12, George: „suntem orbi”): each one carries its utm_source, so „Direct” is only what truly has none
+  const OWN = { 'gbp-tm': 'Profil Google Timișoara', 'gbp-ar': 'Profil Google Arad', 'ig-bio': 'Instagram (linkul din bio)', 'tt-bio': 'TikTok (linkul din bio)',
+    'fb-page': 'Facebook (pagina)', 'yt-bio': 'YouTube (canal)', 'ig-dm': 'Instagram (mesaj)', 'wa-msg': 'WhatsApp (mesajul nostru)' };
+  const from = OWN[String(tag.source || '').toLowerCase()] ? OWN[String(tag.source || '').toLowerCase()]
+    : tag.gclid || tag.gbraid || tag.wbraid || (/google/.test(us) && /cpc|ppc|paid/.test(um)) ? 'Reclamă Google'
+    : /facebook|^fb$|instagram|^ig$|meta/.test(us) && /leadform/.test(um) ? 'Reclamă Facebook/Instagram (formular)'
     : /facebook|^fb$|instagram|^ig$|meta/.test(us) && /paid|cpc|ad|ppc/.test(um) ? 'Reclamă Facebook/Instagram'
     : tag.ttclid ? 'Reclamă TikTok'
     : AI.test(us) || on(/chatgpt\.com$|openai\.com$|perplexity\.ai$|gemini\.google\.com$|copilot\.microsoft\.com$|claude\.ai$/) ? 'ChatGPT / AI'

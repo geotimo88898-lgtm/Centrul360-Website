@@ -207,7 +207,7 @@ function epilText() {
   try {
     const S = require('./shop');
     return S.catalog('Timișoara').filter((k) => k.ladder === 'epilare' && S.offered(k)).sort((a, b) => b.tier - a.tier)
-      .map((k) => '- ' + k.name + ': ' + nbLei(k.price) + ' în loc de ' + nbLei(k.full) + ', adică ' + nbLei(k.price / (k.ses || 1)) + ' ședința (Timișoara). Doar în pachet, cu plata online pe site, centrul360.com/tratament-epilare; nu se vând ședințe singulare de epilare.').join('\n');
+      .map((k) => '- ' + k.name + ': ' + nbLei(k.price) + ' în loc de ' + nbLei(k.full) + ', adică ' + nbLei(k.price / (k.ses || 1)) + ' ședința (Timișoara). Doar în pachet, cu plata online pe site, centrul360.com/tratament-epilare?utm_source=ig-dm; nu se vând ședințe singulare de epilare.').join('\n');
   } catch (e) { return ''; }
 }
 async function factsText() {
