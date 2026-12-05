@@ -275,6 +275,7 @@ function sourceOf(raw, cookie, ua) {
   const OWN = { 'gbp-tm': 'Profil Google Timișoara', 'gbp-ar': 'Profil Google Arad', 'ig-bio': 'Instagram (linkul din bio)', 'tt-bio': 'TikTok (linkul din bio)',
     'fb-page': 'Facebook (pagina)', 'yt-bio': 'YouTube (canal)', 'ig-dm': 'Instagram (mesaj)', 'wa-msg': 'WhatsApp (mesajul nostru)' };
   const from = OWN[String(tag.source || '').toLowerCase()] ? OWN[String(tag.source || '').toLowerCase()]
+    : /google/.test(us) && /^profil/.test(fold(tag.campaign)) ? 'Profil Google'
     : tag.gclid || tag.gbraid || tag.wbraid || (/google/.test(us) && /cpc|ppc|paid/.test(um)) ? 'Reclamă Google'
     : /facebook|^fb$|instagram|^ig$|meta/.test(us) && /leadform/.test(um) ? 'Reclamă Facebook/Instagram (formular)'
     : /facebook|^fb$|instagram|^ig$|meta/.test(us) && /paid|cpc|ad|ppc/.test(um) ? 'Reclamă Facebook/Instagram'
