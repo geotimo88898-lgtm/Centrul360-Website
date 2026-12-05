@@ -720,7 +720,8 @@ const cityOf = (ctx) => (ctx.appointment && ctx.appointment.location) || (ctx.le
 const verOf = (t) => { const m = /· v(\d+)$/.exec(String((t && t.label) || '')); return m ? Number(m[1]) : 1; };
 function siteSwap(wa, id, ctx, from) {
   const a = ctx && ctx.appointment;
-  if (!a || !a.online || a.paidOnSite) return id; // paid on the site: confirmed already, the usual confirmation
+  // every online booking, paid or not, gets the one with the „Confirm” button (George, 5.12: „și cele care au plătit și cele care nu”)
+  if (!a || !a.online) return id;
   const tpls = wa.tpls || [];
   const t = tpls.find((x) => x.id === id);
   if (!t || !/^Reamintiri · Confirmare · /.test(t.label || '')) return id;

@@ -52,7 +52,7 @@ async function recordSale(a, p) {
   return entry;
 }
 
-// her WhatsApp: the clinic's approved confirmation (the same as for a booking made at the desk), once
+// her WhatsApp: the confirmation with the „Confirm” button (Reamintiri · Confirmare site), once
 async function confirmMsg(a) {
   const WF = require('./workflows'), WT = require('./wa-templates'), WA = require('./whatsapp');
   const wa = { tpls: (await WT.load()).templates, cfg: await WA.loadConfig() };
@@ -65,11 +65,14 @@ async function confirmMsg(a) {
   try {
     const convos = await readJSON('data/whatsapp-conversations.json', []);
     const label = (m) => ((wa.tpls.find((x) => x.id === m.templateId) || {}).label || '');
-    if (convos.some((c) => (c.messages || []).some((m) => m.appt === a.id && m.direction === 'out' && label(m).startsWith(base)))) return { dup: true };
+    const siteBase = 'Reamintiri · Confirmare site · ' + a.location;
+    if (convos.some((c) => (c.messages || []).some((m) => m.appt === a.id && m.direction === 'out' && (label(m).startsWith(base) || label(m).startsWith(siteBase))))) return { dup: true };
   } catch (e) { /* no record: the message goes, once */ }
   const settings = (await WF.loadDoc()).settings || {};
   const v = WF.vars({ appointment: a, lead: null, clients: [] }, settings);
-  return WF.sendOnce('booking-paid|' + a.id, () => WF.sendTemplate(wa, t.id, a.location, a.clientPhone, v, { appt: a.id, akey: WF.apptKey(a) }));
+  // the site's one with the „Confirm” button, as for a booking not paid (George, 5.12), where Meta approved it
+  const tid = WF.siteSwap(wa, t.id, { appointment: a }, a.location);
+  return WF.sendOnce('booking-paid|' + a.id, () => WF.sendTemplate(wa, tid, a.location, a.clientPhone, v, { appt: a.id, akey: WF.apptKey(a) }));
 }
 
 // The booking is paid: written only over the calendar as it was read
