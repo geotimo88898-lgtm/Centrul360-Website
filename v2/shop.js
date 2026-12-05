@@ -73,7 +73,7 @@
     return '<b>🎁 La plata online: ' + esc(giftWords(g)) + '</b>' + (nx ? '<small>Mai adaugi ' + lei(Math.ceil(nx.at - sum)) + ' și primești ' + esc(giftWords(nx)) + '.</small>' : '');
   }
   var OFFERS = BASE + 'oferte';
-  var END0 = '2026-12-06T21:59:59.000Z'; // the server's end (api/_lib/shop.js BF.end); the timer starts with it, the server's word replaces it
+  var END0 = '2026-12-08T09:59:59.000Z'; // the server's end (api/_lib/shop.js BF.end); the timer starts with it, the server's word replaces it
   var ADDR = { 'Timișoara': 'Str. Bucegi 7, Timișoara', Arad: 'Str. Ioan Alexandru 16-18, Arad' };
   var MAPS = { 'Timișoara': 'https://www.google.com/maps/search/?api=1&query=Centrul360%20Strada%20Bucegi%207%20Timisoara', Arad: 'https://www.google.com/maps/search/?api=1&query=Centrul360%20Strada%20Ioan%20Alexandru%2016-18%20Arad' };
   var WD = ['Du', 'Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ'];

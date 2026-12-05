@@ -257,6 +257,18 @@ function bfOps(k, at) {
   { campaignAssetOperation: { create: { campaign: made(JOB(k), m.camp), asset: a, fieldType: 'PROMOTION' } } });
   return ops;
 }
+// only the promotion of bfOps, again, for a discount moved after its first promotion was made (its end date is fixed when made;
+// George 5.12: until Tuesday 8.12, 12:00): one per clinic, on the local campaign; none once the discount is over
+function promoAgainOps(at) {
+  if (!bfOn(at)) return [];
+  let tmp = -1;
+  return Object.keys(CITIES).flatMap((k) => {
+    const m = mainAt(k), a = R('assets', tmp--);
+    return [{ assetOperation: { create: { resourceName: a, finalUrls: [page(PROMO.path, k)],
+      promotionAsset: { promotionTarget: PROMO.target, discountModifier: 'UP_TO', percentOff: String(require('./shop').BF.pct * 1e4), languageCode: 'ro', endDate: roDay(bfEnd()) } } } },
+    { campaignAssetOperation: { create: { campaign: made(JOB(k), m.camp), asset: a, fieldType: 'PROMOTION' } } }];
+  });
+}
 // an hour before the end: the discount's ads paused, by their place in the discount's job (built for a moment inside the
 // discount, so the places never depend on when this runs); the promotion ends by itself
 const bfSnap = () => bfEnd() - 2 * 3600e3;
@@ -281,7 +293,7 @@ function show(job) {
     }
     if (job === BF_JOB(k)) {
       const gs = groupsIn(k).filter((g) => GROUPS[g].bf);
-      return [cityName(k) + ', doar până duminică 6.12 la miezul nopții: a doua reclamă în ' + gs.map((g) => GROUPS[g].name).join(', ') + ', cu prețul redus de acum (' +
+      return [cityName(k) + ', doar până marți 8.12 la ora 12: a doua reclamă în ' + gs.map((g) => GROUPS[g].name).join(', ') + ', cu prețul redus de acum (' +
         [tx('Liposonix de la {$lipoMin} lei', k), tx('40K Slim {$40k} lei în loc de {$40k~}', k), tx('HIFU Full Face {$ff} lei în loc de {$ff~}', k)].join(', ') + ') și numărătoarea „Se termină în”',
       'Promoția „' + PROMO.target + '”, până la ' + require('./shop').BF.pct + '%, lângă reclame; se oprește singură pe 6.12',
       'Reclamele reducerii se opresc singure cu o oră înainte de final; rămân cele cu prețurile care țin și după (HIFU gușă ' + tx('{$hg}', k) + ' lei, pachetul corp ' + tx('{$corp2}', k) + ' lei)',
@@ -301,7 +313,7 @@ function jobs(now) {
     out.push({ id: JOB(k), transit: true, why: 'Google Ads de la zero, ' + cityName(k) + ': căutare locală ca la cei mai buni din oraș (tratamentul, orașul și prețul în titlu), ' + BUDGET[k] + ' lei pe zi',
       gads: { ops: mainOps(k), show: show(JOB(k)) } });
     if (bfOn(t)) {
-      out.push({ id: BF_JOB(k), transit: true, why: 'Google Ads, ' + cityName(k) + ': reducerea de Crăciun cu numărătoarea și promoția, până duminică 6.12',
+      out.push({ id: BF_JOB(k), transit: true, why: 'Google Ads, ' + cityName(k) + ': reducerea de Crăciun cu numărătoarea și promoția, până marți 8.12, ora 12:00',
         gads: { get ops() { return bfOps(k, Date.now()); }, show: show(BF_JOB(k)) } });
       out.push({ id: AFTER_JOB(k), notBefore: new Date(bfEnd() - 3599e3).toISOString(), why: 'Google Ads, ' + cityName(k) + ': reclamele reducerii oprite cu o oră înainte de final (căutare locală)',
         gads: { ops: afterOps(k) } });
@@ -405,4 +417,4 @@ function check() {
   return bad;
 }
 
-module.exports = { DAY, BUDGET, RADIUS_KM, CLINIC, NAME, JOB, BF_JOB, AFTER_JOB, GROUPS, SL, CO, SNIP, PROMO, groupsIn, campNeg, mainOps, mainAt, bfOps, afterOps, show, jobs, groupOfRef, cityOfName, callRef, check };
+module.exports = { promoAgainOps, DAY, BUDGET, RADIUS_KM, CLINIC, NAME, JOB, BF_JOB, AFTER_JOB, GROUPS, SL, CO, SNIP, PROMO, groupsIn, campNeg, mainOps, mainAt, bfOps, afterOps, show, jobs, groupOfRef, cityOfName, callRef, check };

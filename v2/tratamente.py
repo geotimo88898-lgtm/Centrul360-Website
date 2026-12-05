@@ -1032,6 +1032,9 @@ MONTHS = ('ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie',
 def bf_day():
     """„6 decembrie”: the last day of Black Friday, in Romania (UTC+2 in winter)"""
     d = BF_END + datetime.timedelta(hours=2)
+    # the end at noon (George 5.12, until Tuesday 8.12 12:00): „marți 8 decembrie, ora 12:00”; at midnight just the day
+    if d.hour < 23:
+        return '%s %d %s, ora %d:00' % (('luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică')[d.weekday()], d.day, MONTHS[d.month - 1], d.hour + 1)
     return '%d %s' % (d.day, MONTHS[d.month - 1])
 def online_px(x):
     """one session's online price now (api/_lib/shop.js ownPrice): Black Friday's, else the list price minus the online bonus;
@@ -1101,7 +1104,7 @@ def online_live_html(x):
     if x['id'] == 'epilare' or ZONEP.get(x.get('pp') or x['id']): return ''
     u = unit_of(x)
     return ('<span data-seo-px="%s">La plata online pe site<span data-seo-w>%s</span>: <b>%s</b> ședința%s.</span>'
-            % (e(x.get('pp') or x['id']), ', până pe ' + bf_day() if bf_now() else '', nlei(online_px(x)), ' ' + u if u else ''))
+            % (e(x.get('pp') or x['id']), (', până ' if ' ora ' in bf_day() else ', până pe ') + bf_day() if bf_now() else '', nlei(online_px(x)), ' ' + u if u else ''))
 # (the facts' online price, from the shop's answer the page's head already asked for, v2/build.py C360Pre)
 SEO_JS = ("<script>/* the online price in the facts, as the shop says it now (v2/tratamente.py) */(function(){var P=window.C360Pre;"
           "if(!P||!P.shop)return;P.shop.then(function(d){var all=[].concat(d.products||[],d.packs||[],d.held||[]);"
@@ -1484,7 +1487,7 @@ def page(x):
         if j < at: at -= 1
         at += 1
         out.insert(at, t)
-    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Până duminică 6.12, la 23:59, online sau la clinică, același preț. Online primești și un cadou.</p>'
+    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Până marți 8.12, ora 12:00, online sau la clinică, același preț. Online primești și un cadou.</p>'
                '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Programează online%s</button></div></div></section>' % (
                    eyebrow('Reduceri de Crăciun · -%d%%' % pct2(f0, p0), ' dk'), e(x['name']),
                    # „la jumătate de preț” only when it is (2.12: some sessions and zones have a price of their own)

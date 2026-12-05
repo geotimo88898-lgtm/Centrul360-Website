@@ -109,7 +109,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   // recommended one (tier 2) has the biggest discount of its area. The table is printed on every run.
   const ladRows = [], ladBad = [];
   for (const city of ['Timișoara', 'Arad']) {
-    const cn = S.ladderCart(city), ca = S.ladderCart(city, Date.parse('2026-12-07T10:00:00Z'));
+    const cn = S.ladderCart(city), ca = S.ladderCart(city, Date.parse('2026-12-09T10:00:00Z'));
     for (const k of cn) {
       const ka = ca.find((p) => p.id === k.id) || {};
       const row = { city, id: k.id, tier: k.tier, price: k.price, now: k.cost, after: ka.cost, value: k.full, pct: S.pctOf(k.full, k.price) };
@@ -132,7 +132,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
     ep && ep.ladder === 'epilare' && ep.tier === 2 && ep.price === 3120 && ep.full === 7360 && S.pctOf(ep.full, ep.price) === 57 && ep.parts.map((x) => x.id + ':' + x.n).join() === 'epilare-full-body:8' &&
     !ep.zones.length && ep.cities.join() === 'Timișoara' && S.offered(ep) && ep.ref === 'epilare-full-body-1-sedinta' && ep.minutes === 90 && ep.ses === 8 && ep.name === 'Epilare laser Full Body · 8 ședințe' &&
     epR.now === 3870 && epR.after === 3870 && !ladRows.some((r) => r.city === 'Arad' && r.id === 'scara-epilare'), { ep: ep && { price: ep.price, full: ep.full, z: ep.zones, c: ep.cities, ref: ep.ref }, epR });
-  const qe = await S.quote('Timișoara', [{ id: 'scara-epilare' }]), qeA = await S.quote('Arad', [{ id: 'scara-epilare' }]), qeAfter = await S.quote('Timișoara', [{ id: 'scara-epilare' }], Date.parse('2026-12-07T10:00:00Z'));
+  const qe = await S.quote('Timișoara', [{ id: 'scara-epilare' }]), qeA = await S.quote('Arad', [{ id: 'scara-epilare' }]), qeAfter = await S.quote('Timișoara', [{ id: 'scara-epilare' }], Date.parse('2026-12-09T10:00:00Z'));
   check('the laser package in the cart: one line, 3.120 lei (full 7.360), the first visit a Full Body session of 90 min; the same 3.120 after Friday; never in Arad',
     qe.amount === 3120 && qe.full === 7360 && qe.lines.length === 1 && qe.lines[0].name === 'Epilare laser Full Body · 8 ședințe' && qe.main.id === 'epilare-full-body-1-sedinta' && qe.main.minutes === 90 &&
     qeAfter.amount === 3120 && qeAfter.full === 7360 && qeA.error === 'not_in_city', { qe: [qe.amount, qe.full, qe.main], after: qeAfter.amount, arad: qeA.error });
@@ -148,11 +148,11 @@ const H = require(path.join(LIB, 'booking-holds.js'));
     ia && S.EPI_IA === 1520 && ia.ladder === 'epilare' && ia.tier === 1 && ia.price === 1520 && ia.full === 2720 && S.pctOf(ia.full, ia.price) === 44 && ia.parts.map((x) => x.id + ':' + x.n).join() === 'epilare-inghinal-total:8,epilare-axile:8' &&
     ia.ses === 8 && ia.minutes === 30 && !ia.zones.length && ia.cities.join() === 'Timișoara' && S.offered(ia) && ia.ref === 'epilare-inghinal-total-f' && ia.name === 'Epilare laser inghinal total și axile · 8 ședințe' && ia.b[1] === '8 ședințe în total',
     ia && { price: ia.price, full: ia.full, ses: ia.ses, min: ia.minutes, ref: ia.ref, b: ia.b });
-  const AFTER = Date.parse('2026-12-06T21:59:59Z') + 1000;
+  const AFTER = Date.parse('2026-12-08T09:59:59Z') + 1000;
   const qi = await S.quote('Timișoara', [{ id: 'scara-epilare-ia' }]), qiAfter = await S.quote('Timișoara', [{ id: 'scara-epilare-ia' }], AFTER), qiA = await S.quote('Arad', [{ id: 'scara-epilare-ia' }]);
   const q2 = await S.quote('Timișoara', [{ id: 'scara-epilare' }, { id: 'scara-epilare-ia' }]), q2After = await S.quote('Timișoara', [{ id: 'scara-epilare' }, { id: 'scara-epilare-ia' }], AFTER);
-  check('the laser\'s packages in the cart, before and after the discount ends (Sunday 6.12, 23:59:59): 1.520 (full 2.720), both 4.640 (full 10.080), the same one second after the end; never in Arad; the first visit a Full Body (90 min) when both',
-    S.BF.end === '2026-12-06T21:59:59.000Z' && qi.amount === 1520 && qi.full === 2720 && qi.main.minutes === 30 && qi.main.id === 'epilare-inghinal-total-f' && qiAfter.amount === 1520 && qiAfter.full === 2720 && !qiAfter.bf && qi.bf &&
+  check('the laser\'s packages in the cart, before and after the discount ends (Tuesday 8.12, 11:59:59): 1.520 (full 2.720), both 4.640 (full 10.080), the same one second after the end; never in Arad; the first visit a Full Body (90 min) when both',
+    S.BF.end === '2026-12-08T09:59:59.000Z' && qi.amount === 1520 && qi.full === 2720 && qi.main.minutes === 30 && qi.main.id === 'epilare-inghinal-total-f' && qiAfter.amount === 1520 && qiAfter.full === 2720 && !qiAfter.bf && qi.bf &&
     q2.amount === 4640 && q2.full === 10080 && q2After.amount === 4640 && q2.main.minutes === 90 && qiA.error === 'not_in_city',
     { qi: [qi.amount, qi.full, qi.main], after: [qiAfter.amount, qiAfter.bf], q2: [q2.amount, q2.full, q2.main], q2After: q2After.amount, arad: qiA.error });
   // no laser session alone, anywhere (the owner, 2.12): the server's quote refuses one (and the price list's Full Body × 6, and N
@@ -216,7 +216,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   const o30 = { id: 'C360-ep-30', kind: 'shop', ref: h30.id, amount: p30.amount, full: p30.full, bonus: p30.bonus, title: p30.title, city: 'Timișoara', name: 'Proba Laser', phone: '0700000130', mypos: { ref: 'R30', at: new RealDate(NOW).toISOString() }, paidAt: new RealDate(NOW).toISOString() };
   const r30 = await P.KINDS.shop.paid(o30).catch((e) => ({ err: e.message }));
   const st30 = await S.epiStock(), t30 = await S.terms();
-  const q30 = await S.quote('Timișoara', [{ id: 'scara-epilare-ia' }]), q30a = await S.quote('Timișoara', [{ id: 'scara-epilare' }], Date.parse('2026-12-07T10:00:00Z'));
+  const q30 = await S.quote('Timișoara', [{ id: 'scara-epilare-ia' }]), q30a = await S.quote('Timișoara', [{ id: 'scara-epilare' }], Date.parse('2026-12-09T10:00:00Z'));
   const h31 = await H.add({ key: 'k31', city: 'Timișoara', svc: { id: 'custom', title: 'Prima ședință · comandă online: Epilare laser inghinal total și axile · 8 ședințe', price: 1520, old: 2720, minutes: 30, cat: 'epilare', treatment: 'epilare-inghinal-total-f' },
     cart: { items: [{ id: 'scara-epilare-ia', zone: '', qty: 1 }], visit: 'first' }, date: '2026-12-04', time: '12:00', endTime: '12:30' });
   const p31 = await P.KINDS.shop.quote({ ref: h31.id, input: {} }), ql = await S.quote('Timișoara', [{ id: 'liposonix', zone: 'Brațe' }]);
@@ -251,7 +251,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
     tmOf('liposonix').price === 397 && tmOf('liposonix').full === 640 && tmOf('radiofrecventa').price === 180 && tmOf('radiofrecventa').full === 280 && tmOf('liposonix-toate').price === 2100 && tmOf('radiofrecventa-toate').price === 3 * 180 && tmOf('liposonix-x2').price === 640 && tmOf('radiofrecventa-x6').price === 840);
   check('only the posters are offered (the older problem packages stay priced for a cart that has one)', ALL.filter((p) => p.bundle && S.offered(p)).every((p) => p.ladder) && ALL.some((p) => p.bundle && !p.ladder && !S.offered(p)));
   check('the full price shown is the sessions one by one, so the crossed price is real', ALL.every((p) => p.full === listOf(p)), ALL.filter((p) => p.full !== listOf(p)).map((p) => p.id + ' ' + p.full + '/' + listOf(p)));
-  const after = S.catalog('Timișoara', Date.parse('2026-12-07T10:00:00Z')).concat(S.catalog('Arad', Date.parse('2026-12-07T10:00:00Z')));
+  const after = S.catalog('Timișoara', Date.parse('2026-12-09T10:00:00Z')).concat(S.catalog('Arad', Date.parse('2026-12-09T10:00:00Z')));
   const aBy = (id) => after.find((x) => x.id === id);
   const aList = (p) => (p.bundle ? p.parts.reduce((s, x) => { const q = aBy(x.id); return s + (q ? (x.z && q.zp && q.zp[x.z] ? q.zp[x.z].full : aList(q)) * x.n : 1e9); }, 0) : p.pack ? (aBy(p.base) || { full: 1e9 }).full * p.pack : p.full);
   const aDeep = after.filter((p) => !p.ladder && p.price * 2 < aList(p) - 1);
@@ -321,9 +321,9 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('an empty cart', (await S.quote('Timișoara', [])).error === 'empty');
   check('the massage is in the list: 160 → 80 (the owner, 25.11)', (tm.find((p) => p.id === 'masaj-facial') || {}).price === 80);
   // ---- after Black Friday: the list price minus the usual online bonus
-  setNow('2026-12-06T22:00:01Z');
+  setNow('2026-12-08T10:00:01Z');
   q = await S.quote('Timișoara', [{ id: 'liposonix' }]);
-  check('after 6.12 23:59:59 (prelungit de la 27.11, de la 29.11, de la 1.12, apoi de la 4.12): 640 minus 10% = 576, not -50%', q.amount === 576 && !q.bf, q);
+  check('after 8.12 11:59:59 (prelungit de la 27.11, 29.11, 1.12, 4.12, apoi de la 6.12): 640 minus 10% = 576, not -50%', q.amount === 576 && !q.bf, q);
   check('after Black Friday the prices of their own stop too: BioLifting 170 minus 10% = 153', (S.catalog('Arad').find((p) => p.id === 'biolifting') || {}).price === 153);
   // HIFU's zones keep their own prices after it (the owner, 2.12); Pomeți and Frunte the usual online price (290 minus 10% = 261)
   const aHZ = Object.assign({}, HZ, { 'Pomeți': [261, 290], 'Frunte': [261, 290] }), aBad = [];
@@ -333,7 +333,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('after Black Friday: HIFU Full Face 902, never dearer than its four zones (Gușă 190 + Contur 190 + Pomeți 261 + Frunte 261; its own 1.020 minus 10% would be 918) + Decolteu × 2 498 = 1.400; 5 zones -20% (3.12): 902 -180, Decolteu -98 (half its 800) = 1.122', aff.sub === 1400 && aff.extra.n === 5 && aff.extra.off === 278 && aff.amount === 1122 && aff.lines[0].price === 902 && aff.lines[1].price === 498, aff.lines.map((l) => l.name + ' ' + l.price));
   const ffA = S.catalog('Arad').find((p) => p.id === 'hifu-full-face'), ff2A = S.catalog('Arad').find((p) => p.id === 'hifu-full-face-x2'), qff2 = await S.quote('Arad', [{ id: 'hifu-full-face', qty: 2 }]);
   check('after Black Friday: Full Face 902 on its page (the catalog) and in a direct cart line; its 2 sessions the price list package 1.611, under 2 × 902 (in the cart its four zones -20%, 3.12: 1.289)', ffA.price === 902 && ffA.full === 1020 && ff2A.price === 1611 && ff2A.price <= 2 * 902 && qff2.sub === 1611 && qff2.amount === 1289 && qff2.lines[0].id === 'hifu-full-face-x2', [ffA.price, ff2A.price, qff2.amount]);
-  setNow('2026-12-06T21:59:58Z');
+  setNow('2026-12-08T09:59:58Z');
   check('one second before the end: still -50% (HIFU Pomeți 145)', (await S.quote('Timișoara', [{ id: 'hifu', zone: 'Pomeți' }])).amount === 145);
   setNow('2026-11-25T10:00:00Z');
   await store.writeJSON('data/shop-bonus.json', { tiers: [{ at: 600, title: 'Test' }] });
@@ -447,9 +447,9 @@ const H = require(path.join(LIB, 'booking-holds.js'));
     cart: { items: [{ id: 'liposonix', zone: 'Abdomen inferior' }, { id: 'liposonix', zone: 'Abdomen superior' }], visit: 'first', card: { tier: 490, qty: 1 } }, date: '2026-12-04', time: '12:00', endTime: '13:30' });
   const pxc = await P.KINDS.shop.quote({ ref: hxc.id, input: {} }).catch((e) => ({ error: e.message }));
   check('with the Card de Sărbători in the cart: the treatments 688 (their extra), the card at its own price on top, never reduced', !pxc.error && pxc.amount - 688 > 0 && pxc.full - 1280 === pxc.amount - 688 && /Liposonix/.test(pxc.title), pxc);
-  setNow('2026-12-07T08:00:00Z');
+  setNow('2026-12-09T08:00:00Z');
   const hxa = await H.add({ key: 'kxa', city: 'Arad', svc: { id: 'custom', title: 'Prima ședință · comandă online: HIFU Brațe + HIFU Gambe + Liposonix Flancuri', price: 1439, old: 1880, minutes: 90, cat: 'corporale', treatment: 'hifu-o-zona-corporala-1-sedinta' },
-    cart: { items: [{ id: 'hifu-corp', zone: 'Brațe' }, { id: 'hifu-corp', zone: 'Gambe' }, { id: 'liposonix', zone: 'Flancuri' }], visit: 'first' }, date: '2026-12-08', time: '10:00', endTime: '11:30' });
+    cart: { items: [{ id: 'hifu-corp', zone: 'Brațe' }, { id: 'hifu-corp', zone: 'Gambe' }, { id: 'liposonix', zone: 'Flancuri' }], visit: 'first' }, date: '2026-12-10', time: '10:00', endTime: '11:30' });
   const pxa = await P.KINDS.shop.quote({ ref: hxa.id, input: {} }), qxa = await S.quote('Arad', [{ id: 'hifu-corp', zone: 'Brațe' }, { id: 'hifu-corp', zone: 'Gambe' }, { id: 'liposonix', zone: 'Flancuri' }]);
   check('after the end (7.12): HIFU Brațe + Gambe + Liposonix Flancuri = 558 + 558 + 576 = 1.692, 3 zones -15% = 1.439; the payment the same, „-10% la plata online, -253 lei pentru 3 zone”',
     !qxa.bf && qxa.sub === 1692 && qxa.extra.pct === 15 && qxa.amount === 1439 && pxa.amount === 1439 && pxa.full === 1880 && pxa.bonusText === '-10% la plata online, -253 lei pentru 3 zone', { q: [qxa.sub, qxa.extra, qxa.amount], p: [pxa.amount, pxa.full, pxa.bonusText] });
