@@ -5,7 +5,7 @@
 // template the flow picks (the site's „Confirm” version where Meta approved it), from her clinic's number, under the
 // flow's own lock, so it never goes twice. data/site-confirm-catchup-once.json: booking ids (8 characters) and results only.
 const { readJSON, writeJSON } = require('./store');
-const KEY = 'data/site-confirm-catchup-once.json';
+const KEY = 'data/site-confirm-catchup-once-v2.json';
 const FROM = '2026-12-04T00:00:00Z';
 
 async function run() {
