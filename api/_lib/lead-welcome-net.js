@@ -19,14 +19,20 @@ async function noteOn(id, why) {
   await writeJSON('data/leads.json', leads);
 }
 
+const startOf = (l) => Math.max(Date.parse(l.createdAt || '') || 0, ...(l.forms || []).map((f) => Date.parse(f.sentAt || f.at || '') || 0));
+
 async function run() {
   const now = Date.now();
   const leads = (await readJSON('data/leads.json', [])) || [];
   const open = leads.filter((l) => {
     if (!l || l.source !== 'facebook' || /^aparate\b/i.test(String(l.interest || ''))) return false;
-    const at = Date.parse(l.createdAt || '');
+    // her newest form (5.12: a lead already in the Pipeline who filled a form again had an old createdAt and was never
+    // looked at): the clock starts at that form; only the lines written since count
+    const at = startOf(l);
     if (!at || now - at < WAIT || now - at > DAY) return false;
-    return !(l.activities || []).some((a) => a.author === 'WhatsApp automat');
+    // a line since then (sent, or why not) is final, except „the offer is only in the other city”, which the form's city
+    // can now settle (workflows.welcome): tried again under the 3 tries
+    return !(l.activities || []).some((a) => a.author === 'WhatsApp automat' && Date.parse(a.at || '') >= at - 60e3 && !/oferta e doar în/.test(a.text || ''));
   });
   if (!open.length) return { skipped: true };
   const st = (await readJSON(KEY, {})) || {};
@@ -36,15 +42,19 @@ async function run() {
   if (st.v !== 2) { for (const k of Object.keys(st.leads)) if (!st.leads[k].sent) delete st.leads[k]; st.v = 2; }
   let tried = 0;
   for (const l of open) {
-    const k = String(l.id).slice(0, 8), s = st.leads[k] || {};
+    // a form filled again is its own entry (the id and when, in base 36), so a lead done on an earlier day is looked at again
+    const at = startOf(l), k = String(l.id).slice(0, 8) + (at > (Date.parse(l.createdAt || '') || 0) + 60e3 ? '@' + at.toString(36) : ''), s = st.leads[k] || {};
     if (s.sent || (s.tries || 0) >= 3) continue;
     tried++;
     try {
       // the first try under the usual lock; after that under the net's own lock, so a lock left behind with nothing sent
       // (no line on her) cannot hold her back again
       const r = await require('./workflows').welcome(l, s.tries ? { source: 'facebook', lock: 'net' } : { source: 'facebook' });
-      st.leads[k] = Object.assign(s, { tries: (s.tries || 0) + 1, at: new Date().toISOString(), sent: r.sent || 0, why: r.sent ? '' : r.why || 'nu a plecat' });
-      if (!r.sent && st.leads[k].tries >= 3) await noteOn(l.id, st.leads[k].why);
+      // nothing sent and no reason: every template of her offer had gone to her before (a returning lead, the lock per lead
+      // and template): done, not a failure
+      const before = !r.sent && !r.why;
+      st.leads[k] = Object.assign(s, { tries: (s.tries || 0) + 1, at: new Date().toISOString(), sent: r.sent || (before ? 'înainte' : 0), why: r.sent || before ? '' : r.why || 'nu a plecat' });
+      if (!st.leads[k].sent && st.leads[k].tries >= 3) await noteOn(l.id, st.leads[k].why);
     } catch (e) { st.leads[k] = Object.assign(s, { tries: (s.tries || 0) + 1, error: String(e.message).slice(0, 160) }); }
   }
   if (!tried) return { skipped: true };

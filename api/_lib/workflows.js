@@ -763,7 +763,7 @@ async function welcome(lead, opts) {
     const source = o.source || (lead && lead.source);
     if (!lead || !['facebook', 'site'].includes(source)) return out;
     if (!lead.phone || /^(ig|fb):/.test(String(lead.phone)) || String(lead.phone).replace(/\D/g, '').length < 6) { await say('fără număr de telefon'); return out; }
-    let key, cities = ['Timișoara', 'Arad'];
+    let key, city = '', cities = ['Timișoara', 'Arad'];
     if (source === 'site') key = 'site';
     else {
       if (!lead.interest) { await say('fără procedură'); return out; }
@@ -773,7 +773,14 @@ async function welcome(lead, opts) {
       key = offer.key;
       cities = [...new Set((offer.locations || []).map((l) => (/arad/i.test(l) ? 'Arad' : 'Timișoara')))];
       if (!cities.length) cities = ['Timișoara', 'Arad'];
-      if (cities.length === 1 && lead.location && lead.location !== cities[0]) { await say('oferta e doar în ' + cities[0]); return out; }
+      // a lead already in the Pipeline from the other city who now filled this city's form (5.12: an Arad contact on the TM
+      // abdomen form got nothing): the form's city wins, the message goes from that clinic
+      if (cities.length === 1 && lead.location && lead.location !== cities[0]) {
+        const last = (lead.forms || []).slice(-1)[0];
+        const fdoc = last && last.id ? (((await readJSON('data/fb-forms.json', {})) || {}).forms || {})[last.id] : null;
+        if (!(fdoc && fdoc.location === cities[0])) { await say('oferta e doar în ' + cities[0]); return out; }
+        city = cities[0];
+      }
     }
     const wa = { tpls: (await WT.load()).templates, cfg: await WA.loadConfig() };
     const tpls = wa.tpls.filter((t) => (t.leadOffers || []).includes(key));
@@ -784,7 +791,7 @@ async function welcome(lead, opts) {
     let refused = '';
     for (const t of tpls) {
       const lockKey = (o.lock ? o.lock + '|' : 'lead|') + lead.id + '|' + t.id;
-      const send = () => sendTemplate(wa, t.id, lead.location || cities[0], lead.phone, v);
+      const send = () => sendTemplate(wa, t.id, city || lead.location || cities[0], lead.phone, v);
       let r = await sendOnce(lockKey, send);
       // the lock is there but nothing went: a request cut between the lock and the send (3.12) leaves it behind forever.
       // From 5 minutes to 2 days old and no line of it on the lead: the lock is dropped and the message goes now (an older
