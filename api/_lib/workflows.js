@@ -789,7 +789,17 @@ async function welcome(lead, opts) {
     const v = vars({ lead }, settings);
     const notes = [];
     let refused = '';
+    // what her chat already holds (5.12: a welcome went at 17:10 but no line was written on the lead, the safety net took it
+    // as not sent and it went again at 17:52): a template of this welcome sent to her number in the last 2 days is not sent
+    // again, whatever lock or line is missing; its line is written now instead
+    const inChat = await chatTemplates(lead.phone);
     for (const t of tpls) {
+      const seenAt = inChat[t.id] || 0;
+      if (seenAt && Date.now() - seenAt < 2 * 864e5) {
+        if (!(await welcomeNoted(lead.id, t.label))) notes.push('WhatsApp de bun venit trimis („' + t.label + '”), găsit în conversație');
+        out.already = (out.already || 0) + 1;
+        continue;
+      }
       const lockKey = (o.lock ? o.lock + '|' : 'lead|') + lead.id + '|' + t.id;
       const send = () => sendTemplate(wa, t.id, city || lead.location || cities[0], lead.phone, v);
       let r = await sendOnce(lockKey, send);
@@ -818,6 +828,22 @@ async function welcome(lead, opts) {
     console.error('workflows.welcome error:', err.message);
     out.why = out.why || err.message;
   }
+  return out;
+}
+// the templates already sent to this number, as her WhatsApp chat holds them: template id → newest time (ms). Never throws.
+async function chatTemplates(phone) {
+  const out = {};
+  try {
+    const { normalizePhone } = require('./clients');
+    const p = normalizePhone(phone) || String(phone || '');
+    if (!p) return out;
+    const c = ((await readJSON('data/whatsapp-conversations.json', [])) || []).find((x) => x.phone === p);
+    for (const m of (c && c.messages) || []) {
+      if (m.direction !== 'out' || !m.templateId) continue;
+      const t = Date.parse(m.timestamp || '') || 0;
+      if (t > (out[m.templateId] || 0)) out[m.templateId] = t;
+    }
+  } catch (e) { /* unsure: the locks decide, as before */ }
   return out;
 }
 // a line on the lead says this welcome went (or why not)

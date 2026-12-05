@@ -55,7 +55,7 @@ async function run() {
       // nothing sent and no reason: every template of her offer had gone to her before (a returning lead, the lock per lead
       // and template): done, not a failure
       // (only for a returning lead: a new one with nothing sent and no reason is a lock left behind, tried again under the net's lock)
-      const before = !r.sent && !r.why && at > (Date.parse(l.createdAt || '') || 0) + 60e3;
+      const before = !r.sent && (r.already > 0 || (!r.why && at > (Date.parse(l.createdAt || '') || 0) + 60e3));
       st.leads[k] = Object.assign(s, { tries: (s.tries || 0) + 1, at: new Date().toISOString(), sent: r.sent || (before ? 'înainte' : 0), why: r.sent || before ? '' : r.why || 'nu a plecat' });
       if (!st.leads[k].sent && st.leads[k].tries >= 3) await noteOn(l.id, st.leads[k].why);
     } catch (e) { st.leads[k] = Object.assign(s, { tries: (s.tries || 0) + 1, error: String(e.message).slice(0, 160) }); }
