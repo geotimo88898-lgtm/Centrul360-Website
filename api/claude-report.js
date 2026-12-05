@@ -420,7 +420,8 @@ async function books(days) {
     id: String(a.id).slice(0, 8), createdAt: a.createdAt, date: a.date, time: a.time, city: a.location || a.city || '', status: a.status || '',
     pay: a.paidOnSite ? 'plătit online' : a.deposit ? 'avans' : a.pay || '', service: String(a.service || a.serviceName || '').slice(0, 80),
     messages: out[a.id] || [], confirm: scs[a.id] || null, runs: runsOf(a.id) }));
-  return { ok: true, days, rows };
+  const catchup = await store2.readJSON('data/site-confirm-catchup-once.json', null).catch(() => null);
+  return { ok: true, days, rows, catchup };
 }
 
 async function activity(days) {
