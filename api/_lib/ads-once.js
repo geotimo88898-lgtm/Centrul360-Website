@@ -1086,6 +1086,17 @@ const ELY_REAL_SET = { id: 'meta-ely-real-set-2026-12-05', act: 'act_45024945234
     targeting: { publisher_platforms: undefined, facebook_positions: undefined, instagram_positions: undefined,
       flexible_spec: [{ interests: [{ id: '6002839660079', name: 'Cosmetice' }, { id: '6003088846792', name: 'Saloane de înfrumuseţare' }], behaviors: [{ id: '6002714898572', name: 'Small business owners' }] }] } },
 ] };
+// 5.12 ~17:00: Arad laba gâștei, the new creatives 31-33 (since 5.12 00:36): 46 lei, 0 leads; the old ones they replaced had
+// 5 leads on 4.12 (roșu 11,7 lei/lead, alb 17 lei/lead): the two good old ones back, the new three off. B3 iPad TM over 20 lei
+// a lead on 2 days (21,3): its budget down 70 → 55, not off (the iPad format is the cheapest over time)
+const O145_AR_BACK = { id: 'meta-o145-ar-back-2026-12-05', act: 'act_4502494523405059', why: 'Laba gâștei Arad: înapoi creativele vechi care aduceau leaduri, oprite cele noi (0 leaduri); B3 iPad TM -20%', actions: [
+  { campaignId: '120252297229620103', name: 'C360 · AR · HIFU Ochi 145 · formular · roșu (vechi)', status: 'ACTIVE', why: '4.12: 3 leaduri la 11,7 lei' },
+  { campaignId: '120252297183570103', name: 'C360 · AR · HIFU Ochi 145 · formular · alb (vechi)', status: 'ACTIVE', why: '4.12: 2 leaduri la 17 lei' },
+  { campaignId: '120252311278470103', name: 'C360 · AR · HIFU Ochi 145 · formular · 31 alb', status: 'PAUSED', why: '0 leaduri la 15 lei' },
+  { campaignId: '120252311278900103', name: 'C360 · AR · HIFU Ochi 145 · formular · 32 roșu', status: 'PAUSED', why: '0 leaduri la 8 lei' },
+  { campaignId: '120252311279230103', name: 'C360 · AR · HIFU Ochi 145 · formular · 33 negru', status: 'PAUSED', why: '0 leaduri la 24 lei' },
+  { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 55, why: '21,3 lei/lead pe 2 zile' },
+] };
 const FDS_CALD_OFF = { id: 'meta-fds-cald-off-2026-12-05', act: 'act_4502494523405059', why: 'Fața de sărbători: varianta caldă pierde clar în fața celei negru-auriu, în ambele orașe (0 leaduri vs 3)', actions: [
   { campaignId: '120252311271460103', name: 'C360 · TM · Fața de sărbători · formular · cald', status: 'PAUSED', why: '0 leaduri la ~17 lei; negru-auriu din TM: 2 leaduri' },
   { campaignId: '120252311273500103', name: 'C360 · AR · Fața de sărbători · formular · cald', status: 'PAUSED', why: '0 leaduri la ~19 lei; negru-auriu din AR: 1 lead' },
@@ -1789,6 +1800,7 @@ const JOBS = [
   O145_BACK,
   ELY_REAL,
   ELY_REAL_SET,
+  O145_AR_BACK,
   FDS_CALD_OFF,
   FDS_STOP,
   B3_AR_HOLD,
