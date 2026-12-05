@@ -1066,6 +1066,12 @@ const B3_BACK = { id: 'meta-b3-back-2026-12-04', act: 'act_4502494523405059', wh
 ] };
 // 5.12 ~02:00 Bucharest: the B3 iPad video in Arad was published with the plan of 4.12, but George had rejected the same ad in
 // Transit on 2.12 (as „C360 · AR · HIFU G · M2 iPad”); paused until he says again
+const FDS_STOP = { id: 'meta-fds-stop-2026-12-23', act: 'act_4502494523405059', notBefore: '2026-12-23T21:59:00Z', why: 'Fața de sărbători se termină după 23.12', actions: [
+  { campaignId: '120252311271460103', name: 'C360 · TM · Fața de sărbători · formular · cald', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
+  { campaignId: '120252311272270103', name: 'C360 · TM · Fața de sărbători · formular · negru-auriu', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
+  { campaignId: '120252311273500103', name: 'C360 · AR · Fața de sărbători · formular · cald', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
+  { campaignId: '120252311274110103', name: 'C360 · AR · Fața de sărbători · formular · negru-auriu', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
+] };
 const B3_AR_HOLD = { id: 'meta-b3-ar-hold-2026-12-05', act: 'act_4502494523405059', why: 'B3 iPad Arad oprită: George o respinsese pe 2.12, așteaptă confirmarea lui', actions: [
   { campaignId: '120252311282220103', name: 'C360 · AR · HIFU G · B3 iPad', status: 'PAUSED', why: 'respinsă de George în Transit pe 2.12' },
 ] };
@@ -1751,6 +1757,7 @@ const JOBS = [
   O145_AR_SWAP,
   LEADS_B3_AR,
   O145_BACK,
+  FDS_STOP,
   B3_AR_HOLD,
   B3_BACK,
   SITE_O145_MORE,
