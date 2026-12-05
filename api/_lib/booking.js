@@ -296,9 +296,54 @@ function sourceOf(raw, cookie, ua) {
     : 'Direct';
   const land = clip(String(x.land || '').replace(/[^\w\/.-]/g, ''), 80);
   const at = !isNaN(Date.parse(x.at)) ? new Date(Date.parse(x.at)).toISOString() : '';
-  return Object.assign({ from }, host ? { ref: host } : {}, Object.keys(tag).length ? { tag } : {}, land ? { land } : {}, at ? { at } : {}, fbc ? { fbc: true } : {}, app ? { app } : {});
+  // came back by herself (no source this visit): what brought her the last time she came from outside, up to 30 days ago
+  // (c360-book.js c360-touch, only with the cookies accepted), George 5.12: „100% clar de unde vine fiecare programare”
+  let prev = null, label = from;
+  if ((from === 'Direct' || /mai devreme/.test(from)) && x.prev && typeof x.prev === 'object' && !x.prev.prev) {
+    const p = sourceOf(x.prev, '', '');
+    if (p.from && p.from !== 'Direct') { prev = { from: p.from }; if (p.tag) prev.tag = p.tag; if (p.ref) prev.ref = p.ref; if (p.at) prev.at = p.at; label = p.from + ' (revenită)'; }
+  }
+  return Object.assign({ from: label }, host ? { ref: host } : {}, Object.keys(tag).length ? { tag } : {}, land ? { land } : {}, at ? { at } : {}, fbc ? { fbc: true } : {}, app ? { app } : {}, prev ? { prev } : {});
+}
+
+// Her number was already a lead from a Meta form (or a Google lead form) before she booked or paid on the site: the form's
+// campaign is what brought her, even if she typed the site's address (George 5.12). The newest such lead in the last 60
+// days; null when none. Never throws.
+async function leadBefore(phone, readJSON) {
+  try {
+    const key = String(phone || '').replace(/\D/g, '').replace(/^(?:00)?40/, '0').slice(-9);
+    if (key.length < 9) return null;
+    const leads = (await readJSON('data/leads.json', [])) || [];
+    const since = Date.now() - 60 * 864e5;
+    let best = null;
+    for (const l of leads) {
+      if (String(l.phone || '').replace(/\D/g, '').slice(-9) !== key) continue;
+      for (const f of l.forms || []) {
+        const t = Date.parse(f.sentAt || f.at || '') || Date.parse(l.createdAt || '') || 0;
+        if (t < since || !(f.campaign || f.campaignId || f.leadgenId)) continue;
+        if (!best || t > best.t) best = { t, campaign: clip(String(f.campaign || ''), 120), campaignId: String(f.campaignId || ''), adId: String(f.adId || ''), form: clip(String(f.name || ''), 120) };
+      }
+    }
+    return best ? { at: new Date(best.t).toISOString(), campaign: best.campaign, campaignId: best.campaignId, adId: best.adId, form: best.form } : null;
+  } catch (e) { return null; }
+}
+// a source made sure (booking, payment): with no outside source of her own this visit, the Meta form she filled before is
+// what brought her; with one, it is kept beside it (lead), so the report can count both
+async function sourceSure(raw, cookie, ua, phone, readJSON) {
+  const s = sourceOf(raw, cookie, ua);
+  const lb = await leadBefore(phone, readJSON);
+  if (!lb) return s;
+  s.lead = lb;
+  if (s.from === 'Direct' || /mai devreme|\(revenită\)$/.test(s.from) && !/Reclamă/.test(s.from)) s.from = 'Reclamă Facebook/Instagram (formular, apoi site)';
+  return s;
 }
 // a source saved earlier, classified again with today's rules (the reports): it keeps everything sourceOf needs
-const sourceAgain = (s) => (s && typeof s === 'object' ? sourceOf(s, '', s.app) : null);
+const sourceAgain = (s) => {
+  if (!s || typeof s !== 'object') return null;
+  const r = sourceOf(s, '', s.app);
+  // the Meta form she filled before (sourceSure): kept, and its label when it was the reason
+  if (s.lead) { r.lead = s.lead; if (/formular, apoi site/.test(String(s.from || ''))) r.from = s.from; }
+  return r;
+};
 
-module.exports = { KEY, CITIES, DEFAULTS, CONSULT, clean, settings, openDay, soleCosmetician, sourceOf, sourceAgain, appOf, services, custom, freeOn, days, overbooked, capacity, roNow, toMin, hhmm, addDay, isDate, minutesOf, catOf, fold };
+module.exports = { KEY, CITIES, DEFAULTS, CONSULT, clean, settings, openDay, soleCosmetician, sourceOf, sourceSure, leadBefore, sourceAgain, appOf, services, custom, freeOn, days, overbooked, capacity, roNow, toMin, hhmm, addDay, isDate, minutesOf, catOf, fold };

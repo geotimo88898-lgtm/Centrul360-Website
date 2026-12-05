@@ -109,7 +109,7 @@ async function place(o) {
     ...(o.paid ? { paidOnSite: true } : {}),
     ...(o.deposit && o.deposit.rest > 0 ? { deposit: { paid: o.deposit.paid, total: o.deposit.total, rest: o.deposit.rest } } : {}),
     online: true, createdBy: 'site', createdAt: at, updatedAt: at,
-    src: B.sourceOf(o.src, o.cookie, o.ua), // where she came from: saved, not shown in the Calendar
+    src: await B.sourceSure(o.src, o.cookie, o.ua, phone, readJSON), // where she came from (and the Meta form she filled before, if any): saved, not shown in the Calendar
   };
   appts.push(entry);
   await writeJSON('data/appointments.json', appts);

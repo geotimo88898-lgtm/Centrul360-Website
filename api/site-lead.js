@@ -93,7 +93,7 @@ module.exports = async (req, res) => {
   if (!city) { res.status(400).json({ error: 'missing_city' }); return; }
   // where she came from this visit (the page's window.C360Src, c360-book.js): saved on the lead, never shown
   const B = require('./_lib/booking');
-  const from = B.sourceOf(b.src, req.headers.cookie, req.headers['user-agent']);
+  const from = await B.sourceSure(b.src, req.headers.cookie, req.headers['user-agent'], phone, require('./_lib/store').readJSON);
   if (!(b.consimtamant_whatsapp === true || b.consimtamant_whatsapp === 'true' || b.consimtamant_whatsapp === 'on')) { res.status(400).json({ error: 'missing_consent' }); return; }
 
   // the lead filter on the site: its own path (the same as a Facebook lead filter lead's, but from the site)

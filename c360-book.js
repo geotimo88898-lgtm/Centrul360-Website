@@ -38,9 +38,23 @@
     if (!kept || ref || Object.keys(tag).length) { kept = now; try { sessionStorage.setItem('c360-src', JSON.stringify(now)); } catch (e) { /* private mode */ } }
     return kept;
   })();
+  // Her last arrival from outside in the past 30 days (George 5.12: „100% clar de unde vine fiecare programare”): a visit
+  // that came by an ad or a link is kept, so when she comes back days later by typing the address, the booking still says
+  // what brought her. Only with the cookies accepted (the bar's c360_consent); without, the visit's source alone, as before.
+  const consented = () => { try { const c = JSON.parse(localStorage.getItem('c360_consent') || 'null'); return !!c && c.v === 'y'; } catch (e) { return false; } };
+  const touch = () => {
+    if (!consented()) return null;
+    let prev = null;
+    try { prev = JSON.parse(localStorage.getItem('c360-touch') || 'null'); } catch (e) { /* private mode */ }
+    if (prev && !(Date.now() - Date.parse(prev.at) < 30 * 864e5)) prev = null;
+    if (SRC.ref || Object.keys(SRC.tag || {}).length) { try { localStorage.setItem('c360-touch', JSON.stringify(SRC)); } catch (e) { /* private mode */ } return null; }
+    return prev;
+  };
+  touch();
   // the same, for every other form of the site (the payment, the lead filter, the gift form): one helper, so a booking, a
   // payment and a lead all say where she came from the same way (api/_lib/booking.js sourceOf on the server)
-  if (!window.C360Src) window.C360Src = () => SRC;
+  const srcNow = () => { const prev = touch(); return prev ? Object.assign({}, SRC, { prev }) : SRC; };
+  if (!window.C360Src) window.C360Src = srcNow;
   // Pay online with 10% off (the owner, 22.11): before „Programează-mă” an offer can be paid online now, the whole
   // offer at 10% less (on top of the Black Friday price), or booked and paid at the clinic at the full price, as before.
   // The payment itself (myPOS) is not ready: startOnlinePay() below is where it plugs in. ON only on the /v2/ preview
@@ -557,7 +571,7 @@
       '<p class="bk-when">' + esc(niceDay(S.date).replace(/^./, (c) => c.toUpperCase())) + ', ora ' + esc(S.time) + '<small>' + esc((S.service || {}).title || '') + ' · Centrul360 ' + esc(S.city) + '</small></p>' +
       '<div data-bk-checkout></div>';
   }
-  const holdBody = () => ({ hold: true, city: S.city, service: S.svc, label: S.svc === 'custom' ? S.label : '', treatment: S.svc === 'custom' && S.pick ? S.pick.treatment || '' : '', date: S.date, time: S.time, page: PAGE, src: SRC, adc: window.C360_CONSENT === true ? 1 : 0 });
+  const holdBody = () => ({ hold: true, city: S.city, service: S.svc, label: S.svc === 'custom' ? S.label : '', treatment: S.svc === 'custom' && S.pick ? S.pick.treatment || '' : '', date: S.date, time: S.time, page: PAGE, src: srcNow(), adc: window.C360_CONSENT === true ? 1 : 0 });
   function releaseHold(beacon) {
     const h = S && S.hold;
     if (!h || S.paid) return;
@@ -697,7 +711,7 @@
     S.busy = true; S.err = ''; paint();
     // one id for this booking's Schedule: the portal gets it (Conversions API) and the pixel too, so Meta counts it once
     const eid = 'bk.' + Date.now().toString(36) + '.' + Math.random().toString(36).slice(2, 10);
-    const booking = { city: S.city, service: S.svc, label: S.svc === 'custom' ? S.label : '', date: S.date, time: S.time, name: S.name, phone: S.phone, consent: true, page: PAGE, src: SRC, event_id: window.C360_CONSENT === true ? eid : '', adc: window.C360_CONSENT === true ? 1 : 0 };
+    const booking = { city: S.city, service: S.svc, label: S.svc === 'custom' ? S.label : '', date: S.date, time: S.time, name: S.name, phone: S.phone, consent: true, page: PAGE, src: srcNow(), event_id: window.C360_CONSENT === true ? eid : '', adc: window.C360_CONSENT === true ? 1 : 0 };
     if (payable() && S.pay === 'clinic') booking.pay = 'clinic';
     if (S.svc === 'custom' && S.pick && S.pick.treatment) booking.treatment = S.pick.treatment;
     (payOnline() && !S.embed ? startOnlinePay({ offer: S.service, amount: payAmount(S.service.price), booking }) : book(booking)).then(({ r, d }) => {

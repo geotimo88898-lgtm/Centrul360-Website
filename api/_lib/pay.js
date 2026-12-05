@@ -496,7 +496,7 @@ async function createOrder({ kind, ref, input, host, track }) {
     // the package after the payment (api/_lib/shop.js upQuote): what it moves to and the credit it takes, kept for its handler
     ...(kind === 'upgrade' && q.upgrade ? { upgrade: q.upgrade } : {}),
     // where she came from (the page's first touch of the visit, c360-pay.js): saved for the reports, never shown
-    ...(kind === 'test' ? {} : { src: input && input.srcKeep && typeof input.srcKeep === 'object' ? input.srcKeep : sourceOf(input && input.src && typeof input.src === 'object' ? input.src : q.src, (input && input.cookie) || q.cookie, (input && input.ua) || q.app) }),
+    ...(kind === 'test' ? {} : { src: input && input.srcKeep && typeof input.srcKeep === 'object' ? input.srcKeep : await require('./booking').sourceSure(input && input.src && typeof input.src === 'object' ? input.src : q.src, (input && input.cookie) || q.cookie, (input && input.ua) || q.app, phone, readJSON) }),
   };
   await Promise.all([
     writeJSON(docOf(id), o, { quiet: true }),
