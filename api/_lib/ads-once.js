@@ -1743,6 +1743,28 @@ const GADS_UP_0512 = gx('gads-up-2026-12-05', 'George 5.12: Google aduce vânză
   { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16149672157', amountMicros: '100000000' }, updateMask: 'amount_micros' } },
   { campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/24599056459', targetSpend: { cpcBidCeilingMicros: '6000000' } }, updateMask: 'target_spend.cpc_bid_ceiling_micros' } },
 ]);
+// George 5.12 („fă-le mai bune astfel încât să meargă”): the local search ads have a good CTR (~8%) and CPC (~3,6 lei) but too
+// few people see them (TM 130 impressions in 7 days, AR almost none). More reach, the same ads: a wider area (TM 15 → 30 km, AR
+// 25 → 35 km), the people searching the city from outside it too (PRESENCE_OR_INTEREST), the core words also in broad match
+// and the missing searches (clinică estetică, lifting bărbie, lipoaspirație gușă, riduri); a few more negatives. Budgets as they are.
+const KW = (ag, text, matchType) => ({ adGroupCriterionOperation: { create: { adGroup: 'customers/{cid}/adGroups/' + ag, status: 'ENABLED', keyword: { text, matchType } } } });
+const PROX = (camp, lat, lng, km) => ({ campaignCriterionOperation: { create: { campaign: 'customers/{cid}/campaigns/' + camp, proximity: { geoPoint: { latitudeInMicroDegrees: lat, longitudeInMicroDegrees: lng }, radius: km, radiusUnits: 'KILOMETERS' } } } });
+const GADS_REACH_0512 = gx('gads-reach-2026-12-05', 'George 5.12: căutarea locală are CTR și CPC bune, dar o văd prea puțini: zonă mai mare (TM 30 km, AR 35 km), și cine caută orașul din afara lui, cuvinte noi (clinică estetică, lifting bărbie, lipoaspirație gușă, riduri) și cele de bază și în potrivire largă', [
+  { campaignCriterionOperation: { remove: 'customers/{cid}/campaignCriteria/24599056459~2512394192374' } },
+  PROX('24599056459', 45744386, 21244059, 30),
+  { campaignCriterionOperation: { remove: 'customers/{cid}/campaignCriteria/24593428316~2514974815918' } },
+  PROX('24593428316', 46182332, 21330247, 35),
+  ...['24599056459', '24593428316'].map((c) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + c, geoTargetTypeSetting: { positiveGeoTargetType: 'PRESENCE_OR_INTEREST', negativeGeoTargetType: 'PRESENCE' } }, updateMask: 'geo_target_type_setting.positive_geo_target_type' } })),
+  // Timișoara: HIFU gușă 199589594101, HIFU facial 200958365165, Liposonix 206223121561
+  KW('199589594101', 'hifu timisoara', 'BROAD'), KW('199589594101', 'hifu gusa timisoara', 'BROAD'), KW('199589594101', 'lifting barbie', 'PHRASE'), KW('199589594101', 'lipoaspiratie gusa', 'PHRASE'), KW('199589594101', 'liposuctie gusa', 'PHRASE'),
+  KW('200958365165', 'clinica estetica timisoara', 'PHRASE'), KW('200958365165', 'clinica estetica timisoara', 'BROAD'), KW('200958365165', 'tratament riduri timisoara', 'PHRASE'), KW('200958365165', 'riduri fara ace', 'PHRASE'), KW('200958365165', 'lifting facial timisoara', 'BROAD'),
+  KW('206223121561', 'liposonix timisoara', 'BROAD'), KW('206223121561', 'remodelare corporala timisoara', 'BROAD'), KW('206223121561', 'grasime localizata timisoara', 'PHRASE'),
+  // Arad: HIFU gușă 211058913308, HIFU facial 203054750616, Liposonix 211058913508
+  KW('211058913308', 'hifu gusa arad', 'BROAD'), KW('211058913308', 'lifting barbie', 'PHRASE'), KW('211058913308', 'lipoaspiratie gusa', 'PHRASE'), KW('211058913308', 'liposuctie gusa', 'PHRASE'),
+  KW('203054750616', 'clinica estetica arad', 'PHRASE'), KW('203054750616', 'clinica estetica arad', 'BROAD'), KW('203054750616', 'tratament riduri arad', 'PHRASE'), KW('203054750616', 'riduri fara ace', 'PHRASE'),
+  KW('211058913508', 'remodelare corporala arad', 'BROAD'), KW('211058913508', 'grasime localizata arad', 'PHRASE'),
+  ...['24599056459', '24593428316'].flatMap((c) => ['exercitii', 'exerciții', 'salon noa'].map((text) => ({ campaignCriterionOperation: { create: { campaign: 'customers/{cid}/campaigns/' + c, negative: true, keyword: { text, matchType: 'PHRASE' } } } }))),
+]);
 const GADS_AR_6 = gx('gads-ar-cpc6-2026-12-05', 'George 5.12: căutarea locală din Arad apare rar la 4 lei pe click, plafonul urcă la 6 lei (doar Arad)', [{ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/24593428316', targetSpend: { cpcBidCeilingMicros: '6000000' } }, updateMask: 'target_spend.cpc_bid_ceiling_micros' } }]);
 const GADS_NEG_LOCAL = gx('gads-neg-local-2026-12-04', 'Google Ads: căutarea locală TM și AR nu mai apare pe numele altor saloane (eva salon, lovely skin, epilux…) și pe căutări fără legătură', ['24599056459', '24593428316'].flatMap((c) => GADS_NEG_WORDS.map((text) => ({ campaignCriterionOperation: { create: { campaign: 'customers/{cid}/campaigns/' + c, negative: true, keyword: { text, matchType: 'PHRASE' } } } }))));
 const GADS_LOCAL = require('./gads-local').jobs();
@@ -1841,6 +1863,7 @@ const JOBS = [
   META_0512_PM,
   GADS_PROMO3,
   ELY_OFF_0512,
+  GADS_REACH_0512,
   FDS_CALD_OFF,
   FDS_STOP,
   B3_AR_HOLD,
