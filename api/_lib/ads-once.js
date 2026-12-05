@@ -1216,6 +1216,13 @@ const ely16 = (cur, price, old, img) => ({ id: 'elysion-16k-' + cur + '-2026-12-
 } });
 const ELY16_EUR = ely16('eur', '16.000 €', '23.000 €', 'elysion-u-16k-eur.jpg');
 const ELY16_LEI = ely16('lei', '85.600 lei', '123.040 lei', 'elysion-u-16k-lei.jpg');
+// the two 16.000 € campaigns in the feeds only (as · 3: in stories the question covered the price), then · 3 (18.900 €) off
+const FEED_ONLY = { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed'], instagram_positions: ['stream'] };
+const ELY16_FEEDS = { id: 'meta-ely16-feeds-2026-12-05', act: 'act_4502494523405059', why: 'Elysion 16.000 €: doar în feed; · 3 (18.900 €) oprită', actions: [
+  { campaignId: '120252311492410103', ofCampaign: true, name: 'C360 · Vânzare laser Elysion Pro U · formular · 4 · euro', why: 'doar feed', targeting: FEED_ONLY },
+  { campaignId: '120252311577770103', ofCampaign: true, name: 'C360 · Vânzare laser Elysion Pro U · formular · 4 · lei', why: 'doar feed', targeting: FEED_ONLY },
+  { campaignId: '120252301949820103', name: 'C360 · Vânzare laser Elysion Pro U · formular · 3', status: 'PAUSED', why: 'înlocuită de 16.000 € (George 5.12)' },
+] };
 const SITE_40K = { id: 'site-40k-slim-2026-12-03', why: 'George 3.12 („Publică-le așa”): 40K Slim, 3 video-uri × TM (70) și AR (50) lei/zi, pe site', site: {
   pixelId: '2276074362800484', goal: 'purchase', cta: 'LEARN_MORE', ages: [28, 60], urlTags: 'c360_ad={{ad.id}}',
   placements: ['fb_feed', 'ig_feed'],
@@ -1754,6 +1761,7 @@ const JOBS = [
   ELYSION_U2,
   ELY16_EUR,
   ELY16_LEI,
+  ELY16_FEEDS,
   ELYSION_U, // George 3.12 seara: „sunt foarte bune, poți să le postezi”
   FORM_LASER_TM,
   SITE_LASER_EL,
