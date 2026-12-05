@@ -1613,6 +1613,35 @@ const LEADS_SARB = { id: 'leads-sarb-2026-12-05', why: 'George 4.12: reclamele d
       "TIMIȘOARA! 📍 Căutăm 8 doamne care vor un abdomen mai plat, fără diete stricte. O singură ședință, înainte de Crăciun.\n\n✅ HIFU: ultrasunete focalizate, fără operație\n✅ Stai întinsă, apoi te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o ședință, la noi în clinică\n\nHIFU pe abdomen la 397 lei în loc de 620. ⭐ 4,9 pe Google.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
       ["CĂUTĂM 8 DOAMNE DIN TIMIȘOARA 👉", "HIFU ABDOMEN: 397 LEI ÎN LOC DE 620 ⏰💨", "O ȘEDINȚĂ, ÎNAINTE DE CRĂCIUN 👉"], '397 lei în loc de 620'),
   ] } };
+// George 5.12 („șterge ce nu merge pe meta și pune unele noi pe leaduri”): 5 new form campaigns from the ready statics
+// (creative machine, leads-0412), same shape as LEADS_SARB (one campaign = one ad set = one ad, 10 km, women 28-64, 50 lei/zi).
+// Arad had no HIFU gușă running (B3 Arad stays off): two there. Restart Arad gets its own form, tied to its offer.
+const SARB_Q_RESTART = sarbQ('Ce ai vrea să îmbunătățești cel mai mult? ❤️', ['Tenul obosit, fără strălucire', 'Porii și textura pielii', 'Hidratarea tenului', 'Nu sunt sigură, aș vrea o recomandare'],
+  'Ai mai făcut până acum un tratament facial?', ['Nu, ar fi prima dată', 'Da, am mai făcut', 'Fac des tratamente faciale']);
+const FORM_RESTART_AR = sarbForm('form-restart-ar-2026-12-05', 'Formular nou Tratament facial Restart 190, Arad', '2726705401061098', 'Restart 190 · Arad · formular', 'Arad', 'seed-facial-restart', SARB_Q_RESTART, 'Tratament facial Restart: 190 lei în loc de 300', 'restart-form-ar');
+const LEADS_0512 = { id: 'leads-new-2026-12-05', why: 'George 5.12: avem nevoie de leaduri. 5 reclame noi pe formular: HIFU gușă TM (caz 16), HIFU gușă Arad (2 variante), Liposonix TM (caz 05), Restart Arad (caz 11), 50 lei/zi fiecare', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    sarbCamp("C360 · TM · HIFU G · formular · caz 16 alb", "Timișoara", '1649159630586598', "leads-01-tm.jpg",
+      "TIMIȘOARA! 📍 Căutăm 8 doamne din Timișoara care doresc o bărbie mai definită, fără operație.\n\nPoza e reală: aceeași clientă, înainte și după o singură ședință de HIFU gușă, la noi în clinică.\n🔥 Fără ace\n🔥 Te întorci la treabă în aceeași zi\n🔥 4,9 pe Google\n\nHIFU gușă la 190 LEI în loc de 290 LEI, în Timișoara.\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 👉", "CĂUTĂM 8 DOAMNE DIN TIMIȘOARA ⏰", "VEZI DACĂ E PENTRU TINE 👉"], '190 lei în loc de 290'),
+    sarbCamp("C360 · AR · HIFU G · formular · model negru", "Arad", '2726705401061098', "leads-02-ar.jpg",
+      "ARAD! 📍 Căutăm 8 doamne din Arad care doresc să scape de gușă, fără operație.\n\nBărbie și gât mai definite, într-o singură ședință.\n🔥 Fără ace\n🔥 Te întorci la treabă în aceeași zi\n🔥 5,0 pe Google\n\nHIFU gușă la 190 LEI în loc de 290 LEI, în Arad.\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["HIFU GUȘĂ ÎN ARAD: 190 LEI 👉", "O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE ⏰", "VEZI DACĂ E PENTRU TINE 👉"], '190 lei în loc de 290'),
+    sarbCamp("C360 · AR · HIFU G · formular · caz 16 roșu", "Arad", '2726705401061098', "leads-03b-ar.jpg",
+      "ARAD! 📍 Căutăm 8 doamne din Arad care doresc o bărbie mai definită, fără operație.\n\nPoza e reală: aceeași clientă, înainte și după o singură ședință de HIFU gușă, la noi în clinică.\n🔥 Fără ace\n🔥 Te întorci la treabă în aceeași zi\n🔥 5,0 pe Google\n\nHIFU gușă la 190 LEI în loc de 290 LEI, în Arad.\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["HIFU GUȘĂ ÎN ARAD: 190 LEI 👉", "CĂUTĂM 8 DOAMNE DIN ARAD ⏰", "VEZI DACĂ E PENTRU TINE 👉"], '190 lei în loc de 290'),
+    sarbCamp("C360 · TM · Liposonix · formular · caz 05", "Timișoara", '1795626118195445', "leads-05-tm.jpg",
+      "TIMIȘOARA! 📍 Căutăm 10 doamne din Timișoara care doresc o talie și niște șolduri mai definite, fără diete stricte.\n\nLiposonix: ultrasunete focalizate pe grăsimea care nu pleacă nici cu sala. Stai întinsă, aparatul lucrează.\nPoza e reală: aceeași clientă, înainte și după o ședință de Liposonix pe șolduri, la noi în clinică.\n🔥 Plătești o zonă, primești două\n🔥 Fără efort\n🔥 Fără timp de recuperare\n\nLiposonix 2 zone la 640 LEI în loc de 1.280 LEI, în Timișoara.\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["PLĂTEȘTI O ZONĂ, PRIMEȘTI DOUĂ 👉", "LIPOSONIX: 640 LEI ÎN LOC DE 1.280 ⏰", "VEZI DACĂ E PENTRU TINE 👉"], '640 lei în loc de 1.280'),
+    sarbCamp("C360 · AR · Restart · formular · caz 11", "Arad", FORM_RESTART_AR.id, "leads-08-ar.jpg",
+      "ARAD! 📍 Căutăm 8 doamne din Arad care doresc un ten odihnit și luminos, fără ace.\n\nTratamentul facial Restart: curățare, hidratare și luminozitate, într-o singură vizită.\nPoza e reală: aceeași clientă, înainte și după o ședință, la noi în clinica din Arad.\n✨ Fără timp de recuperare\n✨ Rezultat vizibil imediat\n✨ 5,0 pe Google\n\nTratament facial Restart la 190 LEI în loc de 300 LEI, în Arad.\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["RESTART: 190 LEI ÎN LOC DE 300 👉", "TEN LUMINOS, O ȘEDINȚĂ ⏰", "VEZI DACĂ E PENTRU TINE 👉"], '190 lei în loc de 300'),
+  ] } };
+const META_0512_PM = { id: 'meta-weak-off-up-2026-12-05', act: 'act_4502494523405059', why: 'George 5.12: oprit ce nu aduce leaduri, mai mult buget pe ce aduce', actions: [
+  { campaignId: '120252311274770103', name: 'C360 · AR · HIFU gât · formular · Crăciun', status: 'PAUSED', why: '0 leaduri la 22 lei' },
+  { campaignId: '120252311277690103', name: 'C360 · TM · HIFU abdomen · formular · Crăciun', daily: 65, why: '3 leaduri la 9,6 lei' },
+] };
 // the AR laba gâștei form campaign (C360 · AR · HIFU Ochi 145 · formular, its budget as it is): 3 new pictures (31 alb, 32 roșu,
 // 33 negru) into its ad set; once all 3 are on Meta, its 3 old ads paused (pauseAfter: ad ids)
 const O145_AR_SWAP = { id: 'leads-o145-ar-swap-2026-12-05', why: 'Laba gâștei Arad (formular): 3 creative noi în setul care rulează, cele 3 vechi oprite după', site: {
@@ -1801,6 +1830,9 @@ const JOBS = [
   ELY_REAL,
   ELY_REAL_SET,
   O145_AR_BACK,
+  FORM_RESTART_AR,
+  LEADS_0512,
+  META_0512_PM,
   FDS_CALD_OFF,
   FDS_STOP,
   B3_AR_HOLD,
