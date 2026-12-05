@@ -412,10 +412,14 @@ async function books(days) {
   const out = {};
   for (const c of convos || []) for (const m of c.messages || []) if (m.appt && m.direction === 'out') (out[m.appt] = out[m.appt] || []).push({ at: m.timestamp || '', template: label(m.templateId), status: m.status || '', error: m.error ? String(m.error).slice(0, 160) : undefined });
   const scs = (sc && (sc.appts || sc.items || sc)) || {};
+  const runsDoc = await store2.readJSON('data/workflow-runs.json', { runs: [] }).catch(() => ({ runs: [] }));
+  const wfDoc = await store2.readJSON('data/workflows.json', {}).catch(() => ({}));
+  const wfName = (id) => (((wfDoc && wfDoc.workflows) || []).find((w) => w.id === id) || {}).name || id;
+  const runsOf = (id) => ((runsDoc && runsDoc.runs) || []).filter((r) => JSON.stringify(r).includes(id)).map((r) => ({ wf: wfName(r.wf), status: r.status, step: r.step != null ? r.step : r.pos, error: r.error || r.why || r.reason || undefined, at: r.updatedAt || r.createdAt, log: Array.isArray(r.log) ? r.log.slice(-4).map((x) => String(typeof x === 'string' ? x : JSON.stringify(x)).replace(/\+?\d[\d\s.-]{6,}\d/g, '…').slice(0, 200)) : undefined }));
   const rows = (appts || []).filter((a) => a && a.online && Date.parse(a.createdAt || 0) >= since).map((a) => ({
     id: String(a.id).slice(0, 8), createdAt: a.createdAt, date: a.date, time: a.time, city: a.location || a.city || '', status: a.status || '',
     pay: a.paidOnSite ? 'plătit online' : a.deposit ? 'avans' : a.pay || '', service: String(a.service || a.serviceName || '').slice(0, 80),
-    messages: out[a.id] || [], confirm: scs[a.id] || null }));
+    messages: out[a.id] || [], confirm: scs[a.id] || null, runs: runsOf(a.id) }));
   return { ok: true, days, rows };
 }
 
