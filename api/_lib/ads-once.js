@@ -2071,7 +2071,12 @@ const RESTART_OFF = { id: 'meta-restart-off-2026-12-06', act: 'act_4502494523405
   { campaignId: '120252321066120103', name: 'C360 · AR · Restart · formular · caz 11', status: 'PAUSED', why: 'cerut de George' },
   { campaignId: '120252332955370103', name: 'C360 · AR · Restart · video · camera · v2', status: 'PAUSED', why: 'cerut de George' },
 ] };
+// 6.12 ~20:00, regula de creștere: „caz 16 alb” 56 lei / 5 leaduri în 2 zile (~11 lei/lead), +30% pentru luni (recepția sună toată ziua)
+const SALON_0612C = { id: 'meta-salon-rules-2026-12-06c', act: 'act_4502494523405059', why: 'Creștere după regulă: caz 16 alb sub 12 lei/lead', actions: [
+  { campaignId: '120252320736310103', name: 'C360 · TM · HIFU G · formular · caz 16 alb', daily: 65, why: '~11 lei/lead pe 2 zile, +30%' },
+] };
 const JOBS = [
+  SALON_0612C,
   RESTART_OFF,
   SALON_0612B,
   VID_0612_OFF,
