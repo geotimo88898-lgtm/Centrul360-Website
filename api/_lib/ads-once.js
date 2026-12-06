@@ -3218,7 +3218,7 @@ async function run(opts) {
         } else {
           const b = await ads.budgetOf(cn, a.campaignId);
           if (b.error) { failed.push(short(a.name) + ': ' + b.error); console.error('ads-once:', a.campaignId, b.error); continue; }
-          const to = Math.max(10, Math.min(150, a.daily || Math.round(b.daily * a.factor)));
+          const to = Math.max(10, Math.min(a.max || 150, a.daily || Math.round(b.daily * a.factor))); // a.max: a budget the owner named above 150 (6.12: the laser, 250)
           if (same(b.daily, to)) { doc.log.push(Object.assign(base, { budgetId: b.id, from: b.daily, to, unchanged: true })); await save(); continue; }
           const r = await ads.act(cn, { action: 'budget', id: b.id, daily: to });
           if (r.error) { failed.push(short(a.name) + ': ' + r.error); console.error('ads-once:', a.campaignId, r.error); continue; }

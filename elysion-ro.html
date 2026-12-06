@@ -70,8 +70,6 @@ h1{ font-size:clamp(2.6rem,7vw,4.6rem); font-weight:800; letter-spacing:-.055em;
 .vid-grid{ display:grid; grid-template-columns:.8fr 1.2fr; gap:48px; align-items:center; }
 .vid{ position:relative; border-radius:28px; overflow:hidden; background:#000; aspect-ratio:9/16; max-height:78vh; margin:0 auto; width:100%; max-width:420px; }
 .vid video{ width:100%; height:100%; object-fit:cover; }
-.vid-sound{ position:absolute; right:14px; bottom:14px; width:44px; height:44px; border-radius:50%; border:0; background:rgba(255,255,255,.92); display:grid; place-items:center; cursor:pointer; }
-.vid-sound svg{ width:20px; height:20px; }
 
 /* specs */
 .specs{ margin-top:36px; display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
@@ -95,6 +93,7 @@ h1{ font-size:clamp(2.6rem,7vw,4.6rem); font-weight:800; letter-spacing:-.055em;
 .stat{ border-radius:22px; padding:24px; background:#16191e; }
 .stat b{ display:flex; align-items:center; gap:8px; font-size:clamp(2rem,4.6vw,2.8rem); font-weight:800; letter-spacing:-.05em; line-height:1; }
 .stat b svg{ width:26px; height:26px; color:var(--star); }
+.stat b.cui{ font-size:clamp(1.5rem,3.4vw,2rem); letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
 .stat span{ display:block; margin-top:10px; color:#a7adb7; font-size:15px; }
 .stat a{ color:#fff; font-weight:600; }
 .clinics{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
@@ -160,7 +159,7 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
     <ul class="perks">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><strong>Livrat și montat personal</strong> oriunde în țară, în 48 h</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><strong>Training personal gratuit</strong> în salonul tău</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><strong>Factură de la o firmă înregistrată</strong>, Centrul360 SRL</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span><strong>Factură de la o firmă înregistrată</strong>, Centrul360 SRL, CUI 52212146</span></li>
     </ul>
     <div class="cta-row">
       <a class="btn btn-dark" href="tel:+40750229867"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Sună-ne</a>
@@ -176,7 +175,6 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
 <section id="working" style="background:var(--soft)"><div class="wrap vid-grid">
   <div class="vid">
     <video id="vid" src="/brand_asset/elysion-eu/working.mp4" poster="/brand_asset/elysion-eu/working-poster.webp" autoplay muted loop playsinline preload="auto" aria-label="Elysion Pro U funcționând în clinica noastră"></video>
-    <button class="vid-sound" id="vid-sound" type="button" aria-label="Pornește sunetul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path id="vid-wave" d="M23 9l-6 6M17 9l6 6"/></svg></button>
   </div>
   <div>
     <h2>Filmat în clinica noastră, funcționând.</h2>
@@ -186,7 +184,7 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
 
 <section id="specs"><div class="wrap">
   <h2>Detalii tehnice</h2>
-  <p class="lead">Totul de mai jos e citit de pe aparat, de pe ecranul lui și din manual.</p>
+  <p class="lead">Datele exacte ale acestui aparat, luate de pe el, de pe ecran și din manual.</p>
   <div class="specs">
     <div class="spec"><small>Tehnologie</small><b>Laser cu diodă</b><p>Pentru epilare definitivă</p></div>
     <div class="spec"><small>Lungime de undă</small><b>810 nm</b><p>Scris pe manipul</p></div>
@@ -201,7 +199,7 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
 </div></section>
 
 <section id="photos" style="padding-top:0"><div class="wrap">
-  <h2>Poze reale, nimic retușat.</h2>
+  <h2>Poze reale cu exact acest aparat.</h2>
   <div class="gal">
     <figure class="big"><img src="/brand_asset/elysion-eu/2-aparat.webp" alt="Elysion Pro U în clinica noastră" width="1080" height="1350" loading="lazy"><figcaption>Laserul în clinica noastră</figcaption></figure>
     <figure><img src="/brand_asset/elysion-eu/3-manipul.webp" alt="Manipulul de 810 nm" width="1080" height="1350" loading="lazy"><figcaption>Manipul 810 nm</figcaption></figure>
@@ -217,7 +215,7 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
   <div class="stats">
     <div class="stat"><b>4,9<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z"/></svg></b><span>pe Google, din peste 360 de recenzii. <a href="https://www.google.com/maps/search/?api=1&amp;query=Centrul360%20Strada%20Bucegi%207%20Timisoara" target="_blank" rel="noopener">Citește-le</a></span></div>
     <div class="stat"><b>2</b><span>clinici, în Timișoara și Arad</span></div>
-    <div class="stat"><b>SRL</b><span>Centrul360 SRL, firmă înregistrată în România. Factură pentru toată suma.</span></div>
+    <div class="stat"><b class="cui">CUI 52212146</b><span>Centrul360 SRL, firmă înregistrată în România (județul Timiș). Factură pentru toată suma.</span></div>
   </div>
   <div class="clinics">
     <div class="clinic">
@@ -237,7 +235,7 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
   <div class="cta-row">
     <a class="btn btn-dark" href="tel:+40750229867"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+40 750 229 867</a>
   </div>
-  <p class="company">Centrul360 SRL · Timișoara și Arad · neplătitoare de TVA, prețul e final</p>
+  <p class="company">Centrul360 SRL · CUI 52212146 · Timișoara și Arad · neplătitoare de TVA, prețul e final</p>
 </div></section>
 </main>
 
@@ -264,18 +262,13 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
   el.addEventListener('pointermove', function (e) { move(e.clientX); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { el.addEventListener(n, function () { down = false; }); });
 
-  // the video: always playing, muted; the button turns the sound on
-  var v = document.getElementById('vid'), b = document.getElementById('vid-sound'), w = document.getElementById('vid-wave');
+  // the video: always playing, muted only, no sound button (the owner, 6.12)
+  var v = document.getElementById('vid');
   // plays from the start, without sound (the owner, 6.12); iOS needs muted set in code too
   v.muted = true; v.defaultMuted = true;
   var go = function () { var pr = v.play(); pr && pr.catch(function () {}); };
   go(); v.addEventListener('canplay', go, { once: true });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) go(); });
-  b.addEventListener('click', function () {
-    v.muted = !v.muted; if (!v.muted) { var pr = v.play(); pr && pr.catch(function () {}); }
-    w.setAttribute('d', v.muted ? 'M23 9l-6 6M17 9l6 6' : 'M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14');
-    b.setAttribute('aria-label', v.muted ? 'Pornește sunetul' : 'Oprește sunetul');
-  });
 })();
 </script>
 </body>
