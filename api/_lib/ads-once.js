@@ -1900,7 +1900,53 @@ const ELY_EU_GEO = { id: 'meta-ely-eu-geo-2026-12-06', act: 'act_450249452340505
       R('GR', ['East Macedonia and Thrace', 'Eastern Macedonia and Thrace', 'Anatoliki Makedonia kai Thraki', 'Macedonia de Est și Tracia'], ['Thrace', 'Macedonia']),
     ] } },
 ] };
+// 6.12 ~11:00, George („1. bun”): the two laser carousels again with a shorter form („More volume”, no review screen; the
+// country picked from a list, Romania without the city question); the first two go off once these are live
+const ELY_EU2 = { id: 'elysion-eu-2026-12-06-v2', why: 'George 6.12: laserul Elysion Pro U în toată UE, 16.500 €, carusel, formular în engleză, pagina /elysion la final, 250 lei/zi', b2b: {
+  interest: 'Vânzare laser Elysion Pro',
+  form: {
+    name: 'Elysion Pro U · Europe · EN · 16500 · v2', volume: true, locale: 'EN_US', privacyText: 'Privacy policy', button: 'Continue',
+    intro: { title: 'Elysion Pro U · €16,500', text: 'Medically certified laser by Cocoon Medical (Spain), used only 6 months. No VAT on top. Delivered and installed personally anywhere in the EU within 48 h, with free personal training included.' },
+    questions: [
+      { type: 'CUSTOM', key: 'country', label: 'In which country is your clinic / salon?', options: choices('country', ['Romania', 'Hungary', 'Austria', 'Germany', 'Czechia', 'Slovakia', 'Poland', 'Slovenia', 'Croatia', 'Bulgaria', 'Italy', 'Greece']) },
+      { type: 'CUSTOM', key: 'when', label: 'When would you like the laser?', options: choices('when', ['This week', 'Next week', 'Next month']) },
+      { type: 'FULL_NAME' }, { type: 'PHONE' },
+    ],
+    ending: { title: 'Thank you!', body: 'Your request is in. We\'ll contact you today.', button_type: 'VIEW_WEBSITE', button_text: 'See all details', website_url: 'https://www.centrul360.com/elysion' },
+  },
+  campaign: { name: 'C360 · Vânzare laser Elysion Pro U · Europa · carusel · €16,500 · v2', adsetName: 'UE · 25-60 · saloane · Advantage+ · 250 · v2', adName: 'Elysion Pro U · €16,500 · carusel EN · v2',
+    budget: 250, ages: [25, 60], countries: ['RO', 'HU', 'BG', 'AT', 'SK', 'SI', 'HR', 'CZ'], // George 6.12: EU only, at most 12 h by car from Timișoara
+    regionKeys: ['826', '837', '2998', '3004', '3001', '4135', '1846', '1860', '1857', '4169', '4171'], regionsOld: [{ country: 'DE', name: 'Bavaria' }, { country: 'DE', name: 'Saxony' }, { country: 'PL', name: 'Lesser Poland' }, { country: 'PL', name: 'Silesia' },
+      { country: 'PL', name: 'Subcarpathia' }, { country: 'PL', name: 'Masovia' }, { country: 'IT', name: 'Friuli-Venezia Giulia' }, { country: 'IT', name: 'Veneto' },
+      { country: 'IT', name: 'Trentino' }, { country: 'GR', name: 'Central Macedonia' }, { country: 'GR', name: 'Eastern Macedonia and Thrace' }],
+    cta: 'LEARN_MORE', text: ELY_EU_TEXT, image: 'ely-eu-1b.jpg',
+    carousel: [{ image: 'ely-eu-1b.jpg', headline: 'Elysion Pro U · €16,500, no VAT' }, { image: 'ely-eu-2.jpg', headline: 'Used only 6 months' }, { image: 'ely-eu-3.jpg', headline: '810 nm medical diode laser' },
+      { image: 'ely-eu-4.jpg', headline: 'Counters visible on screen' }, { image: 'ely-eu-5.jpg', headline: 'Working in our clinic' }, { image: 'ely-eu-6.jpg', headline: 'Manuals and glasses included' }],
+    headlines: ['Elysion Pro U · €16,500, no VAT'], description: 'Delivered and installed in 48 h',
+    interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
+} };
+const ELY_RO2 = { id: 'elysion-ro-2026-12-06-v2', why: 'George 6.12: laserul Elysion Pro U doar în România, 88.300 lei (16.500 € la cursul BNR de 5,3489, rotunjit), același carusel și formular, în română, 250 lei/zi', b2b: {
+  interest: 'Vânzare laser Elysion Pro',
+  form: {
+    name: 'Elysion Pro U · România · RO · 88300 lei · v2', volume: true, locale: 'RO_RO', privacyText: 'Politica de confidențialitate', button: 'Continuă', country: 'RO',
+    intro: { title: 'Elysion Pro U · 88.300 lei', text: 'Laser certificat medical, Cocoon Medical (Spania), folosit doar 6 luni. Fără TVA. Livrat și montat personal oriunde în țară în 48 h, cu training personal gratuit inclus.' },
+    questions: [
+      { type: 'CUSTOM', key: 'cand', label: 'Când ai vrea laserul?', options: choices('cand', ['Săptămâna asta', 'Săptămâna viitoare', 'Luna viitoare']) },
+      { type: 'FULL_NAME' }, { type: 'PHONE' },
+    ],
+    ending: { title: 'Mulțumim!', body: 'Cererea ta a ajuns la noi. Te contactăm azi.', button_type: 'VIEW_WEBSITE', button_text: 'Vezi toate detaliile', website_url: 'https://www.centrul360.com/elysion-ro' },
+  },
+  campaign: { name: 'C360 · Vânzare laser Elysion Pro U · România · carusel · 88.300 lei · v2', adsetName: 'România · 25-60 · saloane · Advantage+ · v2', adName: 'Elysion Pro U · 88.300 lei · carusel · v2',
+    budget: 250, ages: [25, 60], countries: ['RO'], // George 6.12: „250 pe RO și 250 pe internațional”
+    cta: 'LEARN_MORE', text: ELY_RO_TEXT, image: 'ely-ro-1-lei2.jpg',
+    carousel: [{ image: 'ely-ro-1-lei2.jpg', headline: 'Elysion Pro U · 88.300 lei, fără TVA' }, { image: 'ely-eu-2.jpg', headline: 'Folosit doar 6 luni' }, { image: 'ely-eu-3.jpg', headline: 'Laser medical cu diodă 810 nm' },
+      { image: 'ely-eu-4.jpg', headline: 'Contoarele se văd pe ecran' }, { image: 'ely-eu-5.jpg', headline: 'Funcționează în clinica noastră' }, { image: 'ely-eu-6.jpg', headline: 'Manuale și ochelari incluși' }],
+    headlines: ['Elysion Pro U · 88.300 lei, fără TVA'], description: 'Livrat și montat în 48 h',
+    interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
+} };
 const JOBS = [
+  ELY_EU2,
+  ELY_RO2,
   ELY_EU_GEO,
   ELY_OLD_OFF,
   ELY_EU,
@@ -3041,7 +3087,7 @@ function b2bFormParams(f, v) {
     name: f.name, locale: f.locale || 'RO_RO', questions: f.questions,
     privacy_policy: { url: 'https://www.centrul360.com/politica-de-confidentialitate', link_text: f.privacyText || 'Politica de confidențialitate' },
     follow_up_action_url: 'https://www.centrul360.com', block_display_for_non_targeted_viewer: true,
-    is_optimized_for_quality: true, // „Higher intent”: a review screen before sending
+    is_optimized_for_quality: f.volume ? false : true, // „Higher intent”: a review screen before sending; f.volume (6.12, George: „1. bun”): „More volume”, no review screen
     context_card: v >= 1 ? { title: f.intro.title, style: 'LIST_STYLE', content: sentences, button_text: f.button || 'Continuă' } : { title: f.intro.title, style: 'PARAGRAPH_STYLE', content: [f.intro.text], button_text: f.button || 'Continuă' },
     thank_you_page: Object.assign({}, f.ending, { country_code: f.country || 'RO' }, v >= 2 ? { title: String(f.ending.title).replace(/[^\p{L}\p{N} .,!?]/gu, '').trim() } : {}),
   };
@@ -3077,7 +3123,8 @@ async function b2bHints(conn, interests, behaviors) {
 // age as a control, 25-60 as its suggestion); 2 the youngest age alone; 3 as 1 without the hints
 function b2bTargeting(c, hints, v) {
   const geo = { countries: c.countries || ['RO'], location_types: ['home', 'recent'] }; // c.countries: e.g. the EU (6.12, the laser for salons in Europe)
-  if (hints.regions && hints.regions.length) geo.regions = hints.regions.map((r) => ({ key: r.key })); // c.regions: parts of other countries (within 12 h by car)
+  if (c.regionKeys && c.regionKeys.length) geo.regions = c.regionKeys.map((key) => ({ key: String(key) })); // Meta's own keys, already checked (6.12)
+  else if (hints.regions && hints.regions.length) geo.regions = hints.regions.map((r) => ({ key: r.key })); // c.regions: parts of other countries (within 12 h by car)
   const t = { geo_locations: geo, age_min: c.ages[0], targeting_automation: { advantage_audience: 1 } };
   if (v === 0) t.age_max = c.ages[1];
   if (v === 1 || v === 3) { t.age_max = 65; t.age_range = [c.ages[0], c.ages[1]]; }
