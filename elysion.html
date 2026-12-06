@@ -106,12 +106,6 @@ h1{ font-size:clamp(2.6rem,7vw,4.6rem); font-weight:800; letter-spacing:-.055em;
 .clinic p{ color:#a7adb7; font-size:15px; margin-top:4px; }
 .clinic a{ display:inline-block; margin-top:10px; color:#fff; font-weight:600; font-size:15px; }
 
-.andrea{ display:grid; grid-template-columns:.8fr 1.2fr; gap:40px; align-items:center; }
-.andrea img{ border-radius:28px; width:100%; height:auto; aspect-ratio:1/1; object-fit:cover; }
-.andrea h2 em{ font-style:normal; color:var(--blue); }
-.role{ display:inline-block; margin-top:12px; padding:6px 12px; border-radius:999px; background:var(--soft); font-weight:600; font-size:15px; color:var(--ink2); }
-blockquote{ margin-top:22px; font-size:clamp(1.15rem,2.2vw,1.35rem); line-height:1.5; color:var(--ink2); font-weight:500; letter-spacing:-.01em; }
-blockquote cite{ display:block; margin-top:12px; font-style:normal; font-size:15px; color:var(--mute); }
 
 /* contact */
 .contact{ text-align:center; }
@@ -126,13 +120,12 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
 @media (max-width:860px){
   section{ padding:56px 0; }
   .hero{ padding:24px 0 8px; }
-  .hero-grid,.vid-grid,.andrea{ grid-template-columns:1fr; gap:28px; }
+  .hero-grid,.vid-grid{ grid-template-columns:1fr; gap:28px; }
   .hero-grid .spin{ order:-1; }
   .specs{ grid-template-columns:1fr 1fr; }
   .gal{ grid-template-columns:1fr 1fr; }
   .stats{ grid-template-columns:1fr; }
   .clinics{ grid-template-columns:1fr; }
-  .andrea img{ max-width:360px; }
   .top .call span{ display:none; }
   .top .call{ padding:10px 12px; }
   .dock{ display:block; position:fixed; left:16px; right:16px; bottom:calc(14px + env(safe-area-inset-bottom)); z-index:30; }
@@ -235,15 +228,6 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
       <div class="ph"><img src="/brand_asset/loc-arad-sala.webp" alt="Centrul360 Arad, treatment room" width="1200" height="1600" loading="lazy"><img src="/brand_asset/loc-arad.webp" alt="Centrul360 Arad, hallway" width="900" height="750" loading="lazy"></div>
       <div class="t"><h3>Arad</h3><p>Str. Ioan Alexandru 16-18, Arad, Romania</p><a href="https://www.google.com/maps/search/?api=1&amp;query=Centrul360%20Strada%20Ioan%20Alexandru%2016-18%20Arad" target="_blank" rel="noopener">Open in Google Maps</a></div>
     </div>
-  </div>
-</div></section>
-
-<section id="andrea"><div class="wrap andrea">
-  <img src="/brand_asset/echipa/andrea-portret.webp" alt="Andrea, Centrul360" width="800" height="800" loading="lazy">
-  <div>
-    <h2>Meet <em>Andrea.</em></h2>
-    <span class="role">Non-invasive medical aesthetics specialist</span>
-    <blockquote>“We believe real beauty isn't forced. It's cared for. That's why we listen to what each client wants and recommend only what truly suits them.”<cite>Andrea, Centrul360</cite></blockquote>
   </div>
 </div></section>
 
