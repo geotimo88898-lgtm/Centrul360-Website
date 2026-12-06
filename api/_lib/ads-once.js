@@ -1811,6 +1811,35 @@ const GADS_AFTER = Object.keys(GX.PMAX).map((j) => gx(j.replace(GX.DAY, 'after-b
 // Demand Gen ad paused, each after the job that made it
 const GADS_CARD_END = GX.CARD_END_JOBS().map((j) => gx(j.replace(GX.DAY, 'card-end-2026-12-24'), 'Google Ads: Cardul de Sărbători oprit cu o oră înainte să se termine vânzarea (' + j.replace(/^gads-|-2026-12-03$/g, '') + ')',
   GX.cardEndOps(j), { notBefore: GX.cardEndAt() }));
+// 6.12, George: the laser for salons in all the EU, in English: €16,500, no VAT on top (Centrul360 SRL is not a VAT payer),
+// delivered personally by George in 48 h. A carousel (the cleaned real photo with „Medically certified”, then 5 plain photos;
+// the counters stay visible), its own English form (country, salon, when); each lead gets George's WhatsApp template with
+// the video (api/_lib/fb-leads.js, the 'Aparate' number). 500 lei a day. Not in JOBS until George says „pornește”
+const EU27 = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
+const ELY_EU_TEXT = 'SALON & CLINIC OWNERS IN EUROPE 📍 Medically certified diode laser Elysion Pro U (Cocoon Medical, Spain): €16,500, no VAT on top.\n\n' +
+  '✅ Used only 6 months, in our own clinic\n✅ 810 nm, the gold standard for laser hair removal, all skin types\n✅ Pays for itself in ~30 full-body packages\n\n' +
+  '🚚 Delivered and installed personally by the owner, anywhere in the EU, within 48 h. Training included.\n\n' +
+  'One unit only. Answer 3 quick questions and George sends you a video of the laser working on WhatsApp.';
+const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion Pro U în toată UE, 16.500 €, carusel, formular în engleză, WhatsApp cu video, 500 lei/zi', b2b: {
+  interest: 'Vânzare laser Elysion Pro',
+  form: {
+    name: 'Elysion Pro U · Europe · EN · 16500', locale: 'EN_US', privacyText: 'Privacy policy', button: 'Continue',
+    intro: { title: 'Elysion Pro U · €16,500', text: 'Medically certified laser by Cocoon Medical (Spain), used only 6 months. No VAT on top. Delivered and installed personally anywhere in the EU within 48 h. Answer 3 questions and George sends you a video of the laser on WhatsApp.' },
+    questions: [
+      { type: 'CUSTOM', key: 'country', label: 'In which country is your salon?' },
+      { type: 'COMPANY_NAME' },
+      { type: 'CUSTOM', key: 'when', label: 'When would you like the laser?', options: choices('when', ['This month', 'In 1-3 months', 'Just looking']) },
+      { type: 'FULL_NAME' }, { type: 'PHONE' },
+    ],
+    ending: { title: 'Thank you!', body: 'George will message you on WhatsApp in a minute with a video of the laser working.', button_type: 'VIEW_WEBSITE', button_text: 'Visit our clinic', website_url: 'https://www.centrul360.com' },
+  },
+  campaign: { name: 'C360 · Vânzare laser Elysion Pro U · Europa · formular · EN', adsetName: 'UE · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · €16,500 · carusel',
+    budget: 500, ages: [25, 60], countries: EU27, cta: 'LEARN_MORE', text: ELY_EU_TEXT, image: 'ely-eu-1.jpg',
+    carousel: [{ image: 'ely-eu-1.jpg', headline: 'Elysion Pro U · €16,500' }, { image: 'ely-eu-2.jpg', headline: 'Used only 6 months' }, { image: 'ely-eu-3.jpg', headline: '810 nm handpiece' },
+      { image: 'ely-eu-4.jpg', headline: 'Screen and counters' }, { image: 'ely-eu-5.jpg', headline: 'In our clinic' }, { image: 'ely-eu-6.jpg', headline: 'Manuals and glasses included' }],
+    headlines: ['Elysion Pro U · €16,500'], description: 'Delivered in 48 h, anywhere in the EU',
+    interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
+} };
 const JOBS = [
   GADS_IMG_EPIL,
   GADS_IMG_CORP,
@@ -2939,12 +2968,12 @@ async function siteSummary() {
 function b2bFormParams(f, v) {
   const sentences = String(f.intro.text).split(/(?<=\.)\s+/).filter(Boolean).slice(0, 5);
   const p = {
-    name: f.name, locale: 'RO_RO', questions: f.questions,
-    privacy_policy: { url: 'https://www.centrul360.com/politica-de-confidentialitate', link_text: 'Politica de confidențialitate' },
+    name: f.name, locale: f.locale || 'RO_RO', questions: f.questions,
+    privacy_policy: { url: 'https://www.centrul360.com/politica-de-confidentialitate', link_text: f.privacyText || 'Politica de confidențialitate' },
     follow_up_action_url: 'https://www.centrul360.com', block_display_for_non_targeted_viewer: true,
     is_optimized_for_quality: true, // „Higher intent”: a review screen before sending
-    context_card: v >= 1 ? { title: f.intro.title, style: 'LIST_STYLE', content: sentences, button_text: 'Continuă' } : { title: f.intro.title, style: 'PARAGRAPH_STYLE', content: [f.intro.text], button_text: 'Continuă' },
-    thank_you_page: Object.assign({}, f.ending, { country_code: 'RO' }, v >= 2 ? { title: String(f.ending.title).replace(/[^\p{L}\p{N} .,!?]/gu, '').trim() } : {}),
+    context_card: v >= 1 ? { title: f.intro.title, style: 'LIST_STYLE', content: sentences, button_text: f.button || 'Continuă' } : { title: f.intro.title, style: 'PARAGRAPH_STYLE', content: [f.intro.text], button_text: f.button || 'Continuă' },
+    thank_you_page: Object.assign({}, f.ending, { country_code: f.country || 'RO' }, v >= 2 ? { title: String(f.ending.title).replace(/[^\p{L}\p{N} .,!?]/gu, '').trim() } : {}),
   };
   return p;
 }
@@ -2977,7 +3006,7 @@ async function b2bHints(conn, interests, behaviors) {
 // placements named (Advantage+ placements). v: 0 the ages as asked; 1 Meta's way with Advantage+ audience (the youngest
 // age as a control, 25-60 as its suggestion); 2 the youngest age alone; 3 as 1 without the hints
 function b2bTargeting(c, hints, v) {
-  const t = { geo_locations: { countries: ['RO'], location_types: ['home', 'recent'] }, age_min: c.ages[0], targeting_automation: { advantage_audience: 1 } };
+  const t = { geo_locations: { countries: c.countries || ['RO'], location_types: ['home', 'recent'] }, age_min: c.ages[0], targeting_automation: { advantage_audience: 1 } }; // c.countries: e.g. the EU (6.12, the laser for salons in Europe)
   if (v === 0) t.age_max = c.ages[1];
   if (v === 1 || v === 3) { t.age_max = 65; t.age_range = [c.ages[0], c.ages[1]]; }
   const spec = {};
@@ -3912,6 +3941,30 @@ async function run(opts) {
           const same = have.ok ? (have.j.data || []).find((x) => x.name === c.adName) : null;
           if (same) st.adId = String(same.id);
           else {
+            // c.carousel (6.12, the laser for Europe): a carousel, each card its picture and title, every card to the same form
+            if (!st.creativeId && c.carousel) {
+              st.hashes = st.hashes || {};
+              let bad = '';
+              for (const card of c.carousel) {
+                if (st.hashes[card.image]) continue;
+                const pic = await sitePicture(card.image);
+                if (pic.error) { bad = card.image + ': ' + pic.error; break; }
+                const img = await ads.call('POST', '/' + act + '/adimages', tok, { bytes: pic.base64, name: card.image });
+                const imgs = (img.ok && img.j.images) || {};
+                const h = (imgs[Object.keys(imgs)[0]] || {}).hash || '';
+                if (!h) { bad = card.image + ': ' + words(img); break; }
+                st.hashes[card.image] = h; await save();
+              }
+              if (bad) { delete st.making; await fail('poza: ' + bad); continue; }
+              const cta = { type: c.cta, value: { lead_gen_form_id: st.formId } };
+              const spec = { page_id: conn.pageId, link_data: { link: 'https://fb.me/', message: c.text, multi_share_optimized: false, multi_share_end_card: false, call_to_action: cta,
+                child_attachments: c.carousel.map((card) => ({ image_hash: st.hashes[card.image], link: 'https://fb.me/', name: card.headline || c.headlines[0], description: c.description, call_to_action: cta })) } };
+              const ig = await ads.call('GET', '/' + conn.pageId, conn.pageAccessToken, { fields: 'instagram_business_account' });
+              if (ig.ok && ig.j.instagram_business_account) spec.instagram_user_id = ig.j.instagram_business_account.id;
+              const r = await ads.call('POST', '/' + act + '/adcreatives', tok, { name: c.adName, object_story_spec: spec });
+              if (!r.ok || !r.j.id) { delete st.making; await fail('reclama carusel: ' + words(r)); continue; }
+              st.creativeId = String(r.j.id); st.titles = c.carousel.length; await save();
+            }
             if (!st.creativeId) {
               if (!st.hash) {
                 const pic = await sitePicture(c.image);
