@@ -1981,16 +1981,16 @@ const ELY_RO3 = { id: 'elysion-ro-2026-12-06-v3', why: 'George 6.12: România cu
     headlines: ['Laser + 3 aparate · 94.900 lei'], description: 'GARANTAT primii 20 de clienți',
     interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
 } };
+// 6.12 ~14:20, George: „oprește tot ce ține de aparate … oprește aparatul acum”: every laser campaign off (the package and
+// anything still on), ELY_RO3 out of the list so nothing makes it again
+const ELY_ALL_OFF = { id: 'meta-ely-all-off-2026-12-06', act: 'act_4502494523405059', why: 'George: oprește tot ce ține de aparate', actions: [
+  { campaignId: '120252330711060103', name: 'C360 · Vânzare laser Elysion Pro U · România · pachet 4 aparate · 94.900 lei · 2', status: 'PAUSED', why: 'George: oprește aparatul' },
+  { campaignId: '120252330561280103', name: 'C360 · Vânzare laser Elysion Pro U · România · pachet 4 aparate · 94.900 lei', status: 'PAUSED', why: 'George: oprește aparatul' },
+  { campaignId: '120252328994380103', name: 'C360 · Vânzare laser Elysion Pro U · Europa · carusel · €16,500 · v2', status: 'PAUSED', why: 'George: oprește aparatul' },
+  { campaignId: '120252329074110103', name: 'C360 · Vânzare laser Elysion Pro U · România · carusel · 88.300 lei · v2', status: 'PAUSED', why: 'George: oprește aparatul' },
+] };
 const JOBS = [
-  ELY_RO3,
-  ELY_RO_OLD_OFF,
-  ELY_EU_OLD_OFF,
-  ELY_EU2,
-  ELY_RO2,
-  ELY_EU_GEO,
-  ELY_OLD_OFF,
-  ELY_EU,
-  ELY_RO,
+  ELY_ALL_OFF,
   GADS_IMG_EPIL,
   GADS_IMG_CORP,
   GADS_IMG_V2,
