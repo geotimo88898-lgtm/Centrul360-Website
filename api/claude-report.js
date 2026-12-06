@@ -294,7 +294,11 @@ async function creative(adId) {
     if ((!x.ok || !x.j.source) && conn.pageAccessToken) { const y = await A.call('GET', '/' + v, conn.pageAccessToken, { fields: 'source,length,picture' }); if (y.ok && y.j.source) x = y; }
     videos.push(x.ok ? { id: v, source: x.j.source || '', length: x.j.length || 0, picture: x.j.picture || '' } : { id: v, error: (x.j && x.j.error && x.j.error.message) || 'meta' });
   }
-  return { ok: true, name: r.j.name, campaign: camp, title: cr.title || vd.title || '', body: cr.body || vd.message || (oss.link_data || {}).message || '', image: cr.image_url || '', thumb: cr.thumbnail_url || vd.image_url || '', videos };
+  // a carousel's cards (6.12, the laser): each card's title, description, picture and where it leads, to check them as Meta has them
+  const ld = oss.link_data || {};
+  const cards = (ld.child_attachments || []).map((c) => ({ name: c.name || '', description: c.description || '', hash: c.image_hash || '', link: c.link || '', cta: (c.call_to_action || {}).type || '', form: ((c.call_to_action || {}).value || {}).lead_gen_form_id || '' }));
+  return { ok: true, name: r.j.name, campaign: camp, title: cr.title || vd.title || '', body: cr.body || vd.message || ld.message || '', image: cr.image_url || '', thumb: cr.thumbnail_url || vd.image_url || '', videos, cards,
+    cta: ((ld.call_to_action || {}).type) || '', form: (((ld.call_to_action || {}).value) || {}).lead_gen_form_id || '' };
 }
 
 // each ad of ours as women saw it and what they did after (30.11: the video ads are judged in their first hours, before
