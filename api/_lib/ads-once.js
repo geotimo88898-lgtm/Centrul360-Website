@@ -1880,7 +1880,28 @@ const ELY_OLD_OFF = { id: 'meta-ely-old-off-2026-12-06', act: 'act_4502494523405
   { campaignId: '120252311577770103', name: 'C360 · Vânzare laser Elysion Pro U · formular · 4 · lei', status: 'PAUSED', why: 'reclamă veche pentru laser (85.600 lei)' },
   { campaignId: '120252324860610103', name: 'C360 · Vânzare laser Elysion Pro U · Europa · formular · EN (prima variantă)', status: 'PAUSED', why: 'variantă de dinainte' },
 ] };
+// 6.12 noaptea: the EU carousel's audience as George set it (EU only, at most 12 h by car from Timișoara). The first resolution
+// of the region names took Saxony-Anhalt for Saxony (too far) and missed Bavaria, the 4 Polish voivodeships and the 2 Greek
+// regions: written again, each region by its exact names
+const R = (country, names, q) => ({ country, names, q: q || [names[0]] });
+const ELY_EU_GEO = { id: 'meta-ely-eu-geo-2026-12-06', act: 'act_4502494523405059', why: 'Elysion UE: regiunile corecte (fără Saxonia-Anhalt; cu Bavaria, Saxonia, Polonia de sud și est, nordul Greciei)', actions: [
+  { campaignId: '120252325361420103', ofCampaign: true, name: 'C360 · Vânzare laser Elysion Pro U · Europa · carusel · €16,500', why: 'regiunile UE la max 12 ore de Timișoara',
+    geoNames: { countries: ['RO', 'HU', 'BG', 'AT', 'SK', 'SI', 'HR', 'CZ'], regions: [
+      R('DE', ['Bavaria', 'Bayern', 'Free State of Bavaria'], ['Bavaria', 'Bayern']),
+      R('DE', ['Saxony', 'Sachsen', 'Free State of Saxony'], ['Saxony', 'Sachsen']),
+      R('PL', ['Lesser Poland Voivodeship', 'Lesser Poland', 'Malopolskie', 'Malopolska'], ['Lesser Poland', 'Malopolskie']),
+      R('PL', ['Silesian Voivodeship', 'Silesia', 'Slaskie'], ['Silesia', 'Slaskie']),
+      R('PL', ['Subcarpathian Voivodeship', 'Subcarpathia', 'Podkarpackie'], ['Subcarpathian', 'Podkarpackie']),
+      R('PL', ['Masovian Voivodeship', 'Masovia', 'Mazowieckie'], ['Masovian', 'Mazowieckie']),
+      R('IT', ['Friuli-Venezia Giulia', 'Friuli Venezia Giulia'], ['Friuli']),
+      R('IT', ['Veneto'], ['Veneto']),
+      R('IT', ['Trentino-Alto Adige', 'Trentino-South Tyrol', 'Trentino Alto Adige'], ['Trentino']),
+      R('GR', ['Central Macedonia', 'Kentriki Makedonia'], ['Macedonia', 'Makedonia']),
+      R('GR', ['East Macedonia and Thrace', 'Eastern Macedonia and Thrace', 'Anatoliki Makedonia kai Thraki'], ['Thrace', 'Macedonia']),
+    ] } },
+] };
 const JOBS = [
+  ELY_EU_GEO,
   ELY_OLD_OFF,
   ELY_EU,
   ELY_RO,
@@ -3192,6 +3213,30 @@ async function run(opts) {
           await AC.switched(a.campaignId, a.status).catch(() => {});
           doc.log.push(Object.assign(base, { status: a.status }));
           out.push(a.campaignId);
+        } else if (a.geoNames) {
+          // places named, resolved to Meta's keys here (6.12, the laser for Europe: the first resolution took Saxony-Anhalt
+          // for Saxony and missed Bavaria, Poland and Greece): a region is taken only when its name is one of the names
+          // given, word for word (diacritics and „Voivodeship” aside); one not found stops the change and is written down
+          // with what Meta offered, nothing half done
+          const fl = (x) => String(x || '').replace(/ł/g, 'l').replace(/Ł/g, 'L').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bvoivodeship\b|\bregion\b|\bstate of\b|\bfree\b/g, '').replace(/[^a-z]+/g, ' ').trim();
+          const geo = { countries: a.geoNames.countries, location_types: ['home', 'recent'], regions: [] }, miss = [];
+          for (const g of a.geoNames.regions) {
+            let hit = null; const offered = [];
+            for (const q of g.q) {
+              const r = await ads.call('GET', '/search', cn.userToken, { type: 'adgeolocation', location_types: JSON.stringify(['region']), q, country_code: g.country, limit: '25' });
+              const list = r.ok ? (r.j.data || []).filter((x) => x.country_code === g.country) : [];
+              list.forEach((x) => { if (!offered.includes(x.name)) offered.push(x.name); });
+              hit = list.find((x) => g.names.some((n) => fl(n) === fl(x.name)));
+              if (hit) break;
+            }
+            if (hit) { if (!geo.regions.some((x) => x.key === String(hit.key))) geo.regions.push({ key: String(hit.key), name: hit.name }); }
+            else miss.push(g.country + ' ' + g.names[0] + ' (Meta: ' + (offered.slice(0, 8).join(', ') || 'nimic') + ')');
+          }
+          if (miss.length) { failed.push(short(a.name) + ': regiuni negăsite: ' + miss.join('; ')); doc.log.push({ job: j.id, at: new Date().toISOString(), why: 'regiuni negăsite, nimic schimbat: ' + miss.join('; ') }); await save(); continue; }
+          a = Object.assign({}, a, { targeting: { geo_locations: { countries: geo.countries, location_types: geo.location_types, regions: geo.regions.map((x) => ({ key: x.key })) } }, regionsFound: geo.regions.map((x) => x.name + ' ' + x.key) });
+        }
+        if (a.status) {
+          // (unreachable: a status was handled above)
         } else if (a.targeting) {
           // a change to an ad set's audience (30.11: Meta's own widening of a retargeting switched off): the ad set's
           // audience as Meta keeps it, the given keys set on it, written back whole; only an ad set of ours
@@ -3949,7 +3994,8 @@ async function run(opts) {
         st.hints.regions = []; st.hints.regionsMissing = [];
         for (const g of c.regions) {
           const r = await ads.call('GET', '/search', conn.userToken, { type: 'adgeolocation', location_types: JSON.stringify(['region']), q: g.name, country_code: g.country, limit: '10' });
-          const hit = r.ok ? (r.j.data || []).find((x) => x.country_code === g.country && (fold(x.name) === fold(g.name) || fold(x.name).includes(fold(g.name)))) : null;
+          const sameC = r.ok ? (r.j.data || []).filter((x) => x.country_code === g.country) : []; // the exact name first (6.12: „Saxony” took Saxony-Anhalt)
+          const hit = sameC.find((x) => fold(x.name) === fold(g.name)) || sameC.find((x) => fold(x.name).startsWith(fold(g.name) + ' ') && !/-/.test(x.name.slice(g.name.length, g.name.length + 1)));
           if (hit) st.hints.regions.push({ key: String(hit.key), name: hit.name, country: g.country }); else st.hints.regionsMissing.push(g.country + ' ' + g.name);
         }
         await save();
