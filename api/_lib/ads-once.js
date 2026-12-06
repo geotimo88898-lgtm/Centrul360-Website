@@ -1816,10 +1816,10 @@ const GADS_CARD_END = GX.CARD_END_JOBS().map((j) => gx(j.replace(GX.DAY, 'card-e
 // the counters stay visible), its own English form (country, when, name, phone; George's edits 6.12), the leads go to Pipeline → Aparate and
 // George calls them; the form's „Thank you” opens /elysion (the sale's own page: trust and technical details). The first card says
 // „Salon / clinic owners” and „Get all the details” (it leads to the form, not WhatsApp). 500 lei a day. George 6.12: „și după pune-o”
-const ELY_EU_TEXT = 'SALON & CLINIC OWNERS IN EUROPE 📍 Medically certified diode laser Elysion Pro U (Cocoon Medical, Spain): €16,500, no VAT on top.\n\n' +
-  '✅ Used only 6 months, in our own clinic\n✅ 810 nm diode, the standard for laser hair removal, all skin types\n✅ Pays for itself in ~30 full-body packages\n\n' +
+const ELY_EU_TEXT = 'SALON & CLINIC OWNERS IN EUROPE 📍 Medically certified Elysion Pro U diode laser (Cocoon Medical, Spain): €16,500 instead of €23,000. No VAT on top.\n\n' +
+  '✅ Used only 6 months, in our own clinic\n✅ 810 nm diode, the standard for laser hair removal, all skin types\n✅ Pays for itself in ~30 full-body packages\n✅ Invoice from a registered company\n\n' +
   '🚚 Delivered and installed personally, anywhere in the EU, within 48 h. Free personal training included.\n\n' +
-  'One unit only. Leave your details and we\'ll contact you today.';
+  'One unit only. Tap “Learn more”, leave your details and we\'ll call you today.';
 const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion Pro U în toată UE, 16.500 €, carusel, formular în engleză, pagina /elysion la final, 250 lei/zi', b2b: {
   interest: 'Vânzare laser Elysion Pro',
   form: {
@@ -1846,10 +1846,10 @@ const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion
 // 6.12, George: „și după pune-o și doar pe România cu 100 lei, dar tradusă în română … formularul exact ăsta ca de pe internațional,
 // doar tradus”: the same carousel and form in Romanian, all of Romania, 100 lei a day; the first question asks the city (the
 // country is Romania); the „Mulțumim” button opens /elysion-ro (the page in Romanian). Leads to Pipeline → Aparate, George calls them
-const ELY_RO_TEXT = 'PROPRIETARI DE SALOANE ȘI CLINICI DIN ROMÂNIA 📍 Laser cu diodă Elysion Pro U, certificat medical (Cocoon Medical, Spania): 16.500 €, fără TVA.\n\n' +
-  '✅ Folosit doar 6 luni, în clinica noastră\n✅ Diodă 810 nm, standardul pentru epilare definitivă, toate tipurile de piele\n✅ Își scoate banii din ~30 de pachete full-body\n\n' +
+const ELY_RO_TEXT = 'PROPRIETARI DE SALOANE ȘI CLINICI DIN ROMÂNIA 📍 Laser cu diodă Elysion Pro U, certificat medical (Cocoon Medical, Spania): 16.500 € în loc de 23.000 €. Fără TVA.\n\n' +
+  '✅ Folosit doar 6 luni, în clinica noastră\n✅ Diodă 810 nm, standardul pentru epilare definitivă, toate tipurile de piele\n✅ Își scoate banii din ~30 de pachete full-body\n✅ Factură de la o firmă înregistrată\n\n' +
   '🚚 Livrat și montat personal, oriunde în țară, în 48 h. Training personal gratuit inclus.\n\n' +
-  'Un singur aparat. Lasă-ne datele și te contactăm azi.';
+  'Un singur aparat. Apasă „Află mai multe”, lasă-ne datele și te sunăm azi.';
 const ELY_RO = { id: 'elysion-ro-2026-12-06', why: 'George 6.12: laserul Elysion Pro U doar în România, 16.500 €, același carusel și formular, în română, 250 lei/zi', b2b: {
   interest: 'Vânzare laser Elysion Pro',
   form: {
