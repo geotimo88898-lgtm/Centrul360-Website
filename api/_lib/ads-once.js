@@ -1949,7 +1949,12 @@ const ELY_RO2 = { id: 'elysion-ro-2026-12-06-v2', why: 'George 6.12: laserul Ely
 const ELY_EU_OLD_OFF = { id: 'meta-ely-eu-old-off-2026-12-06', act: 'act_4502494523405059', why: 'Elysion UE: rămâne doar varianta cu formularul scurt', actions: [
   { campaignId: '120252325361420103', name: 'C360 · Vânzare laser Elysion Pro U · Europa · carusel · €16,500', status: 'PAUSED', why: 'înlocuită de v2 (formular scurt)' },
 ] };
+// 6.12 11:50: the Romanian carousel with the short form passed review (ACTIVE): the first one goes off
+const ELY_RO_OLD_OFF = { id: 'meta-ely-ro-old-off-2026-12-06', act: 'act_4502494523405059', why: 'Elysion România: rămâne doar varianta cu formularul scurt', actions: [
+  { campaignId: '120252324998530103', name: 'C360 · Vânzare laser Elysion Pro U · România · carusel · 88.300 lei', status: 'PAUSED', why: 'înlocuită de v2 (formular scurt)' },
+] };
 const JOBS = [
+  ELY_RO_OLD_OFF,
   ELY_EU_OLD_OFF,
   ELY_EU2,
   ELY_RO2,
