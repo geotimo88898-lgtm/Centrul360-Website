@@ -1813,32 +1813,32 @@ const GADS_CARD_END = GX.CARD_END_JOBS().map((j) => gx(j.replace(GX.DAY, 'card-e
   GX.cardEndOps(j), { notBefore: GX.cardEndAt() }));
 // 6.12, George: the laser for salons in all the EU, in English: €16,500, no VAT on top (Centrul360 SRL is not a VAT payer),
 // delivered personally by George in 48 h, only where he drives in at most 12 h (EU only). A carousel (the cleaned real photo with „Medically certified”, then 5 plain photos;
-// the counters stay visible), its own English form (country, salon, when); each lead gets George's WhatsApp template with
-// the video (api/_lib/fb-leads.js, the 'Aparate' number). 500 lei a day. Not in JOBS until George says „pornește”
+// the counters stay visible), its own English form (country, when, name, phone; George's edits 6.12), the leads go to Pipeline → Aparate and
+// George calls them; the form's „Thank you” opens /elysion (the sale's own page: trust and technical details). The first card says
+// „Salon / clinic owners” and „Get all the details” (it leads to the form, not WhatsApp). 500 lei a day. Not in JOBS until George says „pornește”
 const ELY_EU_TEXT = 'SALON & CLINIC OWNERS IN EUROPE 📍 Medically certified diode laser Elysion Pro U (Cocoon Medical, Spain): €16,500, no VAT on top.\n\n' +
-  '✅ Used only 6 months, in our own clinic\n✅ 810 nm, the gold standard for laser hair removal, all skin types\n✅ Pays for itself in ~30 full-body packages\n\n' +
-  '🚚 Delivered and installed personally by the owner, anywhere in the EU, within 48 h. Training included.\n\n' +
-  'One unit only. Answer 3 quick questions and George sends you a video of the laser working on WhatsApp.';
-const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion Pro U în toată UE, 16.500 €, carusel, formular în engleză, WhatsApp cu video, 500 lei/zi', b2b: {
+  '✅ Used only 6 months, in our own clinic\n✅ 810 nm diode, the standard for laser hair removal, all skin types\n✅ Pays for itself in ~30 full-body packages\n\n' +
+  '🚚 Delivered and installed personally, anywhere in the EU, within 48 h. Free personal training included.\n\n' +
+  'One unit only. Leave your details and we\'ll contact you today.';
+const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion Pro U în toată UE, 16.500 €, carusel, formular în engleză, pagina /elysion la final, 500 lei/zi', b2b: {
   interest: 'Vânzare laser Elysion Pro',
   form: {
     name: 'Elysion Pro U · Europe · EN · 16500', locale: 'EN_US', privacyText: 'Privacy policy', button: 'Continue',
-    intro: { title: 'Elysion Pro U · €16,500', text: 'Medically certified laser by Cocoon Medical (Spain), used only 6 months. No VAT on top. Delivered and installed personally anywhere in the EU within 48 h. Answer 3 questions and George sends you a video of the laser on WhatsApp.' },
+    intro: { title: 'Elysion Pro U · €16,500', text: 'Medically certified laser by Cocoon Medical (Spain), used only 6 months. No VAT on top. Delivered and installed personally anywhere in the EU within 48 h, with free personal training included.' },
     questions: [
-      { type: 'CUSTOM', key: 'country', label: 'In which country is your salon?' },
-      { type: 'COMPANY_NAME' },
-      { type: 'CUSTOM', key: 'when', label: 'When would you like the laser?', options: choices('when', ['This month', 'In 1-3 months', 'Just looking']) },
+      { type: 'CUSTOM', key: 'country', label: 'In which country is your clinic / salon?' },
+      { type: 'CUSTOM', key: 'when', label: 'When would you like the laser?', options: choices('when', ['This week', 'Next week', 'Next month']) },
       { type: 'FULL_NAME' }, { type: 'PHONE' },
     ],
-    ending: { title: 'Thank you!', body: 'George will message you on WhatsApp in a minute with a video of the laser working.', button_type: 'VIEW_WEBSITE', button_text: 'Visit our clinic', website_url: 'https://www.centrul360.com' },
+    ending: { title: 'Thank you!', body: 'Your request is in. We\'ll contact you today.', button_type: 'VIEW_WEBSITE', button_text: 'See all details', website_url: 'https://www.centrul360.com/elysion' },
   },
   campaign: { name: 'C360 · Vânzare laser Elysion Pro U · Europa · formular · EN', adsetName: 'UE · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · €16,500 · carusel',
     budget: 500, ages: [25, 60], countries: ['RO', 'HU', 'BG', 'AT', 'SK', 'SI', 'HR', 'CZ'], // George 6.12: EU only, at most 12 h by car from Timișoara
     regions: [{ country: 'DE', name: 'Bavaria' }, { country: 'DE', name: 'Saxony' }, { country: 'PL', name: 'Lesser Poland' }, { country: 'PL', name: 'Silesia' },
       { country: 'PL', name: 'Subcarpathia' }, { country: 'PL', name: 'Masovia' }, { country: 'IT', name: 'Friuli-Venezia Giulia' }, { country: 'IT', name: 'Veneto' },
       { country: 'IT', name: 'Trentino' }, { country: 'GR', name: 'Central Macedonia' }, { country: 'GR', name: 'Eastern Macedonia and Thrace' }],
-    cta: 'LEARN_MORE', text: ELY_EU_TEXT, image: 'aparate:ely-eu-1.jpg',
-    carousel: [{ image: 'aparate:ely-eu-1.jpg', headline: 'Elysion Pro U · €16,500' }, { image: 'aparate:ely-eu-2.jpg', headline: 'Used only 6 months' }, { image: 'aparate:ely-eu-3.jpg', headline: '810 nm handpiece' },
+    cta: 'LEARN_MORE', text: ELY_EU_TEXT, image: 'ely-eu-1b.jpg',
+    carousel: [{ image: 'ely-eu-1b.jpg', headline: 'Elysion Pro U · €16,500' }, { image: 'aparate:ely-eu-2.jpg', headline: 'Used only 6 months' }, { image: 'aparate:ely-eu-3.jpg', headline: '810 nm handpiece' },
       { image: 'aparate:ely-eu-4.jpg', headline: 'Screen and counters' }, { image: 'aparate:ely-eu-5.jpg', headline: 'In our clinic' }, { image: 'aparate:ely-eu-6.jpg', headline: 'Manuals and glasses included' }],
     headlines: ['Elysion Pro U · €16,500'], description: 'Delivered in 48 h, anywhere in the EU',
     interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
