@@ -2066,7 +2066,13 @@ const SALON_0612B = { id: 'meta-salon-rules-2026-12-06b', act: 'act_450249452340
   { campaignId: '120252320737770103', name: 'C360 · AR · HIFU G · formular · caz 16 roșu', status: 'PAUSED', why: '34 lei, 0 leaduri' },
   { campaignId: '120252320738820103', name: 'C360 · TM · Liposonix · formular · caz 05', status: 'PAUSED', why: '33 lei, 0 leaduri; Liposonix TM continuă în video-ul cu comutatorul' },
 ] };
+// 6.12 seara, George: „stinge reclamele la Restart și nu mai porni la Restart”
+const RESTART_OFF = { id: 'meta-restart-off-2026-12-06', act: 'act_4502494523405059', why: 'George: stinge reclamele la Restart, nu se mai pornesc', actions: [
+  { campaignId: '120252321066120103', name: 'C360 · AR · Restart · formular · caz 11', status: 'PAUSED', why: 'cerut de George' },
+  { campaignId: '120252332955370103', name: 'C360 · AR · Restart · video · camera · v2', status: 'PAUSED', why: 'cerut de George' },
+] };
 const JOBS = [
+  RESTART_OFF,
   SALON_0612B,
   VID_0612_OFF,
   LEADS_VID_0612B,
