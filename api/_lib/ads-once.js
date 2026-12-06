@@ -1823,7 +1823,7 @@ const ELY_EU_TEXT = 'SALON & CLINIC OWNERS IN EUROPE 📍 Medically certified di
 const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion Pro U în toată UE, 16.500 €, carusel, formular în engleză, pagina /elysion la final, 250 lei/zi', b2b: {
   interest: 'Vânzare laser Elysion Pro',
   form: {
-    name: 'Elysion Pro U · Europe · EN · 16500', locale: 'EN_US', privacyText: 'Privacy policy', button: 'Continue',
+    name: 'Elysion Pro U · Europe · EN · 16500 · 2', locale: 'EN_US', privacyText: 'Privacy policy', button: 'Continue',
     intro: { title: 'Elysion Pro U · €16,500', text: 'Medically certified laser by Cocoon Medical (Spain), used only 6 months. No VAT on top. Delivered and installed personally anywhere in the EU within 48 h, with free personal training included.' },
     questions: [
       { type: 'CUSTOM', key: 'country', label: 'In which country is your clinic / salon?' },
@@ -1838,9 +1838,9 @@ const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion
       { country: 'PL', name: 'Subcarpathia' }, { country: 'PL', name: 'Masovia' }, { country: 'IT', name: 'Friuli-Venezia Giulia' }, { country: 'IT', name: 'Veneto' },
       { country: 'IT', name: 'Trentino' }, { country: 'GR', name: 'Central Macedonia' }, { country: 'GR', name: 'Eastern Macedonia and Thrace' }],
     cta: 'LEARN_MORE', text: ELY_EU_TEXT, image: 'ely-eu-1b.jpg',
-    carousel: [{ image: 'ely-eu-1b.jpg', headline: 'Elysion Pro U · €16,500' }, { image: 'ely-eu-2.jpg', headline: 'Used only 6 months' }, { image: 'ely-eu-3.jpg', headline: '810 nm handpiece' },
-      { image: 'ely-eu-4.jpg', headline: 'Screen and counters' }, { image: 'ely-eu-5.jpg', headline: 'In our clinic' }, { image: 'ely-eu-6.jpg', headline: 'Manuals and glasses included' }],
-    headlines: ['Elysion Pro U · €16,500'], description: 'Delivered in 48 h, anywhere in the EU',
+    carousel: [{ image: 'ely-eu-1b.jpg', headline: 'Elysion Pro U · €16,500, no VAT' }, { image: 'ely-eu-2.jpg', headline: 'Used only 6 months' }, { image: 'ely-eu-3.jpg', headline: '810 nm medical diode laser' },
+      { image: 'ely-eu-4.jpg', headline: 'Counters visible on screen' }, { image: 'ely-eu-5.jpg', headline: 'Working in our clinic' }, { image: 'ely-eu-6.jpg', headline: 'Manuals and glasses included' }],
+    headlines: ['Elysion Pro U · €16,500, no VAT'], description: 'Delivered and installed in 48 h',
     interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
 } };
 // 6.12, George: „și după pune-o și doar pe România cu 100 lei, dar tradusă în română … formularul exact ăsta ca de pe internațional,
@@ -1853,7 +1853,7 @@ const ELY_RO_TEXT = 'PROPRIETARI DE SALOANE ȘI CLINICI DIN ROMÂNIA 📍 Laser 
 const ELY_RO = { id: 'elysion-ro-2026-12-06', why: 'George 6.12: laserul Elysion Pro U doar în România, 16.500 €, același carusel și formular, în română, 250 lei/zi', b2b: {
   interest: 'Vânzare laser Elysion Pro',
   form: {
-    name: 'Elysion Pro U · România · RO · 16500', locale: 'RO_RO', privacyText: 'Politica de confidențialitate', button: 'Continuă', country: 'RO',
+    name: 'Elysion Pro U · România · RO · 16500 · 2', locale: 'RO_RO', privacyText: 'Politica de confidențialitate', button: 'Continuă', country: 'RO',
     intro: { title: 'Elysion Pro U · 16.500 €', text: 'Laser certificat medical, Cocoon Medical (Spania), folosit doar 6 luni. Fără TVA. Livrat și montat personal oriunde în țară în 48 h, cu training personal gratuit inclus.' },
     questions: [
       { type: 'CUSTOM', key: 'oras', label: 'În ce oraș e clinica / salonul tău?' },
@@ -1865,9 +1865,9 @@ const ELY_RO = { id: 'elysion-ro-2026-12-06', why: 'George 6.12: laserul Elysion
   campaign: { name: 'C360 · Vânzare laser Elysion Pro U · România · carusel · 16.500 €', adsetName: 'România · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · 16.500 € · carusel',
     budget: 250, ages: [25, 60], countries: ['RO'], // George 6.12: „250 pe RO și 250 pe internațional”
     cta: 'LEARN_MORE', text: ELY_RO_TEXT, image: 'ely-ro-1.jpg',
-    carousel: [{ image: 'ely-ro-1.jpg', headline: 'Elysion Pro U · 16.500 €' }, { image: 'ely-eu-2.jpg', headline: 'Folosit doar 6 luni' }, { image: 'ely-eu-3.jpg', headline: 'Manipul 810 nm' },
-      { image: 'ely-eu-4.jpg', headline: 'Ecranul și contoarele' }, { image: 'ely-eu-5.jpg', headline: 'În clinica noastră' }, { image: 'ely-eu-6.jpg', headline: 'Manuale și ochelari incluși' }],
-    headlines: ['Elysion Pro U · 16.500 €'], description: 'Livrat în 48 h, oriunde în țară',
+    carousel: [{ image: 'ely-ro-1.jpg', headline: 'Elysion Pro U · 16.500 €, fără TVA' }, { image: 'ely-eu-2.jpg', headline: 'Folosit doar 6 luni' }, { image: 'ely-eu-3.jpg', headline: 'Laser medical cu diodă 810 nm' },
+      { image: 'ely-eu-4.jpg', headline: 'Contoarele se văd pe ecran' }, { image: 'ely-eu-5.jpg', headline: 'Funcționează în clinica noastră' }, { image: 'ely-eu-6.jpg', headline: 'Manuale și ochelari incluși' }],
+    headlines: ['Elysion Pro U · 16.500 €, fără TVA'], description: 'Livrat și montat în 48 h',
     interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
 } };
 const JOBS = [
