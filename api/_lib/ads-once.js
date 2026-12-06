@@ -1844,9 +1844,9 @@ const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion
     interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
 } };
 // 6.12, George: „și după pune-o și doar pe România cu 100 lei, dar tradusă în română … formularul exact ăsta ca de pe internațional,
-// doar tradus”; „uită-te la cursul BNR de azi … rotunjit la două zerouri”: 16.500 € × 5,3489 = 88.257 → 88.300 lei, 23.000 € → 123.000 lei): the same carousel and form in Romanian, all of Romania, 100 lei a day; the first question asks the city (the
+// doar tradus”; „uită-te la cursul BNR de azi … rotunjit la două zerouri”: 16.500 € × 5,3489 = 88.257 → 88.300 lei, the price before, 122.000 lei, George 6.12: „pune 122.000 lei, de la atâta e redus”): the same carousel and form in Romanian, all of Romania, 100 lei a day; the first question asks the city (the
 // country is Romania); the „Mulțumim” button opens /elysion-ro (the page in Romanian). Leads to Pipeline → Aparate, George calls them
-const ELY_RO_TEXT = 'PROPRIETARI DE SALOANE ȘI CLINICI DIN ROMÂNIA 📍 Laser cu diodă Elysion Pro U, certificat medical (Cocoon Medical, Spania): 88.300 lei în loc de 123.000 lei. Fără TVA.\n\n' +
+const ELY_RO_TEXT = 'PROPRIETARI DE SALOANE ȘI CLINICI DIN ROMÂNIA 📍 Laser cu diodă Elysion Pro U, certificat medical (Cocoon Medical, Spania): 88.300 lei în loc de 122.000 lei. Fără TVA.\n\n' +
   '✅ Folosit doar 6 luni, în clinica noastră\n✅ Diodă 810 nm, standardul pentru epilare definitivă, toate tipurile de piele\n✅ Își scoate banii din ~30 de pachete full-body\n✅ Factură de la o firmă înregistrată\n\n' +
   '🚚 Livrat și montat personal, oriunde în țară, în 48 h. Training personal gratuit inclus.\n\n' +
   'Un singur aparat. Apasă „Află mai multe”, lasă-ne datele și te sunăm azi.';
@@ -1864,13 +1864,23 @@ const ELY_RO = { id: 'elysion-ro-2026-12-06', why: 'George 6.12: laserul Elysion
   },
   campaign: { name: 'C360 · Vânzare laser Elysion Pro U · România · carusel · 88.300 lei', adsetName: 'România · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · 88.300 lei · carusel',
     budget: 250, ages: [25, 60], countries: ['RO'], // George 6.12: „250 pe RO și 250 pe internațional”
-    cta: 'LEARN_MORE', text: ELY_RO_TEXT, image: 'ely-ro-1-lei.jpg',
-    carousel: [{ image: 'ely-ro-1-lei.jpg', headline: 'Elysion Pro U · 88.300 lei, fără TVA' }, { image: 'ely-eu-2.jpg', headline: 'Folosit doar 6 luni' }, { image: 'ely-eu-3.jpg', headline: 'Laser medical cu diodă 810 nm' },
+    cta: 'LEARN_MORE', text: ELY_RO_TEXT, image: 'ely-ro-1-lei2.jpg',
+    carousel: [{ image: 'ely-ro-1-lei2.jpg', headline: 'Elysion Pro U · 88.300 lei, fără TVA' }, { image: 'ely-eu-2.jpg', headline: 'Folosit doar 6 luni' }, { image: 'ely-eu-3.jpg', headline: 'Laser medical cu diodă 810 nm' },
       { image: 'ely-eu-4.jpg', headline: 'Contoarele se văd pe ecran' }, { image: 'ely-eu-5.jpg', headline: 'Funcționează în clinica noastră' }, { image: 'ely-eu-6.jpg', headline: 'Manuale și ochelari incluși' }],
     headlines: ['Elysion Pro U · 88.300 lei, fără TVA'], description: 'Livrat și montat în 48 h',
     interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
 } };
+// 6.12, George: „stinge orice reclame vechi și lasă-le doar pe astea două de acum, internațională și România, amândouă cu 250
+// și atât pentru aparat”: every earlier campaign selling the laser off (most already are; this makes sure)
+const ELY_OLD_OFF = { id: 'meta-ely-old-off-2026-12-06', act: 'act_4502494523405059', why: 'George 6.12: pentru laser rămân doar caruselul internațional și cel pentru România', actions: [
+  { campaignId: '120252289834850103', name: 'C360 · Vânzare laser Elysion Pro U · formular · CBO', status: 'PAUSED', why: 'reclamă veche pentru laser' },
+  { campaignId: '120252301949820103', name: 'C360 · Vânzare laser Elysion Pro U · formular · 3', status: 'PAUSED', why: 'reclamă veche pentru laser' },
+  { campaignId: '120252311492410103', name: 'C360 · Vânzare laser Elysion Pro U · formular · 4 · euro', status: 'PAUSED', why: 'reclamă veche pentru laser' },
+  { campaignId: '120252311577770103', name: 'C360 · Vânzare laser Elysion Pro U · formular · 4 · lei', status: 'PAUSED', why: 'reclamă veche pentru laser (85.600 lei)' },
+  { campaignId: '120252324860610103', name: 'C360 · Vânzare laser Elysion Pro U · Europa · formular · EN (prima variantă)', status: 'PAUSED', why: 'variantă de dinainte' },
+] };
 const JOBS = [
+  ELY_OLD_OFF,
   ELY_EU,
   ELY_RO,
   GADS_IMG_EPIL,
