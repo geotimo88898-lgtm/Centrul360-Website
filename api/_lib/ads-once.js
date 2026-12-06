@@ -1998,8 +1998,33 @@ const SALON_0612 = { id: 'meta-salon-rules-2026-12-06', act: 'act_45024945234050
   { campaignId: '120252311274110103', name: 'C360 · AR · Fața de sărbători · formular · negru-auriu', status: 'PAUSED', why: '33 lei pe lead' },
   { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 70, why: '11,2 lei pe lead și 4 programări în 7 zile' },
 ] };
+// 6.12 ~15:00, George: „dacă nu avem destule leaduri … 5 reclame foarte bune, cu potențial real” (the calendar is 36-64% full in
+// Timișoara and ~40% in Arad this week). More/Better on what brought the cheapest leads in the last 7 days: „O alternativă la
+// injecții” (TM laba gâștei 9,3 lei/lead, BioLifting 15,6) and the HIFU abdomen offer (8,1); only the approved real cases
+// (23, 16, 39), the creative machine's own templates (sarbatori-0512, ids 41-45). Arad gets the two best angles, since its
+// HIFU Ochi ad was stopped today at 27,7 lei/lead. One campaign = one ad set = one ad, women 28-64, 10 km, 50 lei/zi each
+const LEADS_0612 = { id: 'leads-new-2026-12-06', why: 'George 6.12: 5 reclame noi pe ce a adus leaduri ieftine (alternativă la injecții, abdomen fără diete), TM și Arad, 50 lei/zi fiecare', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    sarbCamp("C360 · AR · HIFU Ochi 145 · formular · injecții", "Arad", '4450331578562312', "leads-41-ar.jpg",
+      "ARAD! 📍 O alternativă la injecții pentru zona ochilor: HIFU pe laba gâștei, o singură ședință.\n\n✅ Fără ace și fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Poza e reală: aceeași clientă, înainte și după o ședință, la noi în clinică\n\nHIFU laba gâștei la 145 lei în loc de 290, în Arad. ⭐ 5,0 pe Google.\nCăutăm 10 doamne până la Crăciun.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["O ALTERNATIVĂ LA INJECȚII 👉", "LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 ⏰💨", "CĂUTĂM 10 DOAMNE DIN ARAD 👉"], '145 lei în loc de 290'),
+    sarbCamp("C360 · AR · HIFU G · formular · injecții", "Arad", '2726705401061098', "leads-42-ar.jpg",
+      "ARAD! 📍 O alternativă la injecții pentru bărbia dublă: HIFU gușă, o singură ședință.\n\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o ședință, la noi în clinică\n\nHIFU gușă la 190 lei în loc de 290, în Arad. ⭐ 5,0 pe Google.\nCăutăm 8 doamne până la Crăciun.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["O ALTERNATIVĂ LA INJECȚII 👉", "HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 ⏰💨", "CĂUTĂM 8 DOAMNE DIN ARAD 👉"], '190 lei în loc de 290'),
+    sarbCamp("C360 · TM · HIFU G · formular · injecții", "Timișoara", '1649159630586598', "leads-43-tm.jpg",
+      "TIMIȘOARA! 📍 O alternativă la injecții pentru bărbia dublă: HIFU gușă, o singură ședință.\n\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o ședință, la noi în clinica din Timișoara\n\nHIFU gușă la 190 lei în loc de 290. ⭐ 4,9 pe Google.\nCăutăm 8 doamne până la Crăciun.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["O ALTERNATIVĂ LA INJECȚII 👉", "HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 ⏰💨", "CĂUTĂM 8 DOAMNE DIN TIMIȘOARA 👉"], '190 lei în loc de 290'),
+    sarbCamp("C360 · TM · HIFU abdomen · formular · fără diete", "Timișoara", FORM_ABD_TM.id, "leads-44-tm.jpg",
+      "TIMIȘOARA! 📍 Un abdomen mai plat, fără diete stricte și fără sală: HIFU, o singură ședință.\n\n✅ Ultrasunete focalizate, fără operație\n✅ Stai întinsă, apoi te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o ședință, la noi în clinică\n\nHIFU pe abdomen la 397 lei în loc de 620. ⭐ 4,9 pe Google.\nCăutăm 8 doamne până la Crăciun.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["ABDOMEN MAI PLAT, FĂRĂ DIETE 👉", "HIFU ABDOMEN: 397 LEI ÎN LOC DE 620 ⏰💨", "CĂUTĂM 8 DOAMNE DIN TIMIȘOARA 👉"], '397 lei în loc de 620'),
+    sarbCamp("C360 · TM · HIFU Ochi 145 · formular · căutăm", "Timișoara", '1422835826597323', "leads-45-tm.jpg",
+      "TIMIȘOARA! 📍 Căutăm 10 doamne din Timișoara care vor ochi mai odihniți până la Crăciun, fără ace.\n\n✅ HIFU pe laba gâștei, o singură ședință\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Poza e reală: aceeași clientă, înainte și după o ședință, la noi în clinica din Timișoara\n\nHIFU laba gâștei la 145 lei în loc de 290. ⭐ 4,9 pe Google.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
+      ["CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉", "LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 ⏰💨", "FĂRĂ ACE, O ȘEDINȚĂ 👉"], '145 lei în loc de 290'),
+  ] } };
 const JOBS = [
   SALON_0612,
+  LEADS_0612,
   ELY_ALL_OFF,
   GADS_IMG_EPIL,
   GADS_IMG_CORP,
