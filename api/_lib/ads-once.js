@@ -1820,7 +1820,7 @@ const ELY_EU_TEXT = 'SALON & CLINIC OWNERS IN EUROPE 📍 Medically certified di
   '✅ Used only 6 months, in our own clinic\n✅ 810 nm diode, the standard for laser hair removal, all skin types\n✅ Pays for itself in ~30 full-body packages\n\n' +
   '🚚 Delivered and installed personally, anywhere in the EU, within 48 h. Free personal training included.\n\n' +
   'One unit only. Leave your details and we\'ll contact you today.';
-const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion Pro U în toată UE, 16.500 €, carusel, formular în engleză, pagina /elysion la final, 500 lei/zi', b2b: {
+const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion Pro U în toată UE, 16.500 €, carusel, formular în engleză, pagina /elysion la final, 250 lei/zi', b2b: {
   interest: 'Vânzare laser Elysion Pro',
   form: {
     name: 'Elysion Pro U · Europe · EN · 16500', locale: 'EN_US', privacyText: 'Privacy policy', button: 'Continue',
@@ -1833,7 +1833,7 @@ const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion
     ending: { title: 'Thank you!', body: 'Your request is in. We\'ll contact you today.', button_type: 'VIEW_WEBSITE', button_text: 'See all details', website_url: 'https://www.centrul360.com/elysion' },
   },
   campaign: { name: 'C360 · Vânzare laser Elysion Pro U · Europa · formular · EN', adsetName: 'UE · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · €16,500 · carusel',
-    budget: 500, ages: [25, 60], countries: ['RO', 'HU', 'BG', 'AT', 'SK', 'SI', 'HR', 'CZ'], // George 6.12: EU only, at most 12 h by car from Timișoara
+    budget: 250, ages: [25, 60], countries: ['RO', 'HU', 'BG', 'AT', 'SK', 'SI', 'HR', 'CZ'], // George 6.12: EU only, at most 12 h by car from Timișoara
     regions: [{ country: 'DE', name: 'Bavaria' }, { country: 'DE', name: 'Saxony' }, { country: 'PL', name: 'Lesser Poland' }, { country: 'PL', name: 'Silesia' },
       { country: 'PL', name: 'Subcarpathia' }, { country: 'PL', name: 'Masovia' }, { country: 'IT', name: 'Friuli-Venezia Giulia' }, { country: 'IT', name: 'Veneto' },
       { country: 'IT', name: 'Trentino' }, { country: 'GR', name: 'Central Macedonia' }, { country: 'GR', name: 'Eastern Macedonia and Thrace' }],
@@ -1850,7 +1850,7 @@ const ELY_RO_TEXT = 'PROPRIETARI DE SALOANE ȘI CLINICI DIN ROMÂNIA 📍 Laser 
   '✅ Folosit doar 6 luni, în clinica noastră\n✅ Diodă 810 nm, standardul pentru epilare definitivă, toate tipurile de piele\n✅ Își scoate banii din ~30 de pachete full-body\n\n' +
   '🚚 Livrat și montat personal, oriunde în țară, în 48 h. Training personal gratuit inclus.\n\n' +
   'Un singur aparat. Lasă-ne datele și te contactăm azi.';
-const ELY_RO = { id: 'elysion-ro-2026-12-06', why: 'George 6.12: laserul Elysion Pro U doar în România, 16.500 €, același carusel și formular, în română, 100 lei/zi', b2b: {
+const ELY_RO = { id: 'elysion-ro-2026-12-06', why: 'George 6.12: laserul Elysion Pro U doar în România, 16.500 €, același carusel și formular, în română, 250 lei/zi', b2b: {
   interest: 'Vânzare laser Elysion Pro',
   form: {
     name: 'Elysion Pro U · România · RO · 16500', locale: 'RO_RO', privacyText: 'Politica de confidențialitate', button: 'Continuă', country: 'RO',
@@ -1863,7 +1863,7 @@ const ELY_RO = { id: 'elysion-ro-2026-12-06', why: 'George 6.12: laserul Elysion
     ending: { title: 'Mulțumim!', body: 'Cererea ta a ajuns la noi. Te contactăm azi.', button_type: 'VIEW_WEBSITE', button_text: 'Vezi toate detaliile', website_url: 'https://www.centrul360.com/elysion-ro' },
   },
   campaign: { name: 'C360 · Vânzare laser Elysion Pro U · România · carusel · 16.500 €', adsetName: 'România · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · 16.500 € · carusel',
-    budget: 100, ages: [25, 60], countries: ['RO'],
+    budget: 250, ages: [25, 60], countries: ['RO'], // George 6.12: „250 pe RO și 250 pe internațional”
     cta: 'LEARN_MORE', text: ELY_RO_TEXT, image: 'ely-ro-1.jpg',
     carousel: [{ image: 'ely-ro-1.jpg', headline: 'Elysion Pro U · 16.500 €' }, { image: 'ely-eu-2.jpg', headline: 'Folosit doar 6 luni' }, { image: 'ely-eu-3.jpg', headline: 'Manipul 810 nm' },
       { image: 'ely-eu-4.jpg', headline: 'Ecranul și contoarele' }, { image: 'ely-eu-5.jpg', headline: 'În clinica noastră' }, { image: 'ely-eu-6.jpg', headline: 'Manuale și ochelari incluși' }],
