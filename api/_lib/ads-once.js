@@ -2051,7 +2051,19 @@ const LEADS_VID_0612 = { id: 'leads-video-2026-12-06', why: 'George 6.12: video-
       'TIMIȘOARA! 📍 Căutăm 10 doamne care vor o talie și niște șolduri mai definite, fără diete stricte.\n\n🔥 Plătești o zonă, primești două\n🔥 Fără efort: stai întinsă, aparatul lucrează\n🔥 În video: aceeași clientă, înainte și după o ședință de Liposonix pe șolduri\n\nLiposonix 2 zone la 640 lei în loc de 1.280, în Timișoara.' + VID_END,
       ['PLĂTEȘTI O ZONĂ, PRIMEȘTI DOUĂ 👉', 'LIPOSONIX: 640 LEI ÎN LOC DE 1.280 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '640 lei în loc de 1.280'),
   ] } };
+// 6.12, George: „se tot zbat frame-urile prea mult și nu-mi place vocea doar de la primul video”: v1 oprite înainte să ruleze,
+// v2 cu mișcarea mult mai calmă și vocea Kore la „mesajul” (aceleași texte, aceleași formulare).
+const VID_0612_OFF = { id: 'meta-video-v1-off-2026-12-06', act: 'act_4502494523405059', why: 'Video-urile v1 înlocuite cu v2 (mișcare calmă, altă voce la primul)', actions: [
+  ['120252332818610103', 'C360 · TM · HIFU abdomen · video · mesajul'], ['120252332826600103', 'C360 · TM · HIFU G · video · ghicește'],
+  ['120252332832560103', 'C360 · TM · HIFU Ochi 145 · video · frică de ace'], ['120252332837900103', 'C360 · AR · HIFU gât · video · poate'],
+  ['120252332845430103', 'C360 · AR · Restart · video · camera'], ['120252332849640103', 'C360 · TM · Liposonix · video · comutator'],
+].map(([campaignId, name]) => ({ campaignId, name, status: 'PAUSED', why: 'înlocuit de v2 (George: prea multă mișcare, vocea primului)' })) };
+const LEADS_VID_0612B = { id: 'leads-video-2026-12-06b', why: 'George 6.12: video-urile noi, v2 (mișcare calmă, vocea Kore la mesajul), pe formular, 40 lei/zi fiecare', site: Object.assign({}, LEADS_VID_0612.site, {
+  campaigns: LEADS_VID_0612.site.campaigns.map((c) => Object.assign({}, c, { name: c.name + ' · v2', adsetName: c.adsetName + ' · v2',
+    ads: c.ads.map((a) => Object.assign({}, a, { name: a.name + ' · v2', video: { url: a.video.url.replace('vid0612-', 'vid0612b-'), thumb: a.video.thumb.replace('vid0612-', 'vid0612b-') } })) })) }) };
 const JOBS = [
+  VID_0612_OFF,
+  LEADS_VID_0612B,
   LEADS_VID_0612,
   SALON_0612,
   LEADS_0612,
