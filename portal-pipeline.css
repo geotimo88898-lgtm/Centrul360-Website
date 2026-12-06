@@ -589,3 +589,13 @@ html.pl-grabbing, html.pl-grabbing *{ cursor:grabbing !important; }
   .pl-devboard{ flex-direction:column; overflow:visible; scroll-snap-type:none; gap:12px; }
   .pl-devboard > .pl-col{ flex:0 0 auto; width:100%; scroll-snap-align:none; }
 }
+
+/* Aparate: România or abroad (6.12) */
+.pl-devbar{ display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 .7rem; }
+.pl-devbar[hidden]{ display:none; }
+.pl-devmkt{ display:inline-flex; align-items:center; gap:.35rem; height:34px; padding:0 .8rem; border-radius:999px; border:1px solid var(--line); background:var(--paper-2); color:var(--fg); font:inherit; font-size:.82rem; font-weight:600; cursor:pointer; }
+.pl-devmkt b{ font-weight:700; color:var(--muted); }
+.pl-devmkt.is-on{ background:var(--fg); color:var(--paper); border-color:var(--fg); }
+.pl-devmkt.is-on b{ color:inherit; opacity:.75; }
+.pl-mkt{ display:inline-block; margin-right:.3rem; padding:.05rem .45rem; border-radius:999px; font-size:.72rem; font-weight:700; background:var(--paper-2); border:1px solid var(--line); white-space:nowrap; }
+.pl-mkt.is-intl{ color:#1d4ed8; border-color:rgba(29,78,216,.35); }

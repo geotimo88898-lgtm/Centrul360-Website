@@ -341,6 +341,7 @@
       '<div class="pl-board" data-board><div class="pl-skeleton">' + '<div></div>'.repeat(5) + '</div></div>' +
       '<div class="pl-stagebar pl-hirebar" data-hirebar></div>' +
       '<div class="pl-board pl-hireboard" data-hire hidden></div>' +
+      '<div class="pl-devbar" data-devbar hidden></div>' +
       '<div class="pl-board pl-hireboard pl-devboard" data-dev hidden></div>';
     boardEl = root.querySelector('[data-board]');
     const hireEl = root.querySelector('[data-hire]');
@@ -447,6 +448,7 @@
     root.classList.toggle('is-dev', m === 'aparate');
     root.querySelector('[data-hire]').hidden = m !== 'angajari';
     root.querySelector('[data-dev]').hidden = m !== 'aparate';
+    root.querySelector('[data-devbar]').hidden = m !== 'aparate';
     const eb = root.querySelector('[data-pl-eyebrow]');
     if (eb) eb.textContent = EYEBROW[m];
     if (m === 'angajari' && !quiet) loadCandidates();
@@ -551,10 +553,17 @@
   // (lead.devStage; api/portal-leads.js device_stage), each with her form's answers, a call, WhatsApp and the column
   const DEV = [['nou', 'Lead nou', '#4f8fd6'], ['nu_raspunde', 'Nu răspunde', '#f59e0b'], ['neinteresat', 'Neinteresat', '#8a8580'], ['interesat', 'Interesat', '#8b5cf6'], ['closed', 'Closed', '#10b981']];
   const devOf = (l) => (DEV.some(([k]) => k === l.devStage) ? l.devStage : 'nou');
+  // România or abroad (the owner, 6.12: „să le diferențiez leadurile internaționale cu cele românești”): the English form for
+  // the EU is named „… · Europe · EN · …” (api/_lib/ads-once.js ELY_EU); every other device form is Romanian
+  const mktOf = (l) => { const f = (l.forms || []).slice(-1)[0] || l.form || {}; return /\bEurope\b|· EN ·/.test(String(f.name || '') + ' ' + String(l.interest || '')) ? 'intl' : 'ro'; };
+  const MKT = [['', 'Toate'], ['ro', '🇷🇴 România'], ['intl', '🌍 Internațional']];
   function renderDevices() {
     const box = root && root.querySelector('[data-dev]');
     if (!box) return;
-    const all = S.leads.filter((l) => segOf(l) === 'aparate');
+    const every = S.leads.filter((l) => segOf(l) === 'aparate');
+    const bar = root.querySelector('[data-devbar]');
+    if (bar) bar.innerHTML = MKT.map(([k, n]) => '<button type="button" class="pl-devmkt' + ((S.devMkt || '') === k ? ' is-on' : '') + '" data-devmkt="' + k + '">' + n + ' <b>' + every.filter((l) => !k || mktOf(l) === k).length + '</b></button>').join('');
+    const all = every.filter((l) => !S.devMkt || mktOf(l) === S.devMkt);
     const ansOf = (l) => { const f = (l.forms || []).slice(-1)[0] || l.form || {}; return (f.answers || []).filter((x) => x && x.q && x.a && !/nume|name|telefon|phone|email/i.test(x.q)); };
     const left = box.scrollLeft;
     box.innerHTML = DEV.map(([id, name, color]) => {
@@ -562,7 +571,7 @@
       return '<section class="pl-col" data-dstage="' + id + '" style="--c:' + color + '"><header class="pl-col-head"><span class="pl-dot"></span><b>' + name + '</b><span class="pl-col-count">' + list.length + '</span></header>' +
         '<div class="pl-list">' + (list.length ? list.map((l) => '<article class="pl-card hire-card" data-id="' + esc(l.id) + '">' +
           '<div class="pl-card-top"><b class="pl-name">' + esc(l.name || 'Fără nume') + '</b><span class="pl-age">' + ago(l.createdAt) + '</span></div>' +
-          '<div class="pl-card-sub">' + esc(l.phone || '') + '</div>' +
+          '<div class="pl-card-sub"><span class="pl-mkt is-' + mktOf(l) + '">' + (mktOf(l) === 'intl' ? '🌍 Internațional' : '🇷🇴 România') + '</span> ' + esc(l.phone || '') + '</div>' +
           (ansOf(l).length ? '<div class="hire-ans">' + ansOf(l).map((x) => '<span><em>' + esc(x.q) + '</em> ' + esc(x.a) + '</span>').join('') + '</div>' : '') +
           '<div class="hire-row" data-quick><select data-dev-st="' + esc(l.id) + '" aria-label="Etapa">' + DEV.map(([v, n]) => '<option value="' + v + '"' + (v === devOf(l) ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
             '<a href="tel:' + esc(String(l.phone || '').replace(/[^\d+]/g, '')) + '" class="pl-qbtn" title="Sună">' + ic('phone') + '</a>' +
@@ -816,6 +825,8 @@
     const t = e.target;
     const kb = t.closest('[data-kind]');
     if (kb) { if (kb.dataset.kind !== leadTab()) setMode(kb.dataset.kind); return; }
+    const dm = t.closest('[data-devmkt]');
+    if (dm) { S.devMkt = dm.dataset.devmkt; renderDevices(); return; }
     const hn = t.closest('[data-hire-note]');
     if (hn) { candidateNotes(hn.dataset.hireNote); return; }
     const ha = t.closest('[data-hire-acc]');
