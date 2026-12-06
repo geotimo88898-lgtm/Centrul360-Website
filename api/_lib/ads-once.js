@@ -1882,22 +1882,22 @@ const ELY_OLD_OFF = { id: 'meta-ely-old-off-2026-12-06', act: 'act_4502494523405
 ] };
 // 6.12 noaptea: the EU carousel's audience as George set it (EU only, at most 12 h by car from Timișoara). The first resolution
 // of the region names took Saxony-Anhalt for Saxony (too far) and missed Bavaria, the 4 Polish voivodeships and the 2 Greek
-// regions: written again, each region by its exact names
+// regions: written again, each region by its exact names (Meta answers in the account's language, Romanian, and „Bayern, Germany”)
 const R = (country, names, q) => ({ country, names, q: q || [names[0]] });
 const ELY_EU_GEO = { id: 'meta-ely-eu-geo-2026-12-06', act: 'act_4502494523405059', why: 'Elysion UE: regiunile corecte (fără Saxonia-Anhalt; cu Bavaria, Saxonia, Polonia de sud și est, nordul Greciei)', actions: [
   { campaignId: '120252325361420103', ofCampaign: true, name: 'C360 · Vânzare laser Elysion Pro U · Europa · carusel · €16,500', why: 'regiunile UE la max 12 ore de Timișoara',
     geoNames: { countries: ['RO', 'HU', 'BG', 'AT', 'SK', 'SI', 'HR', 'CZ'], regions: [
       R('DE', ['Bavaria', 'Bayern', 'Free State of Bavaria'], ['Bavaria', 'Bayern']),
       R('DE', ['Saxony', 'Sachsen', 'Free State of Saxony'], ['Saxony', 'Sachsen']),
-      R('PL', ['Lesser Poland Voivodeship', 'Lesser Poland', 'Malopolskie', 'Malopolska'], ['Lesser Poland', 'Malopolskie']),
-      R('PL', ['Silesian Voivodeship', 'Silesia', 'Slaskie'], ['Silesia', 'Slaskie']),
-      R('PL', ['Subcarpathian Voivodeship', 'Subcarpathia', 'Podkarpackie'], ['Subcarpathian', 'Podkarpackie']),
-      R('PL', ['Masovian Voivodeship', 'Masovia', 'Mazowieckie'], ['Masovian', 'Mazowieckie']),
+      R('PL', ['Lesser Poland Voivodeship', 'Lesser Poland', 'Malopolskie', 'Malopolska', 'Polonia Mică'], ['Lesser Poland', 'Malopolskie']),
+      R('PL', ['Silesian Voivodeship', 'Silesia', 'Slaskie', 'Voievodatul Silezia'], ['Silesia', 'Slaskie']),
+      R('PL', ['Subcarpathian Voivodeship', 'Subcarpathia', 'Podkarpackie', 'Voievodatul Subcarpatia'], ['Subcarpathian', 'Podkarpackie']),
+      R('PL', ['Masovian Voivodeship', 'Masovia', 'Mazowieckie', 'Mazovia'], ['Masovian', 'Mazowieckie']),
       R('IT', ['Friuli-Venezia Giulia', 'Friuli Venezia Giulia'], ['Friuli']),
       R('IT', ['Veneto'], ['Veneto']),
-      R('IT', ['Trentino-Alto Adige', 'Trentino-South Tyrol', 'Trentino Alto Adige'], ['Trentino']),
-      R('GR', ['Central Macedonia', 'Kentriki Makedonia'], ['Macedonia', 'Makedonia']),
-      R('GR', ['East Macedonia and Thrace', 'Eastern Macedonia and Thrace', 'Anatoliki Makedonia kai Thraki'], ['Thrace', 'Macedonia']),
+      R('IT', ['Trentino-Alto Adige', 'Trentino-South Tyrol', 'Trentino Alto Adige', 'Trentino-Tirolul de Sud'], ['Trentino']),
+      R('GR', ['Central Macedonia', 'Kentriki Makedonia', 'Macedonia Centrală'], ['Macedonia', 'Makedonia']),
+      R('GR', ['East Macedonia and Thrace', 'Eastern Macedonia and Thrace', 'Anatoliki Makedonia kai Thraki', 'Macedonia de Est și Tracia'], ['Thrace', 'Macedonia']),
     ] } },
 ] };
 const JOBS = [
@@ -3218,7 +3218,7 @@ async function run(opts) {
           // for Saxony and missed Bavaria, Poland and Greece): a region is taken only when its name is one of the names
           // given, word for word (diacritics and „Voivodeship” aside); one not found stops the change and is written down
           // with what Meta offered, nothing half done
-          const fl = (x) => String(x || '').replace(/ł/g, 'l').replace(/Ł/g, 'L').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bvoivodeship\b|\bregion\b|\bstate of\b|\bfree\b/g, '').replace(/[^a-z]+/g, ' ').trim();
+          const fl = (x) => String(x || '').split(',')[0].replace(/ł/g, 'l').replace(/Ł/g, 'L').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\bvoivodeship\b|\bregion\b|\bstate of\b|\bfree\b/g, '').replace(/[^a-z]+/g, ' ').trim();
           const geo = { countries: a.geoNames.countries, location_types: ['home', 'recent'], regions: [] }, miss = [];
           for (const g of a.geoNames.regions) {
             let hit = null; const offered = [];
