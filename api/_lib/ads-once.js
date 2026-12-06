@@ -2061,7 +2061,13 @@ const VID_0612_OFF = { id: 'meta-video-v1-off-2026-12-06', act: 'act_45024945234
 const LEADS_VID_0612B = { id: 'leads-video-2026-12-06b', why: 'George 6.12: video-urile noi, v2 (mișcare calmă, vocea Kore la mesajul), pe formular, 40 lei/zi fiecare', site: Object.assign({}, LEADS_VID_0612.site, {
   campaigns: LEADS_VID_0612.site.campaigns.map((c) => Object.assign({}, c, { name: c.name + ' · v2', adsetName: c.adsetName + ' · v2',
     ads: c.ads.map((a) => Object.assign({}, a, { name: a.name + ' · v2', video: { url: a.video.url.replace('vid0612-', 'vid0612b-'), thumb: a.video.thumb.replace('vid0612-', 'vid0612b-') } })) })) }) };
+// 6.12 ~16:50, regula de cost: ~35 lei fără niciun lead (azi + ieri)
+const SALON_0612B = { id: 'meta-salon-rules-2026-12-06b', act: 'act_4502494523405059', why: 'Regula de cost pe lead: 2 reclame fără lead la ~35 lei', actions: [
+  { campaignId: '120252320737770103', name: 'C360 · AR · HIFU G · formular · caz 16 roșu', status: 'PAUSED', why: '34 lei, 0 leaduri' },
+  { campaignId: '120252320738820103', name: 'C360 · TM · Liposonix · formular · caz 05', status: 'PAUSED', why: '33 lei, 0 leaduri; Liposonix TM continuă în video-ul cu comutatorul' },
+] };
 const JOBS = [
+  SALON_0612B,
   VID_0612_OFF,
   LEADS_VID_0612B,
   LEADS_VID_0612,
