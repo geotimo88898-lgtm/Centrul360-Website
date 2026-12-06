@@ -1944,7 +1944,13 @@ const ELY_RO2 = { id: 'elysion-ro-2026-12-06-v2', why: 'George 6.12: laserul Ely
     headlines: ['Elysion Pro U · 88.300 lei, fără TVA'], description: 'Livrat și montat în 48 h',
     interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
 } };
+// 6.12 ~11:40: the EU carousel with the short form is live (checked in Meta): the first one goes off (the Romanian one
+// waits for its new twin's review)
+const ELY_EU_OLD_OFF = { id: 'meta-ely-eu-old-off-2026-12-06', act: 'act_4502494523405059', why: 'Elysion UE: rămâne doar varianta cu formularul scurt', actions: [
+  { campaignId: '120252325361420103', name: 'C360 · Vânzare laser Elysion Pro U · Europa · carusel · €16,500', status: 'PAUSED', why: 'înlocuită de v2 (formular scurt)' },
+] };
 const JOBS = [
+  ELY_EU_OLD_OFF,
   ELY_EU2,
   ELY_RO2,
   ELY_EU_GEO,
