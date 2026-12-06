@@ -1989,7 +1989,17 @@ const ELY_ALL_OFF = { id: 'meta-ely-all-off-2026-12-06', act: 'act_4502494523405
   { campaignId: '120252328994380103', name: 'C360 · Vânzare laser Elysion Pro U · Europa · carusel · €16,500 · v2', status: 'PAUSED', why: 'George: oprește aparatul' },
   { campaignId: '120252329074110103', name: 'C360 · Vânzare laser Elysion Pro U · România · carusel · 88.300 lei · v2', status: 'PAUSED', why: 'George: oprește aparatul' },
 ] };
+// 6.12 ~14:40, George: „uită-te la reclamele de la salon … să aibă un cost per lead decent, să nu cheltuie bani în gol”. The
+// rule (≥50 lei and over 20 lei/lead): AR HIFU Ochi 145 (166 lei / 6 leads in 7 days, 27,7), FdS negru-auriu TM (65 lei / 2,
+// 32) and AR (67 lei / 2, 33) off. B3 iPad TM, the cheapest with bookings (11,2 lei/lead, 4 programări), 55 → 70 lei/zi
+const SALON_0612 = { id: 'meta-salon-rules-2026-12-06', act: 'act_4502494523405059', why: 'Regula de cost pe lead: 3 reclame scumpe oprite, B3 iPad crescută', actions: [
+  { campaignId: '120252297182460103', name: 'C360 · AR · HIFU Ochi 145 · formular', status: 'PAUSED', why: '27,7 lei pe lead în 7 zile' },
+  { campaignId: '120252311272270103', name: 'C360 · TM · Fața de sărbători · formular · negru-auriu', status: 'PAUSED', why: '32 lei pe lead' },
+  { campaignId: '120252311274110103', name: 'C360 · AR · Fața de sărbători · formular · negru-auriu', status: 'PAUSED', why: '33 lei pe lead' },
+  { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 70, why: '11,2 lei pe lead și 4 programări în 7 zile' },
+] };
 const JOBS = [
+  SALON_0612,
   ELY_ALL_OFF,
   GADS_IMG_EPIL,
   GADS_IMG_CORP,
