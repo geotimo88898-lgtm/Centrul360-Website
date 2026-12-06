@@ -93,6 +93,8 @@ function listItem(convo) {
     lastInAt: (convo.messages || []).reduce((a, m) => (m.direction === 'in' && m.timestamp > a ? m.timestamp : a), ''),
     // the last answer a person gave (the automatic messages, reminders and welcomes, don't count as an answer)
     lastReplyAt: (convo.messages || []).reduce((a, m) => (m.direction === 'out' && !m.auto && m.timestamp > a ? m.timestamp : a), ''),
+    // a chat of the owner's device number (api/_lib/wa-aparate.js): Mesaje marks it Aparat
+    ...(convo.line === 'aparate' ? { aparat: true } : {}),
   };
 }
 
@@ -187,6 +189,8 @@ module.exports = async (req, res) => {
         // a candidate of a job ad (data/candidates.json): marked, so the owner and the manager find the hiring chats
         // (Mesaje → „Angajări”) and nobody takes her for a client
         .filter((c) => !hiringOnly || !cand.has(digits9(c.phone)))
+        // the device sale's chats (the owner's own number, George 6.12): the owner only
+        .filter((c) => !c.aparat || session.role === 'admin')
         .map((c) => (cand.has(digits9(c.phone)) ? Object.assign(c, { hire: cand.get(digits9(c.phone)) }) : c))
         // Instagram's and Facebook's (a failure there never empties the WhatsApp list)
         .concat(await IG.list().catch((e) => { console.error('instagram list:', e.message); return []; }))
@@ -244,6 +248,7 @@ module.exports = async (req, res) => {
         phone: convo.phone,
         clientName: convo.clientName || convo.phone,
         location: convo.location || '',
+        aparat: convo.line === 'aparate' || undefined,
         within24h: within24h(convo),
         windowEnds: windowEnds(convo),
         messages: (convo.messages || []).map((m) => withTpl(withPic(m.sentBy ? Object.assign({}, m, { sentByName: nameOf(m.sentBy) }) : m, tplPics), tplById, convo.location || '')),
@@ -286,6 +291,7 @@ module.exports = async (req, res) => {
       const convo = conversations.find((c) => c.phone === phone);
       if (!convo) return fail(404, 'conversation_not_found');
       if (!within24h(convo)) return fail(409, 'outside_24h_window', 'Au trecut 24 de ore de la ultimul ei mesaj: întâi un șablon, catalogul după ce răspunde.');
+      if (convo.line === 'aparate') return fail(409, 'aparat', 'Catalogul clinicii nu pleacă de pe numărul pentru aparate.');
       const href = '/brand_asset/catalog-rezultate-centrul360.pdf', filename = 'Catalog rezultate Centrul360.pdf';
       const r = await fetch('https://' + req.headers.host + href);
       if (!r.ok) return fail(502, 'catalog_missing', 'Nu găsesc catalogul.');
@@ -320,7 +326,8 @@ module.exports = async (req, res) => {
       const convo = conversations.find((c) => c.phone === phone);
       if (!convo) return fail(404, 'conversation_not_found');
       if (!within24h(convo)) return fail(409, 'outside_24h_window', 'Au trecut 24 de ore de la ultimul ei mesaj: trimite un șablon.');
-      const result = await WA.sendMedia({ phone, from: convo.location || '', buf, mime, filename, caption });
+      // a chat of the device number: the file leaves from that number (the answer goes where she wrote)
+      const result = await WA.sendMedia({ phone, from: convo.line === 'aparate' ? WA.APARATE : convo.location || '', buf, mime, filename, caption });
       if (!result.sent) return fail(502, 'send_failed', 'WhatsApp nu a trimis fișierul' + (result.error ? ': ' + result.error : '.'));
       const id = result.id || crypto.randomUUID();
       const path = stored || 'wa-media/' + String(id).replace(/[^\w-]/g, '').slice(-60) + '.' + ext;
@@ -380,6 +387,7 @@ module.exports = async (req, res) => {
       if (!s.ready.length) return fail(409, 'not_connected', 'WhatsApp nu e conectat încă (Integrări → WhatsApp).');
       const conversations = await readJSON(KEY, []);
       let convo = conversations.find((c) => c.phone === phone);
+      if (convo && convo.line === 'aparate') return fail(409, 'aparat', 'Conversația e pe numărul pentru aparate: rezultatele clinicii nu pleacă aici.');
       const city = (s.ready.includes(body.location) ? body.location : '') || (convo && s.ready.includes(convo.location) ? convo.location : '') || s.ready[0];
       const cfg = await WA.loadConfig();
       const n = cfg.numbers[city];
@@ -425,6 +433,8 @@ module.exports = async (req, res) => {
       if (!s.ready.length) return fail(409, 'not_connected', 'WhatsApp nu e conectat încă (Integrări → WhatsApp).');
       const conversations = await readJSON(KEY, []);
       let convo = conversations.find((c) => c.phone === phone);
+      // a chat of the device number: the clinic's templates don't go there (an answer inside her 24 h only)
+      if (convo && convo.line === 'aparate') return fail(409, 'aparat', 'Conversația e pe numărul pentru aparate: șabloanele clinicii nu pleacă aici. Răspunde în 24 de ore de la mesajul ei.');
       const who = await whoIs(phone);
       // the clinic the desk chose wins; else her appointment's, her lead's, the conversation's
       const city = (WA.CITIES.includes(body.location) && s.ready.includes(body.location) ? body.location : '') ||

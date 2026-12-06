@@ -1086,18 +1086,20 @@
   // =====================================================================================
   // INTEGRĂRI
   // =====================================================================================
-  // WhatsApp: a row per clinic (Timișoara, Arad), each connected on its own (portal-wa.js)
+  // WhatsApp: a row per clinic (Timișoara, Arad), each connected on its own (portal-wa.js), and the owner's own number for
+  // the device sale („Numărul pentru aparate”, George 6.12: never a clinic message; its one template, with the video)
   async function paintWa(box, force) {
     let d;
     try { d = await window.C360Wa.load(force); } catch (e) { box.innerHTML = '<span class="k-muted">Nu am putut verifica.</span>'; return; }
     const ok = Object.keys(d.numbers).filter((c) => d.numbers[c].connected).length;
-    box.innerHTML = '<div class="wa-nums">' + Object.keys(d.numbers).map((c) => {
-      const n = d.numbers[c];
-      return '<div class="st-fb-status wa-num ' + (n.connected ? 'is-ok' : 'is-wait') + '">' + icon(n.connected ? 'checkCircle' : 'pin') +
-        '<div><b>' + esc(c) + '</b><span>' + (n.connected ? esc(n.display || n.phoneId) + (n.name ? ' · ' + esc(n.name) : '') + (n.coex ? ' · și în aplicația de pe telefon' : '') : 'Neconectat') + '</span></div>' +
-        (n.connected ? '<button type="button" class="k-btn is-ghost is-sm" data-wa-profile="' + esc(c) + '">Profil</button><button type="button" class="k-btn is-ghost is-sm" data-wa-connect="' + esc(c) + '">Schimbă</button><button type="button" class="k-icon-btn" data-wa-off="' + esc(c) + '" title="Deconectează ' + esc(c) + '">' + icon('x') + '</button>'
-          : '<button type="button" class="k-btn is-primary is-sm" data-wa-connect="' + esc(c) + '" title="Conectează numărul ' + esc(c) + '">' + icon('plus') + 'Conectează</button>') + '</div>';
-    }).join('') + '</div>' +
+    const row = (c, n, label, extra) => '<div class="st-fb-status wa-num ' + (n.connected ? 'is-ok' : 'is-wait') + '">' + icon(n.connected ? 'checkCircle' : 'pin') +
+        '<div><b>' + esc(label) + '</b><span>' + (n.connected ? esc(n.display || n.phoneId) + (n.name ? ' · ' + esc(n.name) : '') + (n.coex ? ' · și în aplicația de pe telefon' : '') : 'Neconectat') + '</span>' + (extra || '') + '</div>' +
+        (n.connected ? '<button type="button" class="k-btn is-ghost is-sm" data-wa-profile="' + esc(c) + '">Profil</button><button type="button" class="k-btn is-ghost is-sm" data-wa-connect="' + esc(c) + '">Schimbă</button><button type="button" class="k-icon-btn" data-wa-off="' + esc(c) + '" title="Deconectează ' + esc(label) + '">' + icon('x') + '</button>'
+          : '<button type="button" class="k-btn is-primary is-sm" data-wa-connect="' + esc(c) + '" title="Conectează ' + esc(c === 'Aparate' ? label.toLowerCase() : 'numărul ' + label) + '">' + icon('plus') + 'Conectează</button>') + '</div>';
+    const ap = d.aparate;
+    const apExtra = ap && !ap.connected ? '<span>Doar pentru vânzarea laserului în UE, în engleză</span>' : '';
+    box.innerHTML = '<div class="wa-nums">' + Object.keys(d.numbers).map((c) => row(c, d.numbers[c], c)).join('') +
+      (ap ? row('Aparate', ap, 'Numărul pentru aparate', apExtra) : '') + '</div>' +
       '<div class="st-int-row">' +
         (ok ? '<button type="button" class="k-btn is-outline is-sm" data-goto="mesaje">Mesaje' + icon('arrow') + '</button>' : '<span class="k-muted">Până la conectare, mesajele automatizărilor nu pleacă.</span>') +
         '<button type="button" class="k-btn is-ghost is-sm" data-wa-check>' + icon('shield') + 'Verifică</button></div>';
@@ -1105,7 +1107,8 @@
     box.querySelectorAll('[data-wa-profile]').forEach((b) => b.addEventListener('click', () => window.C360Wa.profile(b.dataset.waProfile)));
     box.querySelectorAll('[data-wa-off]').forEach((b) => b.addEventListener('click', async () => {
       const c = b.dataset.waOff;
-      if (!(await K.ui().confirm({ title: 'Deconectezi numărul ' + c + '?', message: 'Mesajele automatizărilor nu mai pleacă de pe el până îl conectezi la loc.', confirmText: 'Deconectează', danger: true }))) return;
+      if (!(await K.ui().confirm(c === 'Aparate' ? { title: 'Deconectezi numărul pentru aparate?', message: 'Leadurile pentru aparat nu mai primesc mesajul cu video până îl conectezi la loc.', confirmText: 'Deconectează', danger: true }
+        : { title: 'Deconectezi numărul ' + c + '?', message: 'Mesajele automatizărilor nu mai pleacă de pe el până îl conectezi la loc.', confirmText: 'Deconectează', danger: true }))) return;
       try { await window.C360Wa.post({ action: 'disconnect', city: c }); paintWa(box); K.ui().toast('Deconectat.', 'success'); } catch (err) { K.ui().toast(K.errText(err), 'error'); }
     }));
     box.querySelectorAll('[data-goto]').forEach((x) => x.addEventListener('click', () => K.go(x.dataset.goto)));

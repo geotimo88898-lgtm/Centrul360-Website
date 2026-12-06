@@ -386,12 +386,20 @@
     });
   }
 
+  // 'Aparate': the owner's own number for the device sale (George, 6.12), connected the same way, never chained to a clinic
+  const AP = 'Aparate', AP_LABEL = 'Numărul pentru aparate';
+  const slotLabel = (c) => (c === AP ? AP_LABEL.toLowerCase() : c);
   async function connect(city, opts) {
     const o = opts || {};
     let d;
     try { d = await load(true); } catch (e) { K.ui().toast(K.errText(e), 'error'); return; }
-    const other = (d.numbers ? Object.keys(d.numbers) : []).find((c) => c !== city);
-    const otherN = other ? d.numbers[other] : null;
+    const isAp = city === AP;
+    const slots = Object.assign({}, d.numbers || {}, d.aparate ? { [AP]: d.aparate } : {});
+    const mineN = slots[city] || {};
+    // the clinic next, by itself (Timișoara → Arad); never from or to the device number
+    const other = isAp ? '' : Object.keys(d.numbers || {}).find((c) => c !== city);
+    // a number another slot already uses can't be picked here
+    const usedOf = (phoneId) => Object.keys(slots).find((c) => c !== city && slots[c].connected && slots[c].phoneId === phoneId) || '';
     const st = { found: null, busy: false, pin: null };
     // the number in the WhatsApp Business app on the phone (coexistence): the WhatsApp app's details,
     // asked once; Meta's SDK loads now so its window opens right on the click
@@ -404,17 +412,17 @@
 
     const loginHtml = () => '<div class="wa-login">' +
       '<button type="button" class="k-btn is-primary wa-login-btn" data-login>' + icon('facebook') + 'Conectează cu Facebook</button>' +
-      '<p class="k-muted">Alegi contul de WhatsApp al clinicii, apoi numărul pentru ' + esc(city) + '.</p>' +
+      '<p class="k-muted">' + (isAp ? 'Alegi contul tău de WhatsApp Business, apoi numărul tău pentru aparate.' : 'Alegi contul de WhatsApp al clinicii, apoi numărul pentru ' + esc(city) + '.') + '</p>' +
       // once: Meta's login configuration with the WhatsApp permissions (until it's saved)
       (d.login && !d.login.configId ? '<details class="wa-cfg"><summary>Configurarea Meta pentru WhatsApp (o singură dată)</summary><div class="wa-cfg-row">' +
         '<input data-cfg inputmode="numeric" autocomplete="off" placeholder="ID configurare (Facebook Login for Business)"><button type="button" class="k-btn is-sm" data-cfg-save>Salvează</button></div></details>' : '') +
       '</div>';
     const rowsHtml = (list, attr) => '<div class="wa-pick">' + list.map((x, i) => {
-      const usedBy = otherN && otherN.connected && otherN.phoneId === x.phoneId;
-      const mine = d.numbers[city] && d.numbers[city].phoneId === x.phoneId;
+      const usedBy = usedOf(x.phoneId);
+      const mine = mineN.phoneId === x.phoneId;
       return '<button type="button" class="wa-pick-row' + (mine ? ' is-on' : '') + '" ' + attr + '="' + i + '"' + (usedBy ? ' disabled' : '') + '>' +
         '<span class="wa-pick-ic">' + icon('chat') + '</span><span class="wa-pick-main"><b>' + esc(x.display || x.phoneId) + '</b><small>' + esc(x.name || '') + '</small></span>' +
-        (usedBy ? '<em>la ' + esc(other) + '</em>' : mine ? (attr === 'data-mpick' ? '<em class="is-on">apasă ca să salvezi tokenul</em>' : '<em class="is-on">conectat</em>') : icon('right')) + '</button>';
+        (usedBy ? '<em>la ' + esc(slotLabel(usedBy)) + '</em>' : mine ? (attr === 'data-mpick' ? '<em class="is-on">apasă ca să salvezi tokenul</em>' : '<em class="is-on">conectat</em>') : icon('right')) + '</button>';
     }).join('') + '</div>';
     const listHtml = () => (st.found.length
       ? rowsHtml(st.found, 'data-pick')
@@ -423,8 +431,9 @@
     const pinHtml = () => '<div class="k-form wa-form"><p class="k-muted">Numărul are deja un PIN de verificare în doi pași (din WhatsApp Manager sau de la aplicația de până acum). Scrie-l:</p>' +
       K.field('PIN (6 cifre)', '<input data-pin inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">', 'full') +
       '<div class="k-field full"><button type="button" class="k-btn is-primary" data-pin-go>' + icon('check') + 'Pornește numărul</button></div></div>';
-    const coexHtml = () => '<details class="wa-coex"><summary>Numărul e în aplicația WhatsApp Business de pe telefon?</summary>' +
-      '<small>Rămâne și în aplicație, cu conversațiile. Se aduc în portal conversațiile din ultimele 6 luni și ce scrie recepția de pe telefon. Deschide WhatsApp Business pe telefon măcar o dată la 14 zile.</small>' +
+    const coexHtml = () => '<details class="wa-coex"' + (isAp ? ' open' : '') + '><summary>Numărul e în aplicația WhatsApp Business de pe telefon?</summary>' +
+      '<small>' + (isAp ? 'Rămâne și în aplicație, cu conversațiile. Conversațiile lui apar în Mesaje doar la tine, cu semnul Aparat. Deschide WhatsApp Business pe telefon măcar o dată la 14 zile.'
+        : 'Rămâne și în aplicație, cu conversațiile. Se aduc în portal conversațiile din ultimele 6 luni și ce scrie recepția de pe telefon. Deschide WhatsApp Business pe telefon măcar o dată la 14 zile.') + '</small>' +
       '<button type="button" class="k-btn is-outline" data-coex' + (appReady ? '' : ' disabled') + '>' + icon('chat') + 'Conectează din aplicația WhatsApp Business</button>' +
       (appReady ? '<small><a href="#" data-app-edit>Schimbă aplicația Meta</a></small>' : '<small>Întâi datele aplicației WhatsApp din Meta (o singură dată):</small>') +
       '<div class="k-form wa-form" data-appform' + (appReady ? ' hidden' : '') + '>' +
@@ -435,10 +444,10 @@
         '<div class="k-field full"><button type="button" class="k-btn is-outline" data-app-save>' + icon('check') + 'Salvează aplicația</button></div></div></details>';
     // the token never comes back to the browser: once the city is connected, a line says it's saved
     const manualHtml = () => {
-      const n = d.numbers[city] || {};
+      const n = mineN;
       const when = n.connectedAt ? new Date(n.connectedAt).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       return '<details class="wa-manual"' + (n.connected || !(d.login && d.login.configId) ? ' open' : '') + '><summary>Am un token</summary>' +
-      (n.connected ? '<p class="wa-mnote is-ok">' + icon('check') + 'Token salvat pentru ' + esc(city) + (when ? ' · ' + esc(when) : '') + '</p>' : '') +
+      (n.connected ? '<p class="wa-mnote is-ok">' + icon('check') + 'Token salvat pentru ' + esc(slotLabel(city)) + (when ? ' · ' + esc(when) : '') + '</p>' : '') +
       '<div class="k-form wa-form">' +
       K.field('Token WhatsApp', '<textarea data-tok rows="3" placeholder="' + (n.connected ? 'Lipește un token nou doar ca să-l schimbi' : 'Token de System User cu whatsapp_business_messaging') + '" autocomplete="off"></textarea>', 'full') +
       K.field('ID cont WhatsApp Business (opțional)', '<input data-waba inputmode="numeric" autocomplete="off">', 'full') +
@@ -463,7 +472,7 @@
       try {
         const r = await K.api('/api/portal-wa', { action: 'discover', city, token: token || '', wabaId: wabaId || '' });
         st.mfound = r.found || [];
-        box.innerHTML = st.mfound.length ? '<p class="wa-mnote">' + (st.mfound.length === 1 ? 'Un număr găsit' : st.mfound.length + ' numere găsite') + '. Apasă pe numărul pentru ' + esc(city) + ' ca să-l conectezi și să salvezi tokenul:</p>' + rowsHtml(st.mfound, 'data-mpick')
+        box.innerHTML = st.mfound.length ? '<p class="wa-mnote">' + (st.mfound.length === 1 ? 'Un număr găsit' : st.mfound.length + ' numere găsite') + '. Apasă pe ' + (isAp ? 'numărul tău pentru aparate' : 'numărul pentru ' + esc(city)) + ' ca să-l conectezi și să salvezi tokenul:</p>' + rowsHtml(st.mfound, 'data-mpick')
           : '<p class="wa-mnote is-bad">' + icon('alert') + esc(r.message || 'Tokenul nu vede niciun număr. Verifică ID-ul contului WhatsApp Business și că tokenul are contul atribuit.') + '</p>';
       } catch (err) { box.innerHTML = '<p class="wa-mnote is-bad">' + icon('alert') + esc(errMsg(err)) + '</p>'; }
       box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -478,7 +487,7 @@
         const tokIn = el.querySelector('[data-tok]');
         await post({ action: 'connect', city, wabaId: x.wabaId, phoneId: x.phoneId, token: tokIn ? tokIn.value.trim() : '', pin: pin || '' });
         dr.close();
-        K.ui().toast(city + ' e conectat. Mesajele pleacă și vin de pe ' + (x.display || 'el') + '.', 'success');
+        K.ui().toast(isAp ? 'Numărul pentru aparate e conectat (' + (x.display || 'el') + ').' : city + ' e conectat. Mesajele pleacă și vin de pe ' + (x.display || 'el') + '.', 'success');
         if (o.onDone) o.onDone();
         next();
       } catch (err) {
@@ -488,7 +497,7 @@
     }
 
     const dr = K.drawer({
-      title: 'WhatsApp ' + city, icon: 'chat', width: 520,
+      title: isAp ? 'WhatsApp · aparate' : 'WhatsApp ' + city, icon: 'chat', width: 520,
       body: '<div data-step></div>' + coexHtml() + manualHtml(),
       footer: '<span class="k-grow"></span><button type="button" class="k-btn" data-cancel>Închide</button>',
       onMount(root) {
@@ -546,7 +555,7 @@
               try {
                 const res = await post({ action: 'coex', city, code: r.code, wabaId: r.info.waba_id, phoneId: r.info.phone_number_id || '' });
                 dr.close();
-                K.ui().toast('Numărul ' + city + ' e conectat. Conversațiile vin în Mesaje în câteva minute.', 'success');
+                K.ui().toast(isAp ? 'Numărul pentru aparate e conectat. Conversațiile lui vin în Mesaje, doar la tine.' : 'Numărul ' + city + ' e conectat. Conversațiile vin în Mesaje în câteva minute.', 'success');
                 if (res.warning) K.ui().toast('Atenție, Meta a refuzat ' + res.warning, 'error');
                 if (o.onDone) o.onDone();
                 next();
@@ -600,10 +609,10 @@
     img.src = URL.createObjectURL(file);
   });
   function profile(city) {
-    const other = city === 'Timișoara' ? 'Arad' : 'Timișoara';
+    const other = city === AP ? '' : city === 'Timișoara' ? 'Arad' : 'Timișoara';
     let photo = '', el = null;
     const dr = K.drawer({
-      title: 'Profil WhatsApp · ' + city, icon: 'chat', width: 520,
+      title: 'Profil WhatsApp · ' + (city === AP ? AP_LABEL : city), icon: 'chat', width: 520,
       body: '<div data-prof><div class="k-skel" style="height:320px"></div></div>',
       footer: '<span class="k-grow"></span><button type="button" class="k-btn" data-cancel>Închide</button><button type="button" class="k-btn is-primary" data-save disabled>' + icon('check') + 'Salvează</button>',
       onMount(root) {
@@ -619,10 +628,10 @@
       const p = r.profile || {}, n = r.number || {};
       const st = NAMEST[n.name_status] || (n.name_status || '').toLowerCase().replace(/_/g, ' ');
       const sites = p.websites || [];
-      const otherOn = W.d && W.d.numbers && W.d.numbers[other] && W.d.numbers[other].connected;
+      const otherOn = !!other && W.d && W.d.numbers && W.d.numbers[other] && W.d.numbers[other].connected;
       box.innerHTML = '<div class="wa-prof">' +
         '<div class="wa-prof-top"><span class="wa-prof-pic" data-pic' + (p.profile_picture_url ? ' style="background-image:url(&quot;' + esc(p.profile_picture_url) + '&quot;)"' : '') + '>' + (p.profile_picture_url ? '' : icon('image')) + '</span>' +
-          '<div><b>' + esc(n.verified_name || city) + '</b><small>' + esc(n.display_phone_number || '') + (st ? ' · nume ' + esc(st) : '') + '</small>' +
+          '<div><b>' + esc(n.verified_name || slotLabel(city)) + '</b><small>' + esc(n.display_phone_number || '') + (st ? ' · nume ' + esc(st) : '') + '</small>' +
           '<span class="wa-prof-btns"><label class="k-btn is-outline is-sm wa-prof-up">' + icon('share') + 'Schimbă poza<input type="file" accept="image/jpeg,image/png" data-file hidden></label>' +
           '<a class="k-btn is-ghost is-sm" href="https://business.facebook.com/latest/whatsapp_manager/phone_numbers" target="_blank" rel="noopener" title="Numele se schimbă doar în WhatsApp Manager, cu aprobarea Meta">' + icon('pen') + 'Schimbă numele</a></span></div></div>' +
         '<div class="k-form wa-form">' +
@@ -697,7 +706,7 @@
       box.innerHTML = Object.keys(r.checks).map((city) => {
         const list = r.checks[city];
         const bad = list.filter((x) => !x.ok).length, fix = list.some((x) => !x.ok && x.fix);
-        return '<section class="wa-check"><h4>' + esc(city) + (bad ? '<span class="k-tag is-bad">' + bad + ' de rezolvat</span>' : '<span class="k-tag is-good">merge</span>') + '</h4>' +
+        return '<section class="wa-check"><h4>' + esc(city === AP ? AP_LABEL : city) + (bad ? '<span class="k-tag is-bad">' + bad + ' de rezolvat</span>' : '<span class="k-tag is-good">merge</span>') + '</h4>' +
           '<ul>' + list.map((x) => '<li class="' + (x.ok ? 'is-ok' : 'is-bad') + '">' + icon(x.ok ? 'checkCircle' : 'alert') + '<div><b>' + esc(x.label) + '</b>' + (x.detail ? '<small>' + esc(x.detail) + '</small>' : '') + '</div></li>').join('') + '</ul>' +
           '<div class="wa-check-acts">' + (fix ? '<button type="button" class="k-btn is-primary is-sm" data-fix="' + esc(city) + '">' + icon('refresh') + 'Repară</button>' : '') +
           '<input data-test-phone="' + esc(city) + '" type="tel" inputmode="tel" placeholder="Telefon pentru test" value="' + esc(me) + '">' +

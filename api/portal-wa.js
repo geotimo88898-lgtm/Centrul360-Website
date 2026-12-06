@@ -18,6 +18,8 @@
 //   POST { action: 'tpl_delete', id }
 //   POST { action: 'tpl_lead', id, leadOffers }  the offers whose new leads get it at once
 //   POST { action: 'tpl_sync' }                  read Meta's answers now
+// city: 'Timișoara', 'Arad', or 'Aparate' (the owner's own number for the device sale, George 6.12: connected, checked and
+// disconnected the same way; it never sends a clinic message, api/_lib/whatsapp.js)
 
 const { readJSON, writeJSON } = require('./_lib/store');
 const { requireAdmin } = require('./_lib/auth');
@@ -96,6 +98,9 @@ async function payload(forceSync) {
     const n = cfg.numbers[c];
     numbers[c] = { connected: !!(n.phoneId && n.token), phoneId: n.phoneId, display: n.display, name: n.name, wabaId: n.wabaId, ownToken: n.ownToken, connectedAt: n.connectedAt, coex: n.coex };
   });
+  // the owner's device number (Integrări → WhatsApp → „Numărul pentru aparate”)
+  const na = cfg.slots[WA.APARATE];
+  const aparate = { connected: !!(na.phoneId && na.token), phoneId: na.phoneId, display: na.display, name: na.name, wabaId: na.wabaId, ownToken: na.ownToken, connectedAt: na.connectedAt, coex: na.coex };
   // what the browser needs to open Meta's window (the App ID and configuration are public, the secret isn't)
   const app = { appId: cfg.app.appId, configId: cfg.app.configId, secretSaved: !!cfg.app.appSecret };
   // the Facebook login for WhatsApp: the app, its configuration, how the token came
@@ -103,7 +108,7 @@ async function payload(forceSync) {
   const creds = await appCreds(readJSON);
   const login = { appReady: !!(creds.appId && creds.appSecret), configId: raw.loginConfigId || '', via: raw.tokenVia || (cfg.token ? 'paste' : ''), at: raw.tokenAt || '' };
   return {
-    ok: true, numbers, app, login, tokenSaved: !!cfg.token, ready: WA.readyNumbers(cfg).length > 0,
+    ok: true, numbers, aparate, app, login, tokenSaved: !!cfg.token, ready: WA.readyNumbers(cfg).length > 0,
     templates: d.templates.map((t) => Object.assign(T.view(t, cfg), { usedIn: used[t.id] || [] })).sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)),
     vars: T.VARS, sample: T.SAMPLE, syncedAt: d.syncedAt, syncError: d.syncError,
   };
@@ -129,12 +134,13 @@ module.exports = async (req, res) => {
     if (req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
     const body = req.body || {};
     const a = body.action;
-    const city = WA.CITIES.includes(body.city) ? body.city : '';
+    const city = WA.SLOTS.includes(body.city) ? body.city : '';
+    const isAp = city === WA.APARATE;
 
     if (a === 'discover' || a === 'connect') {
       if (!city) { res.status(400).json({ error: 'invalid_city' }); return; }
       const cfg = await WA.loadConfig(true);
-      const token = clip(body.token, 600).trim() || cfg.numbers[city].token || cfg.token;
+      const token = clip(body.token, 600).trim() || cfg.slots[city].token || cfg.token;
       if (!token) { res.status(400).json({ error: 'missing_token', message: 'Lipește tokenul de WhatsApp.' }); return; }
       if (a === 'discover') {
         const wabas = new Set(await wabasOf(token));
@@ -163,7 +169,8 @@ module.exports = async (req, res) => {
       const c = (await readJSON(WA.CONFIG_KEY, null)) || {};
       c.numbers = c.numbers || {};
       const pasted = clip(body.token, 600).trim();
-      if (pasted && !c.token) { c.token = pasted; c.tokenVia = 'paste'; c.tokenAt = new Date().toISOString(); } // the first token becomes the shared one
+      // the first token becomes the shared one (a clinic's; the device number's stays its own, never the clinics')
+      if (pasted && !c.token && !isAp) { c.token = pasted; c.tokenVia = 'paste'; c.tokenAt = new Date().toISOString(); }
       const prevPin = (c.numbers[city] && c.numbers[city].pin) || '';
       c.numbers[city] = { phoneId: String(body.phoneId), wabaId: String(body.wabaId), display: r.j.display_phone_number || setup.display, name: r.j.verified_name || setup.name,
         token: pasted && c.token !== pasted ? pasted : '', pin: setup.pin || prevPin, connectedAt: new Date().toISOString() };
@@ -174,7 +181,10 @@ module.exports = async (req, res) => {
     }
     if (a === 'check') {
       const out = {};
-      for (const c of WA.CITIES) out[c] = await WC.checkNumber({ readJSON, writeJSON }, siteOrigin(req), c).catch((e) => [{ ok: false, label: 'Verificarea a căzut', detail: e.message }]);
+      // the device number too, once it is connected
+      const cfgNow = await WA.loadConfig(true);
+      const which = WA.CITIES.concat(cfgNow.slots[WA.APARATE].phoneId ? [WA.APARATE] : []);
+      for (const c of which) out[c] = await WC.checkNumber({ readJSON, writeJSON }, siteOrigin(req), c).catch((e) => [{ ok: false, label: 'Verificarea a căzut', detail: e.message }]);
       res.status(200).json({ ok: true, checks: out });
       return;
     }
@@ -189,7 +199,7 @@ module.exports = async (req, res) => {
     if (a === 'profile_get' || a === 'profile_save') {
       if (!city) { res.status(400).json({ error: 'invalid_city' }); return; }
       const cfg = await WA.loadConfig(true);
-      const n = cfg.numbers[city];
+      const n = cfg.slots[city];
       if (!n.phoneId || !n.token) { res.status(400).json({ error: 'not_connected', message: 'Conectează întâi numărul ' + city + '.' }); return; }
       if (a === 'profile_save') {
         const v = profileBody(body);
@@ -207,7 +217,7 @@ module.exports = async (req, res) => {
         // this number, and the other one too when asked (same photo and texts, its own address)
         const targets = [[city, n]];
         const other = WA.CITIES.find((c) => c !== city);
-        if (body.both && cfg.numbers[other].phoneId && cfg.numbers[other].token) targets.push([other, cfg.numbers[other]]);
+        if (body.both && !isAp && cfg.numbers[other].phoneId && cfg.numbers[other].token) targets.push([other, cfg.numbers[other]]);
         for (const [c, num] of targets) {
           const p = Object.assign({}, v.p);
           if (c !== city) delete p.address;
@@ -228,8 +238,9 @@ module.exports = async (req, res) => {
       // an approved template of ours without variables first, else Meta's own hello_world
       const doc = await T.load();
       const cfg = await WA.loadConfig(true);
-      const n = cfg.numbers[city];
-      const mine = (doc.templates || []).find((t) => T.approvedFor(t, n.wabaId) && !(t.map || []).length);
+      const n = cfg.slots[city];
+      // (the device number: Meta's hello_world only, never a clinic template)
+      const mine = isAp ? null : (doc.templates || []).find((t) => T.approvedFor(t, n.wabaId) && !(t.map || []).length);
       const r = await WA.sendWhatsApp({ phone, from: city, template: mine ? ((mine.meta || {})[n.wabaId] || {}).name || mine.name : 'hello_world', language: mine ? mine.language || 'ro' : 'en_US', headerImagePath: mine ? T.imageOf(mine) : '', headerLocation: !!mine && mine.headerType === 'LOCATION' });
       // a new account: nothing approved yet (ours go to Meta's review by themselves)
       if (!r.sent && !mine && /132001/.test(r.error)) { res.status(400).json({ error: 'send_failed', message: 'Niciun șablon aprobat încă pe numărul ăsta. Șabloanele sunt la Meta în aprobare (de obicei câteva minute până la câteva ore). Până atunci: scrie-i numărului de pe telefonul tău și răspunde din Mesaje.' }); return; }
@@ -248,11 +259,12 @@ module.exports = async (req, res) => {
       return;
     }
     if (a === 'disconnect') {
+      if (!city) { res.status(400).json({ error: 'invalid_city' }); return; }
       const c = (await readJSON(WA.CONFIG_KEY, null)) || {};
       // kept off (not just removed), so a number from Vercel's variables doesn't come back on its own
       c.numbers = c.numbers || {};
       c.numbers[city] = { off: true, offAt: new Date().toISOString() };
-      if (c.token && !WA.CITIES.some((x) => c.numbers[x] && c.numbers[x].phoneId)) delete c.token;
+      if (c.token && !WA.SLOTS.some((x) => c.numbers[x] && c.numbers[x].phoneId)) delete c.token;
       await writeJSON(WA.CONFIG_KEY, c);
       WA.invalidate();
       res.status(200).json(await payload(false));
@@ -301,7 +313,8 @@ module.exports = async (req, res) => {
       // the app's contacts, then its chats (Meta allows it once, within 24 h of connecting); they arrive on the webhook
       const warn = [];
       if (!sub.ok) warn.push('abonarea la mesaje: ' + sub.error);
-      const contacts = await graphPost(token, '/' + num.id + '/smb_app_data', { messaging_product: 'whatsapp', sync_type: 'smb_app_state_sync' });
+      // (the device number: its phone's contacts stay on the phone, they would rename the clinic's chats)
+      const contacts = isAp ? { ok: true } : await graphPost(token, '/' + num.id + '/smb_app_data', { messaging_product: 'whatsapp', sync_type: 'smb_app_state_sync' });
       if (!contacts.ok) warn.push('contactele: ' + contacts.error);
       const history = await graphPost(token, '/' + num.id + '/smb_app_data', { messaging_product: 'whatsapp', sync_type: 'history' });
       if (!history.ok) warn.push('istoricul: ' + history.error);

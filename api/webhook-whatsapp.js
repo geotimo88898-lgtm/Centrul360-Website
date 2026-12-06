@@ -13,6 +13,11 @@
 //   history         the app's past chats, once after connecting -> filled in, no unread, no push
 //   state_sync      the app's contacts -> the names chats are shown with (data/whatsapp-contacts.json)
 //
+// The owner's device number ('Aparate', George 6.12, api/_lib/wa-aparate.js): its messages are kept like the others, but
+// the chat is marked line: 'aparate' (Mesaje shows it as Aparat, to the owner only), the message's city is 'Aparate' (an
+// answer leaves from that number), it makes no contact in Contacte, none of the clinic's answers (reminders, campaigns,
+// cards) reads it, and only the owner hears it (notify.ownerIds), never reception or the managers.
+//
 // A voice note (and a short video) she sends is written out by Gemini after the answer to Meta, saved on its message
 // (transcript / seen, api/_lib/media-read.js): staff read it in Mesaje, Nuki reads it as the message's text.
 //
@@ -109,6 +114,17 @@ async function keepMedia(message, phoneNumberId) {
 async function pushMessages(fresh) {
   if (!fresh.length) return;
   const N = require('./_lib/notify');
+  // the device number's messages: the owner only (George, 6.12)
+  const own = fresh.filter((m) => m.aparat);
+  if (own.length) {
+    const ids = await N.ownerIds({ readJSON });
+    for (const m of own) {
+      const text = m.text.length > 160 ? m.text.slice(0, 159) + '…' : m.text;
+      await sendPush({ readJSON, writeJSON }, ids, { title: 'Aparat: mesaj de la ' + m.name, body: text, url: '/#mesaje', tag: 'msg-' + m.phone });
+    }
+    fresh = fresh.filter((m) => !m.aparat);
+    if (!fresh.length) return;
+  }
   // a candidate's message rings only for the manager (the owner, 16.11: hiring chats aren't reception's)
   const d9 = (x) => String(x || '').replace(/\D/g, '').slice(-9);
   const cand = new Set((await readJSON('data/candidates.json', [])).filter((x) => !x.test).map((x) => d9(x.phone)).filter((x) => x.length === 9));
@@ -137,7 +153,8 @@ async function knownName(phone) {
   return c ? String(contacts[c]).trim() : '';
 }
 
-async function handleInboundMessage(conversations, message, phoneNumberId, contacts, heard) {
+// aparat: it came in on the owner's device number
+async function handleInboundMessage(conversations, message, phoneNumberId, contacts, heard, aparat) {
   const from = message && message.from;
   if (!from) return;
   const phone = normalizePhone(from) || from;
@@ -159,8 +176,11 @@ async function handleInboundMessage(conversations, message, phoneNumberId, conta
     const loc = await locationForPhoneNumberId(phoneNumberId);
     if (loc) convo.location = loc;
   }
-  // a number the portal doesn't know becomes a contact (Contacte), with her WhatsApp name if she has one
-  try {
+  // a salon writing to the device number: a chat of the device sale (no clinic's chat changes hands)
+  if (aparat && !convo.location) convo.line = 'aparate';
+  // a number the portal doesn't know becomes a contact (Contacte), with her WhatsApp name if she has one (not a salon of
+  // the device sale: those are not the clinic's clients)
+  if (!aparat) try {
     const wa = (contacts || []).find((c) => c && String(c.wa_id) === String(from)) || (contacts || [])[0];
     const waName = wa && wa.profile && wa.profile.name ? String(wa.profile.name).trim() : '';
     if (await ensureContacts([{ phone, name: waName, location: convo.location || '' }], { readJSON, writeJSON })) {
@@ -176,7 +196,7 @@ async function handleInboundMessage(conversations, message, phoneNumberId, conta
     return null; // nothing new to read, nothing to ring for
   }
   const type = message.type === 'text' ? 'text' : 'other';
-  const city = await locationForPhoneNumberId(phoneNumberId).catch(() => '');
+  const city = aparat ? require('./_lib/whatsapp').APARATE : await locationForPhoneNumberId(phoneNumberId).catch(() => '');
   const media = await keepMedia(message, phoneNumberId).catch((err) => { console.error('webhook-whatsapp: media', err.message); return null; });
   const msg = {
     id: message.id || crypto.randomUUID(),
@@ -195,6 +215,8 @@ async function handleInboundMessage(conversations, message, phoneNumberId, conta
   convo.lastMessageAt = ts;
   convo.unreadCount = (convo.unreadCount || 0) + 1;
   const out = { phone: convo.phone, name: convo.clientName || convo.phone, location: convo.location || '', text: textFor(message), count: convo.unreadCount };
+  // the device number: none of the clinic's answers (a reminder's buttons, the card's recovery) reads it
+  if (aparat) return Object.assign(out, { aparat: true });
   // a button of a template tapped („Da, ajung” / „Nu ajung” of a reminder): the message it answers says which
   // appointment (_lib/reminders.js reply)
   // „Confirm” typed by hand (a booking from the site asks for it) counts like the button
@@ -233,7 +255,7 @@ const seen = (conversations, id) => !!id && conversations.some((c) => (c.message
 const tsOf = (t) => (t ? new Date(Number(t) * 1000).toISOString() : nowISO());
 
 // one chat of the clinic's phone app (an echo or a history message), never counted as unread
-async function addFromApp(conversations, clientWaId, message, direction, phoneNumberId, status, answered) {
+async function addFromApp(conversations, clientWaId, message, direction, phoneNumberId, status, answered, aparat) {
   if (!clientWaId || !message || seen(conversations, message.id)) return false;
   const phone = normalizePhone(clientWaId) || clientWaId;
   const convo = findOrCreateConversation(conversations, phone);
@@ -241,11 +263,12 @@ async function addFromApp(conversations, clientWaId, message, direction, phoneNu
     try { convo.clientName = (await knownName(phone)) || phone; } catch (err) { if (!convo.clientName) convo.clientName = phone; }
   }
   if (!convo.location) { const loc = await locationForPhoneNumberId(phoneNumberId); if (loc) convo.location = loc; }
+  if (aparat && !convo.location) convo.line = 'aparate';
   if (!convo.messages.length) convo.lastMessageAt = ''; // a chat that starts with its history
   insertMessage(convo, {
     id: message.id || crypto.randomUUID(), direction, type: message.type === 'text' ? 'text' : 'other', text: textFor(message),
     status: direction === 'in' ? 'received' : status || 'sent', timestamp: tsOf(message.timestamp), sentBy: null,
-    sentByName: direction === 'out' ? 'din aplicație' : undefined,
+    sentByName: direction === 'out' ? 'din aplicație' : undefined, city: aparat ? require('./_lib/whatsapp').APARATE : undefined,
   });
   if (answered) convo.unreadCount = 0; // reception answered from the phone: the chat is read
   return true;
@@ -312,8 +335,10 @@ function handleStatusUpdate(conversations, status, failed) {
 async function alertUndelivered(list) {
   if (!list.length) return;
   const { notifyMany, deskIds } = require('./_lib/notify');
+  const { ownerIds } = require('./_lib/notify');
   for (const { convo, msg } of list) {
-    const ids = await deskIds({ readJSON }, convo.location || '');
+    // the device number's chats: the owner only
+    const ids = convo.line === 'aparate' ? await ownerIds({ readJSON }) : await deskIds({ readJSON }, convo.location || '');
     const who = convo.clientName || ('+' + convo.phone);
     const said = String(msg.text || '').replace(/\s+/g, ' ').slice(0, 60);
     await notifyMany({ readJSON, writeJSON }, ids, { kind: 'alert', tone: 'bad', ownerPush: false, title: 'MESAJ NELIVRAT ❌ - ' + who, text: msg.error + (said ? ' · „' + said + '”' : ''), go: 'mesaje', tag: 'undelivered-' + msg.id });
@@ -398,11 +423,14 @@ module.exports = async (req, res) => {
       for (const change of changes) {
         const value = change.value || {};
         const phoneNumberId = value.metadata && value.metadata.phone_number_id;
+        // the owner's device number (George, 6.12): marked, kept apart from the clinic's chats
+        const aparat = !!phoneNumberId && (await require('./_lib/whatsapp').slotForPhoneId(phoneNumberId).catch(() => '')) === 'Aparate';
 
         for (const message of value.messages || []) {
           try {
-            const m = await handleInboundMessage(conversations, message, phoneNumberId, value.contacts, heard);
+            const m = await handleInboundMessage(conversations, message, phoneNumberId, value.contacts, heard, aparat);
             if (m) fresh.set(m.phone, m);
+            if (m && m.aparat) { changed = true; continue; } // the clinic's campaigns and cards never read the device number
             if (m) { const hit = await FC.onInbound(conversations, message, textFor(message)); if (hit) fc.push({ hit, m }); }
             if (m) await CB.onInbound(conversations, message).catch((e) => console.error('card blast chat', e.message)); // the Cardul de Sărbători she answers, in her chat
             if (m) await CB.noteAnswer(message, textFor(message)); // counted for Admin → Campanii
@@ -416,7 +444,7 @@ module.exports = async (req, res) => {
 
         // what reception wrote from the WhatsApp Business app on the phone
         for (const echo of value.message_echoes || []) {
-          try { if (await addFromApp(conversations, echo.to, echo, 'out', phoneNumberId, '', true)) changed = true; } catch (err) {
+          try { if (await addFromApp(conversations, echo.to, echo, 'out', phoneNumberId, '', true, aparat)) changed = true; } catch (err) {
             console.error('webhook-whatsapp: error processing echo', err.message);
           }
         }
@@ -427,14 +455,15 @@ module.exports = async (req, res) => {
               try {
                 const dir = String(msg.from || '') === String(thread.id) ? 'in' : 'out';
                 const st = msg.history_context && msg.history_context.status ? String(msg.history_context.status).toLowerCase() : '';
-                if (await addFromApp(conversations, thread.id, msg, dir, phoneNumberId, st)) changed = true;
+                if (await addFromApp(conversations, thread.id, msg, dir, phoneNumberId, st, false, aparat)) changed = true;
               } catch (err) {
                 console.error('webhook-whatsapp: error processing history', err.message);
               }
             }
           }
         }
-        if ((value.state_sync || []).length) {
+        // the device number's phone contacts never rename the clinic's chats
+        if (!aparat && (value.state_sync || []).length) {
           try { if (await handleStateSync(conversations, value.state_sync)) changed = true; } catch (err) {
             console.error('webhook-whatsapp: error processing contacts', err.message);
           }
@@ -478,7 +507,7 @@ module.exports = async (req, res) => {
       if (msg && msg.appt) { try { await require('./_lib/site-confirm').undelivered(msg.appt); } catch (err) { console.error('webhook-whatsapp: site confirm', err.message); } }
     }
     // a new lead the message didn't reach goes to Undelivered in the Pipeline (the desk calls her instead)
-    for (const { convo, msg } of failed) await require('./portal-leads').markUndelivered(convo.phone, msg.error);
+    for (const { convo, msg } of failed) if (convo.line !== 'aparate') await require('./portal-leads').markUndelivered(convo.phone, msg.error);
   } catch (err) {
     console.error('webhook-whatsapp: error handling payload', err.message);
   }

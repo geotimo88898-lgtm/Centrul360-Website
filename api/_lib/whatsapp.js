@@ -16,35 +16,46 @@
 //
 // Meta's rule: the clinic writes first only with an approved template (Integrări → Șabloane
 // WhatsApp); free text only as a reply within 24 h of the client's last message (Mesaje).
+//
+// A third number, 'Aparate' (George, 6.12): his own WhatsApp Business number, only for selling the clinic's laser to
+// salons in the EU, in English (api/_lib/wa-aparate.js). Connected the same way (Integrări → WhatsApp → „Numărul pentru
+// aparate”, kept in the same file under numbers.Aparate), but it is NOT one of CITIES: cfg.numbers, readyNumbers and
+// cityForPhoneId stay the two clinics, so no clinic message ever leaves from it. It is in cfg.slots, and only a call
+// that names it (from: 'Aparate') sends from it; when it is off, that call fails, it never falls back to a clinic.
 
 const { readJSON, readBinary } = require('./store');
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const CONFIG_KEY = 'data/whatsapp-config.json';
 const CITIES = ['Timișoara', 'Arad'];
+const APARATE = 'Aparate';
+const SLOTS = CITIES.concat(APARATE);
 
 let cache = null, cacheAt = 0;
 function invalidate() { cache = null; }
-// the two numbers as they are now (stored settings, then the Vercel variables)
+// the numbers as they are now (stored settings, then the Vercel variables): numbers = the two clinics, slots = those and
+// the device number (the Vercel variables are the clinics', never the device number's)
 async function loadConfig(force) {
   if (!force && cache && Date.now() - cacheAt < 20000) return cache;
   const c = (await readJSON(CONFIG_KEY, null)) || {};
   const env = process.env;
   const shared = c.token || env.WHATSAPP_TOKEN || '';
-  const numbers = {};
-  CITIES.forEach((city) => {
+  const numbers = {}, slots = {};
+  SLOTS.forEach((city) => {
     const n = (c.numbers || {})[city] || {};
+    const clinic = city !== APARATE;
     // "Deconectează" keeps the city off, even while Vercel still has a number for it
-    const envId = n.off ? '' : city === 'Timișoara' ? env.WHATSAPP_PHONE_ID_TIMISOARA || env.WHATSAPP_PHONE_ID : env.WHATSAPP_PHONE_ID_ARAD;
-    numbers[city] = {
+    const envId = n.off || !clinic ? '' : city === 'Timișoara' ? env.WHATSAPP_PHONE_ID_TIMISOARA || env.WHATSAPP_PHONE_ID : env.WHATSAPP_PHONE_ID_ARAD;
+    slots[city] = {
       phoneId: n.phoneId || envId || '', display: n.display || '', name: n.name || '',
-      wabaId: n.wabaId || (n.off ? '' : env.WHATSAPP_WABA_ID) || '', token: n.token || shared, ownToken: !!n.token, connectedAt: n.connectedAt || '',
+      wabaId: n.wabaId || (n.off || !clinic ? '' : env.WHATSAPP_WABA_ID) || '', token: n.token || shared, ownToken: !!n.token, connectedAt: n.connectedAt || '',
       coex: !!n.coex,
     };
+    if (clinic) numbers[city] = slots[city];
   });
   const a = c.app || {};
   const app = { appId: a.appId || env.WHATSAPP_APP_ID || '', appSecret: a.appSecret || env.WHATSAPP_APP_SECRET || '', configId: a.configId || env.WHATSAPP_ES_CONFIG_ID || '' };
-  cache = { numbers, token: shared, tokenSaved: !!c.token, app };
+  cache = { numbers, slots, token: shared, tokenSaved: !!c.token, app };
   cacheAt = Date.now();
   return cache;
 }
@@ -53,7 +64,7 @@ async function webhookSecrets() {
   const c = (await readJSON(CONFIG_KEY, null)) || {};
   return [c.app && c.app.appSecret, process.env.WHATSAPP_APP_SECRET].filter(Boolean);
 }
-// the numbers that can send now
+// the clinic numbers that can send now (never the device number)
 const readyNumbers = (cfg) => CITIES.filter((c) => cfg.numbers[c].phoneId && cfg.numbers[c].token);
 async function whatsappReady() { return readyNumbers(await loadConfig()).length > 0; }
 // kept for older callers: true when Vercel's variables alone make it work
@@ -63,6 +74,24 @@ async function cityForPhoneId(phoneId) {
   if (!phoneId) return '';
   const cfg = await loadConfig();
   return CITIES.find((c) => cfg.numbers[c].phoneId === String(phoneId)) || '';
+}
+// any connected number's slot ('Timișoara', 'Arad' or 'Aparate'): only where the device number must be told apart
+async function slotForPhoneId(phoneId) {
+  if (!phoneId) return '';
+  const cfg = await loadConfig();
+  return SLOTS.find((c) => cfg.slots[c].phoneId === String(phoneId)) || '';
+}
+// the device number, when it can send: its settings, else null
+async function aparateNumber() {
+  const n = (await loadConfig()).slots[APARATE];
+  return n && n.phoneId && n.token ? n : null;
+}
+// which number a message leaves from: 'Aparate' only when named, and only if it is connected (never a clinic instead);
+// any other `from`: a connected clinic, that one when it is ready, else the other (as always). '' = none can send.
+function pickFrom(cfg, from) {
+  if (from === APARATE) { const n = cfg.slots[APARATE]; return n.phoneId && n.token ? APARATE : ''; }
+  const ready = readyNumbers(cfg);
+  return ready.includes(from) ? from : ready[0] || '';
 }
 
 // Romanian numbers as Meta wants them: country code, digits only (0722 123 456 → 40722123456).
@@ -88,9 +117,8 @@ const CLINICS = {
 // headerVideoPath: a template's video header (kept in the store as an mp4: api/_lib/pay-recovery-fast.js, its video variant)
 async function sendWhatsApp({ phone, text, template, params, language, from, headerImageId, headerImagePath, headerLocation, buttonUrl, headerVideoId, headerVideoPath }) {
   const cfg = await loadConfig();
-  const ready = readyNumbers(cfg);
-  if (!ready.length) return { sent: false, error: 'not_configured' };
-  const city = ready.includes(from) ? from : ready[0];
+  const city = pickFrom(cfg, from);
+  if (!city) return { sent: false, error: 'not_configured' };
   // a template's own picture (kept in the portal): up to Meta from this number, then in the header
   if (template && !headerImageId && headerImagePath) {
     const buf = await readBinary(headerImagePath);
@@ -106,7 +134,7 @@ async function sendWhatsApp({ phone, text, template, params, language, from, hea
     if (up.error) return { sent: false, error: 'video-ul șablonului: ' + up.error, fromCity: city };
     headerVideoId = up.id;
   }
-  const n = cfg.numbers[city];
+  const n = cfg.slots[city];
   const to = toE164(phone);
   if (!to) return { sent: false, error: 'telefon invalid', fromCity: city };
   // the test number (07 0000 0000, the site's tests): never sent to (23.11)
@@ -157,7 +185,7 @@ const mediaKind = (mime) => (/^image\/(jpeg|png)$/.test(mime) ? 'image' : /^vide
 // a file up to Meta from a clinic's number (for a message or a template's header): { id } or { error }
 async function uploadMedia(city, buf, mime, filename) {
   const cfg = await loadConfig();
-  const n = cfg.numbers[city];
+  const n = cfg.slots[city];
   if (!n || !n.phoneId || !n.token) return { error: 'numărul ' + city + ' nu e conectat' };
   try {
     const fd = new FormData();
@@ -189,10 +217,9 @@ async function resumableHandle(token, buf, mime) {
 // a file from the portal, out to a client: up to Meta from the number it leaves from, then the message
 async function sendMedia({ phone, from, buf, mime, filename, caption }) {
   const cfg = await loadConfig();
-  const ready = readyNumbers(cfg);
-  if (!ready.length) return { sent: false, error: 'not_configured' };
-  const city = ready.includes(from) ? from : ready[0];
-  const n = cfg.numbers[city];
+  const city = pickFrom(cfg, from);
+  if (!city) return { sent: false, error: 'not_configured' };
+  const n = cfg.slots[city];
   const to = toE164(phone);
   if (!to) return { sent: false, error: 'telefon invalid', fromCity: city };
   // the test number (07 0000 0000, the site's tests): never sent to (23.11)
@@ -224,8 +251,8 @@ async function sendMedia({ phone, from, buf, mime, filename, caption }) {
 // a client's file, in from Meta (its link lasts minutes): the bytes, with the number's own access
 async function fetchMedia(phoneNumberId, mediaId) {
   const cfg = await loadConfig();
-  const city = CITIES.find((c) => cfg.numbers[c].phoneId === String(phoneNumberId));
-  const token = (city && cfg.numbers[city].token) || cfg.token;
+  const city = SLOTS.find((c) => cfg.slots[c].phoneId === String(phoneNumberId));
+  const token = (city && cfg.slots[city].token) || cfg.token;
   if (!token || !mediaId) return null;
   const meta = await fetch(GRAPH + '/' + encodeURIComponent(mediaId), { headers: { Authorization: 'Bearer ' + token } });
   const mj = await meta.json().catch(() => ({}));
@@ -236,4 +263,4 @@ async function fetchMedia(phoneNumberId, mediaId) {
   return { buf: Buffer.from(await f.arrayBuffer()), mime: String(mj.mime_type || f.headers.get('content-type') || '').split(';')[0] };
 }
 
-module.exports = { uploadMedia, resumableHandle, mediaExt, mediaKind, sendMedia, fetchMedia, CITIES, CONFIG_KEY, GRAPH, loadConfig, invalidate, webhookSecrets, readyNumbers, whatsappReady, whatsappConfigured, cityForPhoneId, sendWhatsApp, toE164, CLINICS };
+module.exports = { uploadMedia, resumableHandle, mediaExt, mediaKind, sendMedia, fetchMedia, CITIES, APARATE, SLOTS, slotForPhoneId, aparateNumber, CONFIG_KEY, GRAPH, loadConfig, invalidate, webhookSecrets, readyNumbers, whatsappReady, whatsappConfigured, cityForPhoneId, sendWhatsApp, toE164, CLINICS };

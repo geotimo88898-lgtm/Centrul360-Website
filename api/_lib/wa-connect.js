@@ -88,9 +88,10 @@ async function knownApps(store) {
 
 // Everything that has to be true for a number to send and receive, checked in order. Each line:
 // { ok, label, detail, fix } (fix: Repară can do it). Stops early when the rest can't be checked.
+// city: 'Timișoara', 'Arad' or 'Aparate' (the owner's device number, api/_lib/wa-aparate.js)
 async function checkNumber(store, origin, city) {
   const cfg = await WA.loadConfig(true);
-  const n = cfg.numbers[city];
+  const n = cfg.slots[city];
   const raw = (((await store.readJSON(WA.CONFIG_KEY, null)) || {}).numbers || {})[city];
   const out = [];
   const line = (ok, label, detail, fix) => out.push({ ok, label, detail: detail || '', fix: !!fix });
@@ -182,10 +183,12 @@ async function checkNumber(store, origin, city) {
       !r.ok ? 'Meta: ' + r.error : sub ? 'adresa la Meta: ' + (sub.callback_url || '-') + ((sub.fields || []).some((f) => (f.name || f) === 'messages') ? '' : ' (fără „messages”)') : 'nicio adresă setată', !good);
   }
   // templates for writing first; the last message in
-  const T = require('./wa-templates');
-  const doc = await T.load();
-  const ok = (doc.templates || []).filter((t) => T.approvedFor(t, n.wabaId)).length;
-  line(ok > 0, ok ? ok + (ok === 1 ? ' șablon aprobat' : ' șabloane aprobate') : 'Niciun șablon aprobat', ok ? '' : 'Fără șablon aprobat nu poți scrie tu primul (Integrări → Șabloane WhatsApp).');
+  if (city !== WA.APARATE) { // (the device number's own template comes with its sale, not with the clinic's templates)
+    const T = require('./wa-templates');
+    const doc = await T.load();
+    const ok = (doc.templates || []).filter((t) => T.approvedFor(t, n.wabaId)).length;
+    line(ok > 0, ok ? ok + (ok === 1 ? ' șablon aprobat' : ' șabloane aprobate') : 'Niciun șablon aprobat', ok ? '' : 'Fără șablon aprobat nu poți scrie tu primul (Integrări → Șabloane WhatsApp).');
+  }
   // did Meta reach us at all (any number), and were we able to take it
   const hk = await store.readJSON(HOOK_KEY, null);
   if (!hk || !hk.at) line(false, 'Meta n-a trimis încă nimic la adresa portalului', 'Scrie un mesaj de pe alt telefon pe numărul clinicii și apasă din nou Verifică.');
@@ -193,7 +196,9 @@ async function checkNumber(store, origin, city) {
   else line(true, 'Meta trimite la portal: ultima livrare ' + new Date(hk.okAt || hk.at).toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest' }), hk.signed ? 'semnătură verificată' : 'semnătura nu a putut fi verificată (primită oricum)');
   const convos = await store.readJSON('data/whatsapp-conversations.json', []);
   let last = '';
-  convos.filter((c) => c.location === city).forEach((c) => (c.messages || []).forEach((m) => { if (m.direction === 'in' && m.timestamp > last) last = m.timestamp; }));
+  // the device number: the messages that came in on it (m.city), whatever the chat
+  if (city === WA.APARATE) convos.forEach((c) => (c.messages || []).forEach((m) => { if (m.direction === 'in' && m.city === city && m.timestamp > last) last = m.timestamp; }));
+  else convos.filter((c) => c.location === city).forEach((c) => (c.messages || []).forEach((m) => { if (m.direction === 'in' && m.timestamp > last) last = m.timestamp; }));
   line(!!last, last ? 'Ultimul mesaj primit: ' + new Date(last).toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest' }) : 'Niciun mesaj primit încă pe numărul ăsta', '');
   return out;
 }
@@ -215,7 +220,7 @@ async function tokenScopes(store, token) {
 // what can be fixed from here: our app(s) listen to the account, Meta's address on every app we have
 async function repairNumber(store, origin, city) {
   const cfg = await WA.loadConfig(true);
-  const n = cfg.numbers[city];
+  const n = cfg.slots[city];
   const done = [];
   if (!n.phoneId || !n.token || !n.wabaId) return { error: 'Numărul ' + city + ' nu e conectat din portal.' };
   const s = await call('POST', '/' + n.wabaId + '/subscribed_apps', n.token);

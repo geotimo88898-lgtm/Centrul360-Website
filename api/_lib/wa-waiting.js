@@ -84,7 +84,8 @@ async function run() {
   const lastIn = (ms) => (ms || []).reduce((a, m) => (m.direction === 'in' && m.timestamp > a ? m.timestamp : a), '');
   const lastReply = (ms) => (ms || []).reduce((a, m) => (m.direction === 'out' && !m.auto && m.timestamp > a ? m.timestamp : a), '');
   const add = (key, name, ms, loc) => { const lm = ms[ms.length - 1] || {}; const c = { phone: key, lastInAt: lastIn(ms), lastReplyAt: lastReply(ms), lastText: lm.text || '', lastDirection: lm.direction || '' }; const w = waits(c, st, cand); if (w) items.push({ key, name, loc: loc || '', msgs: ms.slice(-8), lastInAt: c.lastInAt, w }); };
-  (Array.isArray(wa) ? wa : []).forEach((c) => add(c.phone, c.clientName || '', c.messages || [], c.location || ''));
+  // (not the chats of the owner's device number: his own sale, never reception's count, api/_lib/wa-aparate.js)
+  (Array.isArray(wa) ? wa : []).filter((c) => c.line !== 'aparate').forEach((c) => add(c.phone, c.clientName || '', c.messages || [], c.location || ''));
   (Array.isArray(so) ? so : []).forEach((c) => add(c.channel + ':' + c.id, c.name || (c.username ? '@' + c.username : ''), c.messages || []));
   // the ones whose last message asks for nothing, at once; the rest Nuki reads (at most 40 a run; the others at the next)
   const found = {};
