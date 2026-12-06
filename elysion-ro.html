@@ -175,7 +175,7 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
 
 <section id="working" style="background:var(--soft)"><div class="wrap vid-grid">
   <div class="vid">
-    <video id="vid" src="/brand_asset/elysion-eu/working.mp4" poster="/brand_asset/elysion-eu/working-poster.webp" muted loop playsinline preload="metadata" aria-label="Elysion Pro U funcționând în clinica noastră"></video>
+    <video id="vid" src="/brand_asset/elysion-eu/working.mp4" poster="/brand_asset/elysion-eu/working-poster.webp" autoplay muted loop playsinline preload="auto" aria-label="Elysion Pro U funcționând în clinica noastră"></video>
     <button class="vid-sound" id="vid-sound" type="button" aria-label="Pornește sunetul"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path id="vid-wave" d="M23 9l-6 6M17 9l6 6"/></svg></button>
   </div>
   <div>
@@ -264,11 +264,13 @@ footer{ border-top:1px solid var(--line); padding:26px 0 calc(26px + env(safe-ar
   el.addEventListener('pointermove', function (e) { move(e.clientX); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { el.addEventListener(n, function () { down = false; }); });
 
-  // the video plays (muted) once it is on screen; the button turns the sound on
+  // the video: always playing, muted; the button turns the sound on
   var v = document.getElementById('vid'), b = document.getElementById('vid-sound'), w = document.getElementById('vid-wave');
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { var pr = v.play(); pr && pr.catch(function () {}); } else v.pause(); }); }, { threshold: .4 }).observe(v);
-  } else v.play();
+  // plays from the start, without sound (the owner, 6.12); iOS needs muted set in code too
+  v.muted = true; v.defaultMuted = true;
+  var go = function () { var pr = v.play(); pr && pr.catch(function () {}); };
+  go(); v.addEventListener('canplay', go, { once: true });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) go(); });
   b.addEventListener('click', function () {
     v.muted = !v.muted; if (!v.muted) { var pr = v.play(); pr && pr.catch(function () {}); }
     w.setAttribute('d', v.muted ? 'M23 9l-6 6M17 9l6 6' : 'M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14');
