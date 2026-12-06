@@ -1953,7 +1953,35 @@ const ELY_EU_OLD_OFF = { id: 'meta-ely-eu-old-off-2026-12-06', act: 'act_4502494
 const ELY_RO_OLD_OFF = { id: 'meta-ely-ro-old-off-2026-12-06', act: 'act_4502494523405059', why: 'Elysion România: rămâne doar varianta cu formularul scurt', actions: [
   { campaignId: '120252324998530103', name: 'C360 · Vânzare laser Elysion Pro U · România · carusel · 88.300 lei', status: 'PAUSED', why: 'înlocuită de v2 (formular scurt)' },
 ] };
+// 6.12 ~13:40, George: „adăugăm oferta veche, doar pe România, cu tot cu toate aparatele” („da și da”: 94.900 lei, the devices
+// still given at the same values): the Romanian carousel again with the November offer (7 leads at ~19 lei): the laser plus a HIFU
+// (6.000 lei), a Liposonix (17.000 lei) and a Mesopen Beauty One (3.000 lei), the first 20 clients brought by us, free delivery,
+// fitting and training; the short form kept. The v2 one goes off once this is live
+const ELY_RO3_TEXT = 'PROPRIETARI DE SALOANE ȘI CLINICI DIN ROMÂNIA 📍 Laser cu diodă Elysion Pro U, certificat medical (Cocoon Medical, Spania), folosit doar 6 luni: 94.900 lei, fără TVA, cu încă 3 aparate incluse.\n\n' +
+  '✅ Diodă 810 nm, standardul pentru epilare definitivă, toate tipurile de piele\n✅ Își scoate banii din ~30 de pachete full-body\n✅ Factură de la o firmă înregistrată\n\n' +
+  '🎁 Îți aducem GARANTAT primii 20 de clienți\n➕ Aparat HIFU, în valoare de 6.000 lei, inclus\n➕ Aparat Liposonix, în valoare de 17.000 lei, inclus\n➕ Mesopen Beauty One, în valoare de 3.000 lei, inclus\n🚚 Livrat, montat și cu training gratuit, oriunde în țară, în 48 h\n\n' +
+  'Un singur pachet. Apasă „Află mai multe”, lasă-ne datele și te sunăm azi.';
+const ELY_RO3 = { id: 'elysion-ro-2026-12-06-v3', why: 'George 6.12: România cu oferta veche, laserul + HIFU, Liposonix, Mesopen și primii 20 de clienți, 94.900 lei, 250 lei/zi', b2b: {
+  interest: 'Vânzare laser Elysion Pro',
+  form: {
+    name: 'Elysion Pro U + 3 aparate · România · 94900 lei', volume: true, locale: 'RO_RO', privacyText: 'Politica de confidențialitate', button: 'Continuă', country: 'RO',
+    intro: { title: 'Laser Elysion Pro U + 3 aparate · 94.900 lei', text: 'Laser certificat medical, folosit doar 6 luni. Incluse: aparat HIFU, aparat Liposonix și Mesopen Beauty One. Îți aducem GARANTAT primii 20 de clienți. Fără TVA. Livrat, montat și cu training gratuit oriunde în țară, în 48 h.' },
+    questions: [
+      { type: 'CUSTOM', key: 'cand', label: 'Când ai vrea laserul?', options: choices('cand', ['Săptămâna asta', 'Săptămâna viitoare', 'Luna viitoare']) },
+      { type: 'FULL_NAME' }, { type: 'PHONE' },
+    ],
+    ending: { title: 'Mulțumim!', body: 'Cererea ta a ajuns la noi. Te contactăm azi.', button_type: 'VIEW_WEBSITE', button_text: 'Vezi toate detaliile', website_url: 'https://www.centrul360.com/elysion-ro' },
+  },
+  campaign: { name: 'C360 · Vânzare laser Elysion Pro U · România · pachet 4 aparate · 94.900 lei', adsetName: 'România · 25-60 · saloane · Advantage+ · pachet', adName: 'Elysion Pro U + 3 aparate · 94.900 lei · carusel',
+    budget: 250, ages: [25, 60], countries: ['RO'],
+    cta: 'LEARN_MORE', text: ELY_RO3_TEXT, image: 'ely-ro-pachet-1.jpg',
+    carousel: [{ image: 'ely-ro-pachet-1.jpg', headline: 'Laser + 3 aparate · 94.900 lei' }, { image: 'ely-eu-2.jpg', headline: 'Folosit doar 6 luni' }, { image: 'ely-eu-3.jpg', headline: 'Laser medical cu diodă 810 nm' },
+      { image: 'ely-eu-4.jpg', headline: 'Contoarele se văd pe ecran' }, { image: 'ely-eu-5.jpg', headline: 'Funcționează în clinica noastră' }, { image: 'ely-eu-6.jpg', headline: 'Manuale și ochelari incluși' }],
+    headlines: ['Laser + 3 aparate · 94.900 lei'], description: 'GARANTAT primii 20 de clienți',
+    interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
+} };
 const JOBS = [
+  ELY_RO3,
   ELY_RO_OLD_OFF,
   ELY_EU_OLD_OFF,
   ELY_EU2,
