@@ -2022,7 +2022,37 @@ const LEADS_0612 = { id: 'leads-new-2026-12-06', why: 'George 6.12: 5 reclame no
       "TIMIȘOARA! 📍 Căutăm 10 doamne din Timișoara care vor ochi mai odihniți până la Crăciun, fără ace.\n\n✅ HIFU pe laba gâștei, o singură ședință\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ Poza e reală: aceeași clientă, înainte și după o ședință, la noi în clinica din Timișoara\n\nHIFU laba gâștei la 145 lei în loc de 290. ⭐ 4,9 pe Google.\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.",
       ["CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉", "LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 ⏰💨", "FĂRĂ ACE, O ȘEDINȚĂ 👉"], '145 lei în loc de 290'),
   ] } };
+// 6.12, George: „astea sunt mult mai bune… de acum ești singur, poți să gestionezi toată treaba… diversificăm puțin și rezultatele”.
+// 6 video-uri Remotion pe unghiuri diferite (mesajul care a vândut, ghicește care e după, frică de ace, poate s-a născut așa,
+// să-mi șterg camera, comutatorul), fiecare cu alt caz real aprobat și oferta lui, vocea Gemini (alt glas pe fiecare), 4:5 în feed.
+const VID0612 = 'https://www.centrul360.com/brand_asset/ads/';
+const vidCamp = (name, city, form, file, text, headlines, description) => Object.assign({ name, adsetName: name, city, radiusKm: 10, budget: 40,
+  ads: [{ name, video: { url: VID0612 + file + '.mp4', thumb: VID0612 + file + '.jpg' }, text, headlines, description }] }, /^form-/.test(form) ? { formJob: form } : { formId: form });
+const VID_END = '\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.';
+const LEADS_VID_0612 = { id: 'leads-video-2026-12-06', why: 'George 6.12: video-urile noi (6 unghiuri, 6 cazuri reale), pe formular, 40 lei/zi fiecare', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    vidCamp('C360 · TM · HIFU abdomen · video · mesajul', 'Timișoara', FORM_ABD_TM.id, 'vid0612-msg',
+      'TIMIȘOARA! 📍 Căutăm 8 doamne care vor un abdomen mai plat până la Crăciun, fără diete stricte.\n\n✅ HIFU pe abdomen: o singură ședință, fără operație\n✅ Te întorci la treabă în aceeași zi\n✅ În video: aceeași clientă, înainte și după o ședință, la noi în clinică\n\nHIFU abdomen la 397 lei în loc de 620. ⭐ 4,9 pe Google.' + VID_END,
+      ['CĂUTĂM 8 DOAMNE DIN TIMIȘOARA 👉', 'HIFU ABDOMEN: 397 LEI ÎN LOC DE 620 ⏰💨', 'FĂRĂ DIETE STRICTE, O ȘEDINȚĂ 👉'], '397 lei în loc de 620'),
+    vidCamp('C360 · TM · HIFU G · video · ghicește', 'Timișoara', '1649159630586598', 'vid0612-guess',
+      'TIMIȘOARA! 📍 Ghicești care e poza de după? 👀\n\n✅ HIFU gușă: o singură ședință, fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n✅ Poze reale, cliente de-ale noastre din Timișoara\n\nHIFU gușă la 190 lei în loc de 290. Căutăm 8 doamne până la Crăciun.' + VID_END,
+      ['GHICEȘTI CARE E DUPĂ? 👉', 'HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 8 DOAMNE DIN TIMIȘOARA 👉'], '190 lei în loc de 290'),
+    vidCamp('C360 · TM · HIFU Ochi 145 · video · frică de ace', 'Timișoara', '1422835826597323', 'vid0612-ace',
+      'TIMIȘOARA! 📍 Frică de ace? O alternativă la injecții pentru laba gâștei: HIFU, o singură ședință.\n\n✅ Niciun ac, nicio operație\n✅ 10-15 minute, apoi te întorci la ale tale\n✅ În video: aceeași clientă, înainte și după, la noi în clinica din Timișoara\n\nHIFU laba gâștei la 145 lei în loc de 290. Căutăm 10 doamne până la Crăciun.' + VID_END,
+      ['FĂRĂ ACE, FĂRĂ OPERAȚIE 👉', 'LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '145 lei în loc de 290'),
+    vidCamp('C360 · AR · HIFU gât · video · poate', 'Arad', FORM_GAT_AR.id, 'vid0612-poate',
+      'ARAD! 📍 Căutăm 8 doamne care vor un gât mai neted până la Crăciun, fără operație.\n\n✅ HIFU pe gât: o singură ședință, fără ace\n✅ Te întorci la treabă în aceeași zi\n✅ În video: aceeași clientă din Arad, înainte și după o ședință\n\nHIFU pe gât la 249 lei în loc de 350, în Arad. ⭐ 5,0 pe Google.' + VID_END,
+      ['CĂUTĂM 8 DOAMNE DIN ARAD 👉', 'HIFU GÂT: 249 LEI ÎN LOC DE 350 ⏰💨', 'GÂT MAI NETED, O ȘEDINȚĂ 👉'], '249 lei în loc de 350'),
+    vidCamp('C360 · AR · Restart · video · camera', 'Arad', FORM_RESTART_AR.id, 'vid0612-camera',
+      'ARAD! 📍 Căutăm 8 doamne din Arad care vor un ten odihnit și luminos de sărbători, fără ace.\n\n✅ Tratamentul facial Restart: curățare, hidratare și luminozitate, într-o singură vizită\n✅ Fără timp de recuperare\n✅ În video: aceeași clientă, înainte și după, la noi în clinica din Arad\n\nRestart la 190 lei în loc de 300. ⭐ 5,0 pe Google.' + VID_END,
+      ['RESTART: 190 LEI ÎN LOC DE 300 👉', 'TEN LUMINOS DE SĂRBĂTORI ⏰💨', 'CĂUTĂM 8 DOAMNE DIN ARAD 👉'], '190 lei în loc de 300'),
+    vidCamp('C360 · TM · Liposonix · video · comutator', 'Timișoara', '1795626118195445', 'vid0612-toggle',
+      'TIMIȘOARA! 📍 Căutăm 10 doamne care vor o talie și niște șolduri mai definite, fără diete stricte.\n\n🔥 Plătești o zonă, primești două\n🔥 Fără efort: stai întinsă, aparatul lucrează\n🔥 În video: aceeași clientă, înainte și după o ședință de Liposonix pe șolduri\n\nLiposonix 2 zone la 640 lei în loc de 1.280, în Timișoara.' + VID_END,
+      ['PLĂTEȘTI O ZONĂ, PRIMEȘTI DOUĂ 👉', 'LIPOSONIX: 640 LEI ÎN LOC DE 1.280 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '640 lei în loc de 1.280'),
+  ] } };
 const JOBS = [
+  LEADS_VID_0612,
   SALON_0612,
   LEADS_0612,
   ELY_ALL_OFF,
