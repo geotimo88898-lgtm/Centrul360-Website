@@ -1812,10 +1812,9 @@ const GADS_AFTER = Object.keys(GX.PMAX).map((j) => gx(j.replace(GX.DAY, 'after-b
 const GADS_CARD_END = GX.CARD_END_JOBS().map((j) => gx(j.replace(GX.DAY, 'card-end-2026-12-24'), 'Google Ads: Cardul de Sărbători oprit cu o oră înainte să se termine vânzarea (' + j.replace(/^gads-|-2026-12-03$/g, '') + ')',
   GX.cardEndOps(j), { notBefore: GX.cardEndAt() }));
 // 6.12, George: the laser for salons in all the EU, in English: €16,500, no VAT on top (Centrul360 SRL is not a VAT payer),
-// delivered personally by George in 48 h. A carousel (the cleaned real photo with „Medically certified”, then 5 plain photos;
+// delivered personally by George in 48 h, only where he drives in at most 12 h (EU only). A carousel (the cleaned real photo with „Medically certified”, then 5 plain photos;
 // the counters stay visible), its own English form (country, salon, when); each lead gets George's WhatsApp template with
 // the video (api/_lib/fb-leads.js, the 'Aparate' number). 500 lei a day. Not in JOBS until George says „pornește”
-const EU27 = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
 const ELY_EU_TEXT = 'SALON & CLINIC OWNERS IN EUROPE 📍 Medically certified diode laser Elysion Pro U (Cocoon Medical, Spain): €16,500, no VAT on top.\n\n' +
   '✅ Used only 6 months, in our own clinic\n✅ 810 nm, the gold standard for laser hair removal, all skin types\n✅ Pays for itself in ~30 full-body packages\n\n' +
   '🚚 Delivered and installed personally by the owner, anywhere in the EU, within 48 h. Training included.\n\n' +
@@ -1834,9 +1833,13 @@ const ELY_EU = { id: 'elysion-eu-2026-12-06', why: 'George 6.12: laserul Elysion
     ending: { title: 'Thank you!', body: 'George will message you on WhatsApp in a minute with a video of the laser working.', button_type: 'VIEW_WEBSITE', button_text: 'Visit our clinic', website_url: 'https://www.centrul360.com' },
   },
   campaign: { name: 'C360 · Vânzare laser Elysion Pro U · Europa · formular · EN', adsetName: 'UE · 25-60 · saloane · Advantage+', adName: 'Elysion Pro U · €16,500 · carusel',
-    budget: 500, ages: [25, 60], countries: EU27, cta: 'LEARN_MORE', text: ELY_EU_TEXT, image: 'ely-eu-1.jpg',
-    carousel: [{ image: 'ely-eu-1.jpg', headline: 'Elysion Pro U · €16,500' }, { image: 'ely-eu-2.jpg', headline: 'Used only 6 months' }, { image: 'ely-eu-3.jpg', headline: '810 nm handpiece' },
-      { image: 'ely-eu-4.jpg', headline: 'Screen and counters' }, { image: 'ely-eu-5.jpg', headline: 'In our clinic' }, { image: 'ely-eu-6.jpg', headline: 'Manuals and glasses included' }],
+    budget: 500, ages: [25, 60], countries: ['RO', 'HU', 'BG', 'AT', 'SK', 'SI', 'HR', 'CZ'], // George 6.12: EU only, at most 12 h by car from Timișoara
+    regions: [{ country: 'DE', name: 'Bavaria' }, { country: 'DE', name: 'Saxony' }, { country: 'PL', name: 'Lesser Poland' }, { country: 'PL', name: 'Silesia' },
+      { country: 'PL', name: 'Subcarpathia' }, { country: 'PL', name: 'Masovia' }, { country: 'IT', name: 'Friuli-Venezia Giulia' }, { country: 'IT', name: 'Veneto' },
+      { country: 'IT', name: 'Trentino' }, { country: 'GR', name: 'Central Macedonia' }, { country: 'GR', name: 'Eastern Macedonia and Thrace' }],
+    cta: 'LEARN_MORE', text: ELY_EU_TEXT, image: 'aparate:ely-eu-1.jpg',
+    carousel: [{ image: 'aparate:ely-eu-1.jpg', headline: 'Elysion Pro U · €16,500' }, { image: 'aparate:ely-eu-2.jpg', headline: 'Used only 6 months' }, { image: 'aparate:ely-eu-3.jpg', headline: '810 nm handpiece' },
+      { image: 'aparate:ely-eu-4.jpg', headline: 'Screen and counters' }, { image: 'aparate:ely-eu-5.jpg', headline: 'In our clinic' }, { image: 'aparate:ely-eu-6.jpg', headline: 'Manuals and glasses included' }],
     headlines: ['Elysion Pro U · €16,500'], description: 'Delivered in 48 h, anywhere in the EU',
     interests: ['Beauty salon', 'Cosmetics', 'Laser hair removal', 'Esthetician'], behaviors: ['Small business owners'] },
 } };
@@ -2845,6 +2848,12 @@ const same = (a, b) => Math.round(Number(a) * 100) === Math.round(Number(b) * 10
 // a picture of brand_asset/ads/ (this repository, public): from the site itself (the same file the Transit card shows),
 // else from GitHub's raw files; with its hash (a transit ad goes on Meta only as he approved it, ads-transit.js)
 async function sitePicture(file) {
+  // 'aparate:<name>': a device picture, from the admin's private store (6.12, nothing for the device on the website)
+  if (String(file).startsWith('aparate:')) {
+    const buf = await require('./aparate-media-once').read(String(file).slice(8)).catch(() => null);
+    if (buf && buf.length > 10000 && buf[0] === 0xff && buf[1] === 0xd8) return { base64: buf.toString('base64'), hash: require('./ads-transit').hashOf(buf) };
+    return { error: 'poza lipsește din admin (' + file + ')' };
+  }
   const tries = ['https://www.centrul360.com/brand_asset/ads/', 'https://raw.githubusercontent.com/geotimo88898-lgtm/centrul360-website/main/brand_asset/ads/'];
   let why = '';
   for (const base of tries) {
@@ -3006,7 +3015,9 @@ async function b2bHints(conn, interests, behaviors) {
 // placements named (Advantage+ placements). v: 0 the ages as asked; 1 Meta's way with Advantage+ audience (the youngest
 // age as a control, 25-60 as its suggestion); 2 the youngest age alone; 3 as 1 without the hints
 function b2bTargeting(c, hints, v) {
-  const t = { geo_locations: { countries: c.countries || ['RO'], location_types: ['home', 'recent'] }, age_min: c.ages[0], targeting_automation: { advantage_audience: 1 } }; // c.countries: e.g. the EU (6.12, the laser for salons in Europe)
+  const geo = { countries: c.countries || ['RO'], location_types: ['home', 'recent'] }; // c.countries: e.g. the EU (6.12, the laser for salons in Europe)
+  if (hints.regions && hints.regions.length) geo.regions = hints.regions.map((r) => ({ key: r.key })); // c.regions: parts of other countries (within 12 h by car)
+  const t = { geo_locations: geo, age_min: c.ages[0], targeting_automation: { advantage_audience: 1 } };
   if (v === 0) t.age_max = c.ages[1];
   if (v === 1 || v === 3) { t.age_max = 65; t.age_range = [c.ages[0], c.ages[1]]; }
   const spec = {};
@@ -3023,7 +3034,7 @@ async function run(opts) {
   const o = opts || {};
   // the once-only lead fixes of 3.12 (new forms tied to their own offers; the new-lead message George asked to send again):
   // also here, on the hourly clock and the portal's pulse, in case the minute clock does not reach api/leads-tick.js
-  if (!o.only) for (const m of [() => require('./form-offer-once'), () => require('./lead-resend-once'), () => require('./lead-welcome-catchup-once'), () => require('./sarb-msg-once')]) { try { await m().run(); } catch (e) { console.error('ads-once once', e.message); } }
+  if (!o.only) for (const m of [() => require('./form-offer-once'), () => require('./lead-resend-once'), () => require('./lead-welcome-catchup-once'), () => require('./sarb-msg-once'), () => require('./aparate-media-once')]) { try { await m().run(); } catch (e) { console.error('ads-once once', e.message); } }
   const only = Array.isArray(o.only) && o.only.length ? new Set(o.only.map(String)) : null;
   // Transit reclame (the owner, 2.12): a job with transit makes only what he approved (api/_lib/ads-transit.js), and a
   // refusal that lasts is given up 3 days after his yes, not after the job's date; a store that can't be read holds them
@@ -3890,6 +3901,17 @@ async function run(opts) {
       // 3. the audience hint's ids (once)
       if (!st.hints) {
         st.hints = await b2bHints(conn, c.interests || [], c.behaviors || []);
+        await save();
+      }
+      // 3b. c.regions (6.12): Meta's keys for the regions by name and country, once; one not found is written down
+      if (c.regions && !st.hints.regions) {
+        const fold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        st.hints.regions = []; st.hints.regionsMissing = [];
+        for (const g of c.regions) {
+          const r = await ads.call('GET', '/search', conn.userToken, { type: 'adgeolocation', location_types: JSON.stringify(['region']), q: g.name, country_code: g.country, limit: '10' });
+          const hit = r.ok ? (r.j.data || []).find((x) => x.country_code === g.country && (fold(x.name) === fold(g.name) || fold(x.name).includes(fold(g.name)))) : null;
+          if (hit) st.hints.regions.push({ key: String(hit.key), name: hit.name, country: g.country }); else st.hints.regionsMissing.push(g.country + ' ' + g.name);
+        }
         await save();
       }
       // 4. the campaign, its ad set and its ad, one step at a time, each id written down the moment Meta gives it (a run the
