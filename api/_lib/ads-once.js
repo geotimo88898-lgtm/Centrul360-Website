@@ -2135,7 +2135,66 @@ const LOT0712_OFF = { id: 'meta-lot0712-off-2026-12-07', act: 'act_4502494523405
   { campaignId: '120252348417770103', name: 'C360 · TM · HIFU G · formular · cu o prietenă 7.12', status: 'PAUSED', why: 'George: reclamele nu sunt bune (numesc procedura, nu se înțelege)' },
   { campaignId: '120252348424470103', name: 'C360 · AR · HIFU G · formular · cu o prietenă 7.12', status: 'PAUSED', why: 'George: reclamele nu sunt bune (numesc procedura, nu se înțelege)' },
 ] };
+// 7.12 după-amiaza, George: formatele vechi care au adus sute de leaduri (pe alt cont, acum ~2 ani; „pe astea trăim ca afacere”):
+// orașul strigat în etichetă roșie, înainte/după-ul real întreg (niciun text peste el), o frază despre ce vrea ea, prețul mare,
+// locurile rămase; fără numele procedurii. Formulare noi cu intro clar (ce primește, prețul, ce urmează) și o întrebare „când”,
+// ca leadul să știe la ce s-a înscris. Sursele: centrul360-creative-machine/output/2026-12-07_simplu (make.cjs); procesul:
+// knowledge/reclame-proces.md. 30 lei/zi fiecare; regula: ~21 lei fără lead = stop.
+const SIMPLU_Q_GUSA = sarbQ('Ce te deranjează cel mai mult? ❤️', ['Bărbia dublă (gușa)', 'Pielea lăsată de sub bărbie', 'Conturul feței și al gâtului', 'Nu sunt sigură, aș vrea o recomandare'],
+  'Când ai vrea să vii?', ['Săptămâna aceasta', 'Săptămâna viitoare', 'Înainte de Crăciun', 'Doar mă informez deocamdată']);
+const SIMPLU_Q_ABD = sarbQ('Ce te deranjează cel mai mult? ❤️', ['Burtica', 'Talia și șoldurile', 'Pielea lăsată de pe abdomen', 'Nu sunt sigură, aș vrea o recomandare'],
+  'Când ai vrea să vii?', ['Săptămâna aceasta', 'Săptămâna viitoare', 'Înainte de Crăciun', 'Doar mă informez deocamdată']);
+const simpluForm = (id, city, fromForm, offerId, q, headline, intro, utm) => Object.assign(sarbForm(id, 'Formular nou cu intro clar, ' + city, fromForm, headline.split(':')[0] + ' · ' + city + ' · formular 7.12', city, offerId, q, headline, utm), {}),
+  withIntro = (f, intro) => (f.formSite.intro = intro, f);
+const FORM_SG_TM = withIntro(simpluForm('form-simplu-gusa-tm-2026-12-07', 'Timișoara', '1649159630586598', 'hifu-gusa-1sedinta', SIMPLU_Q_GUSA, 'Bărbie dublă: 190 lei în loc de 290', null, 'simplu-gusa-tm'),
+  { title: 'Bărbia dublă, într-o ședință · 190 lei', text: 'Tratament cu ultrasunete pe zona bărbiei, la clinica noastră din Timișoara: o ședință de 30 de minute, fără ace și fără operație. 190 lei în loc de 290, pentru primele 10 programări. Răspunde la 2 întrebări și te sunăm să-ți alegem ora.' });
+const FORM_SG_AR = withIntro(simpluForm('form-simplu-gusa-ar-2026-12-07', 'Arad', '2726705401061098', 'hifu-gusa-1sedinta', SIMPLU_Q_GUSA, 'Bărbie dublă: 190 lei în loc de 290', null, 'simplu-gusa-ar'),
+  { title: 'Bărbia dublă, într-o ședință · 190 lei', text: 'Tratament cu ultrasunete pe zona bărbiei, la clinica noastră din Arad: o ședință de 30 de minute, fără ace și fără operație. 190 lei în loc de 290, pentru primele 8 programări. Răspunde la 2 întrebări și te sunăm să-ți alegem ora.' });
+const FORM_SB_TM = withIntro(simpluForm('form-simplu-burtica-tm-2026-12-07', 'Timișoara', '1649159630586598', 'hifu-abdomen-tm', SIMPLU_Q_ABD, 'Burtică mai plată: 397 lei în loc de 620', null, 'simplu-burtica-tm'),
+  { title: 'Burtică mai plată, fără sală · 397 lei', text: 'Tratament cu ultrasunete pe abdomen, la clinica noastră din Timișoara: o ședință, fără diete stricte și fără efort. 397 lei în loc de 620, pentru primele 10 programări. Răspunde la 2 întrebări și te sunăm să-ți alegem ora.' });
+const S_END = "\n\n👉 Completează formularul și te sunăm noi să-ți alegem ora.\n\nRezultatele diferă de la o persoană la alta.";
+const sCamp = (...a) => Object.assign(sarbCamp(...a), { budget: 30 });
+const G_TM = ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'SCAPĂ DE BĂRBIA DUBLĂ: 190 LEI ⏰💨', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE 👉'];
+const G_AR = ['CĂUTĂM 8 DOAMNE DIN ARAD 👉', 'SCAPĂ DE BĂRBIA DUBLĂ: 190 LEI ⏰💨', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE 👉'];
+const LEADS_SIMPLU = { id: 'leads-simplu-2026-12-07', why: 'George 7.12: formatele vechi câștigătoare (oraș în roșu, înainte/după real întreg, ofertă clară), TM și Arad, 30 lei/zi', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    sCamp("C360 · TM · gușă · rezultat + preț · simplu 7.12", "Timișoara", FORM_SG_TM.id, "simplu-S1.jpg",
+      "TIMIȘOARA! 📍 Căutăm 10 doamne care doresc să scape de bărbia dublă, fără ace și fără operație.\n\nPoza e reală: aceeași clientă, înainte și după o singură ședință, la noi în clinică.\n\n✅ O ședință de 30 de minute\n✅ Fără ace, fără operație\n✅ Te întorci la treabă în aceeași zi\n\n190 lei în loc de 290, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END, G_TM, '190 lei în loc de 290'),
+    sCamp("C360 · AR · gușă · rezultat + preț · simplu 7.12", "Arad", FORM_SG_AR.id, "simplu-S2.jpg",
+      "ARAD! 📍 Căutăm 8 doamne care doresc să scape de bărbia dublă, fără ace și fără operație.\n\nPoza e reală: aceeași clientă, înainte și după o singură ședință, la noi în clinică.\n\n✅ O ședință de 30 de minute\n✅ Fără ace, fără operație\n✅ Te întorci la treabă în aceeași zi\n\n190 lei în loc de 290, doar pentru primele 8 programări. ⭐ 5,0 pe Google." + S_END, G_AR, '190 lei în loc de 290'),
+    sCamp("C360 · TM · gușă · hey + Google · simplu 7.12", "Timișoara", FORM_SG_TM.id, "simplu-S3.jpg",
+      "HEY TIMIȘOARA! 👋 Bărbia dublă nu pleacă nici cu sport, nici cu dietă?\n\nUite rezultatul unei cliente de-ale noastre după o singură ședință, fără ace și fără operație. Poza e reală.\n\n✅ 30 de minute, stai întinsă\n✅ Fără pauză după\n✅ ⭐ 4,9 pe Google\n\n190 lei în loc de 290 (-100 lei), doar pentru primele 10 programări." + S_END, G_TM, '190 lei în loc de 290'),
+    sCamp("C360 · AR · gușă · hey + Google · simplu 7.12", "Arad", FORM_SG_AR.id, "simplu-S4.jpg",
+      "HEY ARAD! 👋 Bărbia dublă nu pleacă nici cu sport, nici cu dietă?\n\nUite rezultatul unei cliente de-ale noastre după o singură ședință, fără ace și fără operație. Poza e reală.\n\n✅ 30 de minute, stai întinsă\n✅ Fără pauză după\n✅ ⭐ 5,0 pe Google\n\n190 lei în loc de 290 (-100 lei), doar pentru primele 8 programări." + S_END, G_AR, '190 lei în loc de 290'),
+    sCamp("C360 · TM · gușă · atenție + tratament · simplu 7.12", "Timișoara", FORM_SG_TM.id, "simplu-S5.jpg",
+      "ATENȚIE TIMIȘOARA! 📍 Poți scăpa de bărbia dublă fără ace sau operație.\n\nStai întinsă 30 de minute, iar specialista lucrează pe zona de sub bărbie. Te întorci la treabă în aceeași zi.\n\n✅ O singură ședință\n✅ Fără ace, fără operație\n✅ Fără pauză după\n\nDoar 190 lei în loc de 290, pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END, G_TM, '190 lei în loc de 290'),
+    sCamp("C360 · AR · gușă · atenție + tratament · simplu 7.12", "Arad", FORM_SG_AR.id, "simplu-S6.jpg",
+      "ATENȚIE ARAD! 📍 Poți scăpa de bărbia dublă fără ace sau operație.\n\nStai întinsă 30 de minute, iar specialista lucrează pe zona de sub bărbie. Te întorci la treabă în aceeași zi.\n\n✅ O singură ședință\n✅ Fără ace, fără operație\n✅ Fără pauză după\n\nDoar 190 lei în loc de 290, pentru primele 8 programări. ⭐ 5,0 pe Google." + S_END, G_AR, '190 lei în loc de 290'),
+    sCamp("C360 · TM · gușă · căutăm doamne · simplu 7.12", "Timișoara", FORM_SG_TM.id, "simplu-S7.jpg",
+      "TIMIȘOARA! 📍 Căutăm 10 doamne care doresc să scape de gușă!!!\n\nRezultatul din poză e real: o clientă de-a noastră, după o singură ședință, fără ace și fără operație.\n\n✅ 30 de minute\n✅ Fără pauză după\n✅ ⭐ 4,9 pe Google\n\n190 lei în loc de 290, doar pentru primele 10 programări." + S_END, G_TM, '190 lei în loc de 290'),
+    sCamp("C360 · AR · gușă · căutăm doamne · simplu 7.12", "Arad", FORM_SG_AR.id, "simplu-S8.jpg",
+      "ARAD! 📍 Căutăm 8 doamne care doresc să scape de gușă!!!\n\nRezultatul din poză e real: o clientă de-a noastră, după o singură ședință, fără ace și fără operație.\n\n✅ 30 de minute\n✅ Fără pauză după\n✅ ⭐ 5,0 pe Google\n\n190 lei în loc de 290, doar pentru primele 8 programări." + S_END, G_AR, '190 lei în loc de 290'),
+    sCamp("C360 · TM · burtică · fără sală · simplu 7.12", "Timișoara", FORM_SB_TM.id, "simplu-S9.jpg",
+      "TIMIȘOARA! 📍 Căutăm 10 doamne care vor o burtică mai plată, fără sală și fără diete stricte.\n\nPoza e reală: aceeași clientă, înainte și după, la noi în clinică.\n\n✅ O singură ședință\n✅ Fără efort, stai întinsă\n✅ Strânge și pielea lăsată\n\n397 lei în loc de 620, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END,
+      ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BURTICĂ MAI PLATĂ: 397 LEI ⏰💨', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE 👉'], '397 lei în loc de 620'),
+  ] } };
+// the iPad video that brought 68 leads and 14 clients (case 16, the real voice), with the city in a red label
+const vCamp = (...a) => Object.assign(vidCamp(...a), { budget: 30 });
+const LEADS_SIMPLU_VID = { id: 'leads-simplu-vid-2026-12-07', why: 'George 7.12: video-ul iPad câștigător (68 leaduri, 14 cliente) reluat, cu orașul în etichetă roșie, TM și Arad', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    vCamp('C360 · TM · gușă · video iPad · reluat 7.12', 'Timișoara', FORM_SG_TM.id, 'simplu-v1-tm',
+      "TIMIȘOARA! 📍 Cum să ai așa rezultat într-o singură ședință?\n\nO clientă de-a noastră, înainte și după, pe bărbie și gât. Fără ace, fără operație.\n\n190 lei în loc de 290, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END, G_TM, '190 lei în loc de 290'),
+    vCamp('C360 · AR · gușă · video iPad · reluat 7.12', 'Arad', FORM_SG_AR.id, 'simplu-v1-ar',
+      "ARAD! 📍 Cum să ai așa rezultat într-o singură ședință?\n\nO clientă de-a noastră, înainte și după, pe bărbie și gât. Fără ace, fără operație.\n\n190 lei în loc de 290, doar pentru primele 8 programări. ⭐ 5,0 pe Google." + S_END, G_AR, '190 lei în loc de 290'),
+  ] } };
 const JOBS = [
+  FORM_SG_TM,
+  FORM_SG_AR,
+  FORM_SB_TM,
+  LEADS_SIMPLU,
+  LEADS_SIMPLU_VID,
   LOT0712_OFF,
   FORM_PR_TM,
   FORM_PR_AR,
