@@ -2247,7 +2247,13 @@ const GADS_ECONOM_0712 = gx('gads-econom-2026-12-07', 'George 7.12, modul econom
   { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16144070577', amountMicros: '50000000' }, updateMask: 'amount_micros' } },
   { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16149672157', amountMicros: '50000000' }, updateMask: 'amount_micros' } },
 ]);
+// 7.12 15:10, modul econom: cele 2 video-uri tabletă cu vocea nouă apucaseră să plece înainte (13:59 și 14:00), oprite
+const ECONOM_0712B = { id: 'meta-econom-2026-12-07b', act: 'act_4502494523405059', why: 'Mod econom: video-urile tabletă publicate înainte de oprire', actions: [
+  { campaignId: '120252349511550103', name: 'C360 · TM · gușă · video tabletă · caz 18 · voce nouă 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă' },
+  { campaignId: '120252349518040103', name: 'C360 · AR · gușă · video tabletă · caz 36 · voce nouă 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă' },
+] };
 const JOBS = [
+  ECONOM_0712B,
   GADS_ECONOM_0712,
   ECONOM_0712,
   STOP_0712_INJ,
