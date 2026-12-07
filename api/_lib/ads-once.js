@@ -2207,7 +2207,6 @@ const LEADS_BA_VID = { id: 'leads-ba-video-2026-12-07', why: 'George 7.12: video
       ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BURTICĂ MAI PLATĂ: 397 LEI ⏰💨', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE 👉'], '397 lei în loc de 620'),
   ] } };
 const JOBS = [
-  LEADS_BA_VID,
   FORM_SG_TM,
   FORM_SG_AR,
   FORM_SB_TM,
