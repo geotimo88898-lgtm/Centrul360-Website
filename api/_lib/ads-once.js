@@ -2079,7 +2079,13 @@ const SALON_0612C = { id: 'meta-salon-rules-2026-12-06c', act: 'act_450249452340
 const SALON_0712 = { id: 'meta-salon-rules-2026-12-07', act: 'act_4502494523405059', why: 'Regula de cost pe lead: un test fără lead la peste 35 lei', actions: [
   { campaignId: '120252331118300103', name: 'C360 · TM · HIFU abdomen · formular · fără diete', status: 'PAUSED', why: '~43 lei, 0 leaduri; HIFU abdomen TM continuă în Crăciun și în video-ul mesajul' },
 ] };
+// 7.12 ~12:00, regula nouă a lui George: ofertele ieftine (sub ~250 lei) se taie la ~21 lei fără lead și peste ~15 lei/lead
+const SALON_0712B = { id: 'meta-salon-rules-2026-12-07b', act: 'act_4502494523405059', why: 'Regula nouă pe ofertele ieftine: 2 video-uri peste ~18 lei/lead', actions: [
+  { campaignId: '120252332945020103', name: 'C360 · TM · HIFU Ochi 145 · video · frică de ace · v2', status: 'PAUSED', why: '~43 lei, 2 leaduri, ofertă de 145 lei' },
+  { campaignId: '120252332939220103', name: 'C360 · TM · HIFU G · video · ghicește · v2', status: 'PAUSED', why: '~30 lei, 1 lead, ofertă de 190 lei' },
+] };
 const JOBS = [
+  SALON_0712B,
   SALON_0712,
   SALON_0612C,
   RESTART_OFF,
