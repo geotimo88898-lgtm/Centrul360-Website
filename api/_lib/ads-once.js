@@ -2220,7 +2220,12 @@ const LEADS_BA_VID2 = { id: 'leads-ba-video-2026-12-07b', why: 'George 7.12: vid
       "TIMIȘOARA! 📍 Cum să ai burtica mai plată fără sală?\n\nO clientă de-a noastră, înainte și după o singură ședință pe abdomen. Fără diete stricte și fără efort: stai întinsă și te relaxezi.\n\n397 lei în loc de 620, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END,
       ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BURTICĂ MAI PLATĂ: 397 LEI ⏰💨', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE 👉'], '397 lei în loc de 620'),
   ] } };
+// 7.12 13:50, regula de oprire (George 7.12): gușă 190, ~21 lei azi fără niciun lead = stop
+const STOP_0712_INJ = { id: 'meta-stop-injectii-tm-2026-12-07', act: 'act_4502494523405059', why: 'Regula de oprire: TM gușă „injecții” la ~21 lei azi fără lead', actions: [
+  { campaignId: '120252331116430103', name: 'C360 · TM · HIFU G · formular · injecții', status: 'PAUSED', why: '20 lei azi, niciun lead (regula: ofertă ieftină, ~21 lei fără lead = stop)' },
+] };
 const JOBS = [
+  STOP_0712_INJ,
   FORM_SG_TM,
   FORM_SG_AR,
   FORM_SB_TM,
