@@ -2252,9 +2252,23 @@ const ECONOM_0712B = { id: 'meta-econom-2026-12-07b', act: 'act_4502494523405059
   { campaignId: '120252349511550103', name: 'C360 · TM · gușă · video tabletă · caz 18 · voce nouă 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă' },
   { campaignId: '120252349518040103', name: 'C360 · AR · gușă · video tabletă · caz 36 · voce nouă 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă' },
 ] };
+// 7.12 ~15:20, George: „mult prea puțin, mă refeream cam 250 lei în total”, apoi „stinge google”. Tot pe Meta, doar cele dovedite:
+// TM gușă 90, AR gușă 60, Liposonix comutator 50 (~10 lei/lead), abdomen Crăciun 50 (12,8 lei/lead; programările vin după ce
+// recepția sună leadurile). Google: ambele căutări locale oprite.
+const ECONOM_250 = { id: 'meta-econom-250-2026-12-07', act: 'act_4502494523405059', why: 'Mod econom, George 7.12: 250 lei/zi în total, totul pe Meta', actions: [
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', daily: 90, why: '250 lei/zi pe Meta: cea mai bună acum (7 zile: 24 leaduri, 5 programări), 90 lei/zi' },
+  { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 60, why: '250 lei/zi pe Meta: singura din Arad, 60 lei/zi' },
+  { campaignId: '120252332959150103', name: 'C360 · TM · Liposonix · video · comutator · v2', status: 'ACTIVE', why: '250 lei/zi pe Meta: pornită la loc (~10 lei/lead, Liposonix)' },
+  { campaignId: '120252332959150103', name: 'C360 · TM · Liposonix · video · comutator · v2', daily: 50, why: '250 lei/zi pe Meta: 50 lei/zi' },
+  { campaignId: '120252311277690103', name: 'C360 · TM · HIFU abdomen · formular · Crăciun', status: 'ACTIVE', why: '250 lei/zi pe Meta: pornită la loc (12,8 lei/lead, abdomen 397)' },
+  { campaignId: '120252311277690103', name: 'C360 · TM · HIFU abdomen · formular · Crăciun', daily: 50, why: '250 lei/zi pe Meta: 50 lei/zi' },
+] };
+const GADS_OFF_0712 = gx('gads-off-2026-12-07', 'George 7.12: „stinge google”, ambele căutări locale (Timișoara, Arad) oprite',
+  ['24599056459', '24593428316'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, status: 'PAUSED' }, updateMask: 'status' } })));
 const JOBS = [
+  ECONOM_250,
+  GADS_OFF_0712,
   ECONOM_0712B,
-  GADS_ECONOM_0712,
   ECONOM_0712,
   STOP_0712_INJ,
   FORM_SG_TM,
