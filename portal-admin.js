@@ -22,15 +22,17 @@
     apanel.classList.add('k-panel', 'ad');
     apanel.innerHTML = '<div class="k-head"><div><div class="k-eyebrow">Echipă</div><h2>Aprobări</h2></div>' +
       '<div class="k-head-actions" data-head></div></div><div data-body></div>' +
-      '<section class="k-card" style="margin-top:1rem"><div class="k-card-head"><h3>' + icon('clock') + 'Pontaj: ore peste / sub program</h3></div><div data-time></div></section>' +
-      '<section class="k-card" style="margin-top:1rem"><div class="k-card-head"><h3>' + icon('calendar') + 'Cereri de concediu</h3></div><div data-leave></div></section>';
+      // (7.12) the recommended programs the cosmeticians photographed, for the owner and the manager
+      '<section class="k-card" style="margin-top:1rem"><div class="k-card-head"><h3>' + icon('file') + 'Programe recomandate</h3></div><div data-prog><div class="k-skel" style="height:64px"></div></div></section>' +
+      (K.data && K.data.isAdmin ? '<section class="k-card" style="margin-top:1rem"><div class="k-card-head"><h3>' + icon('clock') + 'Pontaj: ore peste / sub program</h3></div><div data-time></div></section>' +
+      '<section class="k-card" style="margin-top:1rem"><div class="k-card-head"><h3>' + icon('calendar') + 'Cereri de concediu</h3></div><div data-leave></div></section>' : '');
     apanel.addEventListener('click', onApprovalClick);
-    loadLeaveApprovals();
-    loadTimeApprovals();
+    loadPrograms();
+    if (K.data && K.data.isAdmin) { loadLeaveApprovals(); loadTimeApprovals(); }
     document.addEventListener('keydown', (e) => {
       if (!K.isActive('aprobari') || K.drawerOpen || K.typing(document.activeElement) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (document.querySelector('.c360-dialog-root, .c360-palette-root')) return;
-      const first = apanel.querySelector('.ad-card:not(.is-leaving)');
+      const first = apanel.querySelector('.ad-card[data-sale]:not(.is-leaving)');
       if (!first) return;
       if (e.key.toLowerCase() === 'a') { e.preventDefault(); decide(first.dataset.sale, 'approve'); }
       if (e.key.toLowerCase() === 'r') { e.preventDefault(); decide(first.dataset.sale, 'reject'); }
@@ -86,6 +88,9 @@
   async function onApprovalClick(e) {
     const a = e.target.closest('[data-approve]'); if (a) return decide(a.dataset.approve, 'approve');
     const r = e.target.closest('[data-reject]'); if (r) return decide(r.dataset.reject, 'reject');
+    const ap = e.target.closest('[data-approve-prog]'); if (ap) return decideProgram(ap.dataset.approveProg, 'approve');
+    const rp = e.target.closest('[data-reject-prog]'); if (rp) return decideProgram(rp.dataset.rejectProg, 'reject');
+    const cp = e.target.closest('[data-prog-client]'); if (cp) { const id = cp.dataset.progClient; K.go('contacte'); setTimeout(() => K.emit('contacts:open', id), 250); return; }
     const al = e.target.closest('[data-approve-leave]'); if (al) return decideLeave(al.dataset.approveLeave, 'approved');
     const rl = e.target.closest('[data-reject-leave]'); if (rl) return decideLeave(rl.dataset.rejectLeave, 'rejected');
     const at = e.target.closest('[data-approve-time]'); if (at) return decideTime(at.dataset.approveTime, 'approve');
@@ -99,7 +104,52 @@
       K.reload();
     }
   }
-  K.section('aprobari', { mount: mountApprovals, show() { renderApprovals(); loadLeaveApprovals(); loadTimeApprovals(); }, data() { if (apanel && K.isActive('aprobari')) renderApprovals(); } });
+  // ---------------------------------------------------------------- Programe recomandate (7.12)
+  // The paper „Program recomandat și ofertă” a cosmetician photographed at a client's booking (her sheet → „Program
+  // recomandat”), with the sheet of that day and the offer saved on the booking: approved, its +5 lei counts in Salariu.
+  const PG = { items: [], decided: [] };
+  const fileUrl = (p) => '/api/portal-file?p=' + encodeURIComponent(p);
+  async function loadPrograms() {
+    if (!apanel) return;
+    try { const j = await K.api('/api/portal-appointments', { action: 'programs' }); PG.items = j.items || []; PG.decided = j.decided || []; }
+    catch (e) { PG.items = []; PG.decided = []; }
+    renderPrograms();
+  }
+  function renderPrograms() {
+    const box = apanel && apanel.querySelector('[data-prog]');
+    if (!box) return;
+    const D = K.data || {};
+    K.badge('aprobari', PG.items.length + (D.isAdmin && D.admin ? D.admin.pendingSales.length + (D.admin.pendingTime || 0) + (D.admin.pendingLeave || 0) : 0), 'hot');
+    const thumbs = (list, label) => list.map((f) => f.mime === 'application/pdf'
+      ? '<a class="ad-prog-file" href="' + fileUrl(f.path) + '" target="_blank" rel="noopener">' + icon('file') + esc(label) + '</a>'
+      : '<a class="ad-prog-ph" href="' + fileUrl(f.path) + '" target="_blank" rel="noopener" title="' + esc(label) + '"><img src="' + fileUrl(f.path) + '" alt="' + esc(label) + '" loading="lazy"><span>' + esc(label) + '</span></a>').join('');
+    const offerTxt = (o) => !o ? '' : '<div class="ad-sub">' + icon('percent') + '<span>' + esc((o.lines || []).map((l) => l.name + (l.zone ? ', ' + l.zone : '') + ' × ' + l.sessions).join(' + ')) + (o.total ? ' · ' + K.lei(o.total) : '') + '</span></div>';
+    box.innerHTML = (PG.items.length ? '<div class="ad-list">' + PG.items.map((a) =>
+      '<article class="ad-card ad-prog" data-prog-card="' + esc(a.id) + '">' + K.avatar(a.cosmeticianName || '?', 44) +
+        '<div class="ad-main"><div class="ad-top"><b>' + esc(a.cosmeticianName || '-') + '</b><span class="k-tag">' + icon('pin') + esc(a.location || '') + '</span><span class="k-muted">' + esc(K.dateLong(a.date)) + '</span></div>' +
+          '<div class="ad-what">' + (a.clientId ? '<button type="button" class="ad-prog-client" data-prog-client="' + esc(a.clientId) + '">' + esc(a.clientName || 'Clienta') + '</button>' : esc(a.clientName || 'Clienta')) + (a.treatment ? ' · ' + esc(a.treatment) : '') + '</div>' +
+          offerTxt(a.offer) +
+          '<div class="ad-prog-files">' + thumbs(a.program, 'Program recomandat') + thumbs(a.sheets, 'Fișa de consultație') + '</div></div>' +
+        '<div class="ad-money"><span class="ad-label">bonus</span><b>+5 lei</b><span>' + (a.status === 'finalizata' ? 'ședința s-a încheiat' : 'după ședință') + '</span></div>' +
+        '<div class="ad-actions"><button type="button" class="k-btn is-danger" data-reject-prog="' + esc(a.id) + '">' + icon('x') + 'Respinge</button><button type="button" class="k-btn is-good" data-approve-prog="' + esc(a.id) + '">' + icon('check') + 'Aprobă</button></div></article>').join('') + '</div>'
+      : '<p class="k-muted">Niciun program recomandat de aprobat.</p>') +
+      (PG.decided.length ? '<div class="k-list" style="margin-top:.75rem">' + PG.decided.map((d) => '<div class="k-row">' + K.avatar(d.cosmeticianName || '?', 30) + '<div class="k-row-main"><div class="k-row-title">' + esc(d.clientName || 'Clienta') + '</div><div class="k-row-sub">' + esc(d.cosmeticianName || '') + ' · ' + esc(K.dateShort(d.date)) + (d.reason ? ' · „' + esc(d.reason) + '”' : '') + '</div></div><div class="k-row-end"><span class="k-tag is-' + (d.status === 'approved' ? 'good' : 'bad') + '">' + (d.status === 'approved' ? 'Aprobat' : 'Respins') + '</span></div></div>').join('') + '</div>' : '');
+  }
+  async function decideProgram(id, decision) {
+    const card = apanel.querySelector('[data-prog-card="' + id + '"]');
+    let reason = '';
+    if (decision === 'reject') {
+      reason = await K.ui().prompt({ title: 'Respingi programul?', message: 'Spune-i pe scurt de ce.', label: 'Motiv (opțional)', confirmText: 'Respinge' });
+      if (reason === null) return;
+    }
+    if (card) card.classList.add('is-leaving', decision === 'approve' ? 'is-yes' : 'is-no');
+    try {
+      await K.api('/api/portal-appointments', { action: 'program_decide', id, decision, reason });
+      K.ui().toast(decision === 'approve' ? 'Aprobat. +5 lei la bonus.' : 'Respins.', decision === 'approve' ? 'success' : 'info');
+      setTimeout(loadPrograms, 260);
+    } catch (e) { if (card) card.classList.remove('is-leaving', 'is-yes', 'is-no'); K.ui().toast(e.code === 'already_decided' ? 'A fost deja decis.' : K.errText(e), 'error'); if (e.code === 'already_decided') loadPrograms(); }
+  }
+  K.section('aprobari', { mount: mountApprovals, show() { renderApprovals(); loadPrograms(); if (K.data && K.data.isAdmin) { loadLeaveApprovals(); loadTimeApprovals(); } }, data() { if (apanel && K.isActive('aprobari')) renderApprovals(); } });
 
   // ---------------------------------------------------------------- Cereri de concediu
   // Second, clearly separate list inside the same Aprobări tab, leave requests aren't tied to

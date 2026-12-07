@@ -258,6 +258,48 @@ module.exports = async (req, res) => {
       return;
     }
 
+    // Aprobări → „Programe recomandate” (George, 7.12: „la admin și la manager să apară la aprobări fișa de consultație cu
+    // programul recomandat încărcat de cosmeticiene la fiecare clientă, ca să-l putem aproba”): each booking with the photo of
+    // the paper „Program recomandat și ofertă” (a.program, api/portal-contacts.js file_add kind program) waits here; the +5 lei
+    // (api/_lib/payroll.js planBonus) counts once approved. Pending: status 'pending', or no status on a booking from 1.12
+    // (the ones before were already counted). With it: the sheet photos of that client from the same day, the offer saved on
+    // the booking. The owner sees both clinics, the manager hers.
+    if (action === 'programs' || action === 'program_decide') {
+      if (!canManage(session)) { res.status(403).json({ error: 'forbidden' }); return; }
+      const PROG_FROM = '2026-12-01';
+      const waiting = (a) => a && a.program && a.status !== 'anulata' && (a.program.status === 'pending' || (!a.program.status && String(a.date || '') >= PROG_FROM));
+      if (action === 'program_decide') {
+        const id = String((req.body && req.body.id) || '');
+        const decision = req.body && req.body.decision === 'reject' ? 'rejected' : 'approved';
+        const all = await readJSON('data/appointments.json', []);
+        const a = all.find((x) => x && x.id === id);
+        if (!a || !a.program || !inCity(city, a.location)) { res.status(404).json({ error: 'not_found' }); return; }
+        if (!waiting(a)) { res.status(409).json({ error: 'already_decided' }); return; }
+        Object.assign(a.program, { status: decision, decidedAt: new Date().toISOString(), decidedBy: session.name || session.employeeId || '', reason: String((req.body && req.body.reason) || '').trim().slice(0, 200) });
+        await writeJSON('data/appointments.json', all);
+        res.status(200).json({ ok: true, program: a.program });
+        return;
+      }
+      const list = appointments.filter((a) => waiting(a) && inCity(city, a.location)).sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0)).slice(0, 60);
+      const decided = appointments.filter((a) => a && a.program && (a.program.status === 'approved' || a.program.status === 'rejected') && inCity(city, a.location))
+        .sort((x, y) => String(y.program.decidedAt || '').localeCompare(String(x.program.decidedAt || ''))).slice(0, 8)
+        .map((a) => ({ id: a.id, date: a.date, clientName: a.clientName || '', cosmeticianName: a.cosmeticianName || '', status: a.program.status, decidedBy: a.program.decidedBy || '', reason: a.program.reason || '' }));
+      const details = {};
+      await Promise.all([...new Set(list.map((a) => a.clientId).filter(Boolean))].map(async (cid) => { details[cid] = await readJSON('data/contacts/' + cid + '.json', {}).catch(() => ({})); }));
+      const items = list.map((a) => {
+        const files = ((details[a.clientId] || {}).files || []);
+        const prog = files.filter((f) => f.kind === 'program' && (f.appointmentId === a.id || f.id === a.program.fileId));
+        const sheets = files.filter((f) => f.kind === 'fisa' && String(f.at || '').slice(0, 10) === a.date);
+        const pick = (f) => ({ id: f.id, path: f.path, mime: f.mime, name: f.name || '' });
+        return { id: a.id, date: a.date, time: a.time || '', location: a.location, clientId: a.clientId || '', clientName: a.clientName || '', treatment: a.treatment || '',
+          cosmeticianId: a.cosmeticianId || '', cosmeticianName: a.cosmeticianName || '', status: a.status, at: a.program.at || '',
+          program: prog.map(pick), sheets: sheets.map(pick),
+          offer: a.offer ? { lines: a.offer.lines || [], total: a.offer.total || 0, pages: a.offer.pages || [], duration: a.offer.duration || '', result: a.offer.result || '' } : null };
+      });
+      res.status(200).json({ ok: true, items, decided });
+      return;
+    }
+
     if (action === 'list') {
       const { from, to } = req.body || {};
       if (!isValidDate(from) || !isValidDate(to)) {

@@ -230,7 +230,7 @@
       <button data-tab="creative" data-route="/setari" class="admin-only hidden"><svg></svg>Setări marketing</button>
       <div class="nav-group-label admin-only hidden">Echipă</div>
       <button data-tab="angajati" class="admin-only hidden"><svg></svg>Echipa</button>
-      <button data-tab="aprobari" class="admin-only hidden"><svg></svg>Aprobări</button>
+      <button data-tab="aprobari" data-roles="admin,manager" class="hidden"><svg></svg>Aprobări</button>
       <button data-tab="manager" class="admin-only hidden" data-dup="1"><svg></svg>Manager</button>
       <button data-tab="traininguri" data-roles="admin" data-dup="1"><svg></svg>Traininguri</button>
       <button data-tab="acte" class="admin-only hidden"><svg></svg>Acte și autorizații</button>
@@ -260,7 +260,7 @@
       <section class="panel" id="panel-calculator"></section>
       <section class="panel" id="panel-condica"></section>
       <section class="panel" id="panel-ofertele"></section>
-      <section class="panel admin-only hidden" id="panel-aprobari"></section>
+      <section class="panel hidden" data-roles="admin,manager" id="panel-aprobari"></section>
       <section class="panel admin-only hidden" id="panel-angajati"></section>
       <section class="panel" id="panel-acte"></section>
       <section class="panel" id="panel-regulament"></section>

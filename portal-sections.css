@@ -4078,3 +4078,13 @@ html.ui-nou #panel-panou.sx-host > .mg-strip{ order:1; }
 }
 /* an account Meta didn't give: its reason can be a long link, it wraps inside the screen */
 [data-top-notes] .ad-partial{ overflow-wrap:anywhere; }
+
+/* Aprobări → Programe recomandate (7.12): the photos of the program and of the consultation sheet */
+.ad-prog .ad-main{ min-width:0; }
+.ad-prog-files{ display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.55rem; }
+.ad-prog-ph{ position:relative; display:block; width:96px; height:120px; border-radius:12px; overflow:hidden; background:rgba(127,127,127,.12); }
+.ad-prog-ph img{ width:100%; height:100%; object-fit:cover; display:block; }
+.ad-prog-ph span{ position:absolute; left:0; right:0; bottom:0; padding:.2rem .35rem; font-size:.68rem; line-height:1.2; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.7)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ad-prog-file{ display:inline-flex; align-items:center; gap:.35rem; padding:.4rem .65rem; border-radius:10px; background:rgba(127,127,127,.12); font-size:.85rem; }
+.ad-prog-client{ font:inherit; color:inherit; background:none; border:0; padding:0; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.ad-prog .ad-sub span{ overflow-wrap:anywhere; }

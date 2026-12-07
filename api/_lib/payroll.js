@@ -168,7 +168,7 @@ function teamPrize(emp, month, sales, dues, attendance, today, cctx) {
 // Programul recomandat prezentat (George, 20.11): +5 lei for every paper „Program recomandat și ofertă” she presented and
 // photographed into the client's sheet (Contacte → Fișe → „Program recomandat”, api/portal-contacts.js puts it on her
 // booking of that day), from 23.11, on a visit that took place (finalizată); one a client a day. In the month of the visit.
-const PLAN = { from: '2026-11-23', lei: 5 };
+const PLAN = { from: '2026-11-23', lei: 5, approveFrom: '2026-12-01' };
 function planBonus(emp, month, appointments) {
   if (!isCosmetician(emp) || month < PLAN.from.slice(0, 7)) return null;
   const seen = new Set(), days = [];
@@ -176,6 +176,9 @@ function planBonus(emp, month, appointments) {
     if (!a || a.cosmeticianId !== emp.id || a.status !== 'finalizata' || !a.program || a.program.byId !== emp.id) return;
     const d = String(a.date || '');
     if (d < PLAN.from || d.slice(0, 7) !== month) return;
+    // (7.12) approved in Aprobări → „Programe recomandate” (api/portal-appointments.js programs): from 1.12 only the approved
+    // ones count; a rejected one never (the ones before 1.12 were counted without it)
+    if (a.program.status === 'rejected' || (d >= PLAN.approveFrom && a.program.status !== 'approved')) return;
     const k = d + '|' + (a.clientId || a.clientPhone || a.id);
     if (seen.has(k)) return;
     seen.add(k); days.push({ date: d, client: a.clientName || '' });
