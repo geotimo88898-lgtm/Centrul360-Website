@@ -2276,7 +2276,16 @@ const ECONOM_0712_SEARA = { id: 'meta-econom-seara-2026-12-07', act: 'act_450249
   { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', daily: 70, why: '2 zile peste 18 lei/lead (20,4 și 53), are programări: -22%' },
   { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 80, why: 'mai ieftină pe programare (2 în 7 zile la 77 lei): +20 lei din TM' },
 ] };
+// 7.12 ~21:50, regula de oprire (George 7.12): abdomen 397, ~35 lei fără lead = stop (azi 39 lei, 0 leaduri). Cei 50 lei ai lui
+// împărțiți pe celelalte 3, câte +20-30%: TM gușă 85 (3 leaduri azi), AR gușă 100 (3), Liposonix 65 (4, 11,5 lei/lead). Total 250.
+const ECONOM_0712_NOAPTE = { id: 'meta-econom-noapte-2026-12-07', act: 'act_4502494523405059', why: 'Abdomen oprit (39 lei fără lead), bugetul mutat pe celelalte 3 (total 250)', actions: [
+  { campaignId: '120252311277690103', name: 'C360 · TM · HIFU abdomen · formular · Crăciun', status: 'PAUSED', why: 'regula: ofertă ~400 lei, 39 lei azi fără niciun lead' },
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', daily: 85, why: '+21% din bugetul abdomenului (3 leaduri azi, programări în 7 zile)' },
+  { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 100, why: '+25% din bugetul abdomenului (3 leaduri azi)' },
+  { campaignId: '120252332959150103', name: 'C360 · TM · Liposonix · video · comutator · v2', daily: 65, why: '+30% din bugetul abdomenului (4 leaduri azi, 11,5 lei/lead)' },
+] };
 const JOBS = [
+  ECONOM_0712_NOAPTE,
   ECONOM_0712_SEARA,
   ECONOM_0712C,
   ECONOM_250,
