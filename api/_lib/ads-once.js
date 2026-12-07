@@ -2124,7 +2124,19 @@ const LEADS_LOT0712 = { id: 'leads-lot-2026-12-07', why: 'George 7.12: lotul nou
       "ARAD! 📍 Vino cu o prietenă și scăpați amândouă de gușă până la Crăciun, fără ace.\n\n✅ 2 ședințe HIFU gușă: una pentru tine, una pentru ea\n✅ Plătiți 290 lei pentru amândouă, în loc de 580\n✅ Veniți împreună, în aceeași zi, fără ace și fără operație\n\n⭐ 5,0 pe Google. ⏰ Doar 8 perechi, până la Crăciun." + L12_END,
       ["VINO CU O PRIETENĂ 👉", "2 × HIFU GUȘĂ: 290 LEI PENTRU AMÂNDOUĂ ⏰💨", "CĂUTĂM 8 PERECHI DIN ARAD 👉"], '290 lei pentru amândouă'),
   ] } };
+// 7.12 ~12:20, George: lotul 7.12 nu e bun („nu înțelege nimeni nimic… HIFU gușă, laba gâștei”), oprit tot
+const LOT0712_OFF = { id: 'meta-lot0712-off-2026-12-07', act: 'act_4502494523405059', why: 'Lotul 7.12 oprit: George, reclamele numesc procedura și nu se înțelege oferta', actions: [
+  { campaignId: '120252348374610103', name: 'C360 · TM · HIFU G · formular · copertă 7.12', status: 'PAUSED', why: 'George: reclamele nu sunt bune (numesc procedura, nu se înțelege)' },
+  { campaignId: '120252348382010103', name: 'C360 · AR · HIFU G · formular · copertă 7.12', status: 'PAUSED', why: 'George: reclamele nu sunt bune (numesc procedura, nu se înțelege)' },
+  { campaignId: '120252348392000103', name: 'C360 · TM · HIFU Ochi 145 · formular · copertă 7.12', status: 'PAUSED', why: 'George: reclamele nu sunt bune (numesc procedura, nu se înțelege)' },
+  { campaignId: '120252348401110103', name: 'C360 · AR · HIFU Ochi 145 · formular · copertă 7.12', status: 'PAUSED', why: 'George: reclamele nu sunt bune (numesc procedura, nu se înțelege)' },
+  { campaignId: '120252348406040103', name: 'C360 · TM · HIFU G · formular · până la Crăciun 7.12', status: 'PAUSED', why: 'George: reclamele nu sunt bune (numesc procedura, nu se înțelege)' },
+  { campaignId: '120252348412580103', name: 'C360 · AR · HIFU G · formular · până la Crăciun 7.12', status: 'PAUSED', why: 'George: reclamele nu sunt bune (numesc procedura, nu se înțelege)' },
+  { campaignId: '120252348417770103', name: 'C360 · TM · HIFU G · formular · cu o prietenă 7.12', status: 'PAUSED', why: 'George: reclamele nu sunt bune (numesc procedura, nu se înțelege)' },
+  { campaignId: '120252348424470103', name: 'C360 · AR · HIFU G · formular · cu o prietenă 7.12', status: 'PAUSED', why: 'George: reclamele nu sunt bune (numesc procedura, nu se înțelege)' },
+] };
 const JOBS = [
+  LOT0712_OFF,
   FORM_PR_TM,
   FORM_PR_AR,
   LEADS_LOT0712,
