@@ -2242,7 +2242,13 @@ const ECONOM_0712 = { id: 'meta-econom-2026-12-07', act: 'act_4502494523405059',
   { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', daily: 40, why: 'Mod econom: rămâne (7 zile 24 leaduri, 5 programări), 40 lei/zi' },
   { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 30, why: 'Mod econom: rămâne singura din Arad (6 leaduri, 1 programare), 30 lei/zi' },
 ] };
+// George 7.12 („scade”), modul econom: Google de la 100 la 50 lei/zi pe fiecare oraș (Timișoara, Arad), restul neschimbat
+const GADS_ECONOM_0712 = gx('gads-econom-2026-12-07', 'George 7.12, modul econom: Google 50 lei/zi pe fiecare oraș (de la 100)', [
+  { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16144070577', amountMicros: '50000000' }, updateMask: 'amount_micros' } },
+  { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16149672157', amountMicros: '50000000' }, updateMask: 'amount_micros' } },
+]);
 const JOBS = [
+  GADS_ECONOM_0712,
   ECONOM_0712,
   STOP_0712_INJ,
   FORM_SG_TM,
