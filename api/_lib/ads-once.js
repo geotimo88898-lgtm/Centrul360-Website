@@ -2224,14 +2224,32 @@ const LEADS_BA_VID2 = { id: 'leads-ba-video-2026-12-07b', why: 'George 7.12: vid
 const STOP_0712_INJ = { id: 'meta-stop-injectii-tm-2026-12-07', act: 'act_4502494523405059', why: 'Regula de oprire: TM gușă „injecții” la ~21 lei azi fără lead', actions: [
   { campaignId: '120252331116430103', name: 'C360 · TM · HIFU G · formular · injecții', status: 'PAUSED', why: '20 lei azi, niciun lead (regula: ofertă ieftină, ~21 lei fără lead = stop)' },
 ] };
+// 7.12 ~14:40, George: „mod econom… puține reclame, cu un buget mai mic per total, dar care să meargă foarte, foarte bine… lasă
+// doar pe ce merge extrem de bine” (recepția are ~80 de leaduri de sunat). Rămân doar cele două dovedite pe gușă (TM, AR).
+const ECONOM_0712 = { id: 'meta-econom-2026-12-07', act: 'act_4502494523405059', why: 'Mod econom (George 7.12): doar reclamele dovedite, buget mic', actions: [
+  { campaignId: '120252311277690103', name: 'C360 · TM · HIFU abdomen · formular · Crăciun', status: 'PAUSED', why: 'Mod econom (George 7.12): 115 lei în 7 zile, 9 leaduri, nicio programare' },
+  { campaignId: '120252332959150103', name: 'C360 · TM · Liposonix · video · comutator · v2', status: 'PAUSED', why: 'Mod econom (George 7.12): nouă, încă nicio programare' },
+  { campaignId: '120252348675350103', name: 'C360 · AR · gușă · rezultat + preț · simplu 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă; rămân doar cele dovedite' },
+  { campaignId: '120252348736060103', name: 'C360 · TM · gușă · hey + Google · simplu 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă; rămân doar cele dovedite' },
+  { campaignId: '120252348878350103', name: 'C360 · TM · gușă · rezultat + preț · simplu 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă; rămân doar cele dovedite' },
+  { campaignId: '120252348962310103', name: 'C360 · TM · gușă · atenție + tratament · simplu 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă; rămân doar cele dovedite' },
+  { campaignId: '120252349021380103', name: 'C360 · TM · gușă · căutăm doamne · simplu 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă; rămân doar cele dovedite' },
+  { campaignId: '120252348882470103', name: 'C360 · AR · gușă · hey + Google · simplu 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă; rămân doar cele dovedite' },
+  { campaignId: '120252348966080103', name: 'C360 · AR · gușă · atenție + tratament · simplu 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă; rămân doar cele dovedite' },
+  { campaignId: '120252349142660103', name: 'C360 · AR · gușă · căutăm doamne · simplu 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă; rămân doar cele dovedite' },
+  { campaignId: '120252349144710103', name: 'C360 · TM · burtică · fără sală · simplu 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă; rămân doar cele dovedite' },
+  { campaignId: '120252349266970103', name: 'C360 · TM · gușă · video iPad · reluat 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă; rămân doar cele dovedite' },
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', daily: 40, why: 'Mod econom: rămâne (7 zile 24 leaduri, 5 programări), 40 lei/zi' },
+  { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 30, why: 'Mod econom: rămâne singura din Arad (6 leaduri, 1 programare), 30 lei/zi' },
+] };
 const JOBS = [
+  ECONOM_0712,
   STOP_0712_INJ,
   FORM_SG_TM,
   FORM_SG_AR,
   FORM_SB_TM,
   LEADS_SIMPLU,
-  LEADS_SIMPLU_VID,
-  LEADS_BA_VID2,
+  // LEADS_SIMPLU_VID, LEADS_BA_VID2: scoase la modul econom (7.12)
   LOT0712_OFF,
   FORM_PR_TM,
   FORM_PR_AR,
