@@ -757,7 +757,7 @@
         if (n && inp.dataset.up === 'program') {
           // the bonus counts only on her booking of today with this client
           const linked = (st.detail.files || []).some((x) => x.kind === 'program' && x.appointmentId && String(x.at).slice(0, 10) === new Date().toISOString().slice(0, 10));
-          K.ui().toast(linked ? 'Programul a fost salvat. +5 lei când se încheie ședința.' : 'Programul a fost salvat, dar nu ai azi o programare cu ea, deci nu intră la bonus.', linked ? 'success' : 'info');
+          K.ui().toast(linked ? 'Programul a fost salvat. +5 lei după ce se încheie ședința și e aprobat.' : 'Programul a fost salvat, dar nu ai azi o programare cu ea, deci nu intră la bonus.', linked ? 'success' : 'info');
         } else if (n) K.ui().toast(n === 1 ? 'Fișa a fost salvată.' : n + ' fișiere salvate.', 'success');
       }
     }
