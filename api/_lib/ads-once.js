@@ -2265,7 +2265,13 @@ const ECONOM_250 = { id: 'meta-econom-250-2026-12-07', act: 'act_450249452340505
 ] };
 const GADS_OFF_0712 = gx('gads-off-2026-12-07', 'George 7.12: „stinge google”, ambele căutări locale (Timișoara, Arad) oprite',
   ['24599056459', '24593428316'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, status: 'PAUSED' }, updateMask: 'status' } })));
+// 7.12 15:45: celelalte 2 video-uri tabletă din același job (publicate tot la 14:01), oprite și ele
+const ECONOM_0712C = { id: 'meta-econom-2026-12-07c', act: 'act_4502494523405059', why: 'Mod econom: ultimele 2 video-uri tabletă publicate înainte de oprire', actions: [
+  { campaignId: '120252349527110103', name: 'C360 · TM · gușă · video tabletă · caz 33 · voce nouă 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă' },
+  { campaignId: '120252349540550103', name: 'C360 · TM · burtică · video tabletă · caz 39 · voce nouă 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă' },
+] };
 const JOBS = [
+  ECONOM_0712C,
   ECONOM_250,
   GADS_OFF_0712,
   ECONOM_0712B,
