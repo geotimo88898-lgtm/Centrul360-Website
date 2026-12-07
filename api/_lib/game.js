@@ -252,7 +252,7 @@ function build(input) {
     || appointments.some((a) => a && (a.createdBy === e.id || a.cosmeticianId === e.id) && inMonth(a.date, m));
   const payrollOf = (m, list) => (list || staffAll).reduce((n, e) => {
     if (e.active === false && !workedIn(e, m)) return n;
-    const pay = PAY.monthPay({ emp: e, month: m, isCurrent: m === month, sales, dues, payouts: tbAll.payouts || [], bank: m === month ? TB.ledger(e.id, tbAll) : null, attendance, appointments });
+    const pay = PAY.monthPay({ emp: e, month: m, isCurrent: m === month, sales, dues, payouts: tbAll.payouts || [], bank: TB.ledger(e.id, tbAll), attendance, appointments });
     return n + pay.total;
   }, 0);
   // the salaries of a month that ended more than 5 days ago are kept (the payroll is heavy to recompute every time)

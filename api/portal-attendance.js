@@ -276,7 +276,11 @@ module.exports = async (req, res) => {
       if (!(bal.bank > 0)) return fail(400, 'nothing_to_pay');
       // booked to the month on the owner's screen (October's overtime paid on 3.11 belongs to October's salary)
       const month = /^\d{4}-\d{2}$/.test(String(body.month || '')) && String(body.month) <= serverToday().slice(0, 7) ? String(body.month) : serverToday().slice(0, 7);
-      const p = { id: crypto.randomUUID(), employeeId: targetId, minutes: bal.bank, lei: bal.bankLei, at: new Date().toISOString(), month, by: session.employeeId };
+      // (7.12) only the overtime worked up to that month (timebank byMonth): paying November's does not take December's too
+      const upTo = Object.keys(bal.byMonth || {}).filter((k) => k <= month).reduce((a, k) => a + bal.byMonth[k].minutes, 0);
+      const minutes = bal.byMonth ? Math.min(bal.bank, upTo) : bal.bank;
+      if (!(minutes > 0)) return fail(400, 'nothing_to_pay');
+      const p = { id: crypto.randomUUID(), employeeId: targetId, minutes, lei: Math.round((minutes / 60) * TB.OVERTIME_LEI_PER_HOUR * 100) / 100, at: new Date().toISOString(), month, by: session.employeeId };
       all.payouts.push(p);
       await writeJSON(TB.PAYOUTS, all.payouts);
       await notify({ readJSON, writeJSON }, targetId, { kind: 'paid', tone: 'good', title: 'ORE PLĂTITE 💵 - ' + fmtMin(p.minutes) + ' = ' + leiTxt(p.lei), text: 'Le primești cu salariul.', go: 'condica' });

@@ -140,7 +140,7 @@ async function payrollAutos(ctx, clinics, month, isCurrent) {
   (ctx.employees || []).filter((e) => e && e.id !== 'admin' && e.role !== 'admin').forEach((e) => {
     const mine = e.role === 'manager' ? managesOf(e).some((c) => clinics.includes(c)) : clinics.includes(clinicOf(e.location));
     if (!mine) return;
-    const p = PAY.monthPay({ emp: e, month, isCurrent, sales: ctx.sales, dues: ctx.dues, payouts: ctx.tbAll.payouts || [], bank: isCurrent ? TB.ledger(e.id, ctx.tbAll) : null, attendance: ctx.attendance, appointments: ctx.appointments });
+    const p = PAY.monthPay({ emp: e, month, isCurrent, sales: ctx.sales, dues: ctx.dues, payouts: ctx.tbAll.payouts || [], bank: TB.ledger(e.id, ctx.tbAll), attendance: ctx.attendance, appointments: ctx.appointments });
     commissions += (Number(p.commission) || 0) + (Number(p.bonus) || 0) + (Number(p.manual) || 0);
     overtime += Number(p.overtimeLei) || 0;
   });

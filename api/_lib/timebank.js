@@ -155,7 +155,7 @@ function ledger(employeeId, { adjustments, leaveRequests, payouts, corrections }
     if (r.type === 'suplimentare') events.push({ at: r.decidedAt || r.requestedAt, kind: 'use', minutes: Number(r.minutes) || 0, ref: r.id });
   });
   (adjustments || []).forEach((a) => {
-    if (a.employeeId === employeeId && a.status === 'approved') events.push({ at: a.decidedAt, kind: 'adjust', minutes: Number(a.approvedMinutes) || 0, ref: a.id, kept: String(a.date || '') >= WEEKEND_KEPT_FROM && isWeekend(a.date) });
+    if (a.employeeId === employeeId && a.status === 'approved') events.push({ at: a.decidedAt, kind: 'adjust', minutes: Number(a.approvedMinutes) || 0, ref: a.id, month: String(a.date || a.decidedAt || '').slice(0, 7), kept: String(a.date || '') >= WEEKEND_KEPT_FROM && isWeekend(a.date) });
   });
   (payouts || []).forEach((p) => { if (p.employeeId === employeeId) events.push({ at: p.at, kind: 'paid', minutes: p.minutes, ref: p.id }); });
   (corrections || []).forEach((c) => { if (c.employeeId === employeeId) events.push({ at: c.at, kind: 'setDebt', minutes: Math.max(0, Number(c.minutes) || 0), ref: c.id }); });
@@ -163,17 +163,35 @@ function ledger(employeeId, { adjustments, leaveRequests, payouts, corrections }
   let debt = 0, bank = 0, kept = 0, recovered = 0, paid = 0, used = 0; // kept: the weekend part of the bank (never cut)
   const effects = {};
   // paying or using hours takes the normal days' overtime first, then the weekend's
-  const spend = (m) => { const take = Math.min(bank, m); const fromNormal = Math.min(bank - kept, take); kept -= take - fromNormal; bank -= take; return take; };
+  // (7.12, George: November's overtime showed in December) the bank is also kept in lots, one per month the time was worked
+  // in, so each month shows its own unpaid overtime (byMonth): paying or using takes the oldest normal-day lots first, then the
+  // oldest weekend ones (the same order as spend), and missing time takes the oldest normal-day lots
+  const lots = [];
+  const takeLots = (m, normalOnly) => {
+    let left = m;
+    for (const pass of normalOnly ? [false] : [false, true]) for (const l of lots) { if (!left) break; if (l.kept !== pass || !l.min) continue; const t = Math.min(l.min, left); l.min -= t; left -= t; }
+  };
+  const spend = (m) => { const take = Math.min(bank, m); const fromNormal = Math.min(bank - kept, take); kept -= take - fromNormal; bank -= take; takeLots(take); return take; };
   events.forEach((e) => {
     if (e.kind === 'debt') debt += e.minutes;
     else if (e.kind === 'setDebt') debt = e.minutes;
     else if (e.kind === 'use') used += spend(e.minutes);
-    else if (e.kind === 'paid') paid += spend(e.minutes);
-    else if (e.minutes > 0 && e.kept) { bank += e.minutes; kept += e.minutes; effects[e.ref] = { covered: 0, toBank: e.minutes, kept: true }; }
-    else if (e.minutes > 0) { const cover = Math.min(debt, e.minutes); debt -= cover; recovered += cover; bank += e.minutes - cover; effects[e.ref] = { covered: cover, toBank: e.minutes - cover }; }
-    else if (e.minutes < 0) { const miss = -e.minutes; const take = Math.min(bank - kept, miss); bank -= take; debt += miss - take; effects[e.ref] = { fromBank: take, toDebt: miss - take }; }
+    else if (e.kind === 'paid') {
+      // paid with a month's salary: the oldest months' overtime goes first, whatever the day (the weekend part included), so
+      // November's payout clears November and leaves December's
+      const take = Math.min(bank, e.minutes); let left = take;
+      lots.slice().sort((x, y) => (x.month < y.month ? -1 : x.month > y.month ? 1 : x.kept === y.kept ? 0 : x.kept ? 1 : -1)).forEach((l) => { const t = Math.min(l.min, left); l.min -= t; left -= t; });
+      bank -= take; kept = lots.filter((l) => l.kept).reduce((a, l) => a + l.min, 0); paid += take;
+    }
+    else if (e.minutes > 0 && e.kept) { bank += e.minutes; kept += e.minutes; lots.push({ month: e.month, min: e.minutes, kept: true }); effects[e.ref] = { covered: 0, toBank: e.minutes, kept: true }; }
+    else if (e.minutes > 0) { const cover = Math.min(debt, e.minutes); debt -= cover; recovered += cover; bank += e.minutes - cover; if (e.minutes - cover) lots.push({ month: e.month, min: e.minutes - cover, kept: false }); effects[e.ref] = { covered: cover, toBank: e.minutes - cover }; }
+    else if (e.minutes < 0) { const miss = -e.minutes; const take = Math.min(bank - kept, miss); bank -= take; takeLots(take, true); debt += miss - take; effects[e.ref] = { fromBank: take, toDebt: miss - take }; }
   });
-  return { debt, bank, kept, recovered, paid, used, bankLei: Math.round((bank / 60) * OVERTIME_LEI_PER_HOUR * 100) / 100, effects };
+  const byMonth = {};
+  lots.forEach((l) => { if (l.min > 0) byMonth[l.month] = (byMonth[l.month] || 0) + l.min; });
+  const leiOf = (m) => Math.round((m / 60) * OVERTIME_LEI_PER_HOUR * 100) / 100;
+  Object.keys(byMonth).forEach((k) => { byMonth[k] = { minutes: byMonth[k], lei: leiOf(byMonth[k]) }; });
+  return { debt, bank, kept, recovered, paid, used, bankLei: leiOf(bank), byMonth, effects };
 }
 
 // What approving a difference would do right now (shown in Aprobări before deciding).

@@ -204,8 +204,11 @@ function monthPay({ emp, month, isCurrent, sales, dues, payouts, bank, attendanc
   const paidOut = (payouts || []).filter((p) => p.employeeId === emp.id && p.month === month);
   const paidLei = paidOut.reduce((a, p) => a + (Number(p.lei) || 0), 0);
   const paidMin = paidOut.reduce((a, p) => a + (Number(p.minutes) || 0), 0);
-  const dueLei = isCurrent && bank ? bank.bankLei : 0;
-  const dueMin = isCurrent && bank ? bank.bank : 0;
+  // the overtime still unpaid that was worked in this month (timebank byMonth, 7.12: November's no longer shows in December);
+  // a ledger without months (older callers) keeps the old way: the whole bank in the current month
+  const own = bank && bank.byMonth ? bank.byMonth[month] || { minutes: 0, lei: 0 } : null;
+  const dueLei = own ? own.lei : isCurrent && bank ? bank.bankLei : 0;
+  const dueMin = own ? own.minutes : isCurrent && bank ? bank.bank : 0;
   const cm = commissionMonth({ emp, month, isCurrent, sales, dues, cctx });
   const { commission, waiting, upsells, lines, toCome, manual } = cm;
   let paidDaily = 0, paidDay = 0;

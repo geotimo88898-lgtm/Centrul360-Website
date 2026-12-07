@@ -269,7 +269,7 @@ module.exports = async (req, res) => {
 
     // ---- Salariu: what each person takes home (salary + overtime + commission or booking bonus)
     const monthsBack = (n) => { const out = []; let y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7)); for (let i = 0; i < n; i++) { out.push(y + '-' + String(m).padStart(2, '0')); m -= 1; if (!m) { m = 12; y -= 1; } } return out; };
-    const payOf = (emp, m) => PAY.monthPay({ emp, month: m, isCurrent: m === month, sales, dues: duesAll, cctx, payouts: tbAll.payouts, bank: m === month ? TB.ledger(emp.id, tbAll) : null, attendance: attendanceAll, appointments, finals: mgrFinals || {} });
+    const payOf = (emp, m) => PAY.monthPay({ emp, month: m, isCurrent: m === month, sales, dues: duesAll, cctx, payouts: tbAll.payouts, bank: TB.ledger(emp.id, tbAll), attendance: attendanceAll, appointments, finals: mgrFinals || {} });
     const salary = isAdmin ? null : { months: monthsBack(6).map((m) => payOf(me, m)), rule: { rate: UPSELL_RATE, cost: COST_SHARE, tiers: PAY.BOOKING_TIERS },
       // a cosmetician's own row of the 1.500 lei a day (net of the refunds, this month up to today): hers only
       ...(me.role === 'cosmetician' ? { dayTarget: require('./_lib/manager-pay').myDayTarget(me, sales, attendanceAll, month, today) } : {}) };
