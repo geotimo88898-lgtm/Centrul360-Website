@@ -2189,7 +2189,25 @@ const LEADS_SIMPLU_VID = { id: 'leads-simplu-vid-2026-12-07', why: 'George 7.12:
     vCamp('C360 · AR · gușă · video iPad · reluat 7.12', 'Arad', FORM_SG_AR.id, 'simplu-v1-ar',
       "ARAD! 📍 Cum să ai așa rezultat într-o singură ședință?\n\nO clientă de-a noastră, înainte și după, pe bărbie și gât. Fără ace, fără operație.\n\n190 lei în loc de 290, doar pentru primele 8 programări. ⭐ 5,0 pe Google." + S_END, G_AR, '190 lei în loc de 290'),
   ] } };
+// 7.12 seara, George: „fă și video-uri noi pe formatul ăsta cu motion graphics”. Formatul video câștigător (iPad, 68 leaduri / 14
+// cliente), refăcut în Remotion: orașul strigat, cazul real pe tabletă, camera intră pe „înainte” și pe „după” la cuvântul spus,
+// vocea specialistei (Gemini), subtitrare cuvânt cu cuvânt pe textul exact, prețul și „te sunăm noi”. Fără numele procedurii.
+// Sursele: output/2026-12-07_video (scripts.json, words.json) + output/2026-12-06_noi/remotion/src/BA.tsx. 4:5, 30 lei/zi.
+const LEADS_BA_VID = { id: 'leads-ba-video-2026-12-07', why: 'George 7.12: video-uri noi pe formatul câștigător (tabletă cu cazul real, motion), TM și Arad, 30 lei/zi', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    vCamp('C360 · TM · gușă · video tabletă · caz 18 · 7.12', 'Timișoara', FORM_SG_TM.id, 'ba-v1',
+      "TIMIȘOARA! 📍 Cum să ai așa rezultat într-o singură ședință?\n\nO clientă de-a noastră, înainte și după, pe bărbie și gât. Fără ace, fără operație, s-a întors la treabă în aceeași zi.\n\n190 lei în loc de 290, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END, G_TM, '190 lei în loc de 290'),
+    vCamp('C360 · AR · gușă · video tabletă · caz 36 · 7.12', 'Arad', FORM_SG_AR.id, 'ba-v2',
+      "ARAD! 📍 Uite ce se poate face într-o singură ședință.\n\nClienta noastră din Arad, înainte și după: gâtul și bărbia mult mai definite. Fără ace și fără operație.\n\n190 lei în loc de 290, doar pentru primele 8 programări. ⭐ 5,0 pe Google." + S_END, G_AR, '190 lei în loc de 290'),
+    vCamp('C360 · TM · gușă · video tabletă · caz 33 · 7.12', 'Timișoara', FORM_SG_TM.id, 'ba-v3',
+      "TIMIȘOARA! 📍 Bărbia dublă nu pleacă nici cu sport, nici cu dietă?\n\nUite o clientă de-a noastră după o singură ședință: linia bărbiei se vede din nou. Stai întinsă 30 de minute, fără ace, fără operație.\n\n190 lei în loc de 290, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END, G_TM, '190 lei în loc de 290'),
+    vCamp('C360 · TM · burtică · video tabletă · caz 39 · 7.12', 'Timișoara', FORM_SB_TM.id, 'ba-v4',
+      "TIMIȘOARA! 📍 Cum să ai burtica mai plată fără sală?\n\nO clientă de-a noastră, înainte și după o singură ședință pe abdomen. Fără diete stricte și fără efort: stai întinsă și te relaxezi.\n\n397 lei în loc de 620, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END,
+      ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BURTICĂ MAI PLATĂ: 397 LEI ⏰💨', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE 👉'], '397 lei în loc de 620'),
+  ] } };
 const JOBS = [
+  LEADS_BA_VID,
   FORM_SG_TM,
   FORM_SG_AR,
   FORM_SB_TM,
