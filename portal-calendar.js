@@ -1044,7 +1044,9 @@
       '<div class="cal-client-stats"><span><b>' + (last ? esc(K.dateShort(last)) : '-') + '</b>' + (last ? 'ultima vizită' : 'prima vizită') + '</span>' +
         '<span><b>' + done.length + '</b>' + (done.length === 1 ? 'vizită' : 'vizite') + '</span>' +
         (owed > 0 ? '<span class="is-warn"><b>' + K.lei(owed) + '</b>rest din pachet</span>' : '') + '</div>' +
-      (treats.length ? '<div class="cal-client-treats">' + treats.map((t) => '<span class="k-tag">' + esc(t) + '</span>').join('') + '</div>' : '');
+      (treats.length ? '<div class="cal-client-treats">' + treats.map((t) => '<span class="k-tag">' + esc(t) + '</span>').join('') + '</div>' : '') +
+      // her sheet's newest notes from the team (7.12), so the cosmetician reads them before the treatment
+      (((j.detail && j.detail.notes) || []).length ? '<ul class="cal-client-notes">' + j.detail.notes.slice(0, 3).map((n) => '<li>' + esc(n.text || '') + (n.author || n.at ? ' <small>' + esc([n.author, n.at ? K.dateShort(String(n.at).slice(0, 10)) : ''].filter(Boolean).join(' · ')) + '</small>' : '') + '</li>').join('') + '</ul>' : '');
   }
   // ------------------------------------------------------------------ online booking (the site, /programare)
   // When the clinics take bookings from the site: the hours per weekday, how many clients at once, the days closed.
@@ -1932,6 +1934,8 @@
         body: '<dl class="k-kv cal-kv"><dt>Tratament</dt><dd>' + esc(a.treatment || '-') + '</dd>' + (pkgOf(a) ? '<dt>Pachet</dt><dd>' + esc(pkgOf(a)) + '</dd>' : '') + '<dt>Categorie</dt><dd>' + esc(K.catLabel(a) || '-') + '</dd>' + (a.amount ? '<dt>Sumă</dt><dd>' + K.lei(a.amount) + '</dd>' : '') +
           '<dt>Data</dt><dd>' + esc(K.dateLong(a.date)) + '</dd><dt>Ora</dt><dd>' + esc(span(a) || '-') + '</dd><dt>Locație</dt><dd>' + esc(a.location) + '</dd>' +
           '<dt>Cosmeticiană</dt><dd>' + esc(a.cosmeticianName || 'neasignat') + '</dd></dl>' +
+          // the desk's „Observații” on this booking (7.12: the cosmeticians did not see them)
+          (String(a.note || '').trim() ? '<div class="mo-note cal-obs">' + icon('info') + '<span><b>Observații:</b> ' + esc(a.note) + '</span></div>' : '') +
           contactHtml(a) +
           payNote(a) + markHtml(a) +
           (a.clientId ? '<section class="k-section cal-client" data-client-brief><h4>' + icon('user') + 'Clienta</h4><div class="k-skel" style="height:56px"></div></section>' : '') +

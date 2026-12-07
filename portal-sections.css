@@ -351,6 +351,10 @@
 .cal-client-stats span.is-warn{ border-color:color-mix(in srgb, var(--warn) 45%, transparent); background:color-mix(in srgb, var(--warn) 12%, transparent); }
 .cal-client-treats{ display:flex; gap:.3rem; flex-wrap:wrap; margin-top:.45rem; }
 .cal-client-treats .k-tag{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cal-client-notes{ list-style:none; margin:.55rem 0 0; padding:0; display:grid; gap:.35rem; }
+.cal-client-notes li{ font-size:.9rem; line-height:1.35; overflow-wrap:anywhere; padding:.45rem .6rem; border-radius:10px; background:var(--k-soft, rgba(127,127,127,.08)); }
+.cal-client-notes small{ opacity:.6; white-space:nowrap; }
+.cal-obs span{ overflow-wrap:anywhere; }
 .cal-cos-acts{ display:flex; gap:.5rem; flex-wrap:wrap; }
 .cal-cos-acts .k-btn{ flex:1 1 180px; justify-content:center; }
 .cal-wa:hover{ background:#25d366 !important; color:#fff; box-shadow:none; }
