@@ -2084,7 +2084,50 @@ const SALON_0712B = { id: 'meta-salon-rules-2026-12-07b', act: 'act_450249452340
   { campaignId: '120252332945020103', name: 'C360 · TM · HIFU Ochi 145 · video · frică de ace · v2', status: 'PAUSED', why: '~43 lei, 2 leaduri, ofertă de 145 lei' },
   { campaignId: '120252332939220103', name: 'C360 · TM · HIFU G · video · ghicește · v2', status: 'PAUSED', why: '~30 lei, 1 lead, ofertă de 190 lei' },
 ] };
+// 7.12, George: „fă cele mai bune reclame pe care le-ai făcut… compară de parcă e afacerea ta”. Pe date (din 16.10): programările
+// ieftine au venit din HIFU gușă, din coperta de revistă cu orașul (TM 30 lei/programare, AR RF 19) și din „Până la sărbători”
+// (TM 28, AR 31), ambele cu o doamnă în profil, orașul strigat, 290 → 190 și locuri numărate. Lotul: 2 coperte gușă, 2 coperte
+// laba gâștei (145, cea mai ieftină ofertă cu programare), 2 „Până la Crăciun”, plus o ofertă nouă (Hormozi, adu o prietenă):
+// 2 ședințe HIFU gușă la 290 lei pentru amândouă. Câte o campanie pe reclamă, 30 lei/zi; regula nouă: la ~21 lei fără lead se oprește.
+// Sursele: centrul360-creative-machine/output/2026-12-07_lot (make.cjs).
+const PR_Q = sarbQ('Cu cine vii? ❤️', ['Cu o prietenă', 'Cu mama sau fiica mea', 'Cu sora mea', 'Încă nu știu, pot veni și singură'],
+  'Ați mai făcut până acum un tratament pentru gușă?', ['Nu, ar fi prima dată', 'Da, am mai făcut HIFU', 'Am încercat alte metode']);
+const FORM_PR_TM = sarbForm('form-prietena-tm-2026-12-07', 'Formular nou HIFU gușă cu o prietenă, Timișoara', '1649159630586598', 'HIFU Gușă cu o prietenă · Timișoara · formular', 'Timișoara', 'hifu-gusa-1sedinta', PR_Q, '2 ședințe HIFU gușă: 290 lei pentru amândouă', 'prietena-form-tm');
+const FORM_PR_AR = sarbForm('form-prietena-ar-2026-12-07', 'Formular nou HIFU gușă cu o prietenă, Arad', '2726705401061098', 'HIFU Gușă cu o prietenă · Arad · formular', 'Arad', 'hifu-gusa-1sedinta', PR_Q, '2 ședințe HIFU gușă: 290 lei pentru amândouă', 'prietena-form-ar');
+const lot0712 = (...a) => Object.assign(sarbCamp(...a), { budget: 30 });
+const L12_END = "\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.";
+const LEADS_LOT0712 = { id: 'leads-lot-2026-12-07', why: 'George 7.12: lotul nou pe ce a adus programări (coperta, Până la Crăciun) + oferta nouă cu o prietenă, TM și Arad, 30 lei/zi fiecare', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    lot0712("C360 · TM · HIFU G · formular · copertă 7.12", "Timișoara", '1649159630586598', "lot0712-L1.jpg",
+      "TIMIȘOARA! 📍 Căutăm 10 doamne care vor o bărbie mai definită până la Crăciun, fără ace și fără operație.\n\n✅ HIFU gușă: ultrasunete focalizate, o singură ședință\n✅ Fără ace, fără operație\n✅ Te întorci la treabă în aceeași zi\n\nHIFU gușă la 190 lei în loc de 290. ⭐ 4,9 pe Google.\n⏰ Doar 10 locuri la acest preț, până la Crăciun." + L12_END,
+      ["CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉", "HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 ⏰💨", "BĂRBIE MAI DEFINITĂ, FĂRĂ ACE 👉"], '190 lei în loc de 290'),
+    lot0712("C360 · AR · HIFU G · formular · copertă 7.12", "Arad", '2726705401061098', "lot0712-L2.jpg",
+      "ARAD! 📍 Căutăm 8 doamne care vor o bărbie mai definită până la Crăciun, fără ace și fără operație.\n\n✅ HIFU gușă: ultrasunete focalizate, o singură ședință\n✅ Fără ace, fără operație\n✅ Te întorci la treabă în aceeași zi\n\nHIFU gușă la 190 lei în loc de 290, în Arad. ⭐ 5,0 pe Google.\n⏰ Doar 8 locuri la acest preț, până la Crăciun." + L12_END,
+      ["CĂUTĂM 8 DOAMNE DIN ARAD 👉", "HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 ⏰💨", "BĂRBIE MAI DEFINITĂ, FĂRĂ ACE 👉"], '190 lei în loc de 290'),
+    lot0712("C360 · TM · HIFU Ochi 145 · formular · copertă 7.12", "Timișoara", '1422835826597323', "lot0712-L3.jpg",
+      "TIMIȘOARA! 📍 Căutăm 10 doamne care vor ochi mai odihniți până la Crăciun, fără ace.\n\n✅ HIFU pe laba gâștei, o singură ședință\n✅ Fără ace, fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n\nHIFU laba gâștei la 145 lei în loc de 290. ⭐ 4,9 pe Google.\n⏰ Doar 10 locuri la acest preț, până la Crăciun." + L12_END,
+      ["CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉", "LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 ⏰💨", "OCHI MAI ODIHNIȚI, FĂRĂ ACE 👉"], '145 lei în loc de 290'),
+    lot0712("C360 · AR · HIFU Ochi 145 · formular · copertă 7.12", "Arad", '4450331578562312', "lot0712-L4.jpg",
+      "ARAD! 📍 Căutăm 8 doamne care vor ochi mai odihniți până la Crăciun, fără ace.\n\n✅ HIFU pe laba gâștei, o singură ședință\n✅ Fără ace, fără operație\n✅ 10-15 minute, apoi te întorci la ale tale\n\nHIFU laba gâștei la 145 lei în loc de 290, în Arad. ⭐ 5,0 pe Google.\n⏰ Doar 8 locuri la acest preț, până la Crăciun." + L12_END,
+      ["CĂUTĂM 8 DOAMNE DIN ARAD 👉", "LABA GÂȘTEI: 145 LEI ÎN LOC DE 290 ⏰💨", "OCHI MAI ODIHNIȚI, FĂRĂ ACE 👉"], '145 lei în loc de 290'),
+    lot0712("C360 · TM · HIFU G · formular · până la Crăciun 7.12", "Timișoara", '1649159630586598', "lot0712-L5.jpg",
+      "TIMIȘOARA! 📍 Căutăm 10 doamne care vor să arate bine de sărbători, fără operație.\n\nRochia de Crăciun merită o bărbie mai definită.\n\n✅ Fără ace\n✅ Fără pauză\n✅ O singură ședință\n\nPrimele 10 programări: HIFU gușă la 190 lei în loc de 290. ⭐ 4,9 pe Google." + L12_END,
+      ["VEZI DACĂ E PENTRU TINE 👉", "PÂNĂ LA CRĂCIUN: HIFU GUȘĂ LA 190 LEI ⏰💨", "CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉"], '190 lei în loc de 290'),
+    lot0712("C360 · AR · HIFU G · formular · până la Crăciun 7.12", "Arad", '2726705401061098', "lot0712-L6.jpg",
+      "ARAD! 📍 Căutăm 8 doamne care vor să arate bine de sărbători, fără operație.\n\nRochia de Crăciun merită o bărbie mai definită.\n\n✅ Fără ace\n✅ Fără pauză\n✅ O singură ședință\n\nPrimele 8 programări: HIFU gușă la 190 lei în loc de 290, în Arad. ⭐ 5,0 pe Google." + L12_END,
+      ["VEZI DACĂ E PENTRU TINE 👉", "PÂNĂ LA CRĂCIUN: HIFU GUȘĂ LA 190 LEI ⏰💨", "CĂUTĂM 8 DOAMNE DIN ARAD 👉"], '190 lei în loc de 290'),
+    lot0712("C360 · TM · HIFU G · formular · cu o prietenă 7.12", "Timișoara", FORM_PR_TM.id, "lot0712-L7.jpg",
+      "TIMIȘOARA! 📍 Vino cu o prietenă și scăpați amândouă de gușă până la Crăciun, fără ace.\n\n✅ 2 ședințe HIFU gușă: una pentru tine, una pentru ea\n✅ Plătiți 290 lei pentru amândouă, în loc de 580\n✅ Veniți împreună, în aceeași zi, fără ace și fără operație\n\n⭐ 4,9 pe Google. ⏰ Doar 10 perechi, până la Crăciun." + L12_END,
+      ["VINO CU O PRIETENĂ 👉", "2 × HIFU GUȘĂ: 290 LEI PENTRU AMÂNDOUĂ ⏰💨", "CĂUTĂM 10 PERECHI DIN TIMIȘOARA 👉"], '290 lei pentru amândouă'),
+    lot0712("C360 · AR · HIFU G · formular · cu o prietenă 7.12", "Arad", FORM_PR_AR.id, "lot0712-L8.jpg",
+      "ARAD! 📍 Vino cu o prietenă și scăpați amândouă de gușă până la Crăciun, fără ace.\n\n✅ 2 ședințe HIFU gușă: una pentru tine, una pentru ea\n✅ Plătiți 290 lei pentru amândouă, în loc de 580\n✅ Veniți împreună, în aceeași zi, fără ace și fără operație\n\n⭐ 5,0 pe Google. ⏰ Doar 8 perechi, până la Crăciun." + L12_END,
+      ["VINO CU O PRIETENĂ 👉", "2 × HIFU GUȘĂ: 290 LEI PENTRU AMÂNDOUĂ ⏰💨", "CĂUTĂM 8 PERECHI DIN ARAD 👉"], '290 lei pentru amândouă'),
+  ] } };
 const JOBS = [
+  FORM_PR_TM,
+  FORM_PR_AR,
+  LEADS_LOT0712,
   SALON_0712B,
   SALON_0712,
   SALON_0612C,
