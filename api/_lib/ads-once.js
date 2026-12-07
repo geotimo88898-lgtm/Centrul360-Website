@@ -3462,7 +3462,7 @@ async function run(opts) {
   const o = opts || {};
   // the once-only lead fixes of 3.12 (new forms tied to their own offers; the new-lead message George asked to send again):
   // also here, on the hourly clock and the portal's pulse, in case the minute clock does not reach api/leads-tick.js
-  if (!o.only) for (const m of [() => require('./form-offer-once'), () => require('./form-offer-0712-once'), () => require('./lead-resend-once'), () => require('./lead-welcome-catchup-once'), () => require('./sarb-msg-once'), () => require('./aparate-media-once')]) { try { await m().run(); } catch (e) { console.error('ads-once once', e.message); } }
+  if (!o.only) for (const m of [() => require('./form-offer-once'), () => require('./pay-msgs-off-once'), () => require('./form-offer-0712-once'), () => require('./lead-resend-once'), () => require('./lead-welcome-catchup-once'), () => require('./sarb-msg-once'), () => require('./aparate-media-once')]) { try { await m().run(); } catch (e) { console.error('ads-once once', e.message); } }
   const only = Array.isArray(o.only) && o.only.length ? new Set(o.only.map(String)) : null;
   // Transit reclame (the owner, 2.12): a job with transit makes only what he approved (api/_lib/ads-transit.js), and a
   // refusal that lasts is given up 3 days after his yes, not after the job's date; a store that can't be read holds them

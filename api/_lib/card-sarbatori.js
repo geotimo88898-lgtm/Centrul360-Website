@@ -1535,9 +1535,13 @@ async function recover(now) {
   const open = pend.filter((r) => !(r.rec && r.rec.stop) && !checking.has(r.id));
   let cnt = null, convos = null;
   const stop = (r, why) => { recOf(r).stop = why; changed.add(r); };
+  // George 7.12 („nu mai trimite mesaje de astea fără să-ți zic eu”): no automatic recovery WhatsApp while the switch is off
+  // (api/_lib/pay-msgs-off-once.js writes it; on again only after his word)
+  const waOff = !!((await readJSON('data/pay-msgs-off-once.json', {}).catch(() => ({}))) || {}).done;
   for (const r of open) {
     norm(r);
     const rc = recOf(r);
+    if (waOff) continue;
     if (t >= Date.parse(DEADLINE)) { stop(r, 'deadline'); continue; }
     if (list.some((x) => x.id !== r.id && x.status !== 'draft' && d9(x.phone) === d9(r.phone) && Date.parse(x.created) > Date.parse(r.created))) { stop(r, 'newer'); continue; }
     // the step due now: rec1 10 minutes after her last step (the order, the checkout, her phone; until an hour later, or an
