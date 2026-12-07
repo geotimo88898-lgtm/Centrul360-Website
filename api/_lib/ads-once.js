@@ -2270,7 +2270,14 @@ const ECONOM_0712C = { id: 'meta-econom-2026-12-07c', act: 'act_4502494523405059
   { campaignId: '120252349527110103', name: 'C360 · TM · gușă · video tabletă · caz 33 · voce nouă 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă' },
   { campaignId: '120252349540550103', name: 'C360 · TM · burtică · video tabletă · caz 39 · voce nouă 7.12', status: 'PAUSED', why: 'Mod econom (George 7.12): reclamă nouă, fără date încă' },
 ] };
+// 7.12 seara: TM gușă scumpă 2 zile (20,4 și 53 lei/lead), dar cu programări (5 în 7 zile): -22%, la 70; banii pe Arad (7 zile: 2
+// programări la 77 lei, azi 21 lei/lead), la 80. Totalul rămâne 250 lei/zi.
+const ECONOM_0712_SEARA = { id: 'meta-econom-seara-2026-12-07', act: 'act_4502494523405059', why: 'Seara 7.12: TM gușă 90 → 70, AR gușă 60 → 80 (total 250)', actions: [
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', daily: 70, why: '2 zile peste 18 lei/lead (20,4 și 53), are programări: -22%' },
+  { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 80, why: 'mai ieftină pe programare (2 în 7 zile la 77 lei): +20 lei din TM' },
+] };
 const JOBS = [
+  ECONOM_0712_SEARA,
   ECONOM_0712C,
   ECONOM_250,
   GADS_OFF_0712,
