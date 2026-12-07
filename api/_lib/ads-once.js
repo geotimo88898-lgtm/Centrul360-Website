@@ -2146,9 +2146,9 @@ const SIMPLU_Q_ABD = sarbQ('Ce te deranjează cel mai mult? ❤️', ['Burtica',
   'Când ai vrea să vii?', ['Săptămâna aceasta', 'Săptămâna viitoare', 'Înainte de Crăciun', 'Doar mă informez deocamdată']);
 const simpluForm = (id, city, fromForm, offerId, q, headline, intro, utm) => Object.assign(sarbForm(id, 'Formular nou cu intro clar, ' + city, fromForm, headline.split(':')[0] + ' · ' + city + ' · formular 7.12', city, offerId, q, headline, utm), {}),
   withIntro = (f, intro) => (f.formSite.intro = intro, f);
-const FORM_SG_TM = withIntro(simpluForm('form-simplu-gusa-tm-2026-12-07', 'Timișoara', '1649159630586598', 'hifu-gusa-1sedinta', SIMPLU_Q_GUSA, 'Bărbie dublă: 190 lei în loc de 290', null, 'simplu-gusa-tm'),
+const FORM_SG_TM = withIntro(simpluForm('form-simplu-gusa-tm-2026-12-07', 'Timișoara', '1649159630586598', 'seed-hifu-gusa-1sedinta', SIMPLU_Q_GUSA, 'Bărbie dublă: 190 lei în loc de 290', null, 'simplu-gusa-tm'),
   { title: 'Bărbia dublă, într-o ședință · 190 lei', text: 'Tratament cu ultrasunete pe zona bărbiei, la clinica noastră din Timișoara: o ședință de 30 de minute, fără ace și fără operație. 190 lei în loc de 290, pentru primele 10 programări. Răspunde la 2 întrebări și te sunăm să-ți alegem ora.' });
-const FORM_SG_AR = withIntro(simpluForm('form-simplu-gusa-ar-2026-12-07', 'Arad', '2726705401061098', 'hifu-gusa-1sedinta', SIMPLU_Q_GUSA, 'Bărbie dublă: 190 lei în loc de 290', null, 'simplu-gusa-ar'),
+const FORM_SG_AR = withIntro(simpluForm('form-simplu-gusa-ar-2026-12-07', 'Arad', '2726705401061098', 'seed-hifu-gusa-1sedinta', SIMPLU_Q_GUSA, 'Bărbie dublă: 190 lei în loc de 290', null, 'simplu-gusa-ar'),
   { title: 'Bărbia dublă, într-o ședință · 190 lei', text: 'Tratament cu ultrasunete pe zona bărbiei, la clinica noastră din Arad: o ședință de 30 de minute, fără ace și fără operație. 190 lei în loc de 290, pentru primele 8 programări. Răspunde la 2 întrebări și te sunăm să-ți alegem ora.' });
 const FORM_SB_TM = withIntro(simpluForm('form-simplu-burtica-tm-2026-12-07', 'Timișoara', '1649159630586598', 'hifu-abdomen-tm', SIMPLU_Q_ABD, 'Burtică mai plată: 397 lei în loc de 620', null, 'simplu-burtica-tm'),
   { title: 'Burtică mai plată, fără sală · 397 lei', text: 'Tratament cu ultrasunete pe abdomen, la clinica noastră din Timișoara: o ședință, fără diete stricte și fără efort. 397 lei în loc de 620, pentru primele 10 programări. Răspunde la 2 întrebări și te sunăm să-ți alegem ora.' });
@@ -3433,7 +3433,7 @@ async function run(opts) {
   const o = opts || {};
   // the once-only lead fixes of 3.12 (new forms tied to their own offers; the new-lead message George asked to send again):
   // also here, on the hourly clock and the portal's pulse, in case the minute clock does not reach api/leads-tick.js
-  if (!o.only) for (const m of [() => require('./form-offer-once'), () => require('./lead-resend-once'), () => require('./lead-welcome-catchup-once'), () => require('./sarb-msg-once'), () => require('./aparate-media-once')]) { try { await m().run(); } catch (e) { console.error('ads-once once', e.message); } }
+  if (!o.only) for (const m of [() => require('./form-offer-once'), () => require('./form-offer-0712-once'), () => require('./lead-resend-once'), () => require('./lead-welcome-catchup-once'), () => require('./sarb-msg-once'), () => require('./aparate-media-once')]) { try { await m().run(); } catch (e) { console.error('ads-once once', e.message); } }
   const only = Array.isArray(o.only) && o.only.length ? new Set(o.only.map(String)) : null;
   // Transit reclame (the owner, 2.12): a job with transit makes only what he approved (api/_lib/ads-transit.js), and a
   // refusal that lasts is given up 3 days after his yes, not after the job's date; a store that can't be read holds them
