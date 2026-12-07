@@ -2075,7 +2075,12 @@ const RESTART_OFF = { id: 'meta-restart-off-2026-12-06', act: 'act_4502494523405
 const SALON_0612C = { id: 'meta-salon-rules-2026-12-06c', act: 'act_4502494523405059', why: 'Creștere după regulă: caz 16 alb sub 12 lei/lead', actions: [
   { campaignId: '120252320736310103', name: 'C360 · TM · HIFU G · formular · caz 16 alb', daily: 65, why: '~11 lei/lead pe 2 zile, +30%' },
 ] };
+// 7.12 dimineața, regula de cost pe lead: „abdomen fără diete” ~43 lei în 2 zile, niciun lead
+const SALON_0712 = { id: 'meta-salon-rules-2026-12-07', act: 'act_4502494523405059', why: 'Regula de cost pe lead: un test fără lead la peste 35 lei', actions: [
+  { campaignId: '120252331118300103', name: 'C360 · TM · HIFU abdomen · formular · fără diete', status: 'PAUSED', why: '~43 lei, 0 leaduri; HIFU abdomen TM continuă în Crăciun și în video-ul mesajul' },
+] };
 const JOBS = [
+  SALON_0712,
   SALON_0612C,
   RESTART_OFF,
   SALON_0612B,
