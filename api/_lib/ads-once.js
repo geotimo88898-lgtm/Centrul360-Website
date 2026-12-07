@@ -2206,12 +2206,27 @@ const LEADS_BA_VID = { id: 'leads-ba-video-2026-12-07', why: 'George 7.12: video
       "TIMIȘOARA! 📍 Cum să ai burtica mai plată fără sală?\n\nO clientă de-a noastră, înainte și după o singură ședință pe abdomen. Fără diete stricte și fără efort: stai întinsă și te relaxezi.\n\n397 lei în loc de 620, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END,
       ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BURTICĂ MAI PLATĂ: 397 LEI ⏰💨', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE 👉'], '397 lei în loc de 620'),
   ] } };
+// 7.12 ~13:00, George: vocea era robotică. Vocile alese prin casting (6 voci × 4 scripturi, judecate de model + duel): Leda, Despina, Leda, Kore, cu 8% mai repede.
+const LEADS_BA_VID2 = { id: 'leads-ba-video-2026-12-07b', why: 'George 7.12: video-urile tabletă refăcute cu vocea nouă (vocea veche era robotică), video-uri noi pe formatul câștigător (tabletă cu cazul real, motion), TM și Arad, 30 lei/zi', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    vCamp('C360 · TM · gușă · video tabletă · caz 18 · voce nouă 7.12', 'Timișoara', FORM_SG_TM.id, 'ba2-v1',
+      "TIMIȘOARA! 📍 Cum să ai așa rezultat într-o singură ședință?\n\nO clientă de-a noastră, înainte și după, pe bărbie și gât. Fără ace, fără operație, s-a întors la treabă în aceeași zi.\n\n190 lei în loc de 290, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END, G_TM, '190 lei în loc de 290'),
+    vCamp('C360 · AR · gușă · video tabletă · caz 36 · voce nouă 7.12', 'Arad', FORM_SG_AR.id, 'ba2-v2',
+      "ARAD! 📍 Uite ce se poate face într-o singură ședință.\n\nClienta noastră din Arad, înainte și după: gâtul și bărbia mult mai definite. Fără ace și fără operație.\n\n190 lei în loc de 290, doar pentru primele 8 programări. ⭐ 5,0 pe Google." + S_END, G_AR, '190 lei în loc de 290'),
+    vCamp('C360 · TM · gușă · video tabletă · caz 33 · voce nouă 7.12', 'Timișoara', FORM_SG_TM.id, 'ba2-v3',
+      "TIMIȘOARA! 📍 Bărbia dublă nu pleacă nici cu sport, nici cu dietă?\n\nUite o clientă de-a noastră după o singură ședință: linia bărbiei se vede din nou. Stai întinsă 30 de minute, fără ace, fără operație.\n\n190 lei în loc de 290, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END, G_TM, '190 lei în loc de 290'),
+    vCamp('C360 · TM · burtică · video tabletă · caz 39 · voce nouă 7.12', 'Timișoara', FORM_SB_TM.id, 'ba2-v4',
+      "TIMIȘOARA! 📍 Cum să ai burtica mai plată fără sală?\n\nO clientă de-a noastră, înainte și după o singură ședință pe abdomen. Fără diete stricte și fără efort: stai întinsă și te relaxezi.\n\n397 lei în loc de 620, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + S_END,
+      ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BURTICĂ MAI PLATĂ: 397 LEI ⏰💨', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE 👉'], '397 lei în loc de 620'),
+  ] } };
 const JOBS = [
   FORM_SG_TM,
   FORM_SG_AR,
   FORM_SB_TM,
   LEADS_SIMPLU,
   LEADS_SIMPLU_VID,
+  LEADS_BA_VID2,
   LOT0712_OFF,
   FORM_PR_TM,
   FORM_PR_AR,
