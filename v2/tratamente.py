@@ -1032,7 +1032,7 @@ MONTHS = ('ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie',
 def bf_day():
     """„6 decembrie”: the last day of Black Friday, in Romania (UTC+2 in winter)"""
     d = BF_END + datetime.timedelta(hours=2)
-    # the end at noon (George 5.12, until Tuesday 8.12 12:00): „marți 8 decembrie, ora 12:00”; at midnight just the day
+    # the end at noon (George 5.12, until Tuesday 8.12 12:00): „joi 10 decembrie, ora 12:00”; at midnight just the day
     if d.hour < 23:
         return '%s %d %s, ora %d:00' % (('luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică')[d.weekday()], d.day, MONTHS[d.month - 1], d.hour + 1)
     return '%d %s' % (d.day, MONTHS[d.month - 1])
@@ -1487,7 +1487,7 @@ def page(x):
         if j < at: at -= 1
         at += 1
         out.insert(at, t)
-    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Până marți 8.12, ora 12:00, online sau la clinică, același preț. Online primești și un cadou.</p>'
+    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Până joi 10.12, ora 12:00, online sau la clinică, același preț. Online primești și un cadou.</p>'
                '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Programează online%s</button></div></div></section>' % (
                    eyebrow('Reduceri de Crăciun · -%d%%' % pct2(f0, p0), ' dk'), e(x['name']),
                    # „la jumătate de preț” only when it is (2.12: some sessions and zones have a price of their own)

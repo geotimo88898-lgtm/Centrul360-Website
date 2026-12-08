@@ -37,7 +37,7 @@
   var ZONED = !EPI && !!(CFG.zones && CFG.zones.length); // a treatment with zones: each zone its own sessions, no count for all
   // the zone rows say only the zone, no price beside it (the owner, 3.12 seara): the price shows big in the card once a zone is ticked
   if (ZONED) document.documentElement.classList.add('tp-nozp');
-  var END = Date.parse('2026-12-08T09:59:59.000Z'), offset = 0;
+  var END = Date.parse('2026-12-10T09:59:59.000Z'), offset = 0;
   // zones: the zones she ticked (several at once, the owner 2.12), zq: each one's own sessions (the owner, 2.12: „poate vreau 2
   // ședințe de lipo abdomen și doar una de șolduri”), all: the all-zones option (Full Face / Full Body) ticked, qa: its sessions,
   // prev: the zones she had before it (unticked, it gives them back); zone: the one in focus (the last ticked: its photo, its
