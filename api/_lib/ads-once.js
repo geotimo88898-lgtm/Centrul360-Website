@@ -2334,10 +2334,11 @@ const GADS_LOCAL_GO = gx('gads-local-go-2026-12-08', 'George: căutările locale
   { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16149672157', amountMicros: '30000000' }, updateMask: 'amount_micros' } },
 ].concat(['24599056459', '24593428316'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, status: 'ENABLED' }, updateMask: 'status' } }))));
 void GADS_LOCAL_GO;
+// (8.12 21:00) GADS_LOCAL_BRAND: Google „Customer is not verified” (contul 564-501-6241); GADS_LOCAL_IMG: „UNSUPPORTED_FIELD_TYPE”
+// (pozele nu se pot lega prin API pe căutare); scoase din coadă ca să nu mai încerce la fiecare oră.
+void GADS_LOCAL_BRAND; void GADS_LOCAL_IMG;
 const JOBS = [
-  GADS_LOCAL_BRAND,
   GADS_LOCAL_HOLD,
-  GADS_LOCAL_IMG,
   GADS_ON_0812,
   TM_SEZON_0812,
   AR_SCHIMB_0812,
