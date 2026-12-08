@@ -2325,7 +2325,8 @@ const GADS_LOCAL_BRAND = gx('gads-local-brand-2026-12-08', 'Google: numele Centr
 // 8.12 ~20:40, George: „nu pune nimic încă… configurează reclama cât de tare poți… după ce dau eu verify la cont, să doar
 // trebuiască să dai publish”. Căutările locale oprite din nou până la verificarea contului și „da”-ul lui pe pagină; pozele se
 // leagă acum (campaniile oprite, nu costă nimic). La „da”: GADS_LOCAL_BRAND (numele și logo-ul, cer contul verificat) și
-// GADS_LOCAL_GO (pornite, 30 lei/zi fiecare) se pun în JOBS, în ordinea asta.
+// GADS_LOCAL_GO (pornite, 30 lei/zi fiecare) se pun în JOBS, în ordinea asta. (George 8.12 21:00: contul e verificat și profilul legat de mult;
+// numele și logo-ul puse acum, campaniile rămân oprite.)
 const GADS_LOCAL_HOLD = gx('gads-local-hold-2026-12-08', 'George 8.12: căutările locale oprite până verifică el contul și pagina',
   ['24599056459', '24593428316'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, status: 'PAUSED' }, updateMask: 'status' } })));
 const GADS_LOCAL_GO = gx('gads-local-go-2026-12-08', 'George: căutările locale pornite (după verificarea contului), 30 lei/zi fiecare', [
@@ -2333,8 +2334,8 @@ const GADS_LOCAL_GO = gx('gads-local-go-2026-12-08', 'George: căutările locale
   { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16149672157', amountMicros: '30000000' }, updateMask: 'amount_micros' } },
 ].concat(['24599056459', '24593428316'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, status: 'ENABLED' }, updateMask: 'status' } }))));
 void GADS_LOCAL_GO;
-void GADS_LOCAL_BRAND;
 const JOBS = [
+  GADS_LOCAL_BRAND,
   GADS_LOCAL_HOLD,
   GADS_LOCAL_IMG,
   GADS_ON_0812,
