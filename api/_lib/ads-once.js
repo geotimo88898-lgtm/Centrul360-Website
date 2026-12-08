@@ -2298,7 +2298,14 @@ const AR_SCHIMB_0812 = { id: 'meta-ar-schimb-2026-12-08', act: 'act_450249452340
   { campaignId: '120251418133050103', name: 'AR HIFU G · sezon', status: 'ACTIVE', why: 'George: „pune alta ce merge”; cea mai bună din Arad pe 30 de zile (3 cliente)' },
   { campaignId: '120251418133050103', name: 'AR HIFU G · sezon', daily: 70, why: 'bugetul Aradului, 70 lei/zi' },
 ] };
+// 8.12 ~20:00, George: „pornește cea nouă la 50 lei”: „TM HIFU G · sezon” („Până la sărbători: HIFU gușă”, cea mai bună din
+// ultimele 30 de zile: 888 lei, 28 programări, 22 cliente; formularul HIFU Gușă 190 · Timișoara 1604290084129939), 50 lei/zi.
+const TM_SEZON_0812 = { id: 'meta-tm-sezon-2026-12-08', act: 'act_4502494523405059', why: 'George 8.12: „TM HIFU G · sezon” pornită la 50 lei/zi', actions: [
+  { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'ACTIVE', why: 'George: „pornește cea nouă la 50 lei”' },
+  { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', daily: 50, why: 'George: 50 lei/zi' },
+] };
 const JOBS = [
+  TM_SEZON_0812,
   AR_SCHIMB_0812,
   AR_JOS_0812,
   ECONOM_0712_NOAPTE,
