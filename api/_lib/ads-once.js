@@ -2290,7 +2290,16 @@ const AR_JOS_0812 = { id: 'meta-ar-jos-2026-12-08', act: 'act_4502494523405059',
   { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 70, why: 'George: 27 lei/lead la Arad, -30%' },
   { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', daily: 115, why: 'banii de la Arad pe TM gușă (7,6 lei/lead azi)' },
 ] };
+// 8.12 ~16:15, George: „șterge și fă alta sau pune alta ce merge, doar aia de la Arad”. Oprită „model negru” (27 lei/lead azi);
+// pornită cea mai bună din Arad pe 30 de zile: „AR HIFU G · sezon” („Până la sărbători: HIFU gușă”, 223 lei, 18 leaduri,
+// 4 programări, 3 cliente; formularul HIFU Arad 1532605858616346, 190 în loc de 290), cu bugetul ei, 70 lei/zi.
+const AR_SCHIMB_0812 = { id: 'meta-ar-schimb-2026-12-08', act: 'act_4502494523405059', why: 'George 8.12: Arad, „model negru” oprită, pornită „AR HIFU G · sezon” (3 cliente în 30 de zile)', actions: [
+  { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', status: 'PAUSED', why: 'George: scumpă (27 lei/lead azi)' },
+  { campaignId: '120251418133050103', name: 'AR HIFU G · sezon', status: 'ACTIVE', why: 'George: „pune alta ce merge”; cea mai bună din Arad pe 30 de zile (3 cliente)' },
+  { campaignId: '120251418133050103', name: 'AR HIFU G · sezon', daily: 70, why: 'bugetul Aradului, 70 lei/zi' },
+] };
 const JOBS = [
+  AR_SCHIMB_0812,
   AR_JOS_0812,
   ECONOM_0712_NOAPTE,
   ECONOM_0712_SEARA,
