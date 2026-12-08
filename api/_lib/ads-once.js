@@ -2304,7 +2304,14 @@ const TM_SEZON_0812 = { id: 'meta-tm-sezon-2026-12-08', act: 'act_45024945234050
   { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'ACTIVE', why: 'George: „pornește cea nouă la 50 lei”' },
   { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', daily: 50, why: 'George: 50 lei/zi' },
 ] };
+// 8.12 ~20:05, George: „aprinde căutare și la AR și la TM”: cele două căutări locale pornite din nou, la 30 lei/zi fiecare (test
+// mic, în modul econom; în 30 de zile: TM 306 lei, 2 rezervări, una venită; AR 127 lei, o plată de 190 după Google)
+const GADS_ON_0812 = gx('gads-on-2026-12-08', 'George 8.12: căutările locale Timișoara și Arad pornite din nou, 30 lei/zi fiecare', [
+  { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16144070577', amountMicros: '30000000' }, updateMask: 'amount_micros' } },
+  { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16149672157', amountMicros: '30000000' }, updateMask: 'amount_micros' } },
+].concat(['24599056459', '24593428316'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, status: 'ENABLED' }, updateMask: 'status' } }))));
 const JOBS = [
+  GADS_ON_0812,
   TM_SEZON_0812,
   AR_SCHIMB_0812,
   AR_JOS_0812,
