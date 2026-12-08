@@ -2310,7 +2310,21 @@ const GADS_ON_0812 = gx('gads-on-2026-12-08', 'George 8.12: căutările locale T
   { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16144070577', amountMicros: '30000000' }, updateMask: 'amount_micros' } },
   { campaignBudgetOperation: { update: { resourceName: 'customers/{cid}/campaignBudgets/16149672157', amountMicros: '30000000' }, updateMask: 'amount_micros' } },
 ].concat(['24599056459', '24593428316'].map((id) => ({ campaignOperation: { update: { resourceName: 'customers/{cid}/campaigns/' + id, status: 'ENABLED' }, updateMask: 'status' } }))));
+// 8.12 seara, George: căutările locale arată fără logo și fără poze („apare iconița universală cu planeta”). Pozele clinicii și ale
+// tratamentului (fără text, fără înainte/după; încărcate pe 3.12) legate direct pe campanie (AD_IMAGE pe campanie; pe grupuri Google
+// le-a refuzat). Logo-ul și numele: separat, cer contul verificat (Advertiser verification, de făcut de George).
+const LOCAL_IMG = { tm: ['gads7-hifu-gusa-clean-1x1.jpg', 'gads7-hifu-gusa-clean-191.jpg', 'gads7-hifu-fata-clean-1x1.jpg', 'gads7-hifu-fata-clean-191.jpg', 'gads2-tm-sala-1x1.jpg', 'gads2-tm-sala-191.jpg', 'gads2-tm-receptie-1x1.jpg', 'gads2-tm-receptie-191.jpg'],
+  ar: ['gads7-hifu-gusa-clean-1x1.jpg', 'gads7-hifu-gusa-clean-191.jpg', 'gads7-hifu-fata-clean-1x1.jpg', 'gads7-hifu-fata-clean-191.jpg', 'gads2-ar-camera-1x1.jpg', 'gads2-ar-camera-191.jpg', 'gads2-ar-sala-191.jpg'] };
+const LOCAL_CAMP = { tm: '24599056459', ar: '24593428316' };
+const GADS_LOCAL_IMG = gx('gads-local-img-2026-12-08', 'Google: pozele clinicii și ale tratamentului lângă căutările locale (TM, AR)',
+  Object.keys(LOCAL_CAMP).flatMap((k) => LOCAL_IMG[k].map((f) => ({ campaignAssetOperation: { create: { campaign: 'customers/{cid}/campaigns/' + LOCAL_CAMP[k], asset: GX.picRef(f), fieldType: 'AD_IMAGE' } } }))));
+const GADS_LOCAL_BRAND = gx('gads-local-brand-2026-12-08', 'Google: numele Centrul360 și logo-ul lângă căutările locale (cere contul verificat)',
+  [{ assetOperation: { create: { resourceName: 'customers/{cid}/assets/-1', textAsset: { text: 'Centrul360' } } } }].concat(Object.keys(LOCAL_CAMP).flatMap((k) => [
+    { campaignAssetOperation: { create: { campaign: 'customers/{cid}/campaigns/' + LOCAL_CAMP[k], asset: 'customers/{cid}/assets/-1', fieldType: 'BUSINESS_NAME' } } },
+    { campaignAssetOperation: { create: { campaign: 'customers/{cid}/campaigns/' + LOCAL_CAMP[k], asset: GX.picRef('gads-logo-1x1.jpg'), fieldType: 'BUSINESS_LOGO' } } }])));
 const JOBS = [
+  GADS_LOCAL_IMG,
+  GADS_LOCAL_BRAND,
   GADS_ON_0812,
   TM_SEZON_0812,
   AR_SCHIMB_0812,
