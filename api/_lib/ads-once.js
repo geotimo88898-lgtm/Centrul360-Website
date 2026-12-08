@@ -2284,7 +2284,14 @@ const ECONOM_0712_NOAPTE = { id: 'meta-econom-noapte-2026-12-07', act: 'act_4502
   { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 100, why: '+25% din bugetul abdomenului (3 leaduri azi)' },
   { campaignId: '120252332959150103', name: 'C360 · TM · Liposonix · video · comutator · v2', daily: 65, why: '+30% din bugetul abdomenului (4 leaduri azi, 11,5 lei/lead)' },
 ] };
+// 8.12 ~16:00, George: „GRIJĂ MARE HIFU GUȘĂ LA ARAD 27 LEI COST PER LEAD”. Arad 100 → 70 (-30%), cei 30 lei pe TM gușă
+// (7 leaduri azi la 7,6 lei/lead), 85 → 115. Total 250.
+const AR_JOS_0812 = { id: 'meta-ar-jos-2026-12-08', act: 'act_4502494523405059', why: 'George 8.12: Arad gușă scumpă (27 lei/lead): 100 → 70, TM gușă 85 → 115', actions: [
+  { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 70, why: 'George: 27 lei/lead la Arad, -30%' },
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', daily: 115, why: 'banii de la Arad pe TM gușă (7,6 lei/lead azi)' },
+] };
 const JOBS = [
+  AR_JOS_0812,
   ECONOM_0712_NOAPTE,
   ECONOM_0712_SEARA,
   ECONOM_0712C,
