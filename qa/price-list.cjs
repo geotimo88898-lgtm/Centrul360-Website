@@ -41,7 +41,9 @@ function parse(html) {
         if (!(price > 0)) continue;
         const n = Number((/(\d+)\s*ședin/.exec(label) || [])[1] || 1);
         out.push({ id: slug(gid + ' ' + name + ' ' + label), group: gid, title: gname + ' · ' + name + ' · ' + label, price, old, sessions: n,
-          minutes: /full-body/.test(slug(name)) && gid === 'epilare' ? 90 : Math.min(Math.max(dur || 60, 15), 120), cat: CAT[gid] || 'corporale', cities });
+          // (George 8.12) the booking slot of a small facial zone of HIFU is 30 minutes (the price list says the procedure's
+          // own 10-15): one zone 30, two zones (gușă + contur) an hour, as the shop adds them
+          minutes: /full-body/.test(slug(name)) && gid === 'epilare' ? 90 : gid === 'hifu' && /zona-mica-faciala/.test(slug(name)) ? 30 : Math.min(Math.max(dur || 60, 15), 120), cat: CAT[gid] || 'corporale', cities });
       }
     }
     // the laser zones: one price for women, one for men
