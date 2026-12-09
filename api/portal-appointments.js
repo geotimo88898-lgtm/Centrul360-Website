@@ -277,6 +277,8 @@ module.exports = async (req, res) => {
         if (!waiting(a)) { res.status(409).json({ error: 'already_decided' }); return; }
         Object.assign(a.program, { status: decision, decidedAt: new Date().toISOString(), decidedBy: session.name || session.employeeId || '', reason: String((req.body && req.body.reason) || '').trim().slice(0, 200) });
         await writeJSON('data/appointments.json', all);
+        // (9.12) the package bonus follows the program: the upsells of this client get its decision
+        await require('./_lib/commission').syncPrograms().catch((e) => console.error('program_decide programs', e.message));
         res.status(200).json({ ok: true, program: a.program });
         return;
       }

@@ -301,6 +301,8 @@ module.exports = async (req, res) => {
       // the person changed on a refunded payment is refused above; its refunds keep the payment's person otherwise
 
       await writeJSON('data/sales.json', next);
+      // (9.12) the program behind an upsell, for the package bonus (_lib/commission.js syncPrograms)
+      await require('./_lib/commission').syncPrograms().catch((e) => console.error('portal-incasari programs', e.message));
       if (np) {
         // its advance on the package it started (whose value may have changed) and its payment on an older one
         await D.resync({ readJSON, writeJSON }, entry.id, amount, { started: np.upsellPaid, total: np.upsellValue > np.upsellPaid ? np.upsellValue : np.upsellPaid, paid: np.due, dropStarted: !np.upsellValue });

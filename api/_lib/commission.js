@@ -40,7 +40,13 @@ const EXTRA = { third: 50, again: 100 };
 // the package bonus from 23.11: every payment brings the bonus of its own amount, never under its 4% (packLei); the
 // payments of one package on the same day count as one. 1.500 advance = 100, the other 1.500 later = 100 more; two payments
 // of 3.000 on two days = 700. Only packages sold from 23.11 (u.date); older ones keep the 4% of each payment.
-const packOn = (u) => !!u && cashRule(u) && String(u.date || '') >= PACK.from && (!PACK.until || String(u.date) <= PACK.until);
+// George 9.12: „structura de upselluri se pune doar pe pachetele vândute bazate pe program […] iar în rest pentru orice alt
+// ceva 4%”. From 9.12 the package bonus needs the program behind the sale: a „Program recomandat” of the same cosmetician
+// for the same client (api/portal-contacts.js, on her booking), approved in Aprobări, on the payment's day or before it
+// (u.program, written by syncPrograms below). Without it the payment keeps the normal 4%. The payments before 9.12 stay as paid.
+const PROG = { from: '2026-12-09', oldOk: '2026-12-01' };
+const progOk = (u) => String(u.date || '') < PROG.from || !!(u.program && u.program.status === 'approved');
+const packOn = (u) => !!u && cashRule(u) && String(u.date || '') >= PACK.from && (!PACK.until || String(u.date) <= PACK.until) && progOk(u);
 const packLei = (cum) => { const t = PACK.tiers.find((x) => cum >= x.min); return r2(Math.max(t ? t.lei : 0, commissionOf(cum))); };
 const packTier = (cash, date) => (date >= PACK.from && (!PACK.until || date <= PACK.until) ? PACK.tiers.find((t) => cash >= t.min) || null : null);
 const packMinOf = (emp) => { const h = Number(emp && emp.contractedHoursPerDay); return h > 0 && h < PACK.shortHours ? PACK.shortDay : PACK.perDay; };
@@ -242,4 +248,31 @@ function summaryOf(u, C) {
   return { rule: cashRule(u) ? 'cash' : 'whole', paid, refunded, total: r2(u.amount), lei: r2(lines.reduce((a, l) => a + l.lei, 0)), rest: t ? t.rest : 0, restLei: t ? t.lei : 0 };
 }
 
-module.exports = { NEW_FROM, PACK, EXTRA, packOn, packLei, packTier, packMinOf, packDays, cashRule, context, linesOf, toComeOf, nextPayLei, monthOfPerson, summaryOf, isUpsellReq, upsellPaidOf };
+// the program behind an upsell (see PROG): the approved one first, else one still waiting, else none
+function programOf(u, appts) {
+  const cid = u.clientId;
+  if (!cid) return null;
+  const st = (a) => (a.program.status === 'approved' || (!a.program.status && String(a.date || '') < PROG.oldOk) ? 'approved' : a.program.status === 'rejected' ? 'rejected' : 'pending');
+  const mine = (appts || []).filter((a) => a && a.program && a.program.byId === u.employeeId && a.clientId === cid && a.status !== 'anulata' && String(a.date || '') <= String(u.date || '') && st(a) !== 'rejected')
+    .sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  const a = mine.find((x) => st(x) === 'approved') || mine[0];
+  return a ? { appt: a.id, date: a.date, status: st(a) } : null;
+}
+// writes u.program on the upsells from 9.12 (a sale, a program photographed, approved or rejected, and every hour on the
+// clock): what packOn reads. → how many changed
+async function syncPrograms() {
+  const store = require('./store');
+  const [sales, appts] = await Promise.all([store.readJSON('data/sales.json', []), store.readJSON('data/appointments.json', [])]);
+  let n = 0;
+  (sales || []).forEach((u) => {
+    if (!isUpsellReq(u) || u.origin !== 'upsell' || String(u.date || '') < PROG.from) return;
+    const p = programOf(u, appts);
+    if (JSON.stringify(p || null) === JSON.stringify(u.program || null)) return;
+    if (p) u.program = p; else delete u.program;
+    n++;
+  });
+  if (n) await store.writeJSON('data/sales.json', sales);
+  return n;
+}
+
+module.exports = { NEW_FROM, PACK, PROG, progOk, programOf, syncPrograms, EXTRA, packOn, packLei, packTier, packMinOf, packDays, cashRule, context, linesOf, toComeOf, nextPayLei, monthOfPerson, summaryOf, isUpsellReq, upsellPaidOf };

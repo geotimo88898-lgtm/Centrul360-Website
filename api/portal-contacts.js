@@ -409,7 +409,7 @@ module.exports = async (req, res) => {
         const a = appts.find((x) => x && x.date === day && x.cosmeticianId === session.employeeId && x.status !== 'anulata' &&
           (x.clientId === client.id || (client.phone && normalizePhone(x.clientPhone) === normalizePhone(client.phone))));
         if (a) {
-          if (!a.program) { a.program = { fileId: file.id, at: file.at, byId: session.employeeId }; await writeJSON('data/appointments.json', appts); }
+          if (!a.program) { a.program = { fileId: file.id, at: file.at, byId: session.employeeId }; await writeJSON('data/appointments.json', appts); await require('./_lib/commission').syncPrograms().catch(() => 0); }
           file.appointmentId = a.id;
         }
       }
@@ -430,6 +430,7 @@ module.exports = async (req, res) => {
           const other = detail.files.find((x) => x.kind === 'program' && x.appointmentId === a.id);
           if (other) a.program = { fileId: other.id, at: other.at, byId: other.authorId }; else delete a.program;
           await writeJSON('data/appointments.json', appts);
+          await require('./_lib/commission').syncPrograms().catch(() => 0);
         }
       }
       return save();

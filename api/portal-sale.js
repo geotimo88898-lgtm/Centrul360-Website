@@ -316,6 +316,8 @@ async function handleIncasare(req, res, session) {
       sales.push(upsellEntry);
     }
     await writeJSON('data/sales.json', sales);
+    // (9.12) the program behind the upsell, for the package bonus (_lib/commission.js syncPrograms)
+    if (upsellEntry) await require('./_lib/commission').syncPrograms().catch((e) => console.error('portal-sale programs', e.message));
     let due = null;
     if (entry.packageTotal) due = parts ? await D.start(store, entry, entry.packageTotal, parts.upsellPaid, upsellWhat || 'Upsell · ' + entry.treatment) : await D.start(store, entry, entry.packageTotal);
     if (owed && entry.toDue > 0) {
