@@ -2324,7 +2324,8 @@ const brandJob = (id) => gx(id, 'Google: numele Centrul360 și logo-ul lângă c
     { campaignAssetOperation: { create: { campaign: 'customers/{cid}/campaigns/' + LOCAL_CAMP[k], asset: GX.picRef('gads-logo-1x1.jpg'), fieldType: 'BUSINESS_LOGO' } } }])));
 const GADS_LOCAL_BRAND = brandJob('gads-local-brand-2026-12-08');
 // reîncercat o dată pe zi (contul poate fi încă în verificare la Google); campaniile rămân oprite
-const GADS_LOCAL_BRAND_0912 = brandJob('gads-local-brand-2026-12-09');
+const GADS_LOCAL_BRAND_0912 = brandJob('gads-local-brand-2026-12-09'); // 9.12 10:52: tot CUSTOMER_NOT_VERIFIED, scos din coadă
+void GADS_LOCAL_BRAND_0912;
 // 8.12 ~20:40, George: „nu pune nimic încă… configurează reclama cât de tare poți… după ce dau eu verify la cont, să doar
 // trebuiască să dai publish”. Căutările locale oprite din nou până la verificarea contului și „da”-ul lui pe pagină; pozele se
 // leagă acum (campaniile oprite, nu costă nimic). La „da”: GADS_LOCAL_BRAND (numele și logo-ul, cer contul verificat) și
@@ -2341,7 +2342,6 @@ void GADS_LOCAL_GO;
 // (pozele nu se pot lega prin API pe căutare); scoase din coadă ca să nu mai încerce la fiecare oră.
 void GADS_LOCAL_BRAND; void GADS_LOCAL_IMG;
 const JOBS = [
-  GADS_LOCAL_BRAND_0912,
   GADS_LOCAL_HOLD,
   GADS_ON_0812,
   TM_SEZON_0812,
