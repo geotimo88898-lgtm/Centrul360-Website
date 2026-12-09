@@ -2318,10 +2318,13 @@ const LOCAL_IMG = { tm: ['gads7-hifu-gusa-clean-1x1.jpg', 'gads7-hifu-gusa-clean
 const LOCAL_CAMP = { tm: '24599056459', ar: '24593428316' };
 const GADS_LOCAL_IMG = gx('gads-local-img-2026-12-08', 'Google: pozele clinicii și ale tratamentului lângă căutările locale (TM, AR)',
   Object.keys(LOCAL_CAMP).flatMap((k) => LOCAL_IMG[k].map((f) => ({ campaignAssetOperation: { create: { campaign: 'customers/{cid}/campaigns/' + LOCAL_CAMP[k], asset: GX.picRef(f), fieldType: 'AD_IMAGE' } } }))));
-const GADS_LOCAL_BRAND = gx('gads-local-brand-2026-12-08', 'Google: numele Centrul360 și logo-ul lângă căutările locale (cere contul verificat)',
+const brandJob = (id) => gx(id, 'Google: numele Centrul360 și logo-ul lângă căutările locale (cere contul verificat)',
   [{ assetOperation: { create: { resourceName: 'customers/{cid}/assets/-1', textAsset: { text: 'Centrul360' } } } }].concat(Object.keys(LOCAL_CAMP).flatMap((k) => [
     { campaignAssetOperation: { create: { campaign: 'customers/{cid}/campaigns/' + LOCAL_CAMP[k], asset: 'customers/{cid}/assets/-1', fieldType: 'BUSINESS_NAME' } } },
     { campaignAssetOperation: { create: { campaign: 'customers/{cid}/campaigns/' + LOCAL_CAMP[k], asset: GX.picRef('gads-logo-1x1.jpg'), fieldType: 'BUSINESS_LOGO' } } }])));
+const GADS_LOCAL_BRAND = brandJob('gads-local-brand-2026-12-08');
+// reîncercat o dată pe zi (contul poate fi încă în verificare la Google); campaniile rămân oprite
+const GADS_LOCAL_BRAND_0912 = brandJob('gads-local-brand-2026-12-09');
 // 8.12 ~20:40, George: „nu pune nimic încă… configurează reclama cât de tare poți… după ce dau eu verify la cont, să doar
 // trebuiască să dai publish”. Căutările locale oprite din nou până la verificarea contului și „da”-ul lui pe pagină; pozele se
 // leagă acum (campaniile oprite, nu costă nimic). La „da”: GADS_LOCAL_BRAND (numele și logo-ul, cer contul verificat) și
@@ -2338,6 +2341,7 @@ void GADS_LOCAL_GO;
 // (pozele nu se pot lega prin API pe căutare); scoase din coadă ca să nu mai încerce la fiecare oră.
 void GADS_LOCAL_BRAND; void GADS_LOCAL_IMG;
 const JOBS = [
+  GADS_LOCAL_BRAND_0912,
   GADS_LOCAL_HOLD,
   GADS_ON_0812,
   TM_SEZON_0812,
