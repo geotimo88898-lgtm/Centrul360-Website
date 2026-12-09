@@ -465,7 +465,7 @@ async function wasent(days) {
     const at = Date.parse(m.timestamp || 0);
     if (m.direction !== 'out' || !(at >= since)) continue;
     const ap = m.appt ? apOf(m.appt) : null;
-    rows.push({ at: m.timestamp, convo: String(c.id || '').slice(0, 8), line: String(c.line || c.from || c.phoneNumberId || '').slice(-4), template: label(m.templateId), text: m.templateId ? undefined : String(m.text || m.body || '').replace(/\+?\d[\d\s.-]{6,}\d/g, '…').slice(0, 80),
+    rows.push({ at: m.timestamp, convo: require('crypto').createHash('sha1').update(String(c.id || c.phone || c.waId || c.wa_id || c.contactId || JSON.stringify(Object.keys(c)))).digest('hex').slice(0, 8), ckeys: Object.keys(c).join(','), line: String(c.line || c.from || c.phoneNumberId || '').slice(-4), template: label(m.templateId), text: m.templateId ? undefined : String(m.text || m.body || '').replace(/\+?\d[\d\s.-]{6,}\d/g, '…').slice(0, 80),
       by: m.by || m.sentBy || m.source || m.via || '', wf: m.wf ? wfName(m.wf) : m.workflow ? wfName(m.workflow) : '', run: m.run ? String(m.run).slice(0, 8) : undefined, status: m.status || '', error: m.error ? String(m.error).slice(0, 120) : undefined,
       appt: m.appt ? String(m.appt).slice(0, 8) : undefined, apptDate: ap ? ap.date + ' ' + ap.time : undefined, apptStatus: ap ? ap.status : undefined, apptCity: ap ? ap.location || ap.city : undefined });
   }
