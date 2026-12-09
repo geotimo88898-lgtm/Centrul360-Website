@@ -628,6 +628,15 @@ module.exports = async (req, res) => {
   // with what the engine already read from each, and one 4 MB part of a video at a time, to watch and hear it. Not kept.
   // 9.12: the filming in Content → Filmări (George: „filmăm direct la noi în sistem… tu le iei direct de acolo”): the shoots
   // with their shots and files, and a slice of one file (6 MB) at a time to fetch it. Not kept.
+  // 9.12: Content's page data, timed (George: „se încarcă la nesfârșit”): each part's time, the size, the error
+  if (q.what === 'contentload') {
+    const t0 = Date.now(); let answer;
+    try {
+      const d = await Promise.race([require('./portal-content').payload(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout 25s')), 25000))]);
+      answer = { ok: true, ms: Date.now() - t0, bytes: JSON.stringify(d).length, shoots: (d.shoots || []).length, shots: (d.shoots || []).reduce((a, x) => a + (x.shots || []).length, 0) };
+    } catch (e) { answer = { ok: false, ms: Date.now() - t0, error: String(e && e.message).slice(0, 300), stack: String(e && e.stack).slice(0, 600) }; }
+    res.status(200).json(await seal({ what: 'contentload', answer })); return;
+  }
   if (q.what === 'shoots' || q.what === 'shootpart') {
     try {
       const S = require('./_lib/content-shoots');

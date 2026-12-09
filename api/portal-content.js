@@ -340,3 +340,4 @@ module.exports = async (req, res) => {
     res.status(500).json({ error: 'server_error' });
   }
 };
+module.exports.payload = payload; // (9.12: api/claude-report.js what=contentload times it)
