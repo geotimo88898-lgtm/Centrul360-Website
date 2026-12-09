@@ -225,7 +225,7 @@
     if (window.matchMedia) { const mq = window.matchMedia('(min-width: 900px)'); const on = () => { const w = mq.matches; if (w !== S.wide) { S.wide = w; if (S.tab === 'tr' && S.d) paintTransit(); } }; if (mq.addEventListener) mq.addEventListener('change', on); }
     // „Filmări” and „Cere content” draw into this panel and answer here
     A = window.C360ContentAsks || null;
-    if (A) A.attach({ panel, data: () => S.d, api: (b) => K.api('/api/portal-content', b), apply: soft, still });
+    if (A) { try { A.attach({ panel, data: () => S.d, api: (b) => K.api('/api/portal-content', b), apply: soft, still }); } catch (err) { A = null; clog('attach: ' + String(err && (err.stack || err.message) || err)); } }
   }
   // a change from Filmări, „Cere content”, a star or the refresh while one is being redone: the data, the tabs' counts and
   // those blocks only (a video playing in Transit keeps playing, the uploads' progress stays). Transit acts only on what
@@ -286,9 +286,25 @@
     if (f) { S.shoot = f[1]; setTab('fil'); return; }
     setTab(sub);
   });
+  // 9.12 (George: „se încarcă la nesfârșit” on his phone): what goes wrong while Content opens is sent to the server
+  // (the error, the step, the browser) and shown on the page, with „Încearcă din nou”, never an endless skeleton
+  const clog = (msg) => { try { K.api('/api/portal-content', { action: 'clientlog', msg: String(msg).slice(0, 600) }).catch(() => {}); } catch (e) { /* nothing */ } };
+  let errSeen = 0;
+  window.addEventListener('error', (e) => { if (errSeen++ < 5 && K.isActive && K.isActive('continut')) clog('error: ' + (e && e.message) + ' @ ' + (e && e.filename || '').split('/').pop() + ':' + (e && e.lineno) + ':' + (e && e.colno)); });
+  window.addEventListener('unhandledrejection', (e) => { if (errSeen++ < 5 && K.isActive && K.isActive('continut')) clog('rejection: ' + String(e && e.reason && (e.reason.stack || e.reason.message) || e && e.reason)); });
+  function failed(step, err) {
+    clog(step + ': ' + String(err && (err.stack || err.message) || err));
+    const b = panel && panel.querySelector('[data-ctbody]');
+    if (b) { b.innerHTML = K.empty('alert', 'Nu am putut încărca Content', esc(K.errText(err))) + '<p style="text-align:center;margin-top:12px"><button type="button" class="btn" data-ctretry>Încearcă din nou</button></p>'; const r = b.querySelector('[data-ctretry]'); if (r) r.onclick = () => location.reload(); }
+  }
   async function load() {
-    try { S.d = await K.api('/api/portal-content', { action: 'get' }); paint(); focusCard(true); focusShoot(); }
-    catch (err) { const b = panel && panel.querySelector('[data-ctbody]'); if (b) b.innerHTML = K.empty('alert', 'Nu am putut încărca Content', esc(K.errText(err))); }
+    let step = 'get';
+    const wd = setTimeout(() => { if (!S.d) failed('timeout 30s', new Error('Încărcarea durează prea mult. Verifică internetul.')); }, 30000);
+    try {
+      S.d = await K.api('/api/portal-content', { action: 'get' });
+      step = 'paint'; paint(); step = 'focusCard'; focusCard(true); step = 'focusShoot'; focusShoot();
+    } catch (err) { failed(step, err); }
+    clearTimeout(wd);
     if (S.tab === 'ins') loadResults();
     if (S.tab === 'gal') loadGallery(true);
   }

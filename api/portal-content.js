@@ -198,6 +198,13 @@ module.exports = async (req, res) => {
   if (!session) return;
   const b = req.body || {};
   try {
+    // 9.12: what a phone ran into while opening Content (the error and the browser), the last 30, for the report
+    if (b.action === 'clientlog') {
+      const st = require('./_lib/store'), f = 'data/content/clientlog.json';
+      const l = await st.readJSON(f, []); const arr = Array.isArray(l) ? l : [];
+      arr.unshift({ at: new Date().toISOString(), by: String((session && (session.name || session.user)) || '').slice(0, 40), msg: String(b.msg || '').slice(0, 600), ua: String(req.headers['user-agent'] || '').slice(0, 200) });
+      await st.writeJSON(f, arr.slice(0, 30)); res.status(200).json({ ok: true }); return;
+    }
     if (b.action === 'settings') {
       const patch = {};
       if (typeof b.on === 'boolean') patch.on = b.on;

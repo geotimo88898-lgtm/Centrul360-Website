@@ -629,6 +629,10 @@ module.exports = async (req, res) => {
   // 9.12: the filming in Content → Filmări (George: „filmăm direct la noi în sistem… tu le iei direct de acolo”): the shoots
   // with their shots and files, and a slice of one file (6 MB) at a time to fetch it. Not kept.
   // 9.12: Content's page data, timed (George: „se încarcă la nesfârșit”): each part's time, the size, the error
+  if (q.what === 'clientlog') {
+    const l = await require('./_lib/store').readJSON('data/content/clientlog.json', []);
+    res.status(200).json(await seal({ what: 'clientlog', answer: (Array.isArray(l) ? l : []).map((x) => ({ at: x.at, msg: x.msg, ua: x.ua })) })); return;
+  }
   if (q.what === 'contentload') {
     const t0 = Date.now(); let answer;
     try {
