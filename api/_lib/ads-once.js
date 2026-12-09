@@ -2341,7 +2341,13 @@ void GADS_LOCAL_GO;
 // (8.12 21:00) GADS_LOCAL_BRAND: Google „Customer is not verified” (contul 564-501-6241); GADS_LOCAL_IMG: „UNSUPPORTED_FIELD_TYPE”
 // (pozele nu se pot lega prin API pe căutare); scoase din coadă ca să nu mai încerce la fiecare oră.
 void GADS_LOCAL_BRAND; void GADS_LOCAL_IMG;
+// 9.12 ~14:00, George: „reclamele merg groaznic”. „TM HIFU G · sezon” repornită pe 8.12 seara: 31 lei, 0 leaduri, CTR 0,34% (era
+// 0,9% în noiembrie): obosită. Oprită; bugetul ei nu se mută până nu alege George ce pornim.
+const TM_SEZON_OFF_0912 = { id: 'meta-tm-sezon-off-2026-12-09', act: 'act_4502494523405059', why: 'George 9.12: reclamele merg groaznic; TM sezon 31 lei, 0 leaduri', actions: [
+  { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'PAUSED', why: '31 lei de aseară, 0 leaduri, CTR 0,34%' },
+] };
 const JOBS = [
+  TM_SEZON_OFF_0912,
   GADS_LOCAL_HOLD,
   GADS_ON_0812,
   TM_SEZON_0812,
