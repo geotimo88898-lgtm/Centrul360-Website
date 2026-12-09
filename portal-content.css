@@ -695,24 +695,29 @@ html.ui-nou .cn-pk-acts > .k-btn.is-danger{ background:color-mix(in srgb, var(--
 .cn-fm-tip .k-ic{ flex:none; width:16px; height:16px; margin-top:.12rem; color:var(--info); }
 .cn-fm-tip span{ min-width:0; overflow-wrap:anywhere; }
 .cn-fm-l{ list-style:none; margin:.1rem 0 0; padding:0; display:grid; }
-.cn-shot{ display:grid; grid-template-columns:34px minmax(0, 1fr); gap:.75rem; padding:.9rem 0; border-top:1px solid var(--line); }
-.cn-shot:first-child{ border-top:0; padding-top:.4rem; }
-.cn-shot-n{ width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:780; font-size:.95rem; background:var(--glass-2); color:var(--fg); box-shadow:inset 0 0 0 1.5px var(--line); transition:background .3s, color .3s; }
-.cn-shot.is-done .cn-shot-n{ background:var(--good); color:#fff; box-shadow:none; }
-.cn-shot-n .k-ic{ width:18px; height:18px; stroke-width:3; }
-.cn-shot-b{ display:grid; gap:.6rem; min-width:0; }
-.cn-shot-top{ display:flex; flex-wrap:wrap; gap:.7rem; align-items:flex-start; }
-.cn-shot-tx{ flex:1 1 140px; min-width:0; display:grid; gap:.3rem; }
-.cn-shot-w{ margin:0; font-size:1rem; font-weight:650; line-height:1.35; overflow-wrap:anywhere; }
-.cn-shot-m{ display:flex; flex-wrap:wrap; gap:.3rem .8rem; margin:0; font-size:.8rem; font-weight:650; color:var(--muted); }
-.cn-shot-m span{ display:inline-flex; align-items:center; gap:.3rem; white-space:nowrap; }
-.cn-shot-m .k-ic{ width:14px; height:14px; }
-.cn-shot-ref{ flex:none; width:64px; aspect-ratio:9 / 16; padding:0; border:0; border-radius:10px; overflow:hidden; background:var(--glass); box-shadow:inset 0 0 0 1px var(--line); cursor:zoom-in; transition:width .35s var(--ease); }
-.cn-shot-ref img{ width:100%; height:100%; object-fit:cover; display:block; }
-.cn-shot-ref.is-big{ width:100%; max-width:300px; cursor:zoom-out; }
+/* Filmări, one shot (George 9.12: „regie, replică, plus… minimalist, să înțeleg ușor”): a quiet line with the code and
+   the place in the list, the direction small and grey, the line to say big with an accent rule, one full-width + */
+.cn-shot{ display:grid; gap:.55rem; padding:1.1rem 0 1.2rem; border-top:1px solid var(--line); min-width:0; }
+.cn-shot:first-child{ border-top:0; padding-top:.3rem; }
+.cn-shot-head{ display:flex; align-items:center; gap:.6rem; min-width:0; }
+.cn-shot-code{ font-weight:800; font-size:.8rem; letter-spacing:.04em; padding:.18rem .5rem; border-radius:7px; background:var(--glass-2); color:var(--fg); }
+.cn-shot-i{ font-size:.8rem; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; }
+.cn-shot-ok{ margin-left:auto; display:inline-flex; align-items:center; gap:.3rem; font-size:.8rem; font-weight:750; color:var(--good); }
+.cn-shot-ok .k-ic{ width:15px; height:15px; stroke-width:3; }
+.cn-shot-ref{ display:block; width:100%; max-width:420px; padding:0; border:0; border-radius:12px; overflow:hidden; background:var(--glass); cursor:zoom-in; }
+.cn-shot-ref img{ display:block; width:100%; height:auto; max-height:130px; object-fit:cover; transition:max-height .35s var(--ease); }
+.cn-shot-ref.is-big img{ max-height:none; }
 .cn-shot-ref:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-.cn-shot-say{ display:flex; gap:.5rem; margin:0; padding:.55rem .7rem; border-radius:12px; background:color-mix(in srgb, var(--accent) 7%, var(--paper)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, var(--line)); font-size:.92rem; font-style:italic; line-height:1.4; }
-.cn-shot-say .k-ic{ flex:none; width:16px; height:16px; margin-top:.15rem; color:var(--accent); }
+.cn-shot-w{ margin:0; font-size:.9rem; line-height:1.45; color:var(--muted); overflow-wrap:anywhere; }
+.cn-shot-w b{ display:block; font-size:.68rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--muted-2, var(--muted)); margin-bottom:.1rem; }
+.cn-shot-say{ margin:.15rem 0 0; padding:.1rem 0 .1rem .85rem; border-left:3px solid var(--accent); font-size:1.15rem; font-weight:650; line-height:1.42; color:var(--fg); overflow-wrap:anywhere; }
+.cn-shot.is-done .cn-shot-say{ border-left-color:var(--good); }
+.cn-shot-ups{ display:flex; align-items:center; gap:.9rem; margin-top:.35rem; }
+.cn-shot-plus{ flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:.5rem; min-height:52px; border-radius:14px; background:var(--accent); color:var(--accent-fg, #fff); font-weight:780; font-size:1rem; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .15s; }
+.cn-shot-plus:active{ transform:scale(.98); }
+.cn-shot-plus .k-ic{ width:22px; height:22px; stroke-width:2.6; }
+.cn-shot-plus.is-again{ flex:0 1 auto; min-height:44px; padding:0 1rem; background:transparent; color:var(--fg); box-shadow:inset 0 0 0 1.5px var(--line-2, var(--line)); }
+.cn-shot-gal{ flex:none; font-size:.82rem; color:var(--muted); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .cn-shot-say span{ min-width:0; overflow-wrap:anywhere; }
 .cn-shfs{ list-style:none; margin:0; padding:0; display:grid; gap:.35rem; }
 .cn-shfs:empty{ display:none; }
@@ -731,9 +736,6 @@ html.ui-nou .cn-pk-acts > .k-btn.is-danger{ background:color-mix(in srgb, var(--
 .cn-shf-w .k-ic{ width:13px; height:13px; flex:none; }
 .cn-shot-up{ display:flex; justify-content:center; align-items:center; gap:.55rem; width:100%; min-height:54px; font-size:1rem; font-weight:750; cursor:pointer; }
 .cn-shot-up .k-ic{ width:20px; height:20px; }
-/* Filmări: „Filmează” (the camera) and „Din galerie” under it (George 9.12) */
-.cn-shot-ups{ display:flex; flex-direction:column; align-items:stretch; gap:6px; }
-.cn-shot-ups .cn-shot-more{ align-self:center; }
 .cn-shot-more{ justify-self:start; cursor:pointer; }
 .cn-shot-more .k-ic{ width:15px; height:15px; }
 .cn-shot-lb{ justify-self:start; display:inline-flex; align-items:center; gap:.35rem; padding:.15rem .1rem; border:0; background:none; color:var(--muted); font:inherit; font-size:.8rem; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }

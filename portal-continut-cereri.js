@@ -143,19 +143,24 @@
   }
   function shot(s, x, i, open) {
     const key = s.id + '~' + x.id, done = (x.files || []).length + (x.links || []).length > 0;
-    const meta = (x.secs ? '<span>~' + x.secs + ' s</span>' : '') + '<span>' + ic(x.orient === 'h' ? 'horz' : 'vert') + (x.orient === 'h' ? 'Orizontal' : 'Vertical') + '</span>';
-    return '<li class="cn-shot' + (done ? ' is-done' : '') + '" data-shot="' + esc(key) + '"><span class="cn-shot-n" aria-hidden="true">' + (done ? icon('check') : i + 1) + '</span>' +
-      '<div class="cn-shot-b"><div class="cn-shot-top"><div class="cn-shot-tx"><p class="cn-shot-w">' + esc(x.what) + '</p><p class="cn-shot-m">' + meta + '</p></div>' +
-      (x.ref ? '<button type="button" class="cn-shot-ref" data-shref aria-label="Poza de exemplu, mai mare" aria-expanded="false"><img src="' + esc(rel(x.ref)) + '" alt="Exemplu pentru cadrul ' + (i + 1) + '" loading="lazy"></button>' : '') + '</div>' +
-      (x.say ? '<p class="cn-shot-say">' + icon('mic') + '<span>„' + esc(x.say) + '”</span></p>' : '') +
-      '<ul class="cn-shfs" data-shups>' + filesHtml(s, x, key, open) + '</ul>' + (open ? upButton(key, done) + (done && !LINK.has(key) ? '' : linkPart(key)) : '') + '</div></li>';
+    // (George 9.12: „regie, replică, plus… minimalist”) the code and the place in the list on one quiet line, the direction
+    // in grey, the line to say big, one + under it; a title „T18-1 · …” gives its code to the chip
+    const m = /^([A-Z]\d{1,2}(?:-[A-Z0-9]{1,2})?) · ([\s\S]*)$/.exec(x.what || '');
+    const code = m ? m[1] : '', regie = m ? m[2] : x.what;
+    return '<li class="cn-shot' + (done ? ' is-done' : '') + '" data-shot="' + esc(key) + '">' +
+      '<div class="cn-shot-head">' + (code ? '<span class="cn-shot-code">' + esc(code) + '</span>' : '') + '<span class="cn-shot-i">' + (i + 1) + ' / ' + s.shots.length + '</span>' +
+      (done ? '<span class="cn-shot-ok">' + icon('check') + 'Filmat</span>' : '') + '</div>' +
+      (x.ref ? '<button type="button" class="cn-shot-ref" data-shref aria-label="Cazul, mai mare" aria-expanded="false"><img src="' + esc(rel(x.ref)) + '" alt="Poza pentru filmarea ' + (i + 1) + '" loading="lazy"></button>' : '') +
+      '<p class="cn-shot-w"><b>Regie</b>' + esc(regie) + '</p>' +
+      (x.say ? '<p class="cn-shot-say">„' + esc(x.say) + '”</p>' : '') +
+      '<ul class="cn-shfs" data-shups>' + filesHtml(s, x, key, open) + '</ul>' + (open ? upButton(key, done) + (LINK.has(key) ? linkPart(key) : '') : '') + '</li>';
   }
   // the big „Încarcă” while a shot has nothing; once it has a clip, a small „Încă un clip” (another take); a label for
   // the panel's one file input (attach), naming its shot
   // (George 9.12: „îmi deschide camera iPhone-ului și de acolo filmez… retake… upload”) „Filmează” opens the phone's camera
   // straight away (its own Retake / Use Video), „Din galerie” the pick as before; once a shot has a clip: „Filmează din nou”
-  const upButton = (key, done) => '<div class="cn-shot-ups"><label for="cn-shcam" class="k-btn ' + (done ? 'is-outline is-sm' : 'is-primary is-lg cn-shot-up') + '" data-shup="' + esc(key) + '">' + ic('cam') + '<span>' + (done ? 'Filmează din nou' : 'Filmează') + '</span></label>' +
-    '<label for="cn-shpick" class="k-btn is-ghost is-sm cn-shot-more" data-shup="' + esc(key) + '">' + ic('up') + '<span>Din galerie</span></label></div>';
+  const upButton = (key, done) => '<div class="cn-shot-ups"><label for="cn-shcam" class="cn-shot-plus' + (done ? ' is-again' : '') + '" data-shup="' + esc(key) + '">' + icon('plus') + '<span>' + (done ? 'Încă o dată' : 'Filmează') + '</span></label>' +
+    '<label for="cn-shpick" class="cn-shot-gal" data-shup="' + esc(key) + '">din galerie</label></div>';
   const linkPart = (key) => (LINK.has(key)
     ? '<form class="cn-shot-lk" data-shlink="' + esc(key) + '" autocomplete="off" novalidate><input type="url" name="link" inputmode="url" enterkeyhint="done" placeholder="Linkul (Drive, WeTransfer, iCloud)" aria-label="Linkul spre fișier"><button type="submit" class="k-btn is-outline">' + icon('plus') + 'Adaugă</button></form>'
     : '<button type="button" class="cn-shot-lb" data-shlinkon="' + esc(key) + '">' + icon('link') + 'Fișier prea mare? Pune un link</button>');
@@ -240,6 +245,9 @@
       u.gone = true;
       ctx.apply(r, true);
       paintCard(id);
+      // (George 9.12: „am filmat, am dat upload, trec la următorul”) the next shot comes up by itself
+      const li = ctx.panel.querySelector('[data-shot="' + key + '"]'), nx = li && li.nextElementSibling;
+      if (nx && !(UPS.get(key) || []).some((y) => !y.gone && !y.err)) nx.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
     } catch (err) {
       u.saving = false;
       u.retry = !(err && err.status >= 400 && err.status < 500);
