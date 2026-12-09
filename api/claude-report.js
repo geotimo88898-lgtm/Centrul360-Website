@@ -633,7 +633,7 @@ module.exports = async (req, res) => {
     const t0 = Date.now(); let answer;
     try {
       const d = await Promise.race([require('./portal-content').payload(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout 25s')), 25000))]);
-      answer = { ok: true, ms: Date.now() - t0, bytes: JSON.stringify(d).length, shoots: (d.shoots || []).length, shots: (d.shoots || []).reduce((a, x) => a + (x.shots || []).length, 0) };
+      answer = { ok: true, ms: Date.now() - t0, bytes: JSON.stringify(d).length, shoots: (d.shoots || []).length, shots: (d.shoots || []).reduce((a, x) => a + (x.shots || []).length, 0), data: q.full === '1' ? d : undefined };
     } catch (e) { answer = { ok: false, ms: Date.now() - t0, error: String(e && e.message).slice(0, 300), stack: String(e && e.stack).slice(0, 600) }; }
     res.status(200).json(await seal({ what: 'contentload', answer })); return;
   }
