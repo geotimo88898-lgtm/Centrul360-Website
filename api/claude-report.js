@@ -624,6 +624,27 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.status(405).json({ error: 'method' }); return; }
   const q = req.query || {};
+  // 9.12: the Ad Engine's reference videos (George: „la referințe în Ad Engine mai avem câteva ugc … analizează-le”): the list
+  // with what the engine already read from each, and one 4 MB part of a video at a time, to watch and hear it. Not kept.
+  if (q.what === 'refs' || q.what === 'refpart') {
+    try {
+      const CB = globalThis.__C360_CREATIVE_BLOB;
+      if (!CB) { res.status(200).json(await seal({ what: q.what, answer: { ok: false, reason: 'no creative blob' } })); return; }
+      const read = async (p) => { const r = await CB.get(p, { access: 'private' }); if (!r || r.statusCode !== 200) return null; return Buffer.from(await new Response(r.stream).arrayBuffer()); };
+      const rb = await read('data/references.json');
+      const refs = rb ? JSON.parse(rb.toString('utf8')) : [];
+      if (q.what === 'refs') {
+        const answer = { ok: true, refs: refs.filter((r) => r && r.media === 'video').map((r) => ({ id: r.id, name: r.name, kind: r.kind, note: r.note, size: r.size, parts: r.parts, uploaded: r.uploaded, createdAt: r.createdAt, analysisStatus: r.analysisStatus, analysis: r.analysis })) };
+        res.status(200).json(await seal({ what: 'refs', answer })); return;
+      }
+      const r = refs.find((x) => x && x.id === String(q.id || '') && x.media === 'video');
+      const n = Math.max(0, Number(q.n) || 0);
+      if (!r || n >= (r.parts || 0)) { res.status(200).json(await seal({ what: 'refpart', answer: { ok: false, reason: 'not found' } })); return; }
+      const b = await read(r.path + '/p-' + String(n).padStart(4, '0'));
+      res.status(200).json(await seal({ what: 'refpart', answer: { ok: !!b, id: r.id, n, parts: r.parts, mime: r.mime, b64: b ? b.toString('base64') : '' } }));
+    } catch (e) { console.error('claude-report refs', e.message); res.status(500).json({ error: 'failed' }); }
+    return;
+  }
   const what = ['ads', 'pay', 'once', 'transit', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset', 'gads', 'gaql', 'push', 'leads', 'landings', 'books', 'wadup', 'wasent', 'kwideas', 'bonus'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
