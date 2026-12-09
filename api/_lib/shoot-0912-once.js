@@ -7,6 +7,7 @@ const { readJSON, writeJSON } = require('./store');
 const KEY = 'data/shoot-0912-once.json';
 
 const TM = 'Timișoara', AR = 'Arad';
+// (every title at least 3 letters: content-shoots.create refuses a shorter one; „I5” alone stopped the first list on 9.12)
 const v = (what, say, secs) => ({ what, say, secs: secs || 5, orient: 'v' });
 const both = (code, line) => [v(code + ' · ' + TM, line.replace('{city}', TM)), v(code + ' · ' + AR, line.replace('{city}', AR))];
 
@@ -15,13 +16,13 @@ const HOOKS = [
   ...both('I2', 'Bună, sunt [prenumele tău] de la Centrul360 din {city}.'),
   v('I3 · arată cu mâna spre dreapta jos', 'Cum să ai așa rezultat după o singură ședință?'),
   v('I4 · arată cu mâna spre dreapta jos', 'Asta e aceeași clientă. Aici e înainte, aici e după.'),
-  v('I5', 'Ai bărbie dublă și nu vrei ace sau operație? Uite.'),
-  v('I6', 'Ai burtică și nu vrei sală sau diete stricte? Uite.'),
+  v('I5 · bărbia dublă', 'Ai bărbie dublă și nu vrei ace sau operație? Uite.'),
+  v('I6 · burtica', 'Ai burtică și nu vrei sală sau diete stricte? Uite.'),
   ...both('I7', 'Dacă ești din {city} și te deranjează bărbia dublă, ascultă asta.'),
-  v('I8', 'Am deschis săptămâna asta câteva locuri pentru bărbia dublă, fără ace.'),
-  v('I9', 'Dacă ești din Timișoara și te deranjează burtica, ascultă asta.'),
-  v('I10', 'Am deschis săptămâna asta câteva locuri pentru burtică, fără sală și fără diete stricte.'),
-  v('I11', 'Dacă ești din Arad și vrei un gât mai neted, ascultă asta.'),
+  v('I8 · bărbia dublă', 'Am deschis săptămâna asta câteva locuri pentru bărbia dublă, fără ace.'),
+  v('I9 · burtica · Timișoara', 'Dacă ești din Timișoara și te deranjează burtica, ascultă asta.'),
+  v('I10 · burtica', 'Am deschis săptămâna asta câteva locuri pentru burtică, fără sală și fără diete stricte.'),
+  v('I11 · gâtul · Arad', 'Dacă ești din Arad și vrei un gât mai neted, ascultă asta.'),
   ...both('I12', 'Dacă ești din {city} și vrei să arăți odihnită de sărbători, ascultă asta.'),
   ...both('S1 · site', 'Dacă ești din {city}: toate tratamentele noastre sunt acum la jumătate de preț.'),
   v('S2 · site', 'Dacă tot amânai bărbia dublă sau burtica, acum le ai la jumătate de preț.'),
