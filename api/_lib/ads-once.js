@@ -2346,7 +2346,17 @@ void GADS_LOCAL_BRAND; void GADS_LOCAL_IMG;
 const TM_SEZON_OFF_0912 = { id: 'meta-tm-sezon-off-2026-12-09', act: 'act_4502494523405059', why: 'George 9.12: reclamele merg groaznic; TM sezon 31 lei, 0 leaduri', actions: [
   { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'PAUSED', why: '31 lei de aseară, 0 leaduri, CTR 0,34%' },
 ] };
+// 9.12 ~14:30, George: „stinge toate reclamele inclusiv cea la aparat și fă doar reclame noi distincte de cele vechi, să nu se
+// asemene, ca să nu se sature”. Totul oprit pe Meta (Centrul360 și aparatul Elysion); reclamele noi trec prin Transit.
+const TOATE_OFF_0912 = { id: 'meta-toate-off-2026-12-09', act: 'act_4502494523405059', why: 'George 9.12: stinge toate reclamele, inclusiv aparatul', actions: [
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', status: 'PAUSED', why: 'George: toate oprite' },
+  { campaignId: '120251418133050103', name: 'AR HIFU G · sezon', status: 'PAUSED', why: 'George: toate oprite' },
+  { campaignId: '120252332959150103', name: 'C360 · TM · Liposonix · video · comutator · v2', status: 'PAUSED', why: 'George: toate oprite' },
+  { campaignId: '120252100284330103', name: 'C360 · Vânzare laser Elysion Pro · formular', status: 'PAUSED', why: 'George: și reclama la aparat' },
+  { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'PAUSED', why: 'George: toate oprite' },
+] };
 const JOBS = [
+  TOATE_OFF_0912,
   TM_SEZON_OFF_0912,
   GADS_LOCAL_HOLD,
   GADS_ON_0812,
