@@ -130,7 +130,8 @@
     const d = ctx && ctx.data();
     const list = ((d && d.shoots) || []).slice().sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || String(b.at).localeCompare(String(a.at)));
     if (!list.length) return '<div class="cn-fm0"><span class="cn-fm0-ic">' + ic('cam') + '</span><b>Nimic de filmat acum</b><p>Când ceva iese mai bine filmat de voi, primiți o notificare și apare aici: ce filmați și cum.</p></div>';
-    return '<div class="cn-fms">' + list.map(card).join('') + '</div>';
+    return '<p class="cn-fm-how">' + ic('cam') + '<span><b>Filmați cu aplicația Cameră</b> (4K, 60 fps), apoi „Încarcă” și alegeți clipul. La alegere, sus la <b>Opțiuni</b>, puneți <b>Actual</b>: clipul se urcă exact cum l-ați filmat.</span></p>' +
+      '<div class="cn-fms">' + list.map(card).join('') + '</div>';
   }
   function card(s) {
     const st = SH_ST[s.state] || SH_ST.filmare, open = s.state === 'filmare' || s.state === 'de_montat';
@@ -157,10 +158,9 @@
   }
   // the big „Încarcă” while a shot has nothing; once it has a clip, a small „Încă un clip” (another take); a label for
   // the panel's one file input (attach), naming its shot
-  // (George 9.12: „îmi deschide camera iPhone-ului și de acolo filmez… retake… upload”) „Filmează” opens the phone's camera
-  // straight away (its own Retake / Use Video), „Din galerie” the pick as before; once a shot has a clip: „Filmează din nou”
-  const upButton = (key, done) => '<div class="cn-shot-ups"><label for="cn-shcam" class="cn-shot-plus' + (done ? ' is-again' : '') + '" data-shup="' + esc(key) + '">' + icon('plus') + '<span>' + (done ? 'Încă o dată' : 'Filmează') + '</span></label>' +
-    '<label for="cn-shpick" class="cn-shot-gal" data-shup="' + esc(key) + '">din galerie</label></div>';
+  // the camera inside the page filmed blurry (George 9.12, the phone's small camera: no 4K, no 60 fps), so it's gone: they
+  // film with the phone's Camera app and „+ Încarcă” puts the clip here exactly as it was filmed (the file, not a copy)
+  const upButton = (key, done) => '<div class="cn-shot-ups"><label for="cn-shpick" class="cn-shot-plus' + (done ? ' is-again' : '') + '" data-shup="' + esc(key) + '">' + icon('plus') + '<span>' + (done ? 'Încarcă încă una' : 'Încarcă') + '</span></label></div>';
   const linkPart = (key) => (LINK.has(key)
     ? '<form class="cn-shot-lk" data-shlink="' + esc(key) + '" autocomplete="off" novalidate><input type="url" name="link" inputmode="url" enterkeyhint="done" placeholder="Linkul (Drive, WeTransfer, iCloud)" aria-label="Linkul spre fișier"><button type="submit" class="k-btn is-outline">' + icon('plus') + 'Adaugă</button></form>'
     : '<button type="button" class="cn-shot-lb" data-shlinkon="' + esc(key) + '">' + icon('link') + 'Fișier prea mare? Pune un link</button>');
@@ -311,17 +311,11 @@
     const p = c.panel;
     // the one file input of every „Încarcă”, outside what is drawn again: the label tapped names its shot
     const pick = document.createElement('input');
-    Object.assign(pick, { type: 'file', accept: 'video/*,image/*', multiple: true, hidden: true, id: 'cn-shpick' });
+    Object.assign(pick, { type: 'file', accept: 'video/*', multiple: true, hidden: true, id: 'cn-shpick' });
     pick.dataset.shfile = '';
     p.appendChild(pick);
-    // the camera: one video at a time, straight from the phone's camera (the back one; the phone can turn it)
-    const cam = document.createElement('input');
-    Object.assign(cam, { type: 'file', accept: 'video/*', hidden: true, id: 'cn-shcam' });
-    cam.setAttribute('capture', 'environment');
-    cam.dataset.shfile = '';
-    p.appendChild(cam);
     p.addEventListener('click', (e) => {
-      const up = e.target.closest('[data-shup]'); if (up) { pick.dataset.shfile = up.dataset.shup; cam.dataset.shfile = up.dataset.shup; return; }
+      const up = e.target.closest('[data-shup]'); if (up) { pick.dataset.shfile = up.dataset.shup; return; }
       const ab = e.target.closest('[data-ctask]'); if (ab) { openAsk(ab); return; }
       const ax = e.target.closest('[data-ctask-x]'); if (ax) { cancelAsk(ax, ax.dataset.ctaskX); return; }
       const rf = e.target.closest('[data-shref]');
