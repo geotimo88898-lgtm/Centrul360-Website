@@ -62,6 +62,10 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
   // ---- the switch: off for the live pages, on for the /v2/ preview
   // live for everyone since George's „da” (4.12 ~18:05); the checks below run first with it off (the preview's way), then on
   check('switch: LIVE is on (George, 4.12)', T.LIVE === true && T.onFor('/oferte') && T.onFor('/tratament-hifu'));
+  // the gifts for paying online are off since 9.12 (George: „extra 10% reducere… fără tratamente cadou”): no gift on its own
+  check('gifts off (9.12): no gift for paying online', T.GIFT_ON === false && (await T.giftOn({ kind: 'shop', status: 'paid', ref: 'x', phone: '0700000999', createdAt: new Date(NOW).toISOString() })) === null);
+  // the gifts' code is kept: the checks below run it switched on
+  T._test.setGift(true);
   T._test.setLive(false);
   check('switch off: only on the /v2/ preview pages', T.LIVE === false && T.onFor('/v2/oferte') && T.onFor('/v2/tratament-hifu') && !T.onFor('/oferte') && !T.onFor('/') && !T.onFor('') && !T.onFor('/v2x'));
   const PJ = fs.readFileSync(lib('pay.js'), 'utf8');
@@ -185,8 +189,7 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
   check('tiers: her saved checkout shows „BioLifting, o zonă” Gratuit, valued 170', c5.giftOn && c5.giftBy === 'online' && c5.gift.name === 'BioLifting, o zonă' && c5.gift.full === 170 && /BioLifting, o zonă/.test(W.pageHtml(c5, 'w', 'Ana')), c5.gift);
   // the page: the same steps as the server, the badge, the nudge
   const SJ0 = fs.readFileSync(path.join(__dirname, '..', 'v2', 'shop.js'), 'utf8');
-  check('page: the same steps and names as the server', /\[900, 'antirid', 'Tratament intensiv antirid', 'Tratament antirid'\], \[300, 'biolifting', 'BioLifting, o zonă', 'BioLifting, o zonă'\], \[0, 'masaj-facial', 'Masaj facial clasic'/.test(SJ0) && T.GIFTS.map((g) => g.at + g.id).join() === '900antirid,300biolifting,0masaj-facial');
-  check('page: the badge with its value, the cart\'s next step', /g\.id === 'masaj-facial' \? 'Masaj facial' : g\.name\) \+ \(g\.full \? ' · valoare ' \+ lei\(g\.full\)/.test(SJ0) && /linear-gradient\(120deg,#d9a441,#f3d27a 50%,#b8862b\)/.test(fs.readFileSync(path.join(__dirname, '..', 'c360-pay.js'), 'utf8')) && /Mai adaugi ' \+ lei\(Math\.ceil\(nx\.at - sum\)\) \+ ' și primești '/.test(SJ0));
+  check('page (9.12): the gold tag says the extra -10% and its price, the cart\'s line the same, no gift', /var EXTRA = 10;/.test(SJ0) && /'EXTRA -' \+ EXTRA \+ '% LA PLATA ONLINE: ' \+ lei\(lessX\(a\)\)/.test(SJ0) && /La plata online: încă -' \+ EXTRA \+ '%, plătești '/.test(SJ0) && /payGift: xOn \? xBadge\(t\.amount\) : ''/.test(SJ0) && /gift: null \}/.test(SJ0) && T.EXTRA === 10 && /linear-gradient\(120deg,#d9a441,#f3d27a 50%,#b8862b\)/.test(fs.readFileSync(path.join(__dirname, '..', 'c360-pay.js'), 'utf8')));
 
   // ---- Admin → Site: the bookings at the clinic apart, the gifts online counted
   mem.set(P.INDEX, [oL, oP, oP2, g1].map((o) => ({ id: o.id, at: o.createdAt, kind: o.kind })));
@@ -201,7 +204,7 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
   // ---- the page (v2/shop.js, c360-pay.js): the two ways only where TWO is on
   const SJ = fs.readFileSync(path.join(__dirname, '..', 'v2', 'shop.js'), 'utf8'), CP = fs.readFileSync(path.join(__dirname, '..', 'c360-pay.js'), 'utf8');
   check('page: the two ways on the preview, or by the server\'s word with the catalog', /var TWO0 = BASE === '\/v2\/';/.test(SJ) && /TWO0 \|\| !!\(D && D\.terms && D\.terms\.two\)/.test(SJ) && /require\('\.\/pay-two'\)\.LIVE \? \{ two: true \} : \{\}/.test(fs.readFileSync(lib('shop.js'), 'utf8')));
-  check('page: the online button, its gift, the clinic\'s way', /payText: two \? 'Plătesc online acum →'/.test(SJ) && /payGift: two && bfOn\(\) \? giftBadge\(gift2\)/.test(SJ) && /'🎁 CADOU LA PLATA ONLINE:\\n'/.test(SJ) && /text: 'Rezerv acum, plătesc la clinică'/.test(SJ) && /action: 'clinic', orderId: c\.orderId, key: c\.key, chosen: true/.test(SJ));
+  check('page: the online button, its gift, the clinic\'s way', /payText: two \? 'Plătesc online acum →'/.test(SJ) && /payGift: xOn \? xBadge\(t\.amount\) : ''/.test(SJ) && /text: 'Rezerv acum, plătesc la clinică'/.test(SJ) && /action: 'clinic', orderId: c\.orderId, key: c\.key, chosen: true/.test(SJ));
   check('page: not with the deposit or the card paid together', /var two = twoOn\(\) && !dep && !mix;/.test(SJ));
   check('c360-pay: the gift and the second way only when given', /o\.payGift \?/.test(CP) && /o\.alt && o\.alt\.text \?/.test(CP) && /data-cp-alt/.test(CP));
   check('page: no long dash in the new words', ![SJ, CP, fs.readFileSync(lib('pay-two.js'), 'utf8')].some((x) => /[–—]/.test(x)));
@@ -217,6 +220,20 @@ const hold = (over) => H.add(Object.assign({ key: 'hk', city: 'Arad', svc: { id:
   const rv = await W.onPaid(gv.id);
   check('LIVE: a live page\'s cart paid online gets its gift', rv && rv.online && get(gv.id).gift && get(gv.id).gift.name === 'Masaj facial clasic', get(gv.id).gift);
   check('LIVE: the catalog and the payment status say two', /require\('\.\/pay-two'\)\.LIVE \? \{ two: true \} : \{\}/.test(fs.readFileSync(lib('shop.js'), 'utf8')));
+
+  // ---- 9.12 (George: „la plata online primești extra 10% reducere din prețul deja redus, fără tratamente cadou”)
+  T._test.setGift(false);
+  check('extra: -10% online while the offer runs, whole lei', T.lessExtra(190) === 171 && T.lessExtra(397) === 357 && T.lessExtra(95) === 86);
+  check('extra: only on the two ways\' hold, never on a deposit', T.extraOn({ page: '/oferte' }) === true && T.extraOn({ page: '/oferte', deposit: 49 }) === false);
+  check('extra: the clinic keeps the offer price (the order\'s clinic sum)', T.clinicPrice({ amount: 171, clinic: 190 }, { page: '/oferte' }) === 190 && T.clinicPrice({ amount: 95 }, { page: '/oferte' }) === 95);
+  const SH = fs.readFileSync(lib('shop.js'), 'utf8'), PY = fs.readFileSync(lib('pay.js'), 'utf8');
+  check('extra: the quote pays the offer less 10% and keeps the clinic sum, the order stores it', /if \(!card && q\.bf && PT\.extraOn\(h\)\)/.test(SH) && /amount: amt, full: q\.full, clinic: q\.amount/.test(SH) && /\.\.\.\(q\.clinic > 0 \? \{ clinic: r2\(q\.clinic\) \} : \{\}\)/.test(PY));
+  const ex = await hold({ time: '14:00', date: '2026-12-11', page: '/oferte' });
+  const oX = order('C360-twoextra', { ref: ex.id, amount: 86, clinic: 95 });
+  const dX = await P.toClinic(oX.id, oX.key, { dry: true });
+  check('extra: her order paid online at 86, at the clinic the offer price 95', dX.ok && dX.amount === 95 && dX.offer === true, dX);
+  const gx = await paid('C360-twoextrapaid', await hold({ time: '18:00', date: '2026-12-10', page: '/oferte' }), { phone: '0700000641' });
+  check('extra: paid online, no gift', (await W.onPaid(gx.id)) === null && !get(gx.id).gift);
 
   console.log('\n' + ok + ' ok, ' + fails.length + ' failed' + (fails.length ? ': ' + fails.join('; ') : ''));
   process.exit(fails.length ? 1 : 0);

@@ -490,7 +490,7 @@ async function createOrder({ kind, ref, input, host, track }) {
     id, key: crypto.randomBytes(16).toString('hex'), kind, ref, amount, full: r2(q.full || amount), bonusPct: q.bonus && q.bonus.type === 'pct' ? q.bonus.pct : q.bonusPct || 0,
     bonus: q.bonus ? { type: q.bonus.type, pct: q.bonus.pct || 0, gift: q.bonus.gift || '', line: q.bonus.line } : null, currency: 'RON',
     bonusText: clip(q.bonusText || (q.bonus && q.bonus.line) || '', 80),
-    title: clip(q.title, 120), city: q.city || '', name, phone, status: 'open',
+    title: clip(q.title, 120), city: q.city || '', name, phone, status: 'open', ...(q.clinic > 0 ? { clinic: r2(q.clinic) } : {}),
     ...(input && input.notice && name && phone ? { consent: true, notice: { kind: clip(input.notice, 40), text: 'Îți trimitem confirmarea pe WhatsApp.', at: nowISO() } } : {}), createdAt: nowISO(), paidAt: '', mypos: {}, handled: false,
     sandbox: pv.sandbox, test: kind === 'test', track: track || null, provider: pv.name, ...(q.whole ? { whole: true } : {}),
     // the package after the payment (api/_lib/shop.js upQuote): what it moves to and the credit it takes, kept for its handler

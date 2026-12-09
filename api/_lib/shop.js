@@ -534,6 +534,17 @@ async function payQuote({ ref, input }) {
   }
   // (the extra for more in the cart, 3.12: said on the payment, the order and the booking, „-79 lei pentru 2 zone”)
   const xw = extraWords(q);
+  // paying online while the offer runs (George 9.12): EXTRA % more off the offer price, the clinic keeps the offer price
+  const PT = require('./pay-two');
+  if (!card && q.bf && PT.extraOn(h)) {
+    const amt = PT.lessExtra(q.amount), line = '-' + q.pct + '% Reduceri de Crăciun, încă -' + PT.EXTRA + '% online' + xw;
+    return {
+      amount: amt, full: q.full, clinic: q.amount, title: ('Comandă online: ' + summary(q)).slice(0, 120), city: h.city,
+      name: (h.contact || {}).name || '', phone: (h.contact || {}).phone || '', src: h.src, cookie: h.cookie, app: h.app,
+      bonus: { type: 'pct', pct: PT.EXTRA, line }, bonusText: line,
+      ...(amt > BIG ? { canDeposit: true } : {}),
+    };
+  }
   return {
     amount: q.amount + (card ? card.amount : 0), full: q.full + (card ? card.full : 0), title: ('Comandă online: ' + summary(q) + (card ? ' + ' + card.title : '')).slice(0, 120), city: h.city,
     name: (h.contact || {}).name || '', phone: (h.contact || {}).phone || '', src: h.src, cookie: h.cookie, app: h.app,

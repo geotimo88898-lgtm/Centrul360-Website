@@ -50,6 +50,8 @@ let ok = 0; const fails = [];
 const check = (name, cond, more) => { if (cond) { ok++; console.log('ok   ' + name); } else { fails.push(name); console.log('FAIL ' + name + (more ? ' → ' + JSON.stringify(more) : '')); } };
 
 const S = require(path.join(LIB, 'shop.js'));
+// (9.12: paying online on the two ways' page takes 10% more off, qa/pay-two.cjs; the payments here check the offer price itself)
+require(path.join(LIB, 'pay-two.js'))._test.setLive(false);
 const P = require(path.join(LIB, 'pay.js'));
 const H = require(path.join(LIB, 'booking-holds.js'));
 

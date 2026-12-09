@@ -18,13 +18,20 @@ const TEST_P9 = '700000000'; // 07 0000 0000, the site's tests: no gift, the des
 
 // a cart's held hour (api/_lib/booking-holds.js): the new pay step's, when its page is
 const holdOn = (h) => !!(h && onFor(h.page));
+// paying online while the offer runs (George 9.12, 23:4x: „la plata online primești extra 10% reducere din prețul deja redus,
+// fără tratamente cadou… simplu de înțeles și mult mai scurt”): the cart's offer price less EXTRA %, whole lei; at the clinic the
+// offer price. The gifts by steps below are off (GIFT_ON)
+const EXTRA = 10;
+let GIFT_ON = false; // (the tests switch it: _test.setGift; the gifts' code is kept)
+const extraOn = (h, at) => !!(holdOn(h) && !(h && h.deposit) && require('./shop').bfOn(at || Date.now()));
+const lessExtra = (a) => Math.round(Number(a) * (100 - EXTRA) / 100);
 
 // the clinic price of a cart's hour: the order's own (online) price while the offer runs and the new step is on for it; else
 // null (the caller keeps the usual price)
 function clinicPrice(o, h, at) {
   if (!holdOn(h) || !o || h.deposit) return null;
   if (!require('./shop').bfOn(at || Date.now())) return null;
-  const a = Math.round(Number(o.amount) * 100) / 100;
+  const a = Math.round(Number(o.clinic > 0 ? o.clinic : o.amount) * 100) / 100;
   return a >= 1 ? a : null;
 }
 
@@ -54,7 +61,7 @@ const cartSum = (o, h) => Number(h && h.svc && h.svc.price) > 0 ? Number(h.svc.p
 // the gift for paying online: a shop order (the cart), paid, made or paid while the offer runs, on the new step's page; never a
 // test, the test number or an order with a gift already → the gift, or null
 async function giftOn(o) {
-  if (!o || o.kind !== 'shop' || o.status !== 'paid' || o.test || o.gift || !o.ref) return null;
+  if (!GIFT_ON || !o || o.kind !== 'shop' || o.status !== 'paid' || o.test || o.gift || !o.ref) return null;
   if (p9(o.phone) === TEST_P9) return null;
   const S = require('./shop');
   if (!(S.bfOn(Date.parse(o.createdAt) || 0) || S.bfOn(Date.parse(o.paidAt) || 0))) return null;
@@ -63,10 +70,10 @@ async function giftOn(o) {
 }
 // the same, before it is paid (her saved checkout shows the gift „Gratuit” while the offer runs) → the gift, or null
 async function giftAhead(o) {
-  if (!o || o.kind !== 'shop' || o.test || !o.ref || o.status === 'paid' || p9(o.phone) === TEST_P9) return null;
+  if (!GIFT_ON || !o || o.kind !== 'shop' || o.test || !o.ref || o.status === 'paid' || p9(o.phone) === TEST_P9) return null;
   if (!require('./shop').bfOn(Date.now())) return null;
   const h = await require('./booking-holds').get(o.ref).catch(() => null);
   return holdOn(h) ? giftFor(cartSum(o, h), o.city || h.city) : null;
 }
 
-module.exports = { get LIVE() { return live; }, _test: { setLive: (v) => { live = !!v; } }, onFor, holdOn, clinicPrice, GIFTS, giftFor, giftOn, giftAhead, TEST_P9 };
+module.exports = { get LIVE() { return live; }, _test: { setLive: (v) => { live = !!v; }, setGift: (v) => { GIFT_ON = !!v; } }, get GIFT_ON() { return GIFT_ON; }, onFor, holdOn, clinicPrice, GIFTS, EXTRA, extraOn, lessExtra, giftFor, giftOn, giftAhead, TEST_P9 };
