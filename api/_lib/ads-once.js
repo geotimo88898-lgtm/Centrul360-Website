@@ -2355,7 +2355,39 @@ const TOATE_OFF_0912 = { id: 'meta-toate-off-2026-12-09', act: 'act_450249452340
   { campaignId: '120252100284330103', name: 'C360 · Vânzare laser Elysion Pro · formular', status: 'PAUSED', why: 'George: și reclama la aparat' },
   { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'PAUSED', why: 'George: toate oprite' },
 ] };
+// 9.12 ~14:30, George: „stinge toate reclamele … și fă doar reclame noi distincte de cele vechi, să nu se asemene, ca să nu se
+// sature, și astea la fel”. 7 reclame de 4 tipuri nefolosite până acum în cont, fiecare cu alt aspect: „Doare? Nu.” (întrebările ei,
+// cazul real dedesubt), „Bonul” (Fața de sărbători: plătești 299, primești 740), „Polaroid” (cazul real prins pe perete, scris de
+// mână, eticheta cu prețul), „4,9 pe Google” (nota reală, cazul real). Doar cazuri reale, întregi; fără numele procedurii în poză.
+// Rază 10 km (era 7: femei care n-au văzut reclamele vechi). 30 lei/zi fiecare (210 în total). Sursele:
+// centrul360-creative-machine/output/2026-12-09_nou (make.cjs).
+const nCamp = (...a) => Object.assign(sarbCamp(...a), { budget: 30 });
+const N_END = "\n\n👉 Completează formularul și te sunăm noi să-ți alegem ora.\n\nRezultatele diferă de la o persoană la alta.";
+const nDoare = (c, n, g) => c.toUpperCase() + "! 📍 Cum să scapi de bărbia dublă fără ace și fără operație, chiar dacă ai încercat deja dieta și sportul.\n\n✅ O singură ședință de 30 de minute\n✅ Nu doare și te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după, la noi în clinică\n\n190 lei în loc de 290, doar pentru primele " + n + " programări. ⭐ " + g + " pe Google." + N_END;
+const nBon = (c) => c.toUpperCase() + "! 📍 Plătești 299 lei și primești 740 lei în îngrijire pentru fața ta, până la sărbători.\n\n✅ Bărbie mai definită: o ședință (290 lei)\n✅ Ochi mai odihniți: o ședință (290 lei)\n✅ Un masaj facial, cadou (160 lei)\n\nFără ace, fără operație. Oferta ține până pe 23.12." + N_END;
+const LEADS_NOU_0912 = { id: 'leads-nou-2026-12-09', transit: true, why: 'George 9.12: toate reclamele vechi oprite; 7 reclame noi, de tipuri nefolosite până acum (întrebări, bon, polaroid, nota Google), TM și Arad, 30 lei/zi', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    nCamp("C360 · TM · gușă · Doare? Nu. · 9.12", "Timișoara", FORM_SG_TM.id, "nou0912-N1.jpg", nDoare('Timișoara', 10, '4,9'),
+      ['DOARE? NU. 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '190 lei în loc de 290'),
+    nCamp("C360 · TM · Fața de sărbători · bonul · 9.12", "Timișoara", FORM_SARB_TM.id, "nou0912-N2.jpg", nBon('Timișoara'),
+      ['PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉', 'FAȚA DE SĂRBĂTORI, PÂNĂ PE 23.12 ⏰💨', '3 ÎNGRIJIRI, UN SINGUR PREȚ 👉'], 'Plătești 299 lei, primești 740 lei'),
+    nCamp("C360 · TM · burtică · polaroid · 9.12", "Timișoara", FORM_SB_TM.id, "nou0912-N3.jpg",
+      "TIMIȘOARA! 📍 Căutăm 10 doamne care vor o burtică mai plată fără sală și fără diete stricte.\n\n✅ O singură ședință, stai întinsă\n✅ Fără ace, fără operație\n✅ Poza e reală: aceeași clientă, înainte și după, la noi în clinică\n\n397 lei în loc de 620, doar pentru primele 10 programări. ⭐ 4,9 pe Google." + N_END,
+      ['O BURTICĂ MAI PLATĂ, FĂRĂ SALĂ 👉', '397 LEI ÎN LOC DE 620 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '397 lei în loc de 620'),
+    nCamp("C360 · TM · gușă · 4,9 pe Google · 9.12", "Timișoara", FORM_SG_TM.id, "nou0912-N4.jpg",
+      "TIMIȘOARA! 📍 Doamnele din Timișoara ne-au dat 4,9 din 5 pe Google.\n\nUite rezultatul unei cliente după o singură ședință pentru bărbia dublă. Poza e reală.\n\n✅ Fără ace, fără operație\n✅ 30 de minute\n✅ Te întorci la treabă în aceeași zi\n\n190 lei în loc de 290, doar pentru primele 10 programări." + N_END,
+      ['4,9 DIN 5 PE GOOGLE 👉', 'BĂRBIA DUBLĂ: 190 LEI ⏰💨', 'VEZI REZULTATUL REAL 👉'], '190 lei în loc de 290'),
+    nCamp("C360 · AR · gușă · Doare? Nu. · 9.12", "Arad", FORM_SG_AR.id, "nou0912-N5.jpg", nDoare('Arad', 8, '5,0'),
+      ['DOARE? NU. 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 8 DOAMNE DIN ARAD 👉'], '190 lei în loc de 290'),
+    nCamp("C360 · AR · Fața de sărbători · bonul · 9.12", "Arad", FORM_SARB_AR.id, "nou0912-N6.jpg", nBon('Arad'),
+      ['PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉', 'FAȚA DE SĂRBĂTORI, PÂNĂ PE 23.12 ⏰💨', '3 ÎNGRIJIRI, UN SINGUR PREȚ 👉'], 'Plătești 299 lei, primești 740 lei'),
+    nCamp("C360 · AR · gât · polaroid · 9.12", "Arad", FORM_GAT_AR.id, "nou0912-N7.jpg",
+      "ARAD! 📍 Căutăm 8 doamne care vor un gât mai neted, fără ace și fără operație.\n\n✅ O singură ședință\n✅ Te întorci la ale tale în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după, la noi în clinica din Arad\n\n249 lei în loc de 350, doar pentru primele 8 programări. ⭐ 5,0 pe Google." + N_END,
+      ['UN GÂT MAI NETED, FĂRĂ ACE 👉', '249 LEI ÎN LOC DE 350 ⏰💨', 'CĂUTĂM 8 DOAMNE DIN ARAD 👉'], '249 lei în loc de 350'),
+  ] } };
 const JOBS = [
+  LEADS_NOU_0912,
   TOATE_OFF_0912,
   TM_SEZON_OFF_0912,
   GADS_LOCAL_HOLD,
