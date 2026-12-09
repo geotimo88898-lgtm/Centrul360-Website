@@ -731,6 +731,9 @@ html.ui-nou .cn-pk-acts > .k-btn.is-danger{ background:color-mix(in srgb, var(--
 .cn-shf-w .k-ic{ width:13px; height:13px; flex:none; }
 .cn-shot-up{ display:flex; justify-content:center; align-items:center; gap:.55rem; width:100%; min-height:54px; font-size:1rem; font-weight:750; cursor:pointer; }
 .cn-shot-up .k-ic{ width:20px; height:20px; }
+/* Filmări: „Filmează” (the camera) and „Din galerie” under it (George 9.12) */
+.cn-shot-ups{ display:flex; flex-direction:column; align-items:stretch; gap:6px; }
+.cn-shot-ups .cn-shot-more{ align-self:center; }
 .cn-shot-more{ justify-self:start; cursor:pointer; }
 .cn-shot-more .k-ic{ width:15px; height:15px; }
 .cn-shot-lb{ justify-self:start; display:inline-flex; align-items:center; gap:.35rem; padding:.15rem .1rem; border:0; background:none; color:var(--muted); font:inherit; font-size:.8rem; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }

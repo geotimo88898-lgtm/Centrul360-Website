@@ -626,6 +626,29 @@ module.exports = async (req, res) => {
   const q = req.query || {};
   // 9.12: the Ad Engine's reference videos (George: „la referințe în Ad Engine mai avem câteva ugc … analizează-le”): the list
   // with what the engine already read from each, and one 4 MB part of a video at a time, to watch and hear it. Not kept.
+  // 9.12: the filming in Content → Filmări (George: „filmăm direct la noi în sistem… tu le iei direct de acolo”): the shoots
+  // with their shots and files, and a slice of one file (6 MB) at a time to fetch it. Not kept.
+  if (q.what === 'shoots' || q.what === 'shootpart') {
+    try {
+      const S = require('./_lib/content-shoots');
+      if (q.what === 'shoots') {
+        const l = await S.list();
+        const answer = { ok: true, shoots: l.map((x) => ({ id: x.id, idea: x.idea, at: x.at, state: x.state, shots: (x.shots || []).map((y) => ({ id: y.id, what: y.what, say: y.say, files: (y.files || []).map((f) => ({ n: f.n, name: f.name, size: f.size, mime: f.mime, at: f.at, by: f.by })), links: (y.links || []).map((k) => k.url) })) })) };
+        res.status(200).json(await seal({ what: 'shoots', answer })); return;
+      }
+      const id = String(q.s || ''), n = String(q.f || '');
+      if (!require('./_lib/content-requests').isId(id) || !S.isFile(n)) { res.status(400).json({ error: 'file' }); return; }
+      const from = Math.max(0, Number(q.o) || 0), to = from + 6 * 1024 * 1024 - 1;
+      const blob = require('@vercel/blob');
+      const got = await blob.get(S.pathOf(id, n), { access: 'private', useCache: false, headers: { range: 'bytes=' + from + '-' + to } }).catch(() => null);
+      if (!got || !got.stream) { res.status(200).json(await seal({ what: 'shootpart', answer: { ok: false } })); return; }
+      const b = Buffer.from(await new Response(got.stream).arrayBuffer());
+      const cr = (got.headers && got.headers.get && got.headers.get('content-range')) || '';
+      const size = Number((/\/(\d+)$/.exec(cr) || [])[1]) || 0;
+      res.status(200).json(await seal({ what: 'shootpart', answer: { ok: true, o: from, size, b64: b.toString('base64') } }));
+    } catch (e) { console.error('claude-report shoots', e.message); res.status(500).json({ error: 'failed' }); }
+    return;
+  }
   if (q.what === 'refs' || q.what === 'refpart') {
     try {
       const CB = globalThis.__C360_CREATIVE_BLOB;

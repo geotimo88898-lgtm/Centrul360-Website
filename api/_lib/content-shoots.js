@@ -27,7 +27,7 @@ const R = require('./content-requests');
 
 const KEY = 'data/content/shoots.json';
 const KEEP = 60;
-const SHOTS_MAX = 12, FILES_MAX = 20, LINKS_MAX = 10;
+const SHOTS_MAX = 60, FILES_MAX = 20, LINKS_MAX = 10; // (60: George 9.12, the shoot on pieces, every line its own shot)
 const FILE_MAX = 500 * 1024 * 1024;
 const REF_MAX = 10 * 1024 * 1024;
 const MARKS = ['deschis', 'montaj', 'gata', 'anulat'];

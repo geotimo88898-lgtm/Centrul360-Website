@@ -152,7 +152,10 @@
   }
   // the big „Încarcă” while a shot has nothing; once it has a clip, a small „Încă un clip” (another take); a label for
   // the panel's one file input (attach), naming its shot
-  const upButton = (key, done) => '<label for="cn-shpick" class="k-btn ' + (done ? 'is-ghost is-sm cn-shot-more' : 'is-primary is-lg cn-shot-up') + '" data-shup="' + esc(key) + '">' + (done ? icon('plus') : ic('up')) + '<span>' + (done ? 'Încă un clip' : 'Încarcă') + '</span></label>';
+  // (George 9.12: „îmi deschide camera iPhone-ului și de acolo filmez… retake… upload”) „Filmează” opens the phone's camera
+  // straight away (its own Retake / Use Video), „Din galerie” the pick as before; once a shot has a clip: „Filmează din nou”
+  const upButton = (key, done) => '<div class="cn-shot-ups"><label for="cn-shcam" class="k-btn ' + (done ? 'is-outline is-sm' : 'is-primary is-lg cn-shot-up') + '" data-shup="' + esc(key) + '">' + ic('cam') + '<span>' + (done ? 'Filmează din nou' : 'Filmează') + '</span></label>' +
+    '<label for="cn-shpick" class="k-btn is-ghost is-sm cn-shot-more" data-shup="' + esc(key) + '">' + ic('up') + '<span>Din galerie</span></label></div>';
   const linkPart = (key) => (LINK.has(key)
     ? '<form class="cn-shot-lk" data-shlink="' + esc(key) + '" autocomplete="off" novalidate><input type="url" name="link" inputmode="url" enterkeyhint="done" placeholder="Linkul (Drive, WeTransfer, iCloud)" aria-label="Linkul spre fișier"><button type="submit" class="k-btn is-outline">' + icon('plus') + 'Adaugă</button></form>'
     : '<button type="button" class="cn-shot-lb" data-shlinkon="' + esc(key) + '">' + icon('link') + 'Fișier prea mare? Pune un link</button>');
@@ -288,8 +291,14 @@
     Object.assign(pick, { type: 'file', accept: 'video/*,image/*', multiple: true, hidden: true, id: 'cn-shpick' });
     pick.dataset.shfile = '';
     p.appendChild(pick);
+    // the camera: one video at a time, straight from the phone's camera (the back one; the phone can turn it)
+    const cam = document.createElement('input');
+    Object.assign(cam, { type: 'file', accept: 'video/*', hidden: true, id: 'cn-shcam' });
+    cam.setAttribute('capture', 'environment');
+    cam.dataset.shfile = '';
+    p.appendChild(cam);
     p.addEventListener('click', (e) => {
-      const up = e.target.closest('[data-shup]'); if (up) { pick.dataset.shfile = up.dataset.shup; return; }
+      const up = e.target.closest('[data-shup]'); if (up) { pick.dataset.shfile = up.dataset.shup; cam.dataset.shfile = up.dataset.shup; return; }
       const ab = e.target.closest('[data-ctask]'); if (ab) { openAsk(ab); return; }
       const ax = e.target.closest('[data-ctask-x]'); if (ax) { cancelAsk(ax, ax.dataset.ctaskX); return; }
       const rf = e.target.closest('[data-shref]');
