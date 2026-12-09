@@ -290,6 +290,21 @@
     return true;
   }
 
+  // (George 9.12: „opțiunea de a o face full screen, poza before and after… pentru tabletă”) the picture over the whole
+  // screen, on black, as big as it fits; the device's own full screen where it has one (iPad, desktop); a tap closes it
+  function full(src, alt) {
+    const o = document.createElement('div');
+    o.className = 'cn-full'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Poza pe tot ecranul');
+    o.innerHTML = '<img src="' + esc(src) + '" alt="' + esc(alt || '') + '"><button type="button" class="cn-full-x" aria-label="Închide">' + icon('x') + '</button>';
+    const close = () => { try { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} o.remove(); document.removeEventListener('keydown', esc_); };
+    const esc_ = (e) => { if (e.key === 'Escape') close(); };
+    o.addEventListener('click', close);
+    document.addEventListener('keydown', esc_);
+    document.body.appendChild(o);
+    const fs = o.requestFullscreen || o.webkitRequestFullscreen;
+    if (fs) { try { const r = fs.call(o); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  }
+
   // ------------------------------------------------------------------ wiring (once, on Content's panel)
   function attach(c) {
     ctx = c;
@@ -310,7 +325,7 @@
       const ab = e.target.closest('[data-ctask]'); if (ab) { openAsk(ab); return; }
       const ax = e.target.closest('[data-ctask-x]'); if (ax) { cancelAsk(ax, ax.dataset.ctaskX); return; }
       const rf = e.target.closest('[data-shref]');
-      if (rf) { const on = !rf.classList.contains('is-big'); rf.classList.toggle('is-big', on); rf.setAttribute('aria-expanded', String(on)); return; }
+      if (rf) { const img = rf.querySelector('img'); if (img) full(img.src, img.alt); return; }
       const lo = e.target.closest('[data-shlinkon]');
       if (lo) { const key = lo.dataset.shlinkon; LINK.add(key); const tmp = document.createElement('div'); tmp.innerHTML = linkPart(key); lo.replaceWith(tmp.firstChild); const f = p.querySelector('[data-shlink="' + key + '"] input'); if (f) f.focus(); return; }
       const ur = e.target.closest('[data-shupr]');
