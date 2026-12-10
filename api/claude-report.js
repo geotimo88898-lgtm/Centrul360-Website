@@ -634,6 +634,13 @@ module.exports = async (req, res) => {
     const v = await require('./_lib/store').readJSON('data/' + q.k + '.json', null);
     res.status(200).json(await seal({ what: 'oncestate', answer: v })); return;
   }
+  // 10.12: the ad account's own state (why the ads stopped spending): status, limits, what was spent, the payment
+  if (q.what === 'acct') {
+    const ads = require('./_lib/meta-ads'), conn = await require('./_lib/facebook').loadConnection(require('./_lib/store').readJSON);
+    const r = await ads.call('GET', '/act_4502494523405059', conn.userToken, { fields: 'account_status,disable_reason,spend_cap,amount_spent,balance,currency,is_prepay_account,funding_source_details,min_daily_budget' });
+    const d = await ads.call('GET', '/act_4502494523405059/insights', conn.userToken, { fields: 'spend,impressions', date_preset: 'today', time_increment: 1 });
+    res.status(200).json(await seal({ what: 'acct', answer: { ok: r.ok, acct: r.j, today: d.j } })); return;
+  }
   if (q.what === 'clientlog') {
     const l = await require('./_lib/store').readJSON('data/content/clientlog.json', []);
     res.status(200).json(await seal({ what: 'clientlog', answer: (Array.isArray(l) ? l : []).map((x) => ({ at: x.at, msg: x.msg, ua: x.ua })) })); return;
