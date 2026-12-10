@@ -2419,7 +2419,30 @@ const SITE_VID_1012 = { id: 'site-video-2026-12-10', why: 'George 10.12: una din
       'TIMIȘOARA! 📍 Cum să ai așa rezultat după o singură ședință? În video, pe tabletă: aceeași clientă, înainte și după, la noi în clinică.\n\n✅ Bărbia dublă: o ședință, fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n✅ 190 lei în loc de 290, iar online încă -10%: 171 lei\n\n⏰ Reducerile de Crăciun țin până vineri 11.12 inclusiv.\n\n👉 Apasă pe „Rezervă”, alege ziua și ora pe site și plătește online.\n\nRezultatele diferă de la o persoană la alta.',
       ['BĂRBIA DUBLĂ: 171 LEI ONLINE 👉', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE ⏰💨', 'ÎȚI ALEGI ORA PE SITE 👉'], 'Până vineri 11.12 inclusiv')] }],
 } };
+// 10.12 ~22:00, George, after the 10 new videos (the editing skills): „dacă tu spui să testăm eu sunt de acord cu deciziile
+// tale… ai grijă doar să fie editate bine”. The 4 with the most potential, on the form, published directly, 30 lei/zi each
+// (the total from 210 to 330 lei/zi, his yes): the wall of real results (gușă TM), the story with the before/after and the
+// price on top (burtică TM, the offer that sells best now), the split for Arad, and the holiday face (299/740, until 23.12;
+// it stops with the other holiday ones after 23.12). The split ones in the bold look (he found the soft one too subtle).
+const V_PHONE_AR = ' 📞 Sau sună-ne: 0750 277 394.';
+const LEADS_VIDN_1012 = { id: 'leads-video-nou-2026-12-10', why: 'George 10.12: din cele 10 video-uri noi, cele 4 cu cel mai mare potențial, pe formular, direct, 30 lei/zi', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    vCamp('C360 · TM · gușă · perete rezultate · video 10.12', 'Timișoara', FORM_SG_TM.id, 'vidn06-perete-gusa-tm',
+      'TIMIȘOARA! 📍 Asta e aceeași clientă: aici e înainte și aici e după. În spate, rezultate reale de la noi din clinică.\n\n✅ Bărbia dublă: o ședință de 30 de minute, stai întinsă\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['ACEEAȘI CLIENTĂ, ÎNAINTE ȘI DUPĂ 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '190 lei în loc de 290'),
+    vCamp('C360 · TM · burtică · poveste · video 10.12', 'Timișoara', FORM_SB_TM.id, 'vidn05-poveste-burtica-tm',
+      'TIMIȘOARA! 📍 Burtică mai plată, fără sală și fără diete stricte.\n\n✅ Ultrasunete pe abdomen: stai întinsă, apoi îți vezi de treabă\n✅ Pozele din video sunt reale: aceeași clientă, înainte și după, la noi în clinică\n\n397 lei în loc de 620, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['BURTICĂ MAI PLATĂ, FĂRĂ SALĂ 👉', '397 LEI ÎN LOC DE 620 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '397 lei în loc de 620'),
+    vCamp('C360 · AR · gușă · split · video 10.12', 'Arad', FORM_SG_AR.id, 'vidn08-split-gusa-ar',
+      'ARAD! 📍 Te deranjează bărbia dublă? Ascultă asta.\n\n✅ O ședință de 30 de minute, stai întinsă\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n✅ Poza din video e reală: aceeași clientă, înainte și după\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_AR + VID_END,
+      ['TE DERANJEAZĂ BĂRBIA DUBLĂ? 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN ARAD 👉'], '190 lei în loc de 290'),
+    vCamp('C360 · TM · Fața de sărbători · video 10.12', 'Timișoara', FORM_SARB_TM.id, 'vidn10-fata-sarbatori-tm',
+      'TIMIȘOARA! 📍 Vrei să arăți bine înainte de sărbători?\n\nPlătești 299 lei și primești 3 tratamente:\n✅ Unul pentru bărbia dublă\n✅ Unul pentru ochi mai odihniți\n✅ Un masaj facial cadou\nValoare totală: 740 lei. Fără ace și fără operație.\n\n⏰ Până pe 23.12, doar câteva locuri.' + V_PHONE_TM + VID_END,
+      ['PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉', 'FAȚA DE SĂRBĂTORI, PÂNĂ PE 23.12 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], SARB_FATA_D),
+  ] } };
 const JOBS = [
+  LEADS_VIDN_1012,
   SITE_VID_1012,
   OFF_0LEAD_1012,
   LEADS_VID_1012,
