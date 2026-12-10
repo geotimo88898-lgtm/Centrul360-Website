@@ -647,6 +647,22 @@ module.exports = async (req, res) => {
     }
     res.status(200).json(await seal({ what: 'vidstats', answer })); return;
   }
+  // 10.12 (a correction asked through George): the pontaj of a few days (who by role and first name, the times, the
+  // overtime each day made) and the clinic payments of a few days, sealed; nothing kept, nothing logged
+  if (q.what === 'attsales') {
+    const st = require('./_lib/store');
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(String(q.from || '')) ? String(q.from) : '2026-12-06';
+    const to = /^\d{4}-\d{2}-\d{2}$/.test(String(q.to || '')) ? String(q.to) : '2026-12-10';
+    const [emps, att, adj, sales] = await Promise.all([st.readJSON('data/employees.json', []), st.readJSON('data/attendance.json', []), st.readJSON('data/time-adjust.json', []), st.readJSON('data/sales.json', [])]);
+    const who = (id) => { const e = (emps || []).find((x) => x && x.id === id); return e ? { id, first: String(e.name || '').trim().split(/\s+/)[0], role: e.role, loc: e.location || e.locations || '' } : { id }; };
+    const inR = (d) => d >= from && d <= to;
+    const answer = {
+      att: (att || []).filter((e) => e && inR(String(e.date || ''))).map((e) => ({ id: e.id, who: who(e.employeeId), date: e.date, checkIn: e.checkIn, checkOut: e.checkOut, location: e.location || '', history: (e.history || []).map((h) => ({ at: h.at, kind: h.kind, by: h.byName, before: h.before, after: h.after, reason: h.reason })),
+        adjust: (adj || []).filter((x) => x && x.attendanceId === e.id).map((x) => ({ id: x.id, minutes: x.minutes, status: x.status, kind: x.kind })) })),
+      sales: (sales || []).filter((x) => x && inR(String(x.date || '')) && (!q.loc || String(x.location || '') === String(q.loc))).map((x) => ({ id: x.id, date: x.date, at: x.createdAt || x.at, location: x.location, client: x.client, amount: x.amount, method: x.method, split: x.split, source: x.source, treatment: x.treatment, parts: x.parts, upsell: x.upsell, performedBy: who(x.performedBy), note: x.note, appointmentId: x.appointmentId })),
+    };
+    res.status(200).json(await seal({ what: 'attsales', answer })); return;
+  }
   if (q.what === 'acct') {
     const ads = require('./_lib/meta-ads'), conn = await require('./_lib/facebook').loadConnection(require('./_lib/store').readJSON);
     const r = await ads.call('GET', '/act_4502494523405059', conn.userToken, { fields: 'account_status,disable_reason,spend_cap,amount_spent,balance,currency,is_prepay_account,funding_source_details,min_daily_budget' });
