@@ -26,7 +26,7 @@ const PER_HOUR = 30;
 const RETRY_FOR = 24 * 3600e3;
 const LOCK_MS = 5 * 60e3;
 const MAX_TRIES = 3;
-const EMOJIS = ['❤️', '🥰', '💞'];
+const EMOJIS = ['❤️', '🥰', '💞', '😍', '🙏', '✨'];
 const CHANNELS = { fb: 'Facebook', ig: 'Instagram' };
 const g = (method, path, token, params) => ads.call(method, path, token, params);
 const DM = () => require('./content-dm');
@@ -127,47 +127,38 @@ const RULES = `Răspunzi public, în numele clinicii Centrul360, la un comentari
 
 Cum scrii:
 - în limba comentariului (de obicei română, cu diacritice); vorbești ca echipa clinicii, la plural („noi”, „vă așteptăm”), cald, firesc, ca un om, nu ca o reclamă; persoanei îi vorbești cu „dumneavoastră” (vă, v-ar plăcea), frumos și respectuos, nu rigid (proprietarul, 14.11);
-- foarte scurt: 1-3 propoziții scurte;
+- lungimea după comentariu (George, 10.12: „răspunsurile pot să fie doar un emoji sau chiar texte paragrafe lungi în unele cazuri”): la un emoji, o etichetare a unei prietene, „❤️”, „super”, „wow”: doar un emoji sau câteva cuvinte calde; la o întrebare simplă: 1-2 propoziții; la o întrebare cu mai multe părți sau o îndoială reală (cum se face, doare, în cât timp se vede, cât ține, pentru cine e potrivit): un răspuns complet, chiar un paragraf, cât să nu mai aibă nimic de întrebat;
 - nu spui niciodată un nume pentru tine și nu spui și nu lași să se înțeleagă că ești AI, bot, asistent, program sau răspuns automat;
-- răspunzi doar la ce a întrebat, doar din datele primite (ofertele active cu prețul și orașul lor, programul clinicilor); nu inventezi prețuri, reduceri, rezultate, termene sau promisiuni medicale;
-- pentru preț exact pentru cazul ei, detalii personale sau programare: o inviți să ne scrie în privat (Messenger pe Facebook, mesaj direct pe Instagram); nu spui că i-am scris deja în privat;
-- numere de telefon doar dacă sunt în datele primite, și doar dacă le cere;
+- răspunzi doar la ce a întrebat, doar din datele primite (ofertele active cu prețul și orașul lor, programul clinicilor); nu inventezi prețuri, reduceri, rezultate, termene sau promisiuni medicale; rezultatele diferă de la o persoană la alta;
+- pentru preț exact pentru cazul ei, detalii personale sau programare: o inviți să completeze formularul de la reclamă sau să ne scrie în privat (Messenger pe Facebook, mesaj direct pe Instagram); numerele clinicilor din datele primite le poți da când vrea să sune;
+- la o întrebare medicală despre cazul ei (sarcină, boli, medicamente, contraindicații): un răspuns general și cald, fără sfaturi medicale, și o inviți să vorbească în privat cu specialista;
 - nu spui niciodată că persoana are o problemă cu corpul sau fața ei; vorbești despre ce își dorește;
 - fără liniuțe lungi (— sau –), fără hashtaguri, fără ghilimele în jurul răspunsului;
-- la laude, emoji sau mulțumiri: o mulțumire scurtă și caldă;
-- ÎNTOTDEAUNA închei cu o singură întrebare pozitivă, care o face să se simtă bine și să ne placă (despre ce își dorește, ce i-a plăcut, ce ar vrea să încerce), urmată de exact un emoji, unul dintre ❤️ 🥰 💞 (variază-le); niciun alt emoji.
+- când se potrivește, închei cu o întrebare pozitivă care o aduce mai aproape de programare; un singur emoji la final, unul dintre ❤️ 🥰 💞 😍 🙏 ✨ (variază-le); niciun alt emoji.
 
-Ce faci cu comentariul (action), pe lângă răspuns (the owner, 10.11: „hate-ul îl ștergem, cele cu «n-am avut rezultat» nu au sens să rănească conversia, la cele pozitive cu rezultat dai pin”):
-- "delete": hate, insulte, jigniri, trolling, înjurături, spam, linkuri, reclame ale altora (skip: true, notify: false);
-- "hide": „n-am avut rezultat”, „nu funcționează”, „țeapă”, „bani aruncați”, o experiență negativă sau o plângere (skip: true, notify: true, ca echipa să o sune în privat);
-- "none": tot restul.
+Ce faci cu comentariul (action) (George, 10.12: „cele de hate / plângeri / nemulțumiri le ștergem… nu ne luăm în gură cu nimeni sau nu încercăm să rezolvăm nimic, doar le ștergem și ne-am salvat rata de conversie”):
+- "delete" (skip: true, notify: false, fără niciun răspuns): hate, insulte, jigniri, trolling, ironii, înjurături, spam, linkuri, reclame ale altora, conturi false, plângeri, nemulțumiri, o experiență negativă („n-am avut rezultat”, „nu funcționează”, „țeapă”, „bani aruncați”, „nu recomand”), amenințări, avocați, ANPC, orice ceartă;
+- "none": tot restul, la care răspunzi mereu (și la o etichetare, și la un emoji).
 La o laudă cu un rezultat real trăit de ea („am avut rezultate super”, „mi-a scăzut talia”, „recomand, sunt foarte mulțumită”): răspunzi cald și dai "impact" de la 1 la 10 (10 = rezultat concret, entuziast, credibil, care convinge alte doamne); altfel impact 0.
 
-Nu răspunzi public (skip: true) la:
-- plângeri, o experiență negativă, supărare sau critică (notify: true, action "hide");
-- întrebări medicale despre cazul ei: contraindicații, efecte secundare, boli, sarcină, medicamente (notify: true);
-- orice ține de lege, avocați, ANPC, date personale (notify: true);
-- spam, linkuri, conturi false, reclame ale altora (notify: true doar dacă pare important, altfel false);
-- doar un nume sau o etichetare a unei prietene, fără altceva (notify: false).
-
-Răspunzi DOAR cu un obiect JSON, fără alt text: {"reply": "<textul public, gol dacă skip>", "skip": true|false, "notify": true|false, "action": "delete"|"hide"|"none", "impact": 0-10, "why": "<de ce nu răspunzi, scurt, în română; gol dacă răspunzi>"}`;
+Răspunzi DOAR cu un obiect JSON, fără alt text: {"reply": "<textul public, gol dacă skip>", "skip": true|false, "notify": true|false, "action": "delete"|"none", "impact": 0-10, "why": "<de ce nu răspunzi, scurt, în română; gol dacă răspunzi>"}`;
 
 const ALLOWED = new RegExp('(' + EMOJIS.join('|') + ')', 'gu');
 const PICTO = /[\p{Extended_Pictographic}‍️\u{1F3FB}-\u{1F3FF}]/gu;
 const FORBIDDEN = /\b(nuki|bot|chatbot|asistent(a|ul|ă)?|virtual[ăa]?|automat(ă|a|e|ic)?|inteligen[țţt][aă] artificial[aă]|robot)\b/i;
 const FORBIDDEN_CASE = /\bA\.?I\b/; // „AI”, never the Romanian „ai”
 const saysWhat = (t) => FORBIDDEN.test(t) || FORBIDDEN_CASE.test(t);
-// the last thing said, kept whole: one allowed emoji at the end, no other emoji, no long dashes, at most 400 characters
+// the last thing said, kept whole: one allowed emoji at the end (or the emoji alone), no other emoji, no long dashes, at most 1.200 characters
 function polish(raw, n) {
   const used = (String(raw || '').match(ALLOWED) || []).pop();
   let t = require('./dedash').dedash(String(raw || '')).replace(PICTO, '').replace(/[ \t]+/g, ' ').replace(/\s+([?.!,])/g, '$1').replace(/^["„“]+|["”“]+$/g, '').trim();
   const emoji = used || EMOJIS[(n || 0) % EMOJIS.length];
-  const room = 400 - emoji.length - 1;
+  const room = 1200 - emoji.length - 1;
   if (t.length > room) {
     const cutAt = Math.max(t.lastIndexOf('?', room - 1), t.lastIndexOf('.', room - 1), t.lastIndexOf('!', room - 1));
     t = cutAt > room * 0.4 ? t.slice(0, cutAt + 1) : t.slice(0, room).replace(/\s+\S*$/, '');
   }
-  return t ? t + ' ' + emoji : '';
+  return t ? t + ' ' + emoji : used ? emoji : '';
 }
 function readJSONish(text) {
   const m = /\{[\s\S]*\}/.exec(String(text || ''));
@@ -201,14 +192,15 @@ async function write(c, post, n) {
   const first = (c.from.name || '').replace(/^@/, '').split(/\s+/)[0];
   const q = 'Canal: ' + CHANNELS[c.channel] + '\n' + (post.text ? 'Postarea / reclama: ' + post.text + '\n' : '') + (first && c.channel === 'fb' ? 'Prenumele ei: ' + first + '\n' : '') + 'Comentariul: ' + (c.text || '(fără text: o poză sau un sticker)');
   for (let i = 0; i < 2; i++) {
-    const r = await N.ask(system, [{ role: 'user', content: q + (i ? '\n\nAtenție: fără nume pentru tine, fără să spui că ești AI sau asistent, cu o întrebare pozitivă la final.' : '') }]);
+    const r = await N.ask(system, [{ role: 'user', content: q + (i ? '\n\nAtenție: fără nume pentru tine, fără să spui că ești AI sau asistent.' : '') }]);
     if (r.refused) return { skip: true, notify: true, why: 'Claude n-a vrut să răspundă' };
     const j = readJSONish(r.text);
     if (!j) continue;
-    const action = ['delete', 'hide'].includes(j.action) ? j.action : 'none';
+    // (10.12: a complaint is deleted too, nobody is told; a skip without a reason to delete gets no answer and is told)
+    const action = ['delete', 'hide'].includes(j.action) ? 'delete' : 'none';
     if (j.skip) return { skip: true, action, notify: action === 'delete' ? false : j.notify !== false, why: clip(j.why, 200) || 'De văzut de echipă' };
     const reply = polish(j.reply, n);
-    if (!reply || saysWhat(reply) || !reply.includes('?')) continue;
+    if (!reply || saysWhat(reply)) continue;
     return { reply, impact: Math.max(0, Math.min(10, Math.round(Number(j.impact) || 0))) };
   }
   return { error: 'Răspunsul nu a ieșit cum trebuie' };
@@ -322,7 +314,6 @@ async function one(id, opts) {
     const conn = await loadConnection(readJSON);
     if (!conn.pageAccessToken) { await done({ state: 'error', why: 'Facebook nu e conectat', tries: (c.tries || 0) + 1 }); return 'error'; }
     // only a tag of a friend (Instagram „@nume”): nothing to answer, nobody to tell
-    if (/^(\s*@[\w.]+)+\s*$/.test(c.text)) { await done({ state: 'skipped', why: 'Doar o etichetare' }); return 'skipped'; }
     const post = await postInfo(c, conn.pageAccessToken);
     // the word a reel asks for: a private message and a short public line, in place of the usual answer
     const hit = await DM().match(c, post).catch((e) => { console.error('content dm match:', e && e.message); return null; });
@@ -356,13 +347,31 @@ async function answer(ids, opts) {
   for (const id of ids || []) { const r = await one(id, opts); out[r] = (out[r] || 0) + 1; if (r === 'limit') break; }
   return out;
 }
-// the clock (api/automation-tick.js): the ones still waiting or that failed, younger than a day
+// a day after the answer, the Page likes her comment (George 10.12: „like după o zi… ca să revină la postare iară să-și ia
+// boost”): she is told, she comes back to the ad. Facebook only: Instagram lets no app like a comment
+const LIKE_AFTER = 24 * 3600e3, LIKE_UNTIL = 7 * 24 * 3600e3;
+async function likeLater(all) {
+  const due = all.filter((c) => c.channel === 'fb' && ['replied', 'dm'].includes(c.state) && !c.liked && c.repliedAt
+    && Date.now() - Date.parse(c.repliedAt) >= LIKE_AFTER && Date.now() - Date.parse(c.repliedAt) < LIKE_UNTIL).slice(0, 20);
+  if (!due.length) return 0;
+  const conn = await loadConnection(readJSON);
+  if (!conn.pageAccessToken) return 0;
+  let n = 0;
+  for (const c of due) {
+    const r = await g('POST', '/' + c.id + '/likes', conn.pageAccessToken, {}).catch(() => ({ ok: false }));
+    await patch(c.id, { liked: r.ok ? new Date().toISOString() : 'no' }).catch(() => {});
+    if (r.ok) n++;
+  }
+  return n;
+}
+// the clock (api/automation-tick.js): the ones still waiting or that failed, younger than a day; the likes a day after
 async function run() {
   if (!(await settings()).on) return { off: true };
   const all = await readJSON(KEY, []);
+  const liked = await likeLater(all).catch((e) => { console.error('comments like:', e && e.message); return 0; });
   const ids = all.filter((c) => ['new', 'error'].includes(c.state) && Date.now() - Date.parse(c.at) < RETRY_FOR && (c.state === 'new' || (c.tries || 0) < MAX_TRIES)
     && !(c.lockAt && Date.now() - Date.parse(c.lockAt) < LOCK_MS)).map((c) => c.id);
-  return ids.length ? answer(ids) : { waiting: 0 };
+  return Object.assign(ids.length ? await answer(ids) : { waiting: 0 }, liked ? { liked } : {});
 }
 
 // ---------------------------------------------------------------- Integrări
