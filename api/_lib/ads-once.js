@@ -2446,7 +2446,52 @@ const LEADS_VIDN_1012 = { id: 'leads-video-nou-2026-12-10', why: 'George 10.12: 
 const VIDN_EMPTY_OFF_1012 = { id: 'meta-vidn-empty-off-2026-12-10', act: 'act_4502494523405059', why: 'campanie goală, din jobul oprit la cererea lui George (10.12)', actions: [
   { campaignId: '120252417057430103', name: 'C360 · TM · gușă · perete rezultate · video 10.12', status: 'PAUSED', why: 'jobul ei a fost oprit (George, 10.12), nu are reclamă' },
 ] };
+// 11.12 ~00:00, George (10.12 23:00): „termină toate videourile… fă-mi un top 10… pune-l cu 50 de lei fiecare pe Meta…
+// ce merge deja lasă-le”. Re-edited in the style that sold (the references: the city in red, every word on screen with the
+// spoken one in yellow, the real before/after when the words point to it, the crossed price, the form and the phone at the
+// end; nothing else on screen). One campaign = one ad set = one ad, 50 lei/zi each, on the form, published directly. Arad at
+// most 3 (a small city). The rest of the 14 stay ready to replace what doesn't sell. AR gușă „Doare? Nu.” stops (not selling).
+const vCamp50 = (...a) => Object.assign(vidCamp(...a), { budget: 50 });
+const TOP10_1112 = { id: 'leads-top10-2026-12-11', why: 'George 10.12: top 10 video-uri UGC, câte 50 lei/zi, direct, lângă ce merge deja', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    vCamp50('C360 · TM · gușă · tableta caz 02 · o lună · 11.12', 'Timișoara', FORM_SG_TM.id, 'vtop-r01-tableta-gusa-tm',
+      'TIMIȘOARA! 📍 Aceasta e aceeași clientă: aici e înainte, iar aici e după o lună de la tratament. Pozele sunt reale, de la noi din clinică.\n\n✅ Bărbia dublă: o singură ședință de 30 de minute\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['ACEEAȘI CLIENTĂ, ÎNAINTE ȘI DUPĂ 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '190 lei în loc de 290'),
+    vCamp50('C360 · TM · gușă · tableta caz 02 · fără ace · 11.12', 'Timișoara', FORM_SG_TM.id, 'vtop-r02-tableta-gusa-tm',
+      'TIMIȘOARA! 📍 Nu vrei ace sau operație? Uite ce rezultat a avut clienta noastră după o singură ședință, pe bărbia dublă.\n\n✅ O ședință de 30 de minute, stai întinsă\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['FĂRĂ ACE, FĂRĂ OPERAȚIE 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '190 lei în loc de 290'),
+    vCamp50('C360 · TM · gușă · specialista · uite · 11.12', 'Timișoara', FORM_SG_TM.id, 'vtop-r03-uite-gusa-tm',
+      'TIMIȘOARA! 📍 Nu vrei ace sau operație pentru bărbia dublă? Uite rezultatul real al unei cliente de-a noastre.\n\n✅ O ședință de 30 de minute, stai întinsă\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['UITE REZULTATUL, FĂRĂ ACE 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '190 lei în loc de 290'),
+    vCamp50('C360 · TM · gușă · specialista · aceeași clientă · 11.12', 'Timișoara', FORM_SG_TM.id, 'vtop-r05-aceeasi-gusa-tm',
+      'TIMIȘOARA! 📍 Asta e aceeași clientă: aici e înainte și aici e după. Rezultat real, de la noi din clinică.\n\n✅ Bărbia dublă: o ședință de 30 de minute\n✅ Fără ace și fără operație\n✅ Se vede de la prima ședință, cel mai bine după 4-6 săptămâni\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['REZULTAT REAL, DE LA NOI DIN CLINICĂ 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '190 lei în loc de 290'),
+    vCamp50('C360 · TM · burtică · specialista · Timișoara · 11.12', 'Timișoara', FORM_SB_TM.id, 'vtop-r08-burtica-tm',
+      'TIMIȘOARA! 📍 Te deranjează burtica? Ascultă ce spune specialista noastră.\n\n✅ Ultrasunete pe abdomen: stai întinsă, apoi îți vezi de treabă\n✅ Fără sală și fără diete stricte\n✅ Poza din video e reală: aceeași clientă, înainte și după\n\n397 lei în loc de 620, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['TE DERANJEAZĂ BURTICA? 👉', '397 LEI ÎN LOC DE 620 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '397 lei în loc de 620'),
+    vCamp50('C360 · TM · burtică · specialista · câteva locuri · 11.12', 'Timișoara', FORM_SB_TM.id, 'vtop-r09-burtica-locuri-tm',
+      'TIMIȘOARA! 📍 Am deschis săptămâna asta câteva locuri pentru burtică, fără sală și fără diete stricte.\n\n✅ Ultrasunete pe abdomen: stai întinsă, apoi îți vezi de treabă\n✅ Poza din video e reală: aceeași clientă, înainte și după\n\n397 lei în loc de 620, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['CÂTEVA LOCURI PENTRU BURTICĂ 👉', '397 LEI ÎN LOC DE 620 ⏰💨', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE 👉'], '397 lei în loc de 620'),
+    vCamp50('C360 · TM · față sărbători · specialista · 11.12', 'Timișoara', FORM_SARB_TM.id, 'vtop-r12-sarbatori-tm',
+      'TIMIȘOARA! 📍 Vrei să arăți bine înainte de sărbători?\n\nPlătești 299 lei și primești 3 tratamente:\n✅ Unul pentru bărbia dublă\n✅ Unul pentru ochi mai odihniți\n✅ Un masaj facial cadou\nValoare totală: 740 lei. Fără ace și fără operație.\n\n⏰ Până pe 23.12, doar câteva locuri.' + V_PHONE_TM + VID_END,
+      ['PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉', 'BĂRBIE + OCHI ODIHNIȚI, PÂNĂ PE 23.12 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], SARB_FATA_D),
+    vCamp50('C360 · AR · gușă · specialista · Arad · 11.12', 'Arad', FORM_SG_AR.id, 'vtop-r10-gusa-ar',
+      'ARAD! 📍 Te deranjează bărbia dublă? Ascultă asta.\n\n✅ O ședință de 30 de minute, stai întinsă\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n✅ Poza din video e reală: aceeași clientă, înainte și după\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_AR + VID_END,
+      ['TE DERANJEAZĂ BĂRBIA DUBLĂ? 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN ARAD 👉'], '190 lei în loc de 290'),
+    vCamp50('C360 · AR · gât · specialista · 11.12', 'Arad', FORM_GAT_AR.id, 'vtop-r14-gat-ar',
+      'ARAD! 📍 Vrei un gât mai neted? Ascultă asta.\n\n✅ Ultrasunete care strâng pielea de pe gât\n✅ Fără ace și fără operație\n✅ O singură ședință, te întorci la ale tale în aceeași zi\n✅ Poza din video e reală, de la noi din clinica din Arad\n\n249 lei în loc de 350, doar pentru primele 10 programări.' + V_PHONE_AR + VID_END,
+      ['UN GÂT MAI NETED, FĂRĂ ACE 👉', 'GÂTUL: 249 LEI ÎN LOC DE 350 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN ARAD 👉'], '249 lei în loc de 350'),
+    vCamp50('C360 · AR · față sărbători · specialista · 11.12', 'Arad', FORM_SARB_AR.id, 'vtop-r13-sarbatori-ar',
+      'ARAD! 📍 Vrei să arăți odihnită înainte de sărbători?\n\nPlătești 299 lei și primești 3 tratamente:\n✅ Unul pentru bărbia dublă\n✅ Unul pentru ochi mai odihniți\n✅ Un masaj facial cadou\nValoare totală: 740 lei. Fără ace și fără operație.\n\n⏰ Până pe 23.12, doar câteva locuri.' + V_PHONE_AR + VID_END,
+      ['PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉', 'BĂRBIE + OCHI ODIHNIȚI, PÂNĂ PE 23.12 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN ARAD 👉'], SARB_FATA_D),
+  ] } };
+const AR_DOARE_OFF_1112 = { id: 'meta-ar-doare-off-2026-12-11', act: 'act_4502494523405059', why: 'AR gușă „Doare? Nu.”: ~29 lei, 1 lead în 2 zile; în locul ei, video-ul nou pentru Arad', actions: [
+  { campaignId: '120252390394370103', name: 'C360 · AR · gușă · Doare? Nu. · 9.12', status: 'PAUSED', why: 'lead scump, nu vinde' },
+] };
 const JOBS = [
+  TOP10_1112,
+  AR_DOARE_OFF_1112,
   VIDN_EMPTY_OFF_1012,
   SITE_VID_1012,
   OFF_0LEAD_1012,
