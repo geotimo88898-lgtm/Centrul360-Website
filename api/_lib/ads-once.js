@@ -2442,7 +2442,12 @@ const LEADS_VIDN_1012 = { id: 'leads-video-nou-2026-12-10', why: 'George 10.12: 
       'TIMIȘOARA! 📍 Vrei să arăți bine înainte de sărbători?\n\nPlătești 299 lei și primești 3 tratamente:\n✅ Unul pentru bărbia dublă\n✅ Unul pentru ochi mai odihniți\n✅ Un masaj facial cadou\nValoare totală: 740 lei. Fără ace și fără operație.\n\n⏰ Până pe 23.12, doar câteva locuri.' + V_PHONE_TM + VID_END,
       ['PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉', 'FAȚA DE SĂRBĂTORI, PÂNĂ PE 23.12 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], SARB_FATA_D),
   ] } };
+// 10.12 ~22:45: the held-back job above had begun before its removal reached the site: one empty campaign (no ad) was made.
+const VIDN_EMPTY_OFF_1012 = { id: 'meta-vidn-empty-off-2026-12-10', act: 'act_4502494523405059', why: 'campanie goală, din jobul oprit la cererea lui George (10.12)', actions: [
+  { campaignId: '120252417057430103', name: 'C360 · TM · gușă · perete rezultate · video 10.12', status: 'PAUSED', why: 'jobul ei a fost oprit (George, 10.12), nu are reclamă' },
+] };
 const JOBS = [
+  VIDN_EMPTY_OFF_1012,
   SITE_VID_1012,
   OFF_0LEAD_1012,
   LEADS_VID_1012,
