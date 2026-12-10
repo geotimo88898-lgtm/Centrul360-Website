@@ -52,6 +52,9 @@ const check = (name, cond, more) => { if (cond) { ok++; console.log('ok   ' + na
 const S = require(path.join(LIB, 'shop.js'));
 // (9.12: paying online on the two ways' page takes 10% more off, qa/pay-two.cjs; the payments here check the offer price itself)
 require(path.join(LIB, 'pay-two.js'))._test.setLive(false);
+// (10.12: no extra for more zones on the site; the rule's checks below run with its old steps switched on, the rule kept)
+const EXTRA_LIVE = S.EXTRA.steps.length;
+S.EXTRA.steps.push([2, 10], [3, 15], [4, 20]);
 const P = require(path.join(LIB, 'pay.js'));
 const H = require(path.join(LIB, 'booking-holds.js'));
 
@@ -494,6 +497,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   const ul = (await store.readJSON('data/leads.json', [])).find((l) => l.phone && /700000125$/.test(l.phone));
   check('an unpaid order with her phone: a Site lead after 20 minutes, once, with what she chose, the sum and the hour', early.made === 0 && made.made === 1 && again.made === 0 && ul && ul.source === 'site' && ul.createdBy === 'site-checkout' && ul.location === 'Arad' && /Comandă neplătită: HIFU Gușă/.test(ul.interest) && (ul.activities || []).some((x) => /145 lei\. Alesese 27\.11\.2026 12:00/.test(x.text || '')), { early, made, again, ul: ul && { i: ul.interest, s: ul.source, a: (ul.activities || []).map((x) => x.text) } });
   check('the order knows its lead', (await store.readJSON('data/pay/' + ou.id + '.json', {})).leadId === (ul && ul.id));
+  check('10.12: no extra for more zones live (Teo, via George: „să nu mai dea extra 10% la 2 zone”)', EXTRA_LIVE === 0);
   console.log('\n' + ok + ' ok, ' + fails.length + ' failed');
   process.exit(fails.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

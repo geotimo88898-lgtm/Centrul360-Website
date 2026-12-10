@@ -366,8 +366,9 @@
   // mult, dar să se vadă”): the server's rule (api/_lib/shop.js extraOf, its steps in /api/shop terms.extra), shown here, decided
   // there. Each zone of each treatment counts once (its sessions do not; a Full Body its zones, HIFU Full Face its four), 2 → -10%,
   // 3 → -15%, 4 or more → -20% off those lines, never past half a line's list price; the packages and the card apart
-  var XDEF = { steps: [[2, 10], [3, 15], [4, 20]], cap: 50 };
-  var xRule = function () { var x = D && D.terms && D.terms.extra; return x && x.steps && x.steps.length ? x : XDEF; };
+  // (10.12: no extra for more zones any more; the server's word wins, an empty list included)
+  var XDEF = { steps: [], cap: 50 };
+  var xRule = function () { var x = D && D.terms && D.terms.extra; return x && x.steps ? x : XDEF; };
   var roN = function (n, w) { return n + (n % 100 === 0 || n % 100 >= 20 ? ' de ' : ' ') + w; };
   function unitsOf(p, zone) {
     if (!p || p.card || p.bundle || p.need === 'epilare') return [];

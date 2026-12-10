@@ -276,7 +276,8 @@ const pctOf = (full, price) => (full > 0 && price < full ? Math.floor((full - pr
 // packages) and the Card de Sărbători neither count nor get it: they have their own price. Never more than 50% off a line's list
 // price (its sessions one by one at the price list) in all (the owner, 26.11). The quote decides; terms().extra gives the steps
 // to the pages (v2/shop.js extraOf, the same rule, only to show it)
-const EXTRA = { steps: [[2, 10], [3, 15], [4, 20]], cap: 50 };
+// 10.12 (Teo, sent by George: „să nu mai dea extra 10% la 2 zone, că-i mult prea ieftin”): no steps, no extra for more zones
+const EXTRA = { steps: [], cap: 50 };
 const extraPct = (n) => EXTRA.steps.reduce((p, s) => (n >= s[0] ? s[1] : p), 0);
 // the zones a line holds, for the count: '<treatment>|<zone>'; none for a package
 function unitsOf(p, zone, by) {
