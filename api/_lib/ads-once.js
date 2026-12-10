@@ -2489,7 +2489,13 @@ const TOP10_1112 = { id: 'leads-top10-2026-12-11', why: 'George 10.12: top 10 vi
 const AR_DOARE_OFF_1112 = { id: 'meta-ar-doare-off-2026-12-11', act: 'act_4502494523405059', why: 'AR gușă „Doare? Nu.”: ~29 lei, 1 lead în 2 zile; în locul ei, video-ul nou pentru Arad', actions: [
   { campaignId: '120252390394370103', name: 'C360 · AR · gușă · Doare? Nu. · 9.12', status: 'PAUSED', why: 'lead scump, nu vinde' },
 ] };
+// the holiday face ads of the top 10 stop with the offer (after 23.12), like FDS_STOP
+const FDS_TOP10_STOP = { id: 'meta-fds-top10-stop-2026-12-23', act: 'act_4502494523405059', notBefore: '2026-12-23T21:59:00Z', why: 'Fața de sărbători se termină după 23.12 (top 10)', actions: [
+  { campaignId: '120252417536420103', name: 'C360 · TM · față sărbători · specialista · 11.12', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
+  { campaignId: '120252417550710103', name: 'C360 · AR · față sărbători · specialista · 11.12', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
+] };
 const JOBS = [
+  FDS_TOP10_STOP,
   TOP10_1112,
   AR_DOARE_OFF_1112,
   VIDN_EMPTY_OFF_1012,
