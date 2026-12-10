@@ -2425,6 +2425,7 @@ const SITE_VID_1012 = { id: 'site-video-2026-12-10', why: 'George 10.12: una din
 // price on top (burtică TM, the offer that sells best now), the split for Arad, and the holiday face (299/740, until 23.12;
 // it stops with the other holiday ones after 23.12). The split ones in the bold look (he found the soft one too subtle).
 const V_PHONE_AR = ' 📞 Sau sună-ne: 0750 277 394.';
+// held back (George 10.12 ~22:30: the new edits have useless elements and the split look is wrong; follow the references)
 const LEADS_VIDN_1012 = { id: 'leads-video-nou-2026-12-10', why: 'George 10.12: din cele 10 video-uri noi, cele 4 cu cel mai mare potențial, pe formular, direct, 30 lei/zi', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
   campaigns: [
@@ -2442,7 +2443,6 @@ const LEADS_VIDN_1012 = { id: 'leads-video-nou-2026-12-10', why: 'George 10.12: 
       ['PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉', 'FAȚA DE SĂRBĂTORI, PÂNĂ PE 23.12 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], SARB_FATA_D),
   ] } };
 const JOBS = [
-  LEADS_VIDN_1012,
   SITE_VID_1012,
   OFF_0LEAD_1012,
   LEADS_VID_1012,
