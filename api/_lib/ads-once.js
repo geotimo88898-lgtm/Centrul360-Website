@@ -2406,7 +2406,20 @@ const LEADS_VID_1012 = { id: 'leads-video-2026-12-10', why: 'George 10.12: 3 din
       'TIMIȘOARA! 📍 Ai burtică și nu vrei sală sau diete stricte? Uite.\n\n✅ Ultrasunete pe abdomen: stai întinsă, apoi îți vezi de treabă\n✅ Fără sală, fără diete stricte\n✅ Poza din video e reală: aceeași clientă, înainte și după, la noi în clinică\n\n397 lei în loc de 620, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
       ['O BURTICĂ MAI PLATĂ, FĂRĂ SALĂ 👉', '397 LEI ÎN LOC DE 620 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '397 lei în loc de 620'),
   ] } };
+// 10.12 ~04:40, George: „una dintre cele 4 trebuie să fie neapărat pe site” + „prelungește încă o zi jumătate” (-50% până vineri
+// 11.12 23:59). The site montage with „toate tratamentele la jumătate de preț” was not true for HIFU gușă (190 în loc de 290 on
+// the site, 171 online), so the tablet video (case 02) with the site's ending and its real price goes instead, published
+// directly (his word). It stops when the offer ends (the hourly routine, Saturday 12.12 morning).
+const SITE_VID_1012 = { id: 'site-video-2026-12-10', why: 'George 10.12: una din cele 4 pe site: tableta gușă TM, cu prețul real online (171 lei în loc de 290), 30 lei/zi', site: {
+  pixelId: '2276074362800484', goal: 'purchase', cta: 'BOOK_NOW', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], urlTags: 'c360_ad={{ad.id}}',
+  campaigns: [{ name: 'C360 · TM · gușă · tableta · site · 10.12', adsetName: 'C360 · TM · gușă · tableta · site · 10.12', utm: 'c360-tm-gusa-tableta-site',
+    city: 'Timișoara', radiusKm: 10, budget: 30,
+    ads: [vslAd('C360 · TM · gușă · tableta · site · 10.12', 'vid1012-site-tableta-gusa-tm', 'tratament-hifu?zona=gusa&oras=timisoara', 'tableta-site',
+      'TIMIȘOARA! 📍 Cum să ai așa rezultat după o singură ședință? În video, pe tabletă: aceeași clientă, înainte și după, la noi în clinică.\n\n✅ Bărbia dublă: o ședință, fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n✅ 190 lei în loc de 290, iar online încă -10%: 171 lei\n\n⏰ Reducerile de Crăciun țin până vineri 11.12 inclusiv.\n\n👉 Apasă pe „Rezervă”, alege ziua și ora pe site și plătește online.\n\nRezultatele diferă de la o persoană la alta.',
+      ['BĂRBIA DUBLĂ: 171 LEI ONLINE 👉', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE ⏰💨', 'ÎȚI ALEGI ORA PE SITE 👉'], 'Până vineri 11.12 inclusiv')] }],
+} };
 const JOBS = [
+  SITE_VID_1012,
   OFF_0LEAD_1012,
   LEADS_VID_1012,
   LEADS_NOU_0912,
