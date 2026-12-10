@@ -2325,6 +2325,7 @@ const brandJob = (id) => gx(id, 'Google: numele Centrul360 și logo-ul lângă c
 const GADS_LOCAL_BRAND = brandJob('gads-local-brand-2026-12-08');
 // reîncercat o dată pe zi (contul poate fi încă în verificare la Google); campaniile rămân oprite
 const GADS_LOCAL_BRAND_0912 = brandJob('gads-local-brand-2026-12-09'); // 9.12 10:52: tot CUSTOMER_NOT_VERIFIED, scos din coadă
+const GADS_LOCAL_BRAND_1012 = brandJob('gads-local-brand-2026-12-10');
 void GADS_LOCAL_BRAND_0912;
 // 8.12 ~20:40, George: „nu pune nimic încă… configurează reclama cât de tare poți… după ce dau eu verify la cont, să doar
 // trebuiască să dai publish”. Căutările locale oprite din nou până la verificarea contului și „da”-ul lui pe pagină; pozele se
@@ -2419,6 +2420,7 @@ const SITE_VID_1012 = { id: 'site-video-2026-12-10', why: 'George 10.12: una din
       ['BĂRBIA DUBLĂ: 171 LEI ONLINE 👉', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE ⏰💨', 'ÎȚI ALEGI ORA PE SITE 👉'], 'Până vineri 11.12 inclusiv')] }],
 } };
 const JOBS = [
+  GADS_LOCAL_BRAND_1012,
   SITE_VID_1012,
   OFF_0LEAD_1012,
   LEADS_VID_1012,
