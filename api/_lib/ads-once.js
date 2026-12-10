@@ -2386,7 +2386,29 @@ const LEADS_NOU_0912 = { id: 'leads-nou-2026-12-09', transit: true, why: 'George
       "ARAD! 📍 Căutăm 8 doamne care vor un gât mai neted, fără ace și fără operație.\n\n✅ O singură ședință\n✅ Te întorci la ale tale în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după, la noi în clinica din Arad\n\n249 lei în loc de 350, doar pentru primele 8 programări. ⭐ 5,0 pe Google." + N_END,
       ['UN GÂT MAI NETED, FĂRĂ ACE 👉', '249 LEI ÎN LOC DE 350 ⏰💨', 'CĂUTĂM 8 DOAMNE DIN ARAD 👉'], '249 lei în loc de 350'),
   ] } };
+// 10.12 ~03:40, George: „dă-mi 4 reclame cu cel mai mare potențial… din astea 8… nu le mai pune în Transit, urcă-le direct în
+// Ads Manager și stinge ce reclame curg acum și n-au făcut încă niciun lead sau au leaduri scumpe”. Published straight away (his
+// word, not Transit). The two with no lead after ~14 lei each stop; the ones with leads at ~18 lei stay.
+const OFF_0LEAD_1012 = { id: 'meta-0lead-off-2026-12-10', act: 'act_4502494523405059', why: 'George 10.12: oprite cele fără niciun lead (cele cu leaduri rămân)', actions: [
+  ['120252390387350103', 'C360 · TM · gușă · Doare? Nu. · 9.12'], ['120252390392170103', 'C360 · TM · gușă · 4,9 pe Google · 9.12'],
+].map(([campaignId, name]) => ({ campaignId, name, status: 'PAUSED', why: '~14 lei, niciun lead' })) };
+const V_PHONE_TM = ' 📞 Sau sună-ne: 0750 452 002.';
+const LEADS_VID_1012 = { id: 'leads-video-2026-12-10', why: 'George 10.12: 3 din video-urile filmate de el (tableta, specialista), pe formular, direct pe Meta, 30 lei/zi', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    vCamp('C360 · TM · gușă · tableta · video 10.12', 'Timișoara', FORM_SG_TM.id, 'vid1012-tableta-gusa-tm',
+      'TIMIȘOARA! 📍 Cum să ai așa rezultat după o singură ședință? În video, pe tabletă: aceeași clientă, înainte și după, la noi în clinică.\n\n✅ Bărbia dublă: o ședință de 30 de minute\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE 👉'], '190 lei în loc de 290'),
+    vCamp('C360 · TM · gușă · specialista · video 10.12', 'Timișoara', FORM_SG_TM.id, 'vid1012-gusa-tm',
+      'TIMIȘOARA! 📍 Te deranjează bărbia dublă? Specialista noastră îți spune în 30 de secunde cum scapi de ea fără ace și fără operație.\n\n✅ O ședință de 30 de minute, stai întinsă\n✅ Te întorci la treabă în aceeași zi\n✅ Poza din video e reală: aceeași clientă, înainte și după\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['TE DERANJEAZĂ BĂRBIA DUBLĂ? 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '190 lei în loc de 290'),
+    vCamp('C360 · TM · burtică · specialista · video 10.12', 'Timișoara', FORM_SB_TM.id, 'vid1012-burtica-tm',
+      'TIMIȘOARA! 📍 Ai burtică și nu vrei sală sau diete stricte? Uite.\n\n✅ Ultrasunete pe abdomen: stai întinsă, apoi îți vezi de treabă\n✅ Fără sală, fără diete stricte\n✅ Poza din video e reală: aceeași clientă, înainte și după, la noi în clinică\n\n397 lei în loc de 620, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['O BURTICĂ MAI PLATĂ, FĂRĂ SALĂ 👉', '397 LEI ÎN LOC DE 620 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '397 lei în loc de 620'),
+  ] } };
 const JOBS = [
+  OFF_0LEAD_1012,
+  LEADS_VID_1012,
   LEADS_NOU_0912,
   TOATE_OFF_0912,
   TM_SEZON_OFF_0912,
