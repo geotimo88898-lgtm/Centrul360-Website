@@ -81,7 +81,7 @@ def build(name):
     slot = ' data-slot="%s"' % city if city else ' data-slot'
     dock = '' if meta.get('dock') == 'off' else (
         # no free consultation any more (the owner, 25.11): the phone's dock leads to the offers, paid online at -50%
-        '<div class="dock"><div class="t"><b>-50%% la plata online</b>până joi 10.12, ora 12:00</div>'
+        '<div class="dock"><div class="t"><b>-50%% la plata online</b>până vineri 11.12, inclusiv</div>'
         '<a class="btn book gold" href="%soferte">Programează</a></div>' % BASE)
     path = meta.get('path', name)
     s = SEO.get(path)

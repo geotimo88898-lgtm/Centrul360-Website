@@ -1487,7 +1487,7 @@ def page(x):
         if j < at: at -= 1
         at += 1
         out.insert(at, t)
-    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Până joi 10.12, ora 12:00, online sau la clinică, același preț. Online primești și un cadou.</p>'
+    out.append('<section class="tp-s tp-end"><div class="wrap"><div class="tp-end-c">%s<h2>%s, <em>%s</em></h2><p>Până vineri 11.12 inclusiv, online sau la clinică. Online, încă -10%% din prețul redus.</p>'
                '<div class="tp-cells" data-tp-tm role="timer" aria-label="Timpul rămas">%s</div><div class="tp-end-pr"><b data-tp-price>%s</b> <s data-tp-full>%s</s></div><button type="button" class="btn book gold tp-cta" data-tp-add>Programează online%s</button></div></div></section>' % (
                    eyebrow('Reduceri de Crăciun · -%d%%' % pct2(f0, p0), ' dk'), e(x['name']),
                    # „la jumătate de preț” only when it is (2.12: some sessions and zones have a price of their own)

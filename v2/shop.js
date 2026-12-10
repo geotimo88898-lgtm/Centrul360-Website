@@ -78,7 +78,7 @@
     return '<b>La plata online: încă -' + EXTRA + '%, plătești ' + lei(lessX(sum)) + '</b>';
   }
   var OFFERS = BASE + 'oferte';
-  var END0 = '2026-12-10T09:59:59.000Z'; // the server's end (api/_lib/shop.js BF.end); the timer starts with it, the server's word replaces it
+  var END0 = '2026-12-11T21:59:59.000Z'; // the server's end (api/_lib/shop.js BF.end); the timer starts with it, the server's word replaces it
   var ADDR = { 'Timișoara': 'Str. Bucegi 7, Timișoara', Arad: 'Str. Ioan Alexandru 16-18, Arad' };
   var MAPS = { 'Timișoara': 'https://www.google.com/maps/search/?api=1&query=Centrul360%20Strada%20Bucegi%207%20Timisoara', Arad: 'https://www.google.com/maps/search/?api=1&query=Centrul360%20Strada%20Ioan%20Alexandru%2016-18%20Arad' };
   var WD = ['Du', 'Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ'];
@@ -2121,7 +2121,7 @@
         '<div class="tot"><span>Total</span><b data-t-amount>' + lei(t.amount) + '</b></div></div>') +
       (t.saved > 0 ? '<p class="sh-save">' + I.tag + '<span data-t-save>Economisești ' + lei(t.saved) + '</span></p>' : '') +
       (onlyCard ? '' : '<p class="sh-gnext" data-t-g' + (giftLine(t) ? '>' + giftLine(t) : ' hidden>') + '</p>') +
-      '<p class="sh-fine">' + (onlyCard ? 'Plata online, cu cardul bancar. Cardul de Sărbători îți vine pe WhatsApp după plată.' : (twoOn() && !t.cards.length ? 'Plătești online sau la clinică, același preț.' + (bfOn() ? ' Online primești și un cadou.' : '')
+      '<p class="sh-fine">' + (onlyCard ? 'Plata online, cu cardul bancar. Cardul de Sărbători îți vine pe WhatsApp după plată.' : (twoOn() && !t.cards.length ? (bfOn() ? 'Plătești online sau la clinică. Online, încă -10% din prețul redus.' : 'Plătești online sau la clinică, același preț.')
         : 'Plata doar online, cu cardul. Programarea se confirmă după plată.' + (t.cards.length && !mixOn() ? ' Cardul de Sărbători îl plătești imediat după.' : ''))) + '</p>';
     if (window.C360Arrows) window.C360Arrows(el);
     if (onlyCard) thumbAll();

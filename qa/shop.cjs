@@ -150,11 +150,11 @@ const H = require(path.join(LIB, 'booking-holds.js'));
     ia && S.EPI_IA === 1520 && ia.ladder === 'epilare' && ia.tier === 1 && ia.price === 1520 && ia.full === 2720 && S.pctOf(ia.full, ia.price) === 44 && ia.parts.map((x) => x.id + ':' + x.n).join() === 'epilare-inghinal-total:8,epilare-axile:8' &&
     ia.ses === 8 && ia.minutes === 30 && !ia.zones.length && ia.cities.join() === 'Timișoara' && S.offered(ia) && ia.ref === 'epilare-inghinal-total-f' && ia.name === 'Epilare laser inghinal total și axile · 8 ședințe' && ia.b[1] === '8 ședințe în total',
     ia && { price: ia.price, full: ia.full, ses: ia.ses, min: ia.minutes, ref: ia.ref, b: ia.b });
-  const AFTER = Date.parse('2026-12-10T09:59:59Z') + 1000;
+  const AFTER = Date.parse('2026-12-11T21:59:59Z') + 1000;
   const qi = await S.quote('Timișoara', [{ id: 'scara-epilare-ia' }]), qiAfter = await S.quote('Timișoara', [{ id: 'scara-epilare-ia' }], AFTER), qiA = await S.quote('Arad', [{ id: 'scara-epilare-ia' }]);
   const q2 = await S.quote('Timișoara', [{ id: 'scara-epilare' }, { id: 'scara-epilare-ia' }]), q2After = await S.quote('Timișoara', [{ id: 'scara-epilare' }, { id: 'scara-epilare-ia' }], AFTER);
   check('the laser\'s packages in the cart, before and after the discount ends (Tuesday 8.12, 11:59:59): 1.520 (full 2.720), both 4.640 (full 10.080), the same one second after the end; never in Arad; the first visit a Full Body (90 min) when both',
-    S.BF.end === '2026-12-10T09:59:59.000Z' && qi.amount === 1520 && qi.full === 2720 && qi.main.minutes === 30 && qi.main.id === 'epilare-inghinal-total-f' && qiAfter.amount === 1520 && qiAfter.full === 2720 && !qiAfter.bf && qi.bf &&
+    S.BF.end === '2026-12-11T21:59:59.000Z' && qi.amount === 1520 && qi.full === 2720 && qi.main.minutes === 30 && qi.main.id === 'epilare-inghinal-total-f' && qiAfter.amount === 1520 && qiAfter.full === 2720 && !qiAfter.bf && qi.bf &&
     q2.amount === 4640 && q2.full === 10080 && q2After.amount === 4640 && q2.main.minutes === 90 && qiA.error === 'not_in_city',
     { qi: [qi.amount, qi.full, qi.main], after: [qiAfter.amount, qiAfter.bf], q2: [q2.amount, q2.full, q2.main], q2After: q2After.amount, arad: qiA.error });
   // no laser session alone, anywhere (the owner, 2.12): the server's quote refuses one (and the price list's Full Body × 6, and N
@@ -323,7 +323,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('an empty cart', (await S.quote('Timișoara', [])).error === 'empty');
   check('the massage is in the list: 160 → 80 (the owner, 25.11)', (tm.find((p) => p.id === 'masaj-facial') || {}).price === 80);
   // ---- after Black Friday: the list price minus the usual online bonus
-  setNow('2026-12-10T10:00:01Z');
+  setNow('2026-12-11T22:00:01Z');
   q = await S.quote('Timișoara', [{ id: 'liposonix' }]);
   check('after 8.12 11:59:59 (prelungit de la 27.11, 29.11, 1.12, 4.12, apoi de la 6.12): 640 minus 10% = 576, not -50%', q.amount === 576 && !q.bf, q);
   check('after Black Friday the prices of their own stop too: BioLifting 170 minus 10% = 153', (S.catalog('Arad').find((p) => p.id === 'biolifting') || {}).price === 153);
@@ -335,7 +335,7 @@ const H = require(path.join(LIB, 'booking-holds.js'));
   check('after Black Friday: HIFU Full Face 902, never dearer than its four zones (Gușă 190 + Contur 190 + Pomeți 261 + Frunte 261; its own 1.020 minus 10% would be 918) + Decolteu × 2 498 = 1.400; 5 zones -20% (3.12): 902 -180, Decolteu -98 (half its 800) = 1.122', aff.sub === 1400 && aff.extra.n === 5 && aff.extra.off === 278 && aff.amount === 1122 && aff.lines[0].price === 902 && aff.lines[1].price === 498, aff.lines.map((l) => l.name + ' ' + l.price));
   const ffA = S.catalog('Arad').find((p) => p.id === 'hifu-full-face'), ff2A = S.catalog('Arad').find((p) => p.id === 'hifu-full-face-x2'), qff2 = await S.quote('Arad', [{ id: 'hifu-full-face', qty: 2 }]);
   check('after Black Friday: Full Face 902 on its page (the catalog) and in a direct cart line; its 2 sessions the price list package 1.611, under 2 × 902 (in the cart its four zones -20%, 3.12: 1.289)', ffA.price === 902 && ffA.full === 1020 && ff2A.price === 1611 && ff2A.price <= 2 * 902 && qff2.sub === 1611 && qff2.amount === 1289 && qff2.lines[0].id === 'hifu-full-face-x2', [ffA.price, ff2A.price, qff2.amount]);
-  setNow('2026-12-10T09:59:58Z');
+  setNow('2026-12-11T21:59:58Z');
   check('one second before the end: still -50% (HIFU Pomeți 145)', (await S.quote('Timișoara', [{ id: 'hifu', zone: 'Pomeți' }])).amount === 145);
   setNow('2026-11-25T10:00:00Z');
   await store.writeJSON('data/shop-bonus.json', { tiers: [{ at: 600, title: 'Test' }] });

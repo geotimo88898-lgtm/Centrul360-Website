@@ -298,7 +298,7 @@ def page(k):
     # ---- 4. trust: the clinics, the payment, a visit moved
     cl = ''.join('<div class="pk-cl rv"><p class="pk-cn">%s<b>Centrul360 %s</b></p><p>%s</p><p>%s</p><p><a href="tel:%s">%s</a> · <a href="{{base}}%s">Despre clinică</a></p></div>'
                  % (ic('pin'), e(c2), e(CLINIC[c2]['addr']), e(CLINIC[c2]['hours']), e(CLINIC[c2]['tel']), e(CLINIC[c2]['telw']), CLINIC[c2]['page']) for c2 in k['cities'])
-    tr = [(ic('card'), 'Plata', 'Online, cu cardul, pe pagina securizată myPOS (primești și un cadou), sau la clinică. Același preț.'),  # the two ways (4.12)
+    tr = [(ic('card'), 'Plata', 'Online, cu cardul, pe pagina securizată myPOS (încă -10% din prețul redus), sau la clinică, la prețul redus.'),  # the two ways (4.12)
           (ic('cal'), 'Dacă nu mai poți ajunge', RESCHED.split('? ', 1)[1]),
           (ic('star'), 'Recenzii', '%s pe Google · %s recenzii, în Timișoara și Arad.' % (RATE, RATEN))]
     if laser: tr.insert(0, (ic('shield'), 'Aparatul', LASER))
