@@ -649,6 +649,18 @@ module.exports = async (req, res) => {
   }
   // 10.12 (a correction asked through George): the pontaj of a few days (who by role and first name, the times, the
   // overtime each day made) and the clinic payments of a few days, sealed; nothing kept, nothing logged
+  // the hours balance of the team's people by role (the ledger Condică shows), sealed
+  if (q.what === 'tbal') {
+    const st = require('./_lib/store'), TB = require('./_lib/timebank');
+    const emps = await st.readJSON('data/employees.json', []), data = await TB.loadAll(st.readJSON);
+    const answer = (emps || []).filter((e) => e && e.active !== false && (!q.role || e.role === q.role)).map((e) => {
+      const l = TB.ledger(e.id, data);
+      return { id: e.id, first: String(e.name || '').trim().split(/\s+/)[0], role: e.role, debt: l.debt, bank: l.bank, kept: l.kept, paid: l.paid, used: l.used, byMonth: l.byMonth,
+        payouts: (data.payouts || []).filter((p) => p.employeeId === e.id).map((p) => ({ at: p.at, minutes: p.minutes })), corrections: (data.corrections || []).filter((c) => c.employeeId === e.id).map((c) => ({ at: c.at, minutes: c.minutes })),
+        adj: (data.adjustments || []).filter((a) => a.employeeId === e.id && String(a.date || '') >= '2026-11-15').map((a) => ({ date: a.date, minutes: a.minutes, approved: a.approvedMinutes, status: a.status })) };
+    });
+    res.status(200).json(await seal({ what: 'tbal', answer })); return;
+  }
   if (q.what === 'attsales') {
     const st = require('./_lib/store');
     const from = /^\d{4}-\d{2}-\d{2}$/.test(String(q.from || '')) ? String(q.from) : '2026-12-06';
