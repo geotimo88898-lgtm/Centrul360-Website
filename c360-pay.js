@@ -122,7 +122,18 @@
   // the bonus line: the server's text (the card's own, an offer's „+ BioLifting cadou…”, „-10% la plata online”)
   const bonusOf = (x) => String((x && (x.bonusText || (x.bonus && x.bonus.line))) || (x && x.bonusPct ? '-' + x.bonusPct + '% la plata online' : '')).trim();
   // (the shop's payment, noTitle: no title under the sum; the order is listed right above it, one name per procedure as in the cart)
-  function sumInner(x, noTitle) {
+  // the two prices side by side (George 10.12: „nu înțelegeam care e prețul pentru online și prețul pentru clinică… clare,
+  // dar bune pentru marketing”): the list price crossed, the online price in gold as the best, the clinic's under it
+  function sumTwo(x, pr) {
+    const on = Number(x.amount), cl = Number(pr.clinic), full = Number(pr.full) || Number(x.full);
+    const save = Math.round(cl - on), all = Math.round(full - on);
+    return '<div class="cp-pr">' + (full > cl ? '<div class="cp-pr-r cp-pr-full"><span>Preț întreg</span><s>' + lei(full) + '</s></div>' : '') +
+      '<div class="cp-pr-r cp-pr-on"><span><b>Online, acum</b><i>cel mai mic preț</i></span><strong>' + lei(on) + '</strong></div>' +
+      '<div class="cp-pr-r cp-pr-cl"><span>La clinică</span><em>' + lei(cl) + '</em></div>' +
+      (all > 0 ? '<p class="cp-pr-save">Economisești ' + lei(all) + ' plătind online</p>' : '') + '</div>';
+  }
+  function sumInner(x, noTitle, pr) {
+    if (pr && Number(pr.clinic) > Number(x.amount)) return sumTwo(x, pr);
     const line = bonusOf(x), title = noTitle ? '' : String(x.title || '');
     const strike = Number(x.full) > Number(x.amount) ? '<s>' + lei(x.full) + '</s>' + (title ? ' · ' : '') : '';
     return '<b>' + lei(x.amount) + '</b>' + (line ? '<em class="cp-bonus">' + esc(line) + '</em>' : '') + (strike || title ? '<small>' + strike + esc(title) + '</small>' : '');
@@ -136,6 +147,16 @@
   .cp-bonus{ display:block; margin-top:6px; font-style:normal; font-size:14.5px; font-weight:700; color:#0b7f74; }
   .cp-sum small{ display:block; margin-top:4px; font-size:13px; line-height:1.35; color:#646b75; }
   .cp-sum s{ color:#9aa1aa; }
+  .cp-sum2{ padding:6px 6px 10px; background:#fff; box-shadow:0 0 0 1px rgba(11,11,13,.08) inset; }
+  .cp-pr-r{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 12px; font-size:14.5px; color:#646b75; }
+  .cp-pr-r > span{ min-width:0; }
+  .cp-pr-full s{ font-size:15px; }
+  .cp-pr-on{ padding:12px; border-radius:14px; background:linear-gradient(120deg,#fbf1d6,#fff8e6); box-shadow:0 0 0 1.5px #d9a441 inset; color:#3a2606; }
+  .cp-pr-on b{ display:block; font-size:15px; font-weight:800; color:#0b0b0d; line-height:1.2; }
+  .cp-pr-on i{ display:block; margin-top:2px; font-style:normal; font-size:12.5px; font-weight:700; color:#8a5a00; }
+  .cp-pr-on strong{ flex:none; font-size:28px; font-weight:800; letter-spacing:-.03em; line-height:1; color:#0b0b0d; }
+  .cp-pr-cl em{ flex:none; font-style:normal; font-size:16px; font-weight:700; color:#0b0b0d; }
+  .cp-pr-save{ margin:4px 12px 0; font-size:13px; font-weight:700; color:#0b7f74; }
   .cp-two{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
   @media (max-width:340px){ .cp-two{ grid-template-columns:1fr; } }
   .cp-f{ display:block; min-width:0; }
@@ -311,7 +332,7 @@
       const gift = o.payGift ? '<span class="cp-gift">' + String(o.payGift).split('\n').map((x) => '<span>' + esc(x) + '</span>').join('') + '</span>' : '';
       const alt = o.alt && o.alt.text ? '<div class="cp-alt"><p class="cp-or">sau</p><button type="button" class="cp-ghost cp-altb" data-cp-alt>' + esc(o.alt.text) + '</button>' + (o.alt.note ? '<p class="cp-note cp-altn">' + esc(o.alt.note) + '</p>' : '') + '</div>' : '';
       paint((order && order.sandbox ? '<p class="cp-test">Cont de test myPOS: plătește doar cu un card de test.</p>' : '') +
-        '<div class="cp-sum" data-cp-sum>' + sumInner(order || view, o.kind === 'shop') + '</div>' +
+        '<div class="cp-sum' + (o.prices ? ' cp-sum2' : '') + '" data-cp-sum>' + sumInner(order || view, o.kind === 'shop', o.prices) + '</div>' +
         (ask ? '<div class="cp-two">' +
           '<label class="cp-f" data-cp-f="name"><span>Nume</span><input name="cp-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Maria Popescu" value="' + esc(who.name) + '"></label>' +
           '<label class="cp-f" data-cp-f="phone"><span>Telefon</span><input name="cp-phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="go" placeholder="07xx xxx xxx" value="' + esc(who.phone) + '"></label></div>' +
@@ -329,7 +350,7 @@
     const payLabel = () => { const ps = partsOfOrder(); return ps ? 'Plătesc tranșa 1 din ' + ps.length + ' · ' + lei(ps[0]) : o.payText ? String(o.payText) : 'Plătesc ' + lei((order || view).amount); };
     const partsLine = () => { const ps = partsOfOrder(); return ps ? 'Plătești acum ' + lei(order.amount) + ' în ' + ps.length + ' tranșe, una după alta: ' + ps.map(lei).join(' + ') + '. Prețul rămâne același.' : ''; };
     const refreshSum = () => {
-      const s = $('[data-cp-sum]'); if (s && order) s.innerHTML = sumInner(order, o.kind === 'shop');
+      const s = $('[data-cp-sum]'); if (s && order) s.innerHTML = sumInner(order, o.kind === 'shop', o.prices);
       const b = $('[data-cp-pay]'); if (b && order) b.textContent = payLabel();
       const l = $('[data-cp-parts]'); if (l) { l.textContent = partsLine(); l.hidden = !partsLine(); }
     };

@@ -71,7 +71,7 @@
   // înțeles și mult mai scurt”; api/_lib/pay-two.js EXTRA): the cart's line and the gold tag say the price paid online
   var EXTRA = 10;
   var lessX = function (a) { return Math.round(a * (100 - EXTRA) / 100); };
-  var xBadge = function (a) { return 'EXTRA -' + EXTRA + '% LA PLATA ONLINE: ' + lei(lessX(a)); };
+  var xBadge = function (a) { return ('EXTRA -' + EXTRA + '% ONLINE · ÎNCĂ ' + lei(a - lessX(a)) + ' ÎN MINUS').toUpperCase(); };
   function giftLine(t) {
     if (!twoOn() || !bfOn() || !t.tl.length) return '';
     var sum = tlSum(t.tl, t.x);
@@ -2516,7 +2516,9 @@
           });
         var me = null; try { me = JSON.parse(localStorage.getItem('c360-book-me') || 'null'); } catch (e) { /* none */ }
         P.open({
-          kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el), payText: two ? 'Plătesc online acum →' : 'Rezervă oferta →',
+          kind: 'shop', ref: holdP, city: S.city, page: location.pathname, mount: $('[data-pay]', el), payText: two ? (xOn ? 'Plătesc online ' + lei(xAmt) + ' →' : 'Plătesc online acum →') : 'Rezervă oferta →',
+          // (George 10.12: the online price and the clinic's, side by side, clear)
+          prices: xOn ? { clinic: t.amount, full: t.full } : null,
           payGift: xOn ? xBadge(t.amount) : '',
           alt: two ? { text: 'Rezerv acum, plătesc la clinică', note: xOn ? 'Plătești ' + lei(t.amount) + ' la clinică.' : 'Același preț, ' + lei(t.amount) + ', îl plătești la clinică.', busy: 'Rezerv…', onTap: function (c) {
             var o = { orderId: c.orderId, key: c.key, title: ws.join(' · ') };
