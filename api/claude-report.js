@@ -635,6 +635,18 @@ module.exports = async (req, res) => {
     res.status(200).json(await seal({ what: 'oncestate', answer: v })); return;
   }
   // 10.12: the ad account's own state (why the ads stopped spending): status, limits, what was spent, the payment
+  // 10.12: how a video ad is watched (its whole life): 3-second views, the quarters, ThruPlay, the average time, link clicks
+  if (q.what === 'vidstats') {
+    const ads = require('./_lib/meta-ads'), conn = await require('./_lib/facebook').loadConnection(require('./_lib/store').readJSON);
+    const ids = String(q.ads || '').split(',').filter((x) => /^\d{6,24}$/.test(x)).slice(0, 12);
+    const F = 'ad_name,impressions,spend,inline_link_clicks,actions,video_play_actions,video_thruplay_watched_actions,video_p25_watched_actions,video_p50_watched_actions,video_p75_watched_actions,video_p100_watched_actions,video_avg_time_watched_actions';
+    const answer = {};
+    for (const id of ids) {
+      const r = await ads.call('GET', '/' + id + '/insights', conn.userToken, { fields: F, date_preset: 'maximum' });
+      answer[id] = r.ok ? ((r.j && r.j.data) || [])[0] || {} : { error: (r.j && r.j.error && r.j.error.message) || 'meta' };
+    }
+    res.status(200).json(await seal({ what: 'vidstats', answer })); return;
+  }
   if (q.what === 'acct') {
     const ads = require('./_lib/meta-ads'), conn = await require('./_lib/facebook').loadConnection(require('./_lib/store').readJSON);
     const r = await ads.call('GET', '/act_4502494523405059', conn.userToken, { fields: 'account_status,disable_reason,spend_cap,amount_spent,balance,currency,is_prepay_account,funding_source_details,min_daily_budget' });
