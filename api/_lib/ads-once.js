@@ -2495,8 +2495,19 @@ const FDS_TOP10_STOP = { id: 'meta-fds-top10-stop-2026-12-23', act: 'act_4502494
   { campaignId: '120252417536420103', name: 'C360 · TM · față sărbători · specialista · 11.12', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
   { campaignId: '120252417550710103', name: 'C360 · AR · față sărbători · specialista · 11.12', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
 ] };
+// 11.12, George: „reclamele merg groaznic.” Se opresc cele care au cheltuit fără niciun lead; rămân cele cu leaduri sau programări.
+const TOP10_CUT_1112 = { id: 'meta-top10-cut-2026-12-11', act: 'act_4502494523405059', why: 'fără niciun lead în prima zi (11.12)', actions: [
+  { campaignId: '120252417530620103', name: 'C360 · TM · burtică · specialista · Timișoara · 11.12', status: 'PAUSED', why: 'cheltuială fără niciun lead' },
+  { campaignId: '120252417533380103', name: 'C360 · TM · burtică · specialista · câteva locuri · 11.12', status: 'PAUSED', why: 'cheltuială fără niciun lead' },
+  { campaignId: '120252417520000103', name: 'C360 · TM · gușă · tableta caz 02 · o lună · 11.12', status: 'PAUSED', why: 'cheltuială fără niciun lead' },
+  { campaignId: '120252417550710103', name: 'C360 · AR · față sărbători · specialista · 11.12', status: 'PAUSED', why: 'cheltuială fără niciun lead' },
+  { campaignId: '120252417526500103', name: 'C360 · TM · gușă · specialista · uite · 11.12', status: 'PAUSED', why: 'cheltuială fără niciun lead' },
+  { campaignId: '120252417523810103', name: 'C360 · TM · gușă · tableta caz 02 · fără ace · 11.12', status: 'PAUSED', why: 'cheltuială fără niciun lead' },
+  { campaignId: '120252399739430103', name: 'C360 · TM · gușă · tableta · video 10.12', status: 'PAUSED', why: 'cheltuială fără niciun lead' },
+  { campaignId: '120252399750740103', name: 'C360 · TM · burtică · specialista · video 10.12', status: 'PAUSED', why: 'cheltuială fără niciun lead' },
+] };
 const JOBS = [
-  GADS_LOCAL_BRAND_1112,
+  TOP10_CUT_1112,
   FDS_TOP10_STOP,
   TOP10_1112,
   AR_DOARE_OFF_1112,
