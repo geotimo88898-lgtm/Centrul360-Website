@@ -2538,7 +2538,25 @@ const PORTO2_1112 = { id: 'leads-portofoliu2-2026-12-11', why: 'George 11.12: po
 const FDS_PORTO_STOP = { id: 'meta-fds-porto-stop-2026-12-23', act: 'act_4502494523405059', notBefore: '2026-12-23T21:59:00Z', why: 'Fața de sărbători se termină după 23.12 (portofoliu)', actions: [
   { campaignId: '120252428430370103', name: 'C360 · TM · față sărbători · aceeași clientă · 11.12', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
 ] };
+// 11.12 ~18:20: în locul TM „vorbesc direct” (fără niciun click), cele două începuturi care au vândut pe 11.12 puse împreună:
+// „Dacă ești din Timișoara și te deranjează bărbia dublă…” + „Asta e aceeași clientă” (cazul 03, nou)
+const PORTO3_1112 = { id: 'leads-portofoliu3-2026-12-11', why: 'George 11.12: portofoliu din filmări, cele două începuturi care vând puse împreună', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    Object.assign(vCamp50('C360 · TM · gușă · specialista · Timișoara + aceeași clientă · 11.12', 'Timișoara', FORM_SG_TM.id, 'vtop-r27-timisoara-aceeasi-gusa-tm',
+      'TIMIȘOARA! 📍 Te deranjează bărbia dublă? Asta e aceeași clientă: aici e înainte și aici e după. Rezultat real, de la noi din clinică.\n\n✅ O ședință de 30 de minute, stai întinsă\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['TE DERANJEAZĂ BĂRBIA DUBLĂ? 👉', 'REZULTAT REAL, DE LA NOI DIN CLINICĂ 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨'], '190 lei în loc de 290'), { radiusKm: 15 }),
+  ] } };
+// cele cu bărbia dublă care au adus programări pe 11.12: +20%; TM „vorbesc direct”, fără niciun click, se oprește
+const PORTO_BUDGET2_1112 = { id: 'meta-portofoliu-buget2-2026-12-11', act: 'act_4502494523405059', why: 'banii pe bărbia dublă cu specialista (11.12)', actions: [
+  { campaignId: '120252417528630103', name: 'C360 · TM · gușă · specialista · aceeași clientă · 11.12', daily: 60, why: 'aduce programări' },
+  { campaignId: '120252417540720103', name: 'C360 · AR · gușă · specialista · Arad · 11.12', daily: 60, why: 'aduce programări' },
+  { campaignId: '120252428407070103', name: 'C360 · AR · gușă · specialista · vorbesc direct · 11.12', daily: 60, why: 'aduce programări' },
+  { campaignId: '120252428404170103', name: 'C360 · TM · gușă · specialista · vorbesc direct · 11.12', status: 'PAUSED', why: 'fără niciun click' },
+] };
 const JOBS = [
+  PORTO3_1112,
+  PORTO_BUDGET2_1112,
   FDS_PORTO_STOP,
   PORTO2_1112,
   PORTO_1112,
