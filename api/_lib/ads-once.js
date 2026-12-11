@@ -2568,7 +2568,14 @@ const ALL_OFF_1112 = { id: 'meta-all-off-2026-12-11', act: 'act_4502494523405059
   { campaignId: '120252400607140103', name: 'C360 · TM · gușă · tableta · site · 10.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
   { campaignId: '120252390389960103', name: 'C360 · TM · burtică · polaroid · 9.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
 ] };
+// the same stop through the 5-minute clock (a site job with nothing to make pauses its pauseAfter at once),
+// so the ads go off within minutes instead of at the next hourly clock
+const ALL_OFF_NOW_1112 = { id: 'meta-all-off-now-2026-12-11', why: 'George 11.12: toate reclamele oprite pe weekend', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [],
+  pauseAfter: ALL_OFF_1112.actions.map((a) => ({ campaignId: a.campaignId, name: a.name, why: a.why })),
+} };
 const JOBS = [
+  ALL_OFF_NOW_1112,
   ALL_OFF_1112,
   PORTO3_1112,
   PORTO_BUDGET2_1112,
