@@ -2554,7 +2554,22 @@ const PORTO_BUDGET2_1112 = { id: 'meta-portofoliu-buget2-2026-12-11', act: 'act_
   { campaignId: '120252428407070103', name: 'C360 · AR · gușă · specialista · vorbesc direct · 11.12', daily: 60, why: 'aduce programări' },
   { campaignId: '120252428404170103', name: 'C360 · TM · gușă · specialista · vorbesc direct · 11.12', status: 'PAUSED', why: 'fără niciun click' },
 ] };
+// 11.12 ~20:00, George: „oprește toate reclamele, ca pe weekend nu are cine să sune; duminică după-amiază vii cu un plan clar”.
+// Toate campaniile Centrul360 active se opresc; nimic nu pornește din nou fără „da”-ul lui pe plan.
+const ALL_OFF_1112 = { id: 'meta-all-off-2026-12-11', act: 'act_4502494523405059', why: 'George 11.12: toate reclamele oprite pe weekend', actions: [
+  { campaignId: '120252432600620103', name: 'C360 · TM · gușă · specialista · Timișoara + aceeași clientă · 11.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
+  { campaignId: '120252417528630103', name: 'C360 · TM · gușă · specialista · aceeași clientă · 11.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
+  { campaignId: '120252428407070103', name: 'C360 · AR · gușă · specialista · vorbesc direct · 11.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
+  { campaignId: '120252428430370103', name: 'C360 · TM · față sărbători · aceeași clientă · 11.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
+  { campaignId: '120252417540720103', name: 'C360 · AR · gușă · specialista · Arad · 11.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
+  { campaignId: '120252417546750103', name: 'C360 · AR · gât · specialista · 11.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
+  { campaignId: '120252417536420103', name: 'C360 · TM · față sărbători · specialista · 11.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
+  { campaignId: '120252399747090103', name: 'C360 · TM · gușă · specialista · video 10.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
+  { campaignId: '120252400607140103', name: 'C360 · TM · gușă · tableta · site · 10.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
+  { campaignId: '120252390389960103', name: 'C360 · TM · burtică · polaroid · 9.12', status: 'PAUSED', why: 'oprite pe weekend (George)' },
+] };
 const JOBS = [
+  ALL_OFF_1112,
   PORTO3_1112,
   PORTO_BUDGET2_1112,
   FDS_PORTO_STOP,
