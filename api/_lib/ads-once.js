@@ -2525,7 +2525,17 @@ const PORTO_BUDGET_1112 = { id: 'meta-portofoliu-buget-2026-12-11', act: 'act_45
   { campaignId: '120252399747090103', name: 'C360 · TM · gușă · specialista · video 10.12', daily: 36, why: 'aduce programări' },
   { campaignId: '120252390396630103', name: 'C360 · AR · gât · polaroid · 9.12', status: 'PAUSED', why: 'click slab azi; în Arad intră varianta nouă' },
 ] };
+// 11.12 ~12:30: a treia din portofoliu, cele două lucruri care au adus programări pe 11.12 puse împreună:
+// începutul „Asta e aceeași clientă” (cu cazul 03, nou) și oferta „Plătești 299 lei. Primești 740 lei.”
+const PORTO2_1112 = { id: 'leads-portofoliu2-2026-12-11', why: 'George 11.12: portofoliu din filmări, recombinarea celor două care vând', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    Object.assign(vCamp50('C360 · TM · față sărbători · aceeași clientă · 11.12', 'Timișoara', FORM_SARB_TM.id, 'vtop-r26-aceeasi-sarbatori-tm',
+      'TIMIȘOARA! 📍 Asta e aceeași clientă: aici e înainte și aici e după. Rezultat real, de la noi din clinică.\n\nPlătești 299 lei și primești 3 tratamente:\n✅ Unul pentru bărbia dublă\n✅ Unul pentru ochi mai odihniți\n✅ Un masaj facial cadou\nValoare totală: 740 lei. Fără ace și fără operație.\n\n⏰ Până pe 23.12, doar câteva locuri.' + V_PHONE_TM + VID_END,
+      ['PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉', 'REZULTAT REAL, DE LA NOI DIN CLINICĂ 👉', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], SARB_FATA_D), { radiusKm: 15 }),
+  ] } };
 const JOBS = [
+  PORTO2_1112,
   PORTO_1112,
   PORTO_BUDGET_1112,
   TOP10_CUT_1112,
