@@ -2534,7 +2534,12 @@ const PORTO2_1112 = { id: 'leads-portofoliu2-2026-12-11', why: 'George 11.12: po
       'TIMIȘOARA! 📍 Asta e aceeași clientă: aici e înainte și aici e după. Rezultat real, de la noi din clinică.\n\nPlătești 299 lei și primești 3 tratamente:\n✅ Unul pentru bărbia dublă\n✅ Unul pentru ochi mai odihniți\n✅ Un masaj facial cadou\nValoare totală: 740 lei. Fără ace și fără operație.\n\n⏰ Până pe 23.12, doar câteva locuri.' + V_PHONE_TM + VID_END,
       ['PLĂTEȘTI 299 LEI. PRIMEȘTI 740 LEI 👉', 'REZULTAT REAL, DE LA NOI DIN CLINICĂ 👉', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], SARB_FATA_D), { radiusKm: 15 }),
   ] } };
+// the third holiday ad (portofoliu, 11.12) stops with the offer too, after 23.12
+const FDS_PORTO_STOP = { id: 'meta-fds-porto-stop-2026-12-23', act: 'act_4502494523405059', notBefore: '2026-12-23T21:59:00Z', why: 'Fața de sărbători se termină după 23.12 (portofoliu)', actions: [
+  { campaignId: '120252428430370103', name: 'C360 · TM · față sărbători · aceeași clientă · 11.12', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
+] };
 const JOBS = [
+  FDS_PORTO_STOP,
   PORTO2_1112,
   PORTO_1112,
   PORTO_BUDGET_1112,
