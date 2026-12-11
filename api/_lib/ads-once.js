@@ -3780,7 +3780,10 @@ async function run(opts) {
   const TA = require('./ads-transit'), transit = JOBS.some((j) => j.transit);
   const ALL = { runnable: () => true, adOk: () => true, campaignOk: () => true, open: () => false, allMade: () => true, gaveUp: () => false, media: () => ({}), fp: () => '', late: () => false };
   // (a job with notBefore waits for that moment: e.g. an offer's campaigns stopped when the offer ends)
-  const may = (d, G) => (j) => !(d.done || {})[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)) && (!only || only.has(j.id)) && (!j.transit || o.clock) && G.runnable(j);
+  // (11.12) a site job (new campaigns, a video Meta fetches and processes for a minute or more) only on the 5-minute clock
+  // (api/ads-site-tick.js, the Worker's scheduled event): an open portal's pulse runs this after its answer, with seconds
+  // to live, and was cut off mid-upload again and again, keeping the lock and the new ads from ever being made
+  const may = (d, G) => (j) => !(d.done || {})[j.id] && !(j.notBefore && Date.now() < Date.parse(j.notBefore)) && (!only || only.has(j.id)) && (!(j.transit || j.site) || o.clock) && G.runnable(j);
   // a first look, without a word or a write: most runs find nothing to do and take nothing
   const first = (await readJSON(KEY, {})) || {};
   if (!JOBS.some(may(first, transit ? await TA.gate(JOBS, first, { peek: true }) : ALL))) return { skipped: 'nothing' };
