@@ -2326,6 +2326,7 @@ const GADS_LOCAL_BRAND = brandJob('gads-local-brand-2026-12-08');
 // reîncercat o dată pe zi (contul poate fi încă în verificare la Google); campaniile rămân oprite
 const GADS_LOCAL_BRAND_0912 = brandJob('gads-local-brand-2026-12-09'); // 9.12 10:52: tot CUSTOMER_NOT_VERIFIED, scos din coadă
 const GADS_LOCAL_BRAND_1012 = brandJob('gads-local-brand-2026-12-10'); // 10.12 10:54: tot CUSTOMER_NOT_VERIFIED, scos din coadă
+const GADS_LOCAL_BRAND_1112 = brandJob('gads-local-brand-2026-12-11'); // reîncercarea zilnică (11.12)
 void GADS_LOCAL_BRAND_0912;
 // 8.12 ~20:40, George: „nu pune nimic încă… configurează reclama cât de tare poți… după ce dau eu verify la cont, să doar
 // trebuiască să dai publish”. Căutările locale oprite din nou până la verificarea contului și „da”-ul lui pe pagină; pozele se
@@ -2495,6 +2496,7 @@ const FDS_TOP10_STOP = { id: 'meta-fds-top10-stop-2026-12-23', act: 'act_4502494
   { campaignId: '120252417550710103', name: 'C360 · AR · față sărbători · specialista · 11.12', status: 'PAUSED', why: 'oferta de sărbători s-a terminat' },
 ] };
 const JOBS = [
+  GADS_LOCAL_BRAND_1112,
   FDS_TOP10_STOP,
   TOP10_1112,
   AR_DOARE_OFF_1112,
