@@ -2506,7 +2506,28 @@ const TOP10_CUT_1112 = { id: 'meta-top10-cut-2026-12-11', act: 'act_450249452340
   { campaignId: '120252399739430103', name: 'C360 · TM · gușă · tableta · video 10.12', status: 'PAUSED', why: 'cheltuială fără niciun lead' },
   { campaignId: '120252399750740103', name: 'C360 · TM · burtică · specialista · video 10.12', status: 'PAUSED', why: 'cheltuială fără niciun lead' },
 ] };
+// 11.12 ~12:10, George: „fă-ți un portofoliu de reclame active… în care să ai maximă încredere… din tot ce am filmat”.
+// Banii merg pe formatul care a adus leaduri pe 11.12 (specialista, orașul strigat, înainte/după real, prețul tăiat);
+// plus două variante noi din filmări, cu raza de 15 km (public mai larg, mai puțin văzut).
+const PORTO_1112 = { id: 'leads-portofoliu-2026-12-11', why: 'George 11.12: portofoliu din filmări, pe formatul care a adus leaduri', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    Object.assign(vCamp50('C360 · TM · gușă · specialista · vorbesc direct · 11.12', 'Timișoara', FORM_SG_TM.id, 'vtop-r07-timisoara-gusa-tm',
+      'TIMIȘOARA! 📍 Vorbesc direct cu tine, dacă te deranjează bărbia dublă.\n\n✅ O ședință de 30 de minute, stai întinsă\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n✅ Poza din video e reală: aceeași clientă, înainte și după\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_TM + VID_END,
+      ['TE DERANJEAZĂ BĂRBIA DUBLĂ? 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], '190 lei în loc de 290'), { radiusKm: 15 }),
+    Object.assign(vCamp50('C360 · AR · gușă · specialista · vorbesc direct · 11.12', 'Arad', FORM_SG_AR.id, 'vtop-r11-arad-gusa-ar',
+      'ARAD! 📍 Vorbesc direct cu tine, dacă te deranjează bărbia dublă.\n\n✅ O ședință de 30 de minute, stai întinsă\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n✅ Poza din video e reală: aceeași clientă, înainte și după\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + V_PHONE_AR + VID_END,
+      ['TE DERANJEAZĂ BĂRBIA DUBLĂ? 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN ARAD 👉'], '190 lei în loc de 290'), { radiusKm: 15 }),
+  ] } };
+// cele care au adus programări pe 11.12 primesc puțin mai mult (cel mult +20%); poza veche din Arad, slabă azi, face loc celei noi
+const PORTO_BUDGET_1112 = { id: 'meta-portofoliu-buget-2026-12-11', act: 'act_4502494523405059', why: 'banii pe ce aduce programări (11.12)', actions: [
+  { campaignId: '120252417536420103', name: 'C360 · TM · față sărbători · specialista · 11.12', daily: 60, why: 'aduce programări' },
+  { campaignId: '120252399747090103', name: 'C360 · TM · gușă · specialista · video 10.12', daily: 36, why: 'aduce programări' },
+  { campaignId: '120252390396630103', name: 'C360 · AR · gât · polaroid · 9.12', status: 'PAUSED', why: 'click slab azi; în Arad intră varianta nouă' },
+] };
 const JOBS = [
+  PORTO_1112,
+  PORTO_BUDGET_1112,
   TOP10_CUT_1112,
   FDS_TOP10_STOP,
   TOP10_1112,
