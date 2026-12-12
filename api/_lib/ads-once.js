@@ -2621,7 +2621,15 @@ const SITE_OP_CARD_1212 = { id: 'site-op-card-2026-12-12', why: 'George 12.12: v
     soCamp('C360 · TM · Cardul de Sărbători 490 · 13.12', 'Timișoara', 20, 20, 'c360-tm-card-1312', cardAd('C360 · TM · Cardul de Sărbători 490 · 13.12', 'card-490-tm-1212.jpg', 'card-490', 'TIMIȘOARA', '4,9', '490', '1.000')),
     soCamp('C360 · AR · Cardul de Sărbători 990 · 13.12', 'Arad', 15, 30, 'c360-ar-card-1312', cardAd('C360 · AR · Cardul de Sărbători 990 · 13.12', 'card-990-ar-1212.jpg', 'card-990', 'ARAD', '5,0', '990', '2.500')),
   ] }) };
+// 12.12 ~22:55, George (after the card ads went out at 22:49): „înainte să publici, fă-mi raportul cu deciziile tale”: the three
+// card campaigns stop until he has read the report and said yes; the gușă job stays out of JOBS until then (its videos are in)
+const SITE_OP_HOLD_1212 = { id: 'site-op-hold-2026-12-12', why: 'George 12.12: întâi raportul, apoi publicarea; cardul oprit până la „da”', site: {
+  cta: 'SHOP_NOW', ages: [25, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [],
+  pauseAfter: [['120252449572170103', 'C360 · TM · Cardul de Sărbători 990 · 13.12'], ['120252449574200103', 'C360 · TM · Cardul de Sărbători 490 · 13.12'],
+    ['120252449576350103', 'C360 · AR · Cardul de Sărbători 990 · 13.12']].map(([campaignId, name]) => ({ campaignId, name, why: 'întâi raportul pentru George' })),
+} };
 const JOBS = [
+  SITE_OP_HOLD_1212,
   SITE_OP_CARD_1212,
   ALL_OFF_NOW_1112,
   ALL_OFF_1112,
