@@ -2574,7 +2574,55 @@ const ALL_OFF_NOW_1112 = { id: 'meta-all-off-now-2026-12-11', why: 'George 11.12
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [],
   pauseAfter: ALL_OFF_1112.actions.map((a) => ({ campaignId: a.campaignId, name: a.name, why: a.why })),
 } };
+// 12.12 ~22:15, George: „trecem pe operațiunea vânzări pe website… să generăm o groază de vânzări pe website… direct cu plata
+// upfront… bugetul nu e neapărat atât de strict… cel mai important este să aducă vânzări”. Wave 1, only what the site already
+// sells: HIFU gușă (190 lei, online 171) and the Card de Sărbători (until 24.12). Purchase on the pixel (the payment goes back
+// to Meta from the server), published directly (his word, 10.12); one campaign, one ad. The videos that brought bookings on
+// 11.12, with the site's ending (F2) and the real online price on the last card. Warm: aud-warm-2026-11-30 (a form opened in
+// 90 days, the Page and Instagram in 365, the site in 60).
+const SO_PX = { pixelId: '2276074362800484', goal: 'purchase', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], urlTags: 'c360_ad={{ad.id}}' };
+const soCamp = (name, city, km, budget, utm, ad, extra) => Object.assign({ name, adsetName: name, utm, city, radiusKm: km, budget, ads: [ad] }, extra || {});
+const soGusa = (up, city, rating, lead) => up + '! 📍 ' + lead + '\n\n✅ O ședință de 30 de minute, stai întinsă\n✅ Fără ace și fără operație\n' +
+  '✅ Te întorci la treabă în aceeași zi\n⭐ ' + rating + ' pe Google\n\n190 lei în loc de 290, iar dacă plătești online, încă -10%: 171 lei.\n\n' +
+  '👉 Apasă pe „Rezervă”, alege-ți ziua și ora la clinica din ' + city + ' și plătește cu cardul. Primești confirmarea pe WhatsApp.\n\n' +
+  'Rezultatele diferă de la o persoană la alta.';
+const SO_GH = ['BĂRBIA DUBLĂ: 171 LEI ONLINE 👉', 'FĂRĂ ACE, FĂRĂ OPERAȚIE ✅', 'ÎȚI ALEGI ZIUA ȘI ORA PE SITE 👉'];
+const SO_GD = '190 lei, online 171 lei';
+const SO_TM = 'tratament-hifu?zona=gusa&oras=timisoara', SO_AR = 'tratament-hifu?zona=gusa&oras=arad';
+const L_S27 = 'Te deranjează bărbia dublă? Asta e aceeași clientă: aici e înainte și aici e după. Rezultat real, de la noi din clinică.';
+const L_S05 = 'Asta e aceeași clientă, înainte și după, pentru bărbia dublă. Rezultat real, de la noi din clinică.';
+const L_S10 = 'Te deranjează bărbia dublă? Uite rezultatul real al unei cliente de-a noastre, înainte și după.';
+const L_S11 = 'Bărbia dublă se poate rezolva fără ace și fără operație. Uite rezultatul real al unei cliente de-a noastre.';
+const SITE_OP_GUSA_1212 = { id: 'site-op-gusa-2026-12-12', why: 'George 12.12: vânzări pe site, valul 1: bărbia dublă 190 (online 171), video-urile care au adus programări, cu finalul pentru site', site: Object.assign({ cta: 'BOOK_NOW' }, SO_PX, {
+  campaigns: [
+    soCamp('C360 · TM · gușă · site · Timișoara + aceeași clientă · 13.12', 'Timișoara', 20, 50, 'c360-tm-gusa-site-1312',
+      vslAd('C360 · TM · gușă · site · Timișoara + aceeași clientă · 13.12', 'vsite-s27-gusa-tm', SO_TM, 's27-site', soGusa('TIMIȘOARA', 'Timișoara', '4,9', L_S27), SO_GH, SO_GD)),
+    soCamp('C360 · TM · gușă · site · aceeași clientă · 13.12', 'Timișoara', 20, 40, 'c360-tm-gusa-site-1312',
+      vslAd('C360 · TM · gușă · site · aceeași clientă · 13.12', 'vsite-s05-gusa-tm', SO_TM, 's05-site', soGusa('TIMIȘOARA', 'Timișoara', '4,9', L_S05), SO_GH, SO_GD)),
+    soCamp('C360 · AR · gușă · site · Dacă ești din Arad · 13.12', 'Arad', 15, 40, 'c360-ar-gusa-site-1312',
+      vslAd('C360 · AR · gușă · site · Dacă ești din Arad · 13.12', 'vsite-s10-gusa-ar', SO_AR, 's10-site', soGusa('ARAD', 'Arad', '5,0', L_S10), SO_GH, SO_GD)),
+    soCamp('C360 · TM · gușă · site · cald · 13.12', 'Timișoara', 20, 30, 'c360-tm-gusa-cald-1312',
+      vslAd('C360 · TM · gușă · site · cald · 13.12', 'vsite-s27-gusa-tm', SO_TM, 's27-cald', soGusa('TIMIȘOARA', 'Timișoara', '4,9', L_S27), SO_GH, SO_GD), { audJob: 'aud-warm-2026-11-30' }),
+    soCamp('C360 · AR · gușă · site · cald · 13.12', 'Arad', 15, 20, 'c360-ar-gusa-cald-1312',
+      vslAd('C360 · AR · gușă · site · cald · 13.12', 'vsite-s11-gusa-ar', SO_AR, 's11-cald', soGusa('ARAD', 'Arad', '5,0', L_S11), SO_GH, SO_GD), { audJob: 'aud-warm-2026-11-30' }),
+  ] }) };
+// the card: what she pays first, then what she gets (George 21.11); its own page; the clinic's own rating on the picture
+const soCard = (up, rating, pay, get) => up + '! 🎁 Un cadou de Crăciun pe care chiar îl folosește.\n\nPlătești ' + pay + ' lei. Primești ' + get +
+  ' lei în tratamente la Centrul360.\n\n✅ Pentru orice tratament din clinică\n✅ Pentru tine sau cadou, cu numele ei pe card\n✅ Valabil până pe 30.06.2027\n' +
+  '🎁 La plata online: o ședință de BioLifting cadou și acces în Clubul 360\n⭐ ' + rating + ' pe Google\n\n⏰ Se vinde doar până pe 24 decembrie.\n\n' +
+  '👉 Apasă pe „Cumpără acum”, alege cardul și plătește online. Cardul vine pe WhatsApp.';
+const cardAd = (name, img, utmContent, up, rating, pay, get) => ({ name, image: img, path: 'card-sarbatori', utmContent, text: soCard(up, rating, pay, get),
+  headlines: ['PLĂTEȘTI ' + pay + ' LEI. PRIMEȘTI ' + get + ' LEI 🎁', 'CADOUL DE CRĂCIUN, PÂNĂ PE 24.12 ⏰', 'PENTRU ORICE TRATAMENT DIN CLINICĂ 👉'],
+  description: 'Plătești ' + pay + ' lei, primești ' + get + ' lei' });
+const SITE_OP_CARD_1212 = { id: 'site-op-card-2026-12-12', why: 'George 12.12: vânzări pe site, valul 1: Cardul de Sărbători (până pe 24.12), cadou de Crăciun', site: Object.assign({ cta: 'SHOP_NOW' }, SO_PX, {
+  ages: [25, 64],
+  campaigns: [
+    soCamp('C360 · TM · Cardul de Sărbători 990 · 13.12', 'Timișoara', 20, 40, 'c360-tm-card-1312', cardAd('C360 · TM · Cardul de Sărbători 990 · 13.12', 'card-990-tm-1212.jpg', 'card-990', 'TIMIȘOARA', '4,9', '990', '2.500')),
+    soCamp('C360 · TM · Cardul de Sărbători 490 · 13.12', 'Timișoara', 20, 20, 'c360-tm-card-1312', cardAd('C360 · TM · Cardul de Sărbători 490 · 13.12', 'card-490-tm-1212.jpg', 'card-490', 'TIMIȘOARA', '4,9', '490', '1.000')),
+    soCamp('C360 · AR · Cardul de Sărbători 990 · 13.12', 'Arad', 15, 30, 'c360-ar-card-1312', cardAd('C360 · AR · Cardul de Sărbători 990 · 13.12', 'card-990-ar-1212.jpg', 'card-990', 'ARAD', '5,0', '990', '2.500')),
+  ] }) };
 const JOBS = [
+  SITE_OP_CARD_1212,
   ALL_OFF_NOW_1112,
   ALL_OFF_1112,
   PORTO3_1112,

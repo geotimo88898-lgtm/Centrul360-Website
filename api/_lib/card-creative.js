@@ -72,7 +72,8 @@ function svgOf(o) {
   const bfLine = bf ? 'la plata online · ' + String(bf.until || 'până vineri 27.11') : '';
 
   // the rating: its size as the ad's (265 px wide), the G before it
-  const RATING = '5,0 · 300+ recenzii Google';
+  // (12.12) o.rating: the clinic's own rating for an ad of one city (Timișoara 4,9, Arad 5,0); without it the line as before
+  const RATING = String((o && o.rating) || '5,0 · 300+ recenzii Google');
   const gs = fit(RATING, 'i600', 24, 268, 0), gw = widthOf(RATING, 'i600', gs, 0);
 
   // the pill: the number in its circle, the words, the bar (what is left of the wave of 4)
