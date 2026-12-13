@@ -64,6 +64,18 @@ function metaError(j, step) {
   return (step ? step + ': ' : '') + msg;
 }
 
+// (12.12, George: „ai grijă ce bifezi la Meta, sunt foarte multe sugestii care nu sunt bune”): every Advantage+ creative
+// extra off, so the ad shows exactly what we made: no texts, crops, filters, overlays, stickers, summaries, comments, links,
+// translations or music of Meta's own; the titles we give stay (asset_feed_spec), and no other brands' ads next to ours
+// (multi-advertiser). The names are the creative features spec's (Marketing API, read 12.12). Meta refusing the list: a
+// shorter one, then none, and the ad's note says so (newCreative in publish).
+const DOF_OFF = (keys) => ({ creative_features_spec: Object.fromEntries(keys.map((k) => [k, { enroll_status: 'OPT_OUT' }])) });
+const DOF_FULL = DOF_OFF(['adapt_to_placement', 'add_text_overlay', 'creative_stickers', 'description_automation', 'image_animation',
+  'image_background_gen', 'image_templates', 'image_touchups', 'inline_comment', 'media_type_automation', 'reveal_details_over_time',
+  'text_optimizations', 'text_translation', 'translate_voiceover', 'site_extensions', 'show_summary', 'profile_card', 'music_generation',
+  'video_highlights', 'video_to_image', 'generate_cta', 'replace_media_text', 'text_overlay_translation', 'multi_photo_to_video',
+  'biz_ai', 'profile_extension', 'local_store_extension', 'ads_with_benefits', 'product_extensions']);
+const DOF_MIN = DOF_OFF(['inline_comment', 'description_automation', 'adapt_to_placement', 'image_touchups', 'text_optimizations']);
 async function call(method, path, token, params) {
   const url = /^https:/.test(path) ? path : ADS_GRAPH + path;
   const opts = { method };
@@ -386,6 +398,19 @@ async function publish(conn, image, s) {
     // a link that names its own UTM tags (23.11: utm_source=facebook on the site ads) keeps them, without Meta's second set
     const tags = s.link && s.urlTags ? { url_tags: s.urlTags } : s.link && !/[?&]utm_source=/.test(s.link) ? { url_tags: 'utm_source=meta&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}' } : {};
     let creative = null, textNote = '';
+    const dofNotes = [];
+    const newCreative = async (body) => {
+      let last = null, prevErr = null;
+      for (const [extra, note] of [[{ degrees_of_freedom_spec: DOF_FULL, contextual_multi_ads: { enroll_status: 'OPT_OUT' } }, ''],
+        [{ degrees_of_freedom_spec: DOF_FULL }, 'Meta n-a primit oprirea reclamelor cu alte firme alături'],
+        [{ degrees_of_freedom_spec: DOF_MIN }, 'Meta a primit doar o parte din extra-urile oprite'],
+        [{}, 'Meta n-a primit extra-urile oprite']]) {
+        last = await call('POST', '/' + act + '/adcreatives', tok, Object.assign({}, body, extra));
+        if (last.ok) { if (note) dofNotes.push(note + ' (' + metaError(prevErr, '') + ')'); return last; }
+        prevErr = last.j;
+      }
+      return last;
+    };
     // the 4:5 in the feeds, the 9:16 in stories and reels: one text, one title, the same link (labels name each piece for the rules)
     if (storyHash && s.link) {
       const L = (n) => [{ name: n }], lab = (n) => ({ name: n });
@@ -407,25 +432,26 @@ async function publish(conn, image, s) {
       if (!afs.titles.length) afs.titles = [{ text: '', adlabels: L('c360_title') }];
       if (s.description) afs.descriptions = [{ text: s.description, adlabels: L('c360_desc') }];
       const os2 = { page_id: conn.pageId }; if (spec.instagram_user_id) os2.instagram_user_id = spec.instagram_user_id;
-      creative = await call('POST', '/' + act + '/adcreatives', tok, Object.assign({ name: s.adName, object_story_spec: os2, asset_feed_spec: afs }, tags));
+      creative = await newCreative(Object.assign({ name: s.adName, object_story_spec: os2, asset_feed_spec: afs }, tags));
       // several titles refused with the two pictures: the first title alone, the story kept, and said so
       if (!creative.ok && afs.titles.length > 1) {
         const why = metaError(creative.j, '');
-        creative = await call('POST', '/' + act + '/adcreatives', tok, Object.assign({ name: s.adName, object_story_spec: os2, asset_feed_spec: Object.assign({}, afs, { titles: afs.titles.slice(0, 1) }) }, tags));
+        creative = await newCreative(Object.assign({ name: s.adName, object_story_spec: os2, asset_feed_spec: Object.assign({}, afs, { titles: afs.titles.slice(0, 1) }) }, tags));
         if (creative.ok) textNote = 'Meta n-a primit mai multe titluri cu varianta de story (' + why + '), reclama are primul titlu.';
       }
       // refused: the ad goes with the 4:5 alone, and says so
       if (!creative.ok) { textNote = 'Meta n-a primit varianta de story (' + metaError(creative.j, '') + '), reclama are doar 4:5.'; creative = null; }
     }
-    if (!creative) creative = await call('POST', '/' + act + '/adcreatives', tok, Object.assign({ name: s.adName, object_story_spec: spec }, tags, feed ? { asset_feed_spec: feed } : {}));
+    if (!creative) creative = await newCreative(Object.assign({ name: s.adName, object_story_spec: spec }, tags, feed ? { asset_feed_spec: feed } : {}));
     // Meta refusing the second text: the ad goes with the first one, and says so
     if (!creative.ok && feed) {
       const why = metaError(creative.j, '');
-      creative = await call('POST', '/' + act + '/adcreatives', tok, Object.assign({ name: s.adName, object_story_spec: spec }, tags));
+      creative = await newCreative(Object.assign({ name: s.adName, object_story_spec: spec }, tags));
       if (creative.ok) textNote = (textNote ? textNote + ' ' : '') + 'Meta n-a primit al doilea text / titlu (' + why + '), reclama are doar primul.';
     }
     if (!creative.ok) { await undo(); return { error: metaError(creative.j, 'Reclama (textele și imaginea)') }; }
     made.push(creative.j.id);
+    if (dofNotes.length) textNote = (textNote ? textNote + ' ' : '') + dofNotes[dofNotes.length - 1] + '.';
 
     // in a new campaign the ad goes on with it; in an existing ad set it follows the choice
     const adBody = { name: s.adName, adset_id: adsetId, creative: { creative_id: creative.j.id }, status: s.paused || (s.adsetId && !s.startNow) ? 'PAUSED' : 'ACTIVE' };

@@ -2595,16 +2595,18 @@ const L_S10 = 'Te deranjează bărbia dublă? Uite rezultatul real al unei clien
 const L_S11 = 'Bărbia dublă se poate rezolva fără ace și fără operație. Uite rezultatul real al unei cliente de-a noastre.';
 const SITE_OP_GUSA_1212 = { id: 'site-op-gusa-2026-12-12', why: 'George 12.12: vânzări pe site, valul 1: bărbia dublă 190 (online 171), video-urile care au adus programări, cu finalul pentru site', site: Object.assign({ cta: 'BOOK_NOW' }, SO_PX, {
   campaigns: [
-    soCamp('C360 · TM · gușă · site · Timișoara + aceeași clientă · 13.12', 'Timișoara', 20, 50, 'c360-tm-gusa-site-1312',
+    soCamp('C360 · TM · gușă · site · Timișoara + aceeași clientă · 13.12', 'Timișoara', 20, 60, 'c360-tm-gusa-site-1312',
       vslAd('C360 · TM · gușă · site · Timișoara + aceeași clientă · 13.12', 'vsite-s27-gusa-tm', SO_TM, 's27-site', soGusa('TIMIȘOARA', 'Timișoara', '4,9', L_S27), SO_GH, SO_GD)),
-    soCamp('C360 · TM · gușă · site · aceeași clientă · 13.12', 'Timișoara', 20, 40, 'c360-tm-gusa-site-1312',
+    soCamp('C360 · TM · gușă · site · aceeași clientă · 13.12', 'Timișoara', 20, 50, 'c360-tm-gusa-site-1312',
       vslAd('C360 · TM · gușă · site · aceeași clientă · 13.12', 'vsite-s05-gusa-tm', SO_TM, 's05-site', soGusa('TIMIȘOARA', 'Timișoara', '4,9', L_S05), SO_GH, SO_GD)),
-    soCamp('C360 · AR · gușă · site · Dacă ești din Arad · 13.12', 'Arad', 15, 40, 'c360-ar-gusa-site-1312',
+    soCamp('C360 · AR · gușă · site · Dacă ești din Arad · 13.12', 'Arad', 15, 50, 'c360-ar-gusa-site-1312',
       vslAd('C360 · AR · gușă · site · Dacă ești din Arad · 13.12', 'vsite-s10-gusa-ar', SO_AR, 's10-site', soGusa('ARAD', 'Arad', '5,0', L_S10), SO_GH, SO_GD)),
-    soCamp('C360 · TM · gușă · site · cald · 13.12', 'Timișoara', 20, 30, 'c360-tm-gusa-cald-1312',
+    soCamp('C360 · TM · gușă · site · cald · 13.12', 'Timișoara', 20, 40, 'c360-tm-gusa-cald-1312',
       vslAd('C360 · TM · gușă · site · cald · 13.12', 'vsite-s27-gusa-tm', SO_TM, 's27-cald', soGusa('TIMIȘOARA', 'Timișoara', '4,9', L_S27), SO_GH, SO_GD), { audJob: 'aud-warm-2026-11-30' }),
-    soCamp('C360 · AR · gușă · site · cald · 13.12', 'Arad', 15, 20, 'c360-ar-gusa-cald-1312',
+    soCamp('C360 · AR · gușă · site · cald · 13.12', 'Arad', 15, 30, 'c360-ar-gusa-cald-1312',
       vslAd('C360 · AR · gușă · site · cald · 13.12', 'vsite-s11-gusa-ar', SO_AR, 's11-cald', soGusa('ARAD', 'Arad', '5,0', L_S11), SO_GH, SO_GD), { audJob: 'aud-warm-2026-11-30' }),
+    soCamp('C360 · TM · gușă · site · tableta · 13.12', 'Timișoara', 20, 40, 'c360-tm-gusa-site-1312',
+      vslAd('C360 · TM · gușă · site · tableta · 13.12', 'vid1012-site-tableta-gusa-tm', SO_TM, 'tableta-site-1312', soGusa('TIMIȘOARA', 'Timișoara', '4,9', 'Cum să ai așa rezultat după o singură ședință? În video, pe tabletă: aceeași clientă, înainte și la o lună după, la noi în clinică.'), SO_GH, SO_GD)),
   ] }) };
 // the card: what she pays first, then what she gets (George 21.11); its own page; the clinic's own rating on the picture
 const soCard = (up, rating, pay, get) => up + '! 🎁 Un cadou de Crăciun pe care chiar îl folosește.\n\nPlătești ' + pay + ' lei. Primești ' + get +
@@ -2623,18 +2625,21 @@ const SITE_OP_CARD_1212 = { id: 'site-op-card-2026-12-12', why: 'George 12.12: v
   ] }) };
 // 12.12 ~23:30, George: „prelungește reducerile până marți” (the site's -50% until Tuesday 15.12 23:59): the belly on the site too,
 // HIFU abdomen inferior 397 lei in place of 620 (online 357), its price only while the reductions last, so it stops with them
-// (a job with notBefore and its ids, once they exist). Not in JOBS until George's yes on the report.
+// (a job with notBefore and its ids, once they exist). 13.12 ~00:30, George: „cardul… nu o să-l postăm, ne bazăm strict pe
+// UGC… configurează acum și hai să explodăm”: both jobs in JOBS, the card stays off.
 const soBurtica = (up, city, rating) => up + '! 📍 Ai burtică și nu vrei sală sau diete stricte? Uite rezultatul real al unei cliente de-a noastre, înainte și după.\n\n' +
   '✅ Ultrasunete pe abdomen: stai întinsă, apoi îți vezi de treabă\n✅ Fără ace și fără operație\n✅ Se vede de la prima ședință, cel mai bine după 4-6 săptămâni\n' +
   '⭐ ' + rating + ' pe Google\n\n397 lei în loc de 620, iar dacă plătești online, încă -10%: 357 lei. Reducerile țin până marți 15.12 inclusiv.\n\n' +
   '👉 Apasă pe „Rezervă”, alege-ți ziua și ora la clinica din ' + city + ' și plătește cu cardul. Primești confirmarea pe WhatsApp.\n\nRezultatele diferă de la o persoană la alta.';
-const SO_BH = ['BURTICĂ: 357 LEI ONLINE 👉', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE ✅', 'ÎȚI ALEGI ZIUA ȘI ORA PE SITE 👉'];
+const SO_BH = ['BURTICĂ: 357 LEI ONLINE 👉', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE ✅', 'REDUCEREA ȚINE PÂNĂ MARȚI ⏰'];
 const SITE_OP_BURTICA_1212 = { id: 'site-op-burtica-2026-12-12', why: 'George 12.12: vânzări pe site, burtica 397 (online 357) cât țin reducerile, până marți', site: Object.assign({ cta: 'BOOK_NOW' }, SO_PX, {
   campaigns: [
-    soCamp('C360 · TM · burtică · site · 13.12', 'Timișoara', 20, 40, 'c360-tm-burtica-site-1312',
+    soCamp('C360 · TM · burtică · site · 13.12', 'Timișoara', 20, 50, 'c360-tm-burtica-site-1312',
       vslAd('C360 · TM · burtică · site · 13.12', 'vsite-b22-burtica-tm', 'tratament-hifu-corp?zona=abdomen-inferior&oras=timisoara', 'b22-site', soBurtica('TIMIȘOARA', 'Timișoara', '4,9'), SO_BH, '397 lei, online 357 lei')),
-    soCamp('C360 · AR · burtică · site · 13.12', 'Arad', 15, 30, 'c360-ar-burtica-site-1312',
+    soCamp('C360 · AR · burtică · site · 13.12', 'Arad', 15, 40, 'c360-ar-burtica-site-1312',
       vslAd('C360 · AR · burtică · site · 13.12', 'vsite-b24-burtica-ar', 'tratament-hifu-corp?zona=abdomen-inferior&oras=arad', 'b24-site', soBurtica('ARAD', 'Arad', '5,0'), SO_BH, '397 lei, online 357 lei')),
+    soCamp('C360 · TM · burtică · site · tableta · 13.12', 'Timișoara', 20, 40, 'c360-tm-burtica-site-1312',
+      vslAd('C360 · TM · burtică · site · tableta · 13.12', 'vsite-b20-burtica-tm', 'tratament-hifu-corp?zona=abdomen-inferior&oras=timisoara', 'b20-site', soBurtica('TIMIȘOARA', 'Timișoara', '4,9'), SO_BH, '397 lei, online 357 lei')),
   ] }) };
 // 12.12 ~22:55, George (after the card ads went out at 22:49): „înainte să publici, fă-mi raportul cu deciziile tale”: the three
 // card campaigns stop until he has read the report and said yes; the gușă job stays out of JOBS until then (its videos are in)
@@ -2644,6 +2649,8 @@ const SITE_OP_HOLD_1212 = { id: 'site-op-hold-2026-12-12', why: 'George 12.12: �
     ['120252449576350103', 'C360 · AR · Cardul de Sărbători 990 · 13.12']].map(([campaignId, name]) => ({ campaignId, name, why: 'întâi raportul pentru George' })),
 } };
 const JOBS = [
+  SITE_OP_GUSA_1212,
+  SITE_OP_BURTICA_1212,
   SITE_OP_HOLD_1212,
   SITE_OP_CARD_1212,
   ALL_OFF_NOW_1112,
