@@ -2648,7 +2648,14 @@ const SITE_OP_HOLD_1212 = { id: 'site-op-hold-2026-12-12', why: 'George 12.12: �
   pauseAfter: [['120252449572170103', 'C360 · TM · Cardul de Sărbători 990 · 13.12'], ['120252449574200103', 'C360 · TM · Cardul de Sărbători 490 · 13.12'],
     ['120252449576350103', 'C360 · AR · Cardul de Sărbători 990 · 13.12']].map(([campaignId, name]) => ({ campaignId, name, why: 'întâi raportul pentru George' })),
 } };
+// the belly's 397 lasts only as long as the site's reductions (Tuesday 15.12 23:59, shop.js BF): its three site campaigns stop
+// an hour before (actions run on the hourly clock; 21:17Z is the first run after 21:00Z, 23:17 in Romania)
+const SO_BURTICA_STOP = { id: 'site-op-burtica-stop-2026-12-15', act: 'act_4502494523405059', notBefore: '2026-12-15T21:00:00Z', why: 'burtica 397 ține doar cât reducerea de pe site (până marți 15.12)', actions: [
+  ['120252450620460103', 'C360 · TM · burtică · site · 13.12'], ['120252450622190103', 'C360 · AR · burtică · site · 13.12'],
+  ['120252450623130103', 'C360 · TM · burtică · site · tableta · 13.12'],
+].map(([campaignId, name]) => ({ campaignId, name, status: 'PAUSED', why: 'reducerea de pe site s-a terminat' })) };
 const JOBS = [
+  SO_BURTICA_STOP,
   SITE_OP_GUSA_1212,
   SITE_OP_BURTICA_1212,
   SITE_OP_HOLD_1212,
