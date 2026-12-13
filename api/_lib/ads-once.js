@@ -2764,7 +2764,13 @@ const SITE_CLIENTE_1312 = { id: 'site-cliente-2026-12-13', why: 'George 13.12: m
     soCamp('C360 · TM · burtică · site · cald · 13.12', 'Timișoara', 20, 40, 'c360-tm-burtica-cald-1312',
       Object.assign({}, SITE_OP_BURTICA_1212.site.campaigns[2].ads[0], { name: 'C360 · TM · burtică · site · cald · 13.12', utmContent: 'b20-cald' }), { audJob: 'aud-warm-2026-11-30' }),
   ] }) };
+// 13.12 ~17:00, George: „am nevoie de vânzări pe bandă rulantă”: AR gușă site cald, the one that sold (342 lei at 19 lei spent),
+// a second step today (+40% at 13:49 already), while the site's reductions last (Tuesday 23:59)
+const SITE_AR_CALD_UP2_1312 = { id: 'site-ar-cald-up2-2026-12-13', act: 'act_4502494523405059', why: 'AR gușă site cald a vândut: 42 → 60 lei/zi cât ține reducerea', actions: [
+  { campaignId: '120252450618270103', name: 'C360 · AR · gușă · site · cald · 13.12', daily: 60, why: 'o plată de 342 lei la 19 lei cheltuiți' },
+] };
 const JOBS = [
+  SITE_AR_CALD_UP2_1312,
   FORM_L_G_TM,
   FORM_L_G_AR,
   FORM_L_B_TM,
