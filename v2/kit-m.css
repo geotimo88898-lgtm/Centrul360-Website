@@ -43,9 +43,7 @@
   /* the bottom bar: solid; out of the way while the cookie question is open; the footer clear of it */
   .dock{ background:#fff; -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:0 0 0 1px var(--line2) inset, 0 12px 30px -14px rgba(11,40,38,.4); }
   body.ck-open .dock{ transform:translateY(170%) !important; }
-  .ck{ bottom:calc(10px + env(safe-area-inset-bottom)); flex-wrap:nowrap; gap:8px; padding:10px 10px 10px 14px; font-size:12.5px; line-height:1.35; border-radius:18px; }
-  .ck p{ flex:1 1 auto; flex-basis:auto; padding:0; }
-  .ck button{ flex:none; height:36px; padding:0 13px; font-size:13px; }
+  .ck{ padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
   footer{ padding-bottom:110px; }
   /* the menu: a solid sheet, nothing of the page shows through */
   .menu{ background:#fff; -webkit-backdrop-filter:none; backdrop-filter:none; }
@@ -76,5 +74,5 @@
 /* iPhone Safari (iOS 26): the address bar floats over the bottom of the page, so the cookie bar sits above it, never under it
    (the owner, 23.11); only iOS knows -webkit-touch-callout */
 @supports (-webkit-touch-callout:none){
-  @media (max-width:920px){ .ck{ bottom:calc(74px + env(safe-area-inset-bottom)) !important; } }
+  @media (max-width:920px){ .ck{ padding-bottom:calc(74px + env(safe-area-inset-bottom)) !important; } }
 }

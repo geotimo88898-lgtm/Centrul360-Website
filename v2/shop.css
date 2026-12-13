@@ -594,7 +594,6 @@ body.pp-bar-on .sh-bar{ transform:translateY(calc(100% + 40px)); visibility:hidd
 .bfs-st > .bfc .pct{ transition:opacity .6s var(--e); }
 .bfs-st > .bfc:not(.mid) .pct{ opacity:0; }
 /* the cookie question never covers the checkout's button: above the sheet's bottom bar, and out of the way of „Adăugat în coș” */
-body.sh-lock .ck{ bottom:calc(90px + env(safe-area-inset-bottom)); }
 body:has(.sh-pop.on) .ck{ opacity:0 !important; pointer-events:none !important; }
 /* the narrowest phones (360): the cart's timer label and the sheet's bottom bar stay on one line */
 .tm.s .tm-p{ font-weight:500; }
