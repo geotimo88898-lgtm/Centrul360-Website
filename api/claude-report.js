@@ -281,7 +281,7 @@ async function creative(adId) {
   const { conn, problem } = await AM.connection();
   if (problem) return { ok: false, reason: problem };
   const tok = conn.userToken;
-  const r = await A.call('GET', '/' + adId, tok, { fields: 'name,effective_status,configured_status,ad_review_feedback,issues_info,adset{daily_budget,effective_status,targeting},campaign{name,effective_status},insights.date_preset(today){spend,impressions,clicks,actions},creative{id,video_id,image_url,thumbnail_url,body,title,object_story_spec,asset_feed_spec}' });
+  const r = await A.call('GET', '/' + adId, tok, { fields: 'name,effective_status,configured_status,ad_review_feedback,issues_info,adset{daily_budget,effective_status,targeting},campaign{name,effective_status},insights.date_preset(today){spend,impressions,clicks,actions},creative{id,video_id,image_url,thumbnail_url,body,title,object_story_spec,asset_feed_spec,degrees_of_freedom_spec,contextual_multi_ads}' });
   if (!r.ok) return { ok: false, error: (r.j && r.j.error && r.j.error.message) || 'meta' };
   const camp = String((r.j.campaign && r.j.campaign.name) || '');
   if (/^(ARANCA|BRAZI)/i.test(camp)) return { ok: false, error: 'not ours' };
@@ -297,7 +297,8 @@ async function creative(adId) {
   // a carousel's cards (6.12, the laser): each card's title, description, picture and where it leads, to check them as Meta has them
   const ld = oss.link_data || {};
   const cards = (ld.child_attachments || []).map((c) => ({ name: c.name || '', description: c.description || '', hash: c.image_hash || '', link: c.link || '', cta: (c.call_to_action || {}).type || '', form: ((c.call_to_action || {}).value || {}).lead_gen_form_id || '' }));
-  return { ok: true, name: r.j.name, campaign: camp, title: cr.title || vd.title || '', body: cr.body || vd.message || ld.message || '', image: cr.image_url || '', thumb: cr.thumbnail_url || vd.image_url || '', videos, cards,
+  // (13.12) what Meta keeps of the extras we switched off, and the titles it rotates
+  return { ok: true, dof: cr.degrees_of_freedom_spec || null, multiAds: cr.contextual_multi_ads || null, titles: ((cr.asset_feed_spec || {}).titles || []).map((x) => x.text), name: r.j.name, campaign: camp, title: cr.title || vd.title || '', body: cr.body || vd.message || ld.message || '', image: cr.image_url || '', thumb: cr.thumbnail_url || vd.image_url || '', videos, cards,
     cta: ((ld.call_to_action || {}).type) || '', form: (((ld.call_to_action || {}).value) || {}).lead_gen_form_id || '',
     // where the ad stands (6.12): Meta's status and review, the ad set's budget and audience, today's numbers
     status: r.j.effective_status || '', review: r.j.ad_review_feedback || null, issues: r.j.issues_info || null, campaignStatus: (r.j.campaign || {}).effective_status || '',
