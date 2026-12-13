@@ -495,11 +495,15 @@ async function adset(id) {
   const AM = require('./ads-manager'), A = require('./_lib/meta-ads');
   const { conn, problem } = await AM.connection();
   if (problem) return { ok: false, reason: problem };
-  const r = await A.call('GET', '/' + id, conn.userToken, { fields: 'name,campaign{name},status,effective_status,daily_budget,optimization_goal,billing_event,promoted_object,targeting,attribution_spec' });
+  // (13.12, George: „Facebook te poate prinde… dintr-o setare pe care nu ai văzut-o”): every setting that spends, campaign and ad set
+  const r = await A.call('GET', '/' + id, conn.userToken, { fields: 'name,campaign{name,objective,buying_type,bid_strategy,special_ad_categories,daily_budget,lifetime_budget,spend_cap,status,effective_status,smart_promotion_type,budget_rebalance_flag,is_skadnetwork_attribution},status,effective_status,daily_budget,lifetime_budget,optimization_goal,billing_event,bid_strategy,bid_amount,promoted_object,targeting,attribution_spec,destination_type,pacing_type,start_time,end_time,dsa_beneficiary,dsa_payor,is_dynamic_creative,multi_optimization_goal_weight,daily_min_spend_target,daily_spend_cap,frequency_control_specs' });
   if (!r.ok) return { ok: false, error: (r.j && r.j.error && r.j.error.message) || 'meta' };
   const camp = String((r.j.campaign && r.j.campaign.name) || '');
   if (!A.ours(conn, camp)) return { ok: false, error: 'not ours' };
-  return { ok: true, name: r.j.name, campaign: camp, status: r.j.status, effective: r.j.effective_status, daily: A.budLei(conn, r.j.daily_budget), goal: r.j.optimization_goal, promoted: r.j.promoted_object || null, attribution: r.j.attribution_spec || null, targeting: r.j.targeting || null };
+  const c = r.j.campaign || {};
+  return { ok: true, name: r.j.name, campaign: camp, status: r.j.status, effective: r.j.effective_status, daily: A.budLei(conn, r.j.daily_budget), goal: r.j.optimization_goal, promoted: r.j.promoted_object || null, attribution: r.j.attribution_spec || null, targeting: r.j.targeting || null,
+    set: { billing: r.j.billing_event, bid: r.j.bid_strategy || '', bidAmount: r.j.bid_amount || null, lifetime: r.j.lifetime_budget || null, dest: r.j.destination_type || '', pacing: r.j.pacing_type || null, start: r.j.start_time || '', end: r.j.end_time || '', dsa: [r.j.dsa_beneficiary || '', r.j.dsa_payor || ''], dynamic: !!r.j.is_dynamic_creative, minSpend: r.j.daily_min_spend_target || null, spendCap: r.j.daily_spend_cap || null, freq: r.j.frequency_control_specs || null },
+    camp: { objective: c.objective, buying: c.buying_type, bid: c.bid_strategy || '', special: c.special_ad_categories || [], daily: c.daily_budget ? A.budLei(conn, c.daily_budget) : null, lifetime: c.lifetime_budget || null, spendCap: c.spend_cap || null, status: c.status, effective: c.effective_status, smart: c.smart_promotion_type || '', cbo: c.budget_rebalance_flag } };
 }
 
 async function pay(days) {
