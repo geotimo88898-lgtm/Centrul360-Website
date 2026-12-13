@@ -7,8 +7,7 @@
 const { readJSON, writeJSON } = require('./store');
 const { loadConnection } = require('./facebook');
 
-const KEY = 'data/sl-pixel-once.json';
-const BUSINESS = '433095392701442';
+const KEY = 'data/sl-pixel-once-2.json';
 const NAME = 'Summitlane Kitchen';
 const GRAPH = 'https://graph.facebook.com/v25.0';
 const MAX_TRIES = 3;
@@ -35,21 +34,32 @@ async function run() {
   const conn = await loadConnection(readJSON).catch(() => null);
   const token = conn && conn.userToken, act = conn && conn.adAccountId;
   if (!token || !act) { await save({ error: 'Lipsește tokenul sau contul de reclame (Integrări → Facebook).' }); return { error: true }; }
+  // the Business that owns the connected ad account (14.12: Centrul360's own Business is not reachable with this login)
+  const own = await call('GET', '/' + act, token, { fields: 'business{id,name},owner' });
+  const business = own.ok ? String(((own.j.business || {}).id) || own.j.owner || '') : '';
+  st.business = business;
   let pixelId = st.pixelId || '';
   if (!pixelId) {
-    const owned = await call('GET', '/' + BUSINESS + '/owned_pixels', token, { fields: 'id,name', limit: '100' });
-    const same = owned.ok && (owned.j.data || []).find((p) => String(p.name || '').trim().toLowerCase() === NAME.toLowerCase());
-    if (same) pixelId = String(same.id);
+    // one with this name already in the account, else made in the account itself (it then belongs to the account's
+    // Business and is usable by it at once), else made in the Business and shared with the account
+    const have = await call('GET', '/' + act + '/adspixels', token, { fields: 'id,name', limit: '100' });
+    const same = have.ok && (have.j.data || []).find((p) => String(p.name || '').trim().toLowerCase() === NAME.toLowerCase());
+    if (same) { pixelId = String(same.id); st.shared = true; }
     else {
-      const made = await call('POST', '/' + BUSINESS + '/adspixels', token, { name: NAME });
-      if (!made.ok || !made.j.id) { await save({ error: 'Crearea pixelului: ' + short(made.j, made.status) }); return { error: true }; }
-      pixelId = String(made.j.id);
-      st.created = true;
+      const made = await call('POST', '/' + act + '/adspixels', token, { name: NAME });
+      if (made.ok && made.j.id) { pixelId = String(made.j.id); st.created = true; st.shared = true; }
+      else {
+        st.actError = short(made.j, made.status);
+        if (!business) { await save({ error: 'Crearea în cont: ' + st.actError + '; Business-ul contului nu se poate citi' }); return { error: true }; }
+        const made2 = await call('POST', '/' + business + '/adspixels', token, { name: NAME });
+        if (!made2.ok || !made2.j.id) { await save({ error: 'Crearea pixelului: cont: ' + st.actError + ' | Business: ' + short(made2.j, made2.status) }); return { error: true }; }
+        pixelId = String(made2.j.id); st.created = true;
+      }
     }
     await save({ pixelId, name: NAME, error: '' });
   }
   if (!st.shared) {
-    const sh = await call('POST', '/' + pixelId + '/shared_accounts', token, { account_id: String(act).replace(/^act_/, ''), business: BUSINESS });
+    const sh = await call('POST', '/' + pixelId + '/shared_accounts', token, { account_id: String(act).replace(/^act_/, ''), business });
     if (!sh.ok) { await save({ error: 'Partajarea cu contul de reclame: ' + short(sh.j, sh.status) }); return { error: true, pixelId }; }
     st.shared = true;
   }
