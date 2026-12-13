@@ -2689,7 +2689,15 @@ const SITE_OP_CUT_1312 = { id: 'site-op-cut-2026-12-13', why: 'George 13.12: opr
     ['120252450619380103', 'C360 · TM · gușă · site · tableta · 13.12'], ['120252450620460103', 'C360 · TM · burtică · site · 13.12'],
     ['120252450622190103', 'C360 · AR · burtică · site · 13.12']].map(([campaignId, name]) => ({ campaignId, name, why: 'nimeni n-a ajuns la plată; Meta nu vede site-ul până la noua bară de cookie-uri' })),
 } };
+// 13.12 13:41: the first site sale of the operation, 342 lei (gușă + contur, paid online), from AR gușă site cald, 12 lei spent; it had
+// been paused 12 minutes before with the ones without a step to payment. Back on at once, +40% (George 13.12: the ones that sell
+// grow without asking; a sale under 50 lei: +40% a day)
+const SITE_AR_CALD_ON_1312 = { id: 'site-ar-cald-on-2026-12-13', act: 'act_4502494523405059', why: 'AR gușă site cald: o plată de 342 lei la 12 lei cheltuiți, repornită și +40%', actions: [
+  { campaignId: '120252450618270103', name: 'C360 · AR · gușă · site · cald · 13.12', daily: 42, why: 'o plată la 12 lei cheltuiți (+40%)' },
+  { campaignId: '120252450618270103', name: 'C360 · AR · gușă · site · cald · 13.12', status: 'ACTIVE', why: 'a vândut: 342 lei' },
+] };
 const JOBS = [
+  SITE_AR_CALD_ON_1312,
   SITE_OP_CUT_1312,
   LEADS_LUNI_ON_1412,
   LEADS_LUNI_NEW_1412,
