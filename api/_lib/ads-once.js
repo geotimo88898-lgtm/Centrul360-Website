@@ -2703,7 +2703,8 @@ const SITE_AR_CALD_ON_1312 = { id: 'site-ar-cald-on-2026-12-13', act: 'act_45024
 // two of them the same („Când ai vrea să vii?” and „Și tu când ai vrea să începi?”), while their intro says two. So: a short form
 // (name and phone filled in by Facebook, one question, no e-mail, „More volume”), the Polaroids also in Stories (9:16, cheaper to
 // show), wider circles (TM 20 km, AR 15 km: women who haven't seen our ads), fewer ads with more money each. Replaces the two
-// Monday jobs of 13.12 noon (they had not run). 13.12 ~17:55, George: „ce e pe leaduri vreau să pornească azi la ora 10 seara” (22:00 RO = 20:00Z).
+// Monday jobs of 13.12 noon (they had not run). 13.12 ~17:55, George: „ce e pe leaduri vreau să pornească azi la ora 10 seara” (22:00 RO = 20:00Z);
+// ~18:25: „leadurile să rupă mâine… la 9 dimineața să avem stacked de leaduri”: 400 lei/zi instead of 340 from the start.
 const Q_LEAN = [{ type: 'PHONE' }, { type: 'FULL_NAME' },
   { type: 'CUSTOM', key: 'q_cand_vii', label: 'Când ai vrea să vii?', options: choicesO('q_cand_vii', ['Săptămâna aceasta', 'Săptămâna viitoare', 'Înainte de Crăciun', 'Doar mă informez deocamdată']) }];
 const leanForm = (id, city, from, name, offerId, headline, utm, intro) => withIntro(sarbForm(id, 'Formular scurt (nume, telefon, o întrebare), ' + city, from, name, city, offerId, Q_LEAN, headline, utm), intro);
@@ -2725,26 +2726,26 @@ const P3_TEXT = 'TIMIȘOARA! 📍 Până la sărbători poți scăpa de bărbia 
 const LEADS_PORTO_IMG_1412 = { id: 'leads-porto-img-2026-12-14', notBefore: '2026-12-13T20:00:00Z', why: 'George 13.12: portofoliul pentru leaduri sub 10 lei: Polaroid în feed și Story, formular scurt, cercuri mai largi', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story'],
   campaigns: [
-    lCamp('C360 · TM · gușă · polaroid · formular scurt · 14.12', 'Timișoara', 20, 50, FORM_L_G_TM.id,
+    lCamp('C360 · TM · gușă · polaroid · formular scurt · 14.12', 'Timișoara', 20, 70, FORM_L_G_TM.id,
       { name: 'C360 · TM · gușă · polaroid · formular scurt · 14.12', image: 'nou1412-P1.jpg', story: 'nou1412-P1-story.jpg', text: P_TEXT('TIMIȘOARA', 10),
         headlines: ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE 👉'], description: '190 lei în loc de 290' }),
-    lCamp('C360 · TM · gușă · polaroid · până la sărbători · 14.12', 'Timișoara', 20, 40, FORM_L_G_TM.id,
+    lCamp('C360 · TM · gușă · polaroid · până la sărbători · 14.12', 'Timișoara', 20, 50, FORM_L_G_TM.id,
       { name: 'C360 · TM · gușă · polaroid · până la sărbători · 14.12', image: 'nou1412-P3.jpg', story: 'nou1412-P3-story.jpg', text: P3_TEXT,
         headlines: ['PÂNĂ LA SĂRBĂTORI: SCAPĂ DE BĂRBIA DUBLĂ 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], description: '190 lei în loc de 290' }),
-    lCamp('C360 · TM · burtică · polaroid · formular scurt · 14.12', 'Timișoara', 20, 50, FORM_L_B_TM.id,
+    lCamp('C360 · TM · burtică · polaroid · formular scurt · 14.12', 'Timișoara', 20, 70, FORM_L_B_TM.id,
       reuse(LEADS_NOU_0912, 2, 'C360 · TM · burtică · polaroid · formular scurt · 14.12', { story: 'nou0912-N3-story.jpg' })),
-    lCamp('C360 · AR · gușă · polaroid · formular scurt · 14.12', 'Arad', 15, 40, FORM_L_G_AR.id,
+    lCamp('C360 · AR · gușă · polaroid · formular scurt · 14.12', 'Arad', 15, 50, FORM_L_G_AR.id,
       { name: 'C360 · AR · gușă · polaroid · formular scurt · 14.12', image: 'nou1412-P2.jpg', story: 'nou1412-P2-story.jpg', text: P_TEXT('ARAD', 8),
         headlines: ['CĂUTĂM 8 DOAMNE DIN ARAD 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE 👉'], description: '190 lei în loc de 290' }),
-    lCamp('C360 · AR · gât · polaroid · formular scurt · 14.12', 'Arad', 15, 40, FORM_L_GAT_AR.id,
+    lCamp('C360 · AR · gât · polaroid · formular scurt · 14.12', 'Arad', 15, 50, FORM_L_GAT_AR.id,
       reuse(LEADS_NOU_0912, 6, 'C360 · AR · gât · polaroid · formular scurt · 14.12', { story: 'nou0912-N7-story.jpg' })),
   ] } };
 const LEADS_PORTO_VID_1412 = { id: 'leads-porto-vid-2026-12-14', notBefore: '2026-12-13T20:00:00Z', why: 'George 13.12: portofoliul pentru leaduri sub 10 lei: video-urile cu programări, formular scurt, cerc mai larg', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
   campaigns: [
-    lCamp('C360 · TM · gușă · specialista · formular scurt · 14.12', 'Timișoara', 20, 40, FORM_L_G_TM.id,
+    lCamp('C360 · TM · gușă · specialista · formular scurt · 14.12', 'Timișoara', 20, 55, FORM_L_G_TM.id,
       reuse(LEADS_VID_1012, 1, 'C360 · TM · gușă · specialista · formular scurt · 14.12')),
-    lCamp('C360 · TM · față sărbători · specialista · formular scurt · 14.12', 'Timișoara', 20, 40, FORM_L_S_TM.id,
+    lCamp('C360 · TM · față sărbători · specialista · formular scurt · 14.12', 'Timișoara', 20, 55, FORM_L_S_TM.id,
       reuse(TOP10_1112, 6, 'C360 · TM · față sărbători · specialista · formular scurt · 14.12')),
   ] } };
 // the holiday face (TM, short form) stops with its offer after 23.12: the hourly routine pauses it then (its id is not known yet)
