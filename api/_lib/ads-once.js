@@ -2654,7 +2654,35 @@ const SO_BURTICA_STOP = { id: 'site-op-burtica-stop-2026-12-15', act: 'act_45024
   ['120252450620460103', 'C360 · TM · burtică · site · 13.12'], ['120252450622190103', 'C360 · AR · burtică · site · 13.12'],
   ['120252450623130103', 'C360 · TM · burtică · site · tableta · 13.12'],
 ].map(([campaignId, name]) => ({ campaignId, name, status: 'PAUSED', why: 'reducerea de pe site s-a terminat' })) };
+// 13.12 ~13:00, George: „avem nevoie și de leaduri pe mâine… nu te mai lua după ce a fost în trecut… te iei strict după ce crezi
+// tu că are cel mai mare potențial”. Monday 14.12 from 06:00 (reception works; leads at night would wait): the lead ads of this
+// week that brought appointments at the lowest cost (not the recycled ones of October-November), each with a real budget instead of
+// many small ones (11.12: 17 ads split the money), plus the Polaroid format, the cheapest leads of the week, for the double chin.
+// 9.12-11.12 (spend / leads / appointments): TM burtică polaroid 61/4/3, TM gușă specialista 10.12 49/3/2 (one client already),
+// AR gât polaroid 42/3/1, TM față sărbători specialista 50/2/1, AR gușă vorbesc direct 25/1/1.
+const LEADS_LUNI_ON_1412 = { id: 'leads-luni-on-2026-12-14', act: 'act_4502494523405059', notBefore: '2026-12-14T04:00:00Z', why: 'George 13.12: leaduri pentru luni, doar reclamele săptămânii cu programări la cel mai mic cost', actions: [
+  { campaignId: '120252390389960103', name: 'C360 · TM · burtică · polaroid · 9.12', daily: 60, why: '15 lei/lead, 3 din 4 programate' },
+  { campaignId: '120252399747090103', name: 'C360 · TM · gușă · specialista · video 10.12', daily: 50, why: '16 lei/lead, 2 programări, o clientă' },
+  { campaignId: '120252417536420103', name: 'C360 · TM · față sărbători · specialista · 11.12', daily: 40, why: 'oferta de sărbători, până pe 23.12' },
+  { campaignId: '120252390396630103', name: 'C360 · AR · gât · polaroid · 9.12', daily: 50, why: '14 lei/lead' },
+  { campaignId: '120252428407070103', name: 'C360 · AR · gușă · specialista · vorbesc direct · 11.12', daily: 40, why: '25 lei/lead, programat' },
+  { campaignId: '120252390389960103', name: 'C360 · TM · burtică · polaroid · 9.12', status: 'ACTIVE', why: 'leaduri pentru luni' },
+  { campaignId: '120252399747090103', name: 'C360 · TM · gușă · specialista · video 10.12', status: 'ACTIVE', why: 'leaduri pentru luni' },
+  { campaignId: '120252417536420103', name: 'C360 · TM · față sărbători · specialista · 11.12', status: 'ACTIVE', why: 'leaduri pentru luni' },
+  { campaignId: '120252390396630103', name: 'C360 · AR · gât · polaroid · 9.12', status: 'ACTIVE', why: 'leaduri pentru luni' },
+  { campaignId: '120252428407070103', name: 'C360 · AR · gușă · specialista · vorbesc direct · 11.12', status: 'ACTIVE', why: 'leaduri pentru luni' },
+] };
+// the Polaroid for the double chin (creative-machine output/2026-12-13_luni, P1): case 02 (HIFU gușă TM, one session) whole
+const LEADS_LUNI_NEW_1412 = { id: 'leads-luni-polaroid-2026-12-14', notBefore: '2026-12-14T04:00:00Z', why: 'George 13.12: leaduri pentru luni: Polaroid nou pentru bărbia dublă (cazul 02), TM, 40 lei/zi', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    Object.assign(sarbCamp('C360 · TM · gușă · polaroid · 14.12', 'Timișoara', FORM_SG_TM.id, 'nou1412-P1.jpg',
+      'TIMIȘOARA! 📍 Căutăm 10 doamne care vor să scape de bărbia dublă, fără ace și fără operație.\n\n✅ O singură ședință de 30 de minute\n✅ Te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o singură ședință, la noi în clinică\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + N_END,
+      ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE 👉'], '190 lei în loc de 290'), { budget: 40 }),
+  ] } };
 const JOBS = [
+  LEADS_LUNI_ON_1412,
+  LEADS_LUNI_NEW_1412,
   SO_BURTICA_STOP,
   SITE_OP_GUSA_1212,
   SITE_OP_BURTICA_1212,
