@@ -2745,10 +2745,14 @@ const LEADS_PORTO_VID_1412 = { id: 'leads-porto-vid-2026-12-14', notBefore: '202
   campaigns: [
     lCamp('C360 · TM · gușă · specialista · formular scurt · 14.12', 'Timișoara', 20, 55, FORM_L_G_TM.id,
       reuse(LEADS_VID_1012, 1, 'C360 · TM · gușă · specialista · formular scurt · 14.12')),
-    lCamp('C360 · TM · față sărbători · specialista · formular scurt · 14.12', 'Timișoara', 20, 55, FORM_L_S_TM.id,
-      reuse(TOP10_1112, 6, 'C360 · TM · față sărbători · specialista · formular scurt · 14.12')),
+    Object.assign(lCamp('C360 · TM · față sărbători · specialista · formular scurt · 14.12', 'Timișoara', 20, 55, FORM_L_S_TM.id,
+      reuse(TOP10_1112, 6, 'C360 · TM · față sărbători · specialista · formular scurt · 14.12', {
+        text: TOP10_1112.site.campaigns[6].ads[0].text.replace('⏰ Până pe 23.12, doar câteva locuri.', '⏰ Doar 10 locuri, până pe 23.12.') })),
+      { endTime: '2026-12-23T23:59:00+02:00' }),
   ] } };
-// the holiday face (TM, short form) stops with its offer after 23.12: the hourly routine pauses it then (its id is not known yet)
+// 13.12 ~19:10, George: „focusează-te pe locuri limitate decât pe urgența timpului… gen alea cu căutăm x doamne, dar aia să fie
+// scarcity-ul”, then „puține locuri și puțin timp până se termină”: the holiday face says „Doar 10 locuri, până pe 23.12” (its
+// headlines keep „Căutăm 10 doamne” and „până pe 23.12”), and ends on its own with its offer (Meta end_time, 23.12 23:59).
 // 13.12 ~14:30, George: „acum putem să scalăm puțin… 40 de lei per campanie e puțin… să găsim multe lucruri asemănătoare”. The
 // sale came from those who already know us: the same with our own clients (the clients list, 1.500-1.700 people) and the belly for
 // those who know us; TM cald a little more. Now (the site's reductions end Tuesday 23:59).
@@ -2770,7 +2774,29 @@ const SITE_CLIENTE_1312 = { id: 'site-cliente-2026-12-13', why: 'George 13.12: m
 const SITE_AR_CALD_UP2_1312 = { id: 'site-ar-cald-up2-2026-12-13', act: 'act_4502494523405059', why: 'AR gușă site cald a vândut: 42 → 60 lei/zi cât ține reducerea', actions: [
   { campaignId: '120252450618270103', name: 'C360 · AR · gușă · site · cald · 13.12', daily: 60, why: 'o plată de 342 lei la 19 lei cheltuiți' },
 ] };
+// 13.12 ~19:10, George: „focusează-te pe locuri limitate decât pe urgența timpului… gen alea cu căutăm x doamne, dar aia să fie
+// scarcity-ul”. The site's reductions run until Wednesday 23.12 (shop.js BF, George 13.12: „da, mută pe 23.12”), so the belly's two
+// running site ads, whose text said „până marți 15.12”, are made again with „Căutăm 10 doamne din Timișoara” and „Doar 10 locuri, până
+// pe 23.12” (then: „puține locuri și puțin timp până se termină”). The new ones end on their own with the reductions (Meta end_time, 23.12 23:59); the old ones go off once the new ones are on Meta.
+const soBurticaLoc = (up, city, rating, n) => up + '! 📍 Căutăm ' + n + ' doamne din ' + city + ' care vor să scape de burtică, fără sală și fără diete stricte. ' +
+  'Uite rezultatul real al unei cliente de-a noastre, înainte și după.\n\n' +
+  '✅ Ultrasunete pe abdomen: stai întinsă, apoi îți vezi de treabă\n✅ Fără ace și fără operație\n✅ Se vede de la prima ședință, cel mai bine după 4-6 săptămâni\n' +
+  '⭐ ' + rating + ' pe Google\n\n397 lei în loc de 620, iar dacă plătești online, încă -10%: 357 lei.\n⏰ Doar ' + n + ' locuri, până pe 23.12.\n\n' +
+  '👉 Apasă pe „Rezervă”, alege-ți ziua și ora la clinica din ' + city + ' și plătește cu cardul. Primești confirmarea pe WhatsApp.\n\nRezultatele diferă de la o persoană la alta.';
+const SO_BHL = ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BURTICĂ: 357 LEI ONLINE, PÂNĂ PE 23.12 ⏰', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE ✅'];
+const SO_B_TM = 'tratament-hifu-corp?zona=abdomen-inferior&oras=timisoara';
+const SITE_BURTICA_LOC_1312 = { id: 'site-burtica-locuri-2026-12-13', why: 'George 13.12: puține locuri și puțin timp („Căutăm 10 doamne”, „Doar 10 locuri, până pe 23.12”): burtica pe site, refăcută', site: Object.assign({ cta: 'BOOK_NOW', endTime: '2026-12-23T23:59:00+02:00' }, SO_PX, {
+  campaigns: [
+    soCamp('C360 · TM · burtică · site · tableta · căutăm 10 · 13.12', 'Timișoara', 20, 40, 'c360-tm-burtica-site-1312',
+      vslAd('C360 · TM · burtică · site · tableta · căutăm 10 · 13.12', 'vsite-b20-burtica-tm', SO_B_TM, 'b20-locuri', soBurticaLoc('TIMIȘOARA', 'Timișoara', '4,9', 10), SO_BHL, '397 lei, online 357 lei')),
+    soCamp('C360 · TM · burtică · site · cald · căutăm 10 · 13.12', 'Timișoara', 20, 40, 'c360-tm-burtica-cald-1312',
+      vslAd('C360 · TM · burtică · site · cald · căutăm 10 · 13.12', 'vsite-b20-burtica-tm', SO_B_TM, 'b20-cald-locuri', soBurticaLoc('TIMIȘOARA', 'Timișoara', '4,9', 10), SO_BHL, '397 lei, online 357 lei'), { audJob: 'aud-warm-2026-11-30' }),
+  ],
+  pauseAfter: [['120252450623130103', 'C360 · TM · burtică · site · tableta · 13.12'], ['120252460586210103', 'C360 · TM · burtică · site · cald · 13.12']]
+    .map(([campaignId, name]) => ({ campaignId, name, why: 'textul spunea „până marți”; refăcută cu „Căutăm 10 doamne”, până pe 23.12' })),
+}) };
 const JOBS = [
+  SITE_BURTICA_LOC_1312,
   SITE_AR_CALD_UP2_1312,
   FORM_L_G_TM,
   FORM_L_G_AR,
@@ -2783,7 +2809,6 @@ const JOBS = [
   SITE_CLIENTE_1312,
   SITE_AR_CALD_ON_1312,
   SITE_OP_CUT_1312,
-  SO_BURTICA_STOP,
   SITE_OP_GUSA_1212,
   SITE_OP_BURTICA_1212,
   SITE_OP_HOLD_1212,
@@ -4746,7 +4771,7 @@ async function run(opts) {
             adsetId: sc.adsetId || '', campaignName: c.name, adsetName, adName: a.name,
             city: c.city, radiusKm: c.radiusKm || d.radiusKm, women: !c.everyone, ageMin: j.site.ages[0], ageMax: j.site.ages[1], placements: j.site.placements || d.placements, budget: c.budget,
             link: adLink, formId, goal: formId ? '' : (j.site.goal || 'purchase'), pixelId: j.site.pixelId, urlTags: j.site.urlTags || '', primaryText: a.text, headline: a.headlines[0], headline2: a.headlines[1], headline3: a.headlines[2],
-            description: a.description, cta: a.cta || j.site.cta, startNow: true, endTime: j.site.endTime || '', audiences: warm,
+            description: a.description, cta: a.cta || j.site.cta, startNow: true, endTime: c.endTime || j.site.endTime || '', audiences: warm,
           });
           if (v.error) { await adFail(c, sc, a, v.error); continue; }
           if (sc.targeting && !sc.adsetId) v.s.rawTargeting = sc.targeting;
