@@ -13,6 +13,7 @@
 //   POST { action: 'link', orderId, key }   the Partners way: the order's myPOS payment request page → { url } (new tab)
 //   POST { action: 'trace', orderId, key, step, code }   what the page saw at the tap (diagnostics, no contact data)
 //   POST { action: 'check', orderId, key }            myPOS is asked (signed answer) → { paid, status }
+//   POST { action: 'heard', orderId, key, answer }    where she heard of us, one tap on her done screen (api/_lib/pay.js HEARD)
 //   POST { action: 'clinic', orderId, key }           she pays at the clinic after all (a booking, nothing paid yet)
 //        (a shop order: the hour she held booked now, to pay at the clinic, the cart's last resort: api/_lib/pay.js shopToClinic;
 //        dry: true, why: what she would be offered, nothing booked, the offer noted on the order's trace; chosen: true, her own
@@ -46,6 +47,7 @@ module.exports = async (req, res) => {
     if (b.action === 'link') { const r = await P.link(String(b.orderId || ''), String(b.key || '')); res.status(r.error ? 400 : 200).json(r); return; }
     // contact with link: true → the name and phone, then the order's myPOS page in the same call ({ ok, url } or { ok, linkError })
     if (b.action === 'contact') { const r = b.link ? await P.contactLink(String(b.orderId || ''), String(b.key || ''), b) : await P.contact(String(b.orderId || ''), String(b.key || ''), b); delete r._order; res.status(r.error ? 400 : 200).json(r); return; }
+    if (b.action === 'heard') { const r = await P.heard(String(b.orderId || ''), String(b.key || ''), b.answer); res.status(r.error ? 400 : 200).json(r); return; }
     if (b.action === 'trace') { const r = await P.trace(String(b.orderId || ''), String(b.key || ''), b.step, b.code); res.status(r.error ? 400 : 200).json(r); return; }
     if (b.action === 'resume') { const r = await P.resumeLink(String(b.orderId || ''), String(b.key || '')); res.status(r.error ? 400 : 200).json(r); return; }
     if (b.action === 'clinic') { const r = await P.toClinic(String(b.orderId || ''), String(b.key || ''), { dry: b.dry === true, why: b.dry === true ? String(b.why || '') : '', chosen: b.chosen === true }); res.status(r.error ? 400 : 200).json(r); return; }

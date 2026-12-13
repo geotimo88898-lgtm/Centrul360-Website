@@ -169,7 +169,7 @@ async function paydiag(days, ask) {
     part.forEach(([row, o]) => {
       if (!o) return;
       const le = o.linkError || null;
-      rows.push({ id: o.id, at: o.createdAt, kind: o.kind, amount: o.amount, city: o.city || '', state: row.state, status: o.status, failWhy: o.failWhy || '', src: row.src, tries: row.tries,
+      rows.push({ id: o.id, at: o.createdAt, kind: o.kind, amount: o.amount, city: o.city || '', state: row.state, status: o.status, failWhy: o.failWhy || '', src: row.src, heard: (o.heard && o.heard.answer) || '', tries: row.tries,
         trace: (o.trace || []).map((t) => ({ at: t.at, step: t.step, code: t.code })),
         contactAt: (o.notice && o.notice.at) || '', request: o.request ? { at: o.request.at, part: o.request.part || 0, recovered: !!o.request.recovered } : null,
         oldRequests: (o.requestsOld || []).length, requestTried: o.requestTried || '',

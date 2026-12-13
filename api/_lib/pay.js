@@ -845,6 +845,18 @@ async function cardFallback(orderId, key) {
   } catch (e) { console.error('pay card fallback:', e.message); return null; }
 }
 // what the page saw (the tap, the tab, an error code), kept on the order for the diagnostics: no names, no phones
+// where she heard of us, asked on her done screen after the booking (George 13.12: „da, pune întrebarea după programare”; a Google
+// search can follow an ad seen on Instagram, so the source the site sees is only the last step): one tap, kept on her order beside
+// that source (the reports read both); tapped again, the last answer stays
+const HEARD = ['instagram', 'facebook', 'google', 'prietena', 'altceva'];
+async function heard(orderId, key, answer) {
+  const a = String(answer || '');
+  if (!HEARD.includes(a)) return { error: 'bad_answer' };
+  const { data: o } = await readOrder(orderId);
+  if (!o || !key || !safeEq(o.key, key)) return { error: 'not_found' };
+  await update(orderId, (x) => { x.heard = { answer: a, at: nowISO() }; });
+  return { ok: true };
+}
 async function trace(orderId, key, step, code) {
   const { data: o } = await readOrder(orderId);
   if (!o || !key || !safeEq(o.key, key)) return { error: 'not_found' };
@@ -1340,4 +1352,4 @@ async function cardGo(cardId) {
   return { error: 'busy', page };
 }
 
-module.exports = { safeEq, upgradeBooking, bookedBefore, PART_MAX, splitOn, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, resumeLink, sweep, status, treatment, priceList, readOrder, validId, runHandler };
+module.exports = { heard, HEARD, safeEq, upgradeBooking, bookedBefore, PART_MAX, splitOn, splitParts, partsOf, toRequests, reopen, dropRequest, setGift, ringDesk, checkoutLeads, requestState, cardLink, cardTokenOk, cardGo, INDEX, touch, lastActivity, markRecovery, requestWords, later, contactLink, cardFallback, trace, recoverRequest, bonusFor, bonusOfOffer, bonusOfTreatment, saveSettings, SETTINGS, isCheckoutPayment, link, provider, TEST, contact, baseOf, BONUS_PCT, bonusPrice, KINDS, registerKind, createOrder, markPaid, check, toClinic, resumeLink, sweep, status, treatment, priceList, readOrder, validId, runHandler };

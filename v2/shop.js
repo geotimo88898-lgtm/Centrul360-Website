@@ -2462,7 +2462,7 @@
     clearTimeout(S.payTimer); S.payStart = 0;
     try { if (window.C360Pay && window.C360Pay.close) window.C360Pay.close(); } catch (x) { /* nothing running */ }
     S.hold = null; S.cart = S.cart.filter(function (l) { return cardTier(l.id); }); save(); S.time = ''; S.days = null; daysKey = '';
-    S.paid = { clinic: true, offer: !!r.offer, full: r.full, amount: r.amount, date: r.date, time: r.time, city: r.city, lines: inSheet && S.payWords ? S.payWords : [String(o.title || '').replace(/^Comandă online\s*[:·]\s*/i, '')], visit: S.visit };
+    S.paid = { clinic: true, offer: !!r.offer, full: r.full, amount: r.amount, date: r.date, time: r.time, city: r.city, lines: inSheet && S.payWords ? S.payWords : [String(o.title || '').replace(/^Comandă online\s*[:·]\s*/i, '')], visit: S.visit, orderId: o.orderId, key: o.key };
     if (inSheet) { S.payRun = null; go('done'); } else openSheet('done');
     changed(); repaintAll();
   }
@@ -2618,8 +2618,9 @@
       el.innerHTML = '<div class="sh-done"><div class="ok">' + I.check + '</div><h2>Rezervat. Ne vedem ' + esc(nice(p.date)) + '.</h2><p>Ora e a ta. Plătești la clinică, în ziua programării. Îți scriem pe WhatsApp să confirmi programarea.</p>' +
         '<div class="sh-sum sh-card"><div><i>' + I.cal + '</i><span><b>' + esc(nice(p.date).replace(/^./, function (c) { return c.toUpperCase(); })) + ', ora ' + esc(p.time) + '</b><small>' + (p.visit === 'consult' ? 'Consultația gratuită' : 'Prima ședință') + '</small></span></div>' +
         '<div><i>' + I.bag + '</i><span><b>La clinică plătești ' + lei(p.amount) + (p.offer && p.full > p.amount ? ' <s>' + lei(p.full) + '</s>' : '') + '</b><small>' + (p.offer ? 'Prețul ofertei, păstrat.<br>' : '') + (p.lines || []).map(esc).join('<br>') + '</small></span></div>' +
-        '<div><i>' + I.pin + '</i><span><b>Centrul360 ' + esc(p.city) + '</b><small>' + esc(ADDR[p.city] || '') + (MAPS[p.city] ? ' · <a href="' + MAPS[p.city] + '" target="_blank" rel="noopener">Vezi pe hartă</a>' : '') + '</small></span></div></div></div>';
+        '<div><i>' + I.pin + '</i><span><b>Centrul360 ' + esc(p.city) + '</b><small>' + esc(ADDR[p.city] || '') + (MAPS[p.city] ? ' · <a href="' + MAPS[p.city] + '" target="_blank" rel="noopener">Vezi pe hartă</a>' : '') + '</small></span></div></div>' + heardHtml(p) + '</div>';
       foot('<button type="button" class="sh-go" data-close style="flex:1">Închide</button>');
+      heardWire(el, p);
       return;
     }
     var left = totals().cards[0];
@@ -2630,9 +2631,33 @@
       (p.gift ? '<div class="sh-gift"><i aria-hidden="true">🎁</i><span><b>' + esc(p.gift.name) + '</b><small>Cadoul tău pentru plata online' + (p.gift.full ? ', valoare ' + lei(p.gift.full) : '') + '</small></span><em>Gratuit</em></div>' : '') +
       '<div><i>' + I.pin + '</i><span><b>Centrul360 ' + esc(p.city) + '</b><small>' + esc(ADDR[p.city]) + ' · <a href="' + MAPS[p.city] + '" target="_blank" rel="noopener">Vezi pe hartă</a></small></span></div></div>' +
       (left ? '<div class="sh-cdnext sh-card"><b>Mai ai în coș: ' + esc(left.p.name) + '</b><small>Plătești ' + lei(left.p.price) + '. Primești ' + lei(left.p.get) + ' pe tratamente.</small></div>' : '') +
-      '<div data-up></div></div>';
+      '<div data-up></div>' + heardHtml(p) + '</div>';
+    heardWire(el, p);
     foot(left ? '<button type="button" class="sh-go l" data-close>Închide</button><button type="button" class="sh-go" data-cardpay>Plătește cardul' + I.arrow + '</button>' : '<button type="button" class="sh-go" data-close style="flex:1">Închide</button>');
     upLoad(p);
+  }
+  // ---- where she heard of us (George 13.12: „da, pune întrebarea după programare”): one tap on her done screen, after the
+  // booking is made (nothing asked before it), kept on her order (/api/pay action 'heard', api/_lib/pay.js heard). The source
+  // the site sees is only her last step (a Google search can follow an ad seen on Instagram); this is what she says
+  var HEARD = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['google', 'Google'], ['prietena', 'O prietenă'], ['altceva', 'Altceva']];
+  function heardHtml(p) {
+    if (!p || !p.orderId || !p.key) return '';
+    return '<div class="sh-heard" data-heard><p class="sh-heard-q">' + (p.heard ? 'Mulțumim!' : 'De unde ai aflat de noi?') + '</p>' +
+      '<div class="sh-heard-o" role="group" aria-label="De unde ai aflat de noi">' + HEARD.map(function (h) {
+        return '<button type="button" class="sh-chip' + (p.heard === h[0] ? ' on' : '') + '" data-heard-a="' + h[0] + '"' + (p.heard ? ' disabled' : '') + '>' + h[1] + '</button>';
+      }).join('') + '</div></div>';
+  }
+  function heardWire(el, p) {
+    var box = el && $('[data-heard]', el);
+    if (!box) return;
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-heard-a]');
+      if (!b || p.heard || S.paid !== p) return;
+      p.heard = b.getAttribute('data-heard-a');
+      $$('[data-heard-a]', box).forEach(function (x) { x.disabled = true; x.classList.toggle('on', x === b); });
+      $('.sh-heard-q', box).textContent = 'Mulțumim!';
+      payPost({ action: 'heard', orderId: p.orderId, key: p.key, answer: p.heard });
+    });
   }
   // ---- the package after the payment (the owner, 3.12: „da”): she paid one treatment, her done screen offers its area's
   // recommended package for the difference. The server decides everything (/api/shop action 'upgrade', api/_lib/shop.js upOffer:
