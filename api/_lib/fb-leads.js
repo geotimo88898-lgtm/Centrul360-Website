@@ -228,11 +228,11 @@ async function graph(pathname, params, token) {
 let lastLocal = 0;
 // All the Page's forms, each with its newest lead (id + time) in the same answer: one or a few
 // calls however many forms there are. (Facebook's lead counter lags and skips test leads, so it
-// isn't used; 13.12: Meta no longer knows the field leads_count at all and refused the whole list, so it isn't asked.)
+// isn't used.)
 async function listForms(pageId, token) {
   const out = [];
   let next = GRAPH_BASE + '/' + encodeURIComponent(pageId) + '/leadgen_forms?' + new URLSearchParams({
-    fields: 'id,name,status,created_time,leads.limit(1){id,created_time}', limit: '100', access_token: token,
+    fields: 'id,name,status,leads_count,created_time,leads.limit(1){id,created_time}', limit: '100', access_token: token,
   });
   for (let page = 0; next && page < 10; page++) {
     const r = await fetch(next);
@@ -240,7 +240,7 @@ async function listForms(pageId, token) {
     if (!r.ok) return { error: (j.error && j.error.message) || 'eroare ' + r.status };
     (j.data || []).forEach((f) => {
       const last = f.leads && f.leads.data && f.leads.data[0];
-      out.push({ id: f.id, name: f.name, status: f.status, count: 0, created: f.created_time || '',
+      out.push({ id: f.id, name: f.name, status: f.status, count: Number(f.leads_count) || 0, created: f.created_time || '',
         lastId: last ? String(last.id) : '', lastAt: last && last.created_time ? Math.floor(Date.parse(last.created_time) / 1000) : 0 });
     });
     next = j.paging && j.paging.next;
