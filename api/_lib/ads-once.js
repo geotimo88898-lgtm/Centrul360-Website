@@ -2696,11 +2696,86 @@ const SITE_AR_CALD_ON_1312 = { id: 'site-ar-cald-on-2026-12-13', act: 'act_45024
   { campaignId: '120252450618270103', name: 'C360 · AR · gușă · site · cald · 13.12', daily: 42, why: 'o plată la 12 lei cheltuiți (+40%)' },
   { campaignId: '120252450618270103', name: 'C360 · AR · gușă · site · cald · 13.12', status: 'ACTIVE', why: 'a vândut: 342 lei' },
 ] };
+// 13.12 ~14:30, George: „obiectivul… leaduri sub un cost per lead de 10 lei… 7 lei ar fi ideal… fă-ți un portofoliu… dacă doar
+// luăm niște reclame din trecut care au făcut 16 lei, n-avem nicio șansă… analizează, fă-ți un calcul”. The cost of a lead is
+// CPM / (1000 × CTR × the share who finish the form). Leads at 7-9 lei (Sept-Nov): CPM 16-23, CTR 1.0-1.5%, 19-25% finished the
+// form. 9-11.12: CPM 15-39, CTR 0.6-1.5%, only 6-17% finished it: the forms of 7.12 ask phone, name, EMAIL and three questions,
+// two of them the same („Când ai vrea să vii?” and „Și tu când ai vrea să începi?”), while their intro says two. So: a short form
+// (name and phone filled in by Facebook, one question, no e-mail, „More volume”), the Polaroids also in Stories (9:16, cheaper to
+// show), wider circles (TM 20 km, AR 15 km: women who haven't seen our ads), fewer ads with more money each. Replaces the two
+// Monday jobs of 13.12 noon (they had not run).
+const Q_LEAN = [{ type: 'PHONE' }, { type: 'FULL_NAME' },
+  { type: 'CUSTOM', key: 'q_cand_vii', label: 'Când ai vrea să vii?', options: choicesO('q_cand_vii', ['Săptămâna aceasta', 'Săptămâna viitoare', 'Înainte de Crăciun', 'Doar mă informez deocamdată']) }];
+const leanForm = (id, city, from, name, offerId, headline, utm, intro) => withIntro(sarbForm(id, 'Formular scurt (nume, telefon, o întrebare), ' + city, from, name, city, offerId, Q_LEAN, headline, utm), intro);
+const FORM_L_G_TM = leanForm('form-scurt-gusa-tm-2026-12-13', 'Timișoara', '1649159630586598', 'Bărbie dublă · Timișoara · formular scurt 13.12', 'seed-hifu-gusa-1sedinta', 'Bărbie dublă: 190 lei în loc de 290', 'scurt-gusa-tm',
+  { title: 'Bărbia dublă, o ședință · 190 lei', text: '190 lei în loc de 290, la clinica noastră din Timișoara. Lasă-ne numărul și te sunăm noi să-ți alegem ora.' });
+const FORM_L_G_AR = leanForm('form-scurt-gusa-ar-2026-12-13', 'Arad', '2726705401061098', 'Bărbie dublă · Arad · formular scurt 13.12', 'seed-hifu-gusa-1sedinta', 'Bărbie dublă: 190 lei în loc de 290', 'scurt-gusa-ar',
+  { title: 'Bărbia dublă, o ședință · 190 lei', text: '190 lei în loc de 290, la clinica noastră din Arad. Lasă-ne numărul și te sunăm noi să-ți alegem ora.' });
+const FORM_L_B_TM = leanForm('form-scurt-burtica-tm-2026-12-13', 'Timișoara', '1649159630586598', 'Burtică · Timișoara · formular scurt 13.12', 'hifu-abdomen-tm', 'Burtică mai plată: 397 lei în loc de 620', 'scurt-burtica-tm',
+  { title: 'Burtică mai plată, fără sală · 397 lei', text: '397 lei în loc de 620, la clinica noastră din Timișoara. Lasă-ne numărul și te sunăm noi să-ți alegem ora.' });
+const FORM_L_GAT_AR = leanForm('form-scurt-gat-ar-2026-12-13', 'Arad', '2726705401061098', 'Gât · Arad · formular scurt 13.12', 'hifu-gat-arad', 'Gât mai neted: 249 lei în loc de 350', 'scurt-gat-ar',
+  { title: 'Gât mai neted, fără ace · 249 lei', text: '249 lei în loc de 350, la clinica noastră din Arad. Lasă-ne numărul și te sunăm noi să-ți alegem ora.' });
+const FORM_L_S_TM = leanForm('form-scurt-sarb-tm-2026-12-13', 'Timișoara', '1649159630586598', 'Fața de sărbători · Timișoara · formular scurt 13.12', 'fata-de-sarbatori', 'Fața de sărbători: plătești 299 lei, primești 740 lei', 'scurt-sarb-tm',
+  { title: 'Fața de sărbători · 299 lei', text: 'Plătești 299 lei și primești 740 lei în tratamente, până pe 23.12, la clinica noastră din Timișoara. Lasă-ne numărul și te sunăm noi.' });
+// the ads: the texts and headlines that brought appointments this week, kept word for word; a new name, the short form, Stories
+const reuse = (job, i, name, extra) => Object.assign({}, job.site.campaigns[i].ads[0], { name }, extra || {});
+const lCamp = (name, city, km, budget, form, ad) => ({ name, adsetName: name, city, radiusKm: km, budget, formJob: form, ads: [ad] });
+const P_TEXT = (up, n) => up + '! 📍 Căutăm ' + n + ' doamne care vor să scape de bărbia dublă, fără ace și fără operație.\n\n✅ O singură ședință de 30 de minute\n✅ Te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o singură ședință, la noi în clinică\n\n190 lei în loc de 290, doar pentru primele ' + n + ' programări.' + N_END;
+const P3_TEXT = 'TIMIȘOARA! 📍 Până la sărbători poți scăpa de bărbia dublă, fără ace și fără operație.\n\n✅ O singură ședință de 30 de minute\n✅ Te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o singură ședință, la noi în clinică\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + N_END;
+const LEADS_PORTO_IMG_1412 = { id: 'leads-porto-img-2026-12-14', notBefore: '2026-12-14T04:00:00Z', why: 'George 13.12: portofoliul pentru leaduri sub 10 lei: Polaroid în feed și Story, formular scurt, cercuri mai largi', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story'],
+  campaigns: [
+    lCamp('C360 · TM · gușă · polaroid · formular scurt · 14.12', 'Timișoara', 20, 50, FORM_L_G_TM.id,
+      { name: 'C360 · TM · gușă · polaroid · formular scurt · 14.12', image: 'nou1412-P1.jpg', story: 'nou1412-P1-story.jpg', text: P_TEXT('TIMIȘOARA', 10),
+        headlines: ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE 👉'], description: '190 lei în loc de 290' }),
+    lCamp('C360 · TM · gușă · polaroid · până la sărbători · 14.12', 'Timișoara', 20, 40, FORM_L_G_TM.id,
+      { name: 'C360 · TM · gușă · polaroid · până la sărbători · 14.12', image: 'nou1412-P3.jpg', story: 'nou1412-P3-story.jpg', text: P3_TEXT,
+        headlines: ['PÂNĂ LA SĂRBĂTORI: SCAPĂ DE BĂRBIA DUBLĂ 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉'], description: '190 lei în loc de 290' }),
+    lCamp('C360 · TM · burtică · polaroid · formular scurt · 14.12', 'Timișoara', 20, 50, FORM_L_B_TM.id,
+      reuse(LEADS_NOU_0912, 2, 'C360 · TM · burtică · polaroid · formular scurt · 14.12', { story: 'nou0912-N3-story.jpg' })),
+    lCamp('C360 · AR · gușă · polaroid · formular scurt · 14.12', 'Arad', 15, 40, FORM_L_G_AR.id,
+      { name: 'C360 · AR · gușă · polaroid · formular scurt · 14.12', image: 'nou1412-P2.jpg', story: 'nou1412-P2-story.jpg', text: P_TEXT('ARAD', 8),
+        headlines: ['CĂUTĂM 8 DOAMNE DIN ARAD 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE 👉'], description: '190 lei în loc de 290' }),
+    lCamp('C360 · AR · gât · polaroid · formular scurt · 14.12', 'Arad', 15, 40, FORM_L_GAT_AR.id,
+      reuse(LEADS_NOU_0912, 6, 'C360 · AR · gât · polaroid · formular scurt · 14.12', { story: 'nou0912-N7-story.jpg' })),
+  ] } };
+const LEADS_PORTO_VID_1412 = { id: 'leads-porto-vid-2026-12-14', notBefore: '2026-12-14T04:00:00Z', why: 'George 13.12: portofoliul pentru leaduri sub 10 lei: video-urile cu programări, formular scurt, cerc mai larg', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    lCamp('C360 · TM · gușă · specialista · formular scurt · 14.12', 'Timișoara', 20, 40, FORM_L_G_TM.id,
+      reuse(LEADS_VID_1012, 1, 'C360 · TM · gușă · specialista · formular scurt · 14.12')),
+    lCamp('C360 · TM · față sărbători · specialista · formular scurt · 14.12', 'Timișoara', 20, 40, FORM_L_S_TM.id,
+      reuse(TOP10_1112, 6, 'C360 · TM · față sărbători · specialista · formular scurt · 14.12')),
+  ] } };
+// the holiday face (TM, short form) stops with its offer after 23.12: the hourly routine pauses it then (its id is not known yet)
+// 13.12 ~14:30, George: „acum putem să scalăm puțin… 40 de lei per campanie e puțin… să găsim multe lucruri asemănătoare”. The
+// sale came from those who already know us: the same with our own clients (the clients list, 1.500-1.700 people) and the belly for
+// those who know us; TM cald a little more. Now (the site's reductions end Tuesday 23:59).
+const SITE_SCALE_1312 = { id: 'site-scale-2026-12-13', act: 'act_4502494523405059', why: 'George 13.12: scalăm puțin site-ul', actions: [
+  { campaignId: '120252450617310103', name: 'C360 · TM · gușă · site · cald · 13.12', daily: 55, why: '3 coșuri, o clientă ajunsă la plată' },
+] };
+const CLIENTE = ['120252271567880103'];
+const SITE_CLIENTE_1312 = { id: 'site-cliente-2026-12-13', why: 'George 13.12: mai multe ca cea care a vândut: clientele noastre (TM, AR) și burtica pentru cine ne știe', site: Object.assign({ cta: 'BOOK_NOW' }, SO_PX, {
+  campaigns: [
+    soCamp('C360 · TM · gușă · site · clientele · 13.12', 'Timișoara', 20, 40, 'c360-tm-gusa-cliente-1312',
+      Object.assign({}, SITE_OP_GUSA_1212.site.campaigns[3].ads[0], { name: 'C360 · TM · gușă · site · clientele · 13.12', utmContent: 's27-cliente' }), { audIds: CLIENTE }),
+    soCamp('C360 · AR · gușă · site · clientele · 13.12', 'Arad', 15, 30, 'c360-ar-gusa-cliente-1312',
+      Object.assign({}, SITE_OP_GUSA_1212.site.campaigns[4].ads[0], { name: 'C360 · AR · gușă · site · clientele · 13.12', utmContent: 's11-cliente' }), { audIds: CLIENTE }),
+    soCamp('C360 · TM · burtică · site · cald · 13.12', 'Timișoara', 20, 40, 'c360-tm-burtica-cald-1312',
+      Object.assign({}, SITE_OP_BURTICA_1212.site.campaigns[2].ads[0], { name: 'C360 · TM · burtică · site · cald · 13.12', utmContent: 'b20-cald' }), { audJob: 'aud-warm-2026-11-30' }),
+  ] }) };
 const JOBS = [
+  FORM_L_G_TM,
+  FORM_L_G_AR,
+  FORM_L_B_TM,
+  FORM_L_GAT_AR,
+  FORM_L_S_TM,
+  LEADS_PORTO_IMG_1412,
+  LEADS_PORTO_VID_1412,
+  SITE_SCALE_1312,
+  SITE_CLIENTE_1312,
   SITE_AR_CALD_ON_1312,
   SITE_OP_CUT_1312,
-  LEADS_LUNI_ON_1412,
-  LEADS_LUNI_NEW_1412,
   SO_BURTICA_STOP,
   SITE_OP_GUSA_1212,
   SITE_OP_BURTICA_1212,
@@ -4534,7 +4609,8 @@ async function run(opts) {
           await save();
         }
         // warm women only (c.audJob, 30.11): the retargeting audiences an audience job made; that job not done yet: wait
-        const warm = c.audJob ? Object.values((((doc.aud || {})[c.audJob]) || {}).ids || {}) : [];
+        // c.audIds (13.12): audiences given by id (the clients list „C360 · Clientele noastre”, made by api/_lib/meta-customers.js)
+        const warm = Array.isArray(c.audIds) && c.audIds.length ? c.audIds.map(String) : c.audJob ? Object.values((((doc.aud || {})[c.audJob]) || {}).ids || {}) : [];
         if (c.audJob && !doc.done[c.audJob]) { await campFail('publicurile calde nu sunt gata încă'); continue; }
         if (c.audJob && !warm.length) { await campFail('niciun public cald făcut'); continue; }
         if (sc.failed) { delete sc.failed; await save(); }
