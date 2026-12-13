@@ -148,6 +148,27 @@ async function live() {
 }
 
 // 13.12: the account's custom audiences and their size (Meta's lower and upper bound), to size a retargeting budget
+// 13.12, George: „pagina de facebook ia-o pe aia cu lolafit… editeaz-o, fă-i ce vrei”: the Facebook pages the admin's Meta
+// login can manage (from the saved connection), with what each shows today; read only, never a token in the answer
+async function pages() {
+  const conn = await require('./_lib/store').readJSON('data/fb-connection.json', {});
+  const list = Array.isArray(conn && conn.pages) ? conn.pages : [];
+  const G = require('./_lib/facebook').GRAPH_BASE;
+  const out = [];
+  for (const p of list) {
+    const row = { id: p.id, name: p.name };
+    if (p.access_token) {
+      try {
+        const r = await fetch(G + '/' + p.id + '?' + new URLSearchParams({ fields: 'name,category,about,description,website,link,fan_count,followers_count,instagram_business_account{username},picture{url}', access_token: p.access_token }));
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) Object.assign(row, { category: j.category || '', about: j.about || '', description: (j.description || '').slice(0, 200), website: j.website || '', link: j.link || '', fans: j.fan_count || 0, followers: j.followers_count || 0, ig: (j.instagram_business_account || {}).username || '', picture: ((j.picture || {}).data || {}).url || '' });
+        else row.error = ((j.error || {}).message || 'meta').slice(0, 160);
+      } catch (e) { row.error = String(e.message).slice(0, 120); }
+    }
+    out.push(row);
+  }
+  return { ok: true, connectedPage: conn.pageName || '', pages: out };
+}
 async function auds() {
   const AM = require('./ads-manager');
   const { conn, problem } = await AM.connection();
@@ -750,7 +771,7 @@ module.exports = async (req, res) => {
     } catch (e) { console.error('claude-report refs', e.message); res.status(500).json({ error: 'failed' }); }
     return;
   }
-  const what = ['ads', 'pay', 'once', 'transit', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset', 'gads', 'gaql', 'push', 'leads', 'landings', 'books', 'wadup', 'wasent', 'kwideas', 'bonus', 'auds'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'transit', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset', 'gads', 'gaql', 'push', 'leads', 'landings', 'books', 'wadup', 'wasent', 'kwideas', 'bonus', 'auds', 'pages'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
@@ -766,7 +787,7 @@ module.exports = async (req, res) => {
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
     if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'push' || what === 'leads' || what === 'once' || what === 'transit' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' || what === 'cardsales' || what === 'activity' || what === 'adset' || what === 'gads' || what === 'gaql' || what === 'landings' || what === 'books' || what === 'wadup' || what === 'wasent' || what === 'bonus' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'auds' ? await auds() : what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'transit' ? await transit() : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : what === 'activity' ? await activity(Math.min(days, 7)) : what === 'adset' ? await adset(adId) : what === 'gads' ? await gads() : what === 'gaql' ? await gaql(gq) : what === 'push' ? await pushDiag() : what === 'leads' ? await leadsDiag() : what === 'landings' ? await landings(days) : what === 'kwideas' ? await kwideas(String(q.k || '').split(',').map((x) => x.trim().slice(0, 80)).filter(Boolean)) : what === 'wasent' ? await wasent(Math.min(days, 3)) : what === 'wadup' ? await wadup(Math.min(days, 3)) : what === 'books' ? await books(Math.min(days, 14)) : what === 'bonus' ? await bonus(Math.min(days, 30)) : await pay(days);
+    const answer = what === 'pages' ? await pages() : what === 'auds' ? await auds() : what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'transit' ? await transit() : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : what === 'activity' ? await activity(Math.min(days, 7)) : what === 'adset' ? await adset(adId) : what === 'gads' ? await gads() : what === 'gaql' ? await gaql(gq) : what === 'push' ? await pushDiag() : what === 'leads' ? await leadsDiag() : what === 'landings' ? await landings(days) : what === 'kwideas' ? await kwideas(String(q.k || '').split(',').map((x) => x.trim().slice(0, 80)).filter(Boolean)) : what === 'wasent' ? await wasent(Math.min(days, 3)) : what === 'wadup' ? await wadup(Math.min(days, 3)) : what === 'books' ? await books(Math.min(days, 14)) : what === 'bonus' ? await bonus(Math.min(days, 30)) : await pay(days);
     const sealed = await seal({ what, period: what === 'ads' || what === 'funnel' ? period : undefined, days: what === 'pay' || what === 'paydiag' || what === 'cardsales' || what === 'activity' || what === 'landings' || what === 'books' || what === 'wasent' || what === 'bonus' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);
