@@ -2680,7 +2680,17 @@ const LEADS_LUNI_NEW_1412 = { id: 'leads-luni-polaroid-2026-12-14', notBefore: '
       'TIMIȘOARA! 📍 Căutăm 10 doamne care vor să scape de bărbia dublă, fără ace și fără operație.\n\n✅ O singură ședință de 30 de minute\n✅ Te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o singură ședință, la noi în clinică\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + N_END,
       ['CĂUTĂM 10 DOAMNE DIN TIMIȘOARA 👉', 'BĂRBIA DUBLĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'O SINGURĂ ȘEDINȚĂ, FĂRĂ ACE 👉'], '190 lei în loc de 290'), { budget: 40 }),
   ] } };
+// 13.12 ~13:25, George: „da, oprește-le” (the site campaigns without a step towards payment; Meta can't see the site until the
+// cookie bar is fixed). The two whose visitors reached the payment stay: TM cald and TM burtică tableta. Urgent: the 5-minute clock
+const SITE_OP_CUT_1312 = { id: 'site-op-cut-2026-12-13', why: 'George 13.12: oprite campaniile de site fără niciun pas spre plată', site: {
+  cta: 'BOOK_NOW', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [],
+  pauseAfter: [['120252450614920103', 'C360 · TM · gușă · site · Timișoara + aceeași clientă · 13.12'], ['120252450615740103', 'C360 · TM · gușă · site · aceeași clientă · 13.12'],
+    ['120252450616790103', 'C360 · AR · gușă · site · Dacă ești din Arad · 13.12'], ['120252450618270103', 'C360 · AR · gușă · site · cald · 13.12'],
+    ['120252450619380103', 'C360 · TM · gușă · site · tableta · 13.12'], ['120252450620460103', 'C360 · TM · burtică · site · 13.12'],
+    ['120252450622190103', 'C360 · AR · burtică · site · 13.12']].map(([campaignId, name]) => ({ campaignId, name, why: 'nimeni n-a ajuns la plată; Meta nu vede site-ul până la noua bară de cookie-uri' })),
+} };
 const JOBS = [
+  SITE_OP_CUT_1312,
   LEADS_LUNI_ON_1412,
   LEADS_LUNI_NEW_1412,
   SO_BURTICA_STOP,
