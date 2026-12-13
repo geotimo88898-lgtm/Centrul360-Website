@@ -2703,7 +2703,7 @@ const SITE_AR_CALD_ON_1312 = { id: 'site-ar-cald-on-2026-12-13', act: 'act_45024
 // two of them the same („Când ai vrea să vii?” and „Și tu când ai vrea să începi?”), while their intro says two. So: a short form
 // (name and phone filled in by Facebook, one question, no e-mail, „More volume”), the Polaroids also in Stories (9:16, cheaper to
 // show), wider circles (TM 20 km, AR 15 km: women who haven't seen our ads), fewer ads with more money each. Replaces the two
-// Monday jobs of 13.12 noon (they had not run).
+// Monday jobs of 13.12 noon (they had not run). 13.12 ~17:55, George: „ce e pe leaduri vreau să pornească azi la ora 10 seara” (22:00 RO = 20:00Z).
 const Q_LEAN = [{ type: 'PHONE' }, { type: 'FULL_NAME' },
   { type: 'CUSTOM', key: 'q_cand_vii', label: 'Când ai vrea să vii?', options: choicesO('q_cand_vii', ['Săptămâna aceasta', 'Săptămâna viitoare', 'Înainte de Crăciun', 'Doar mă informez deocamdată']) }];
 const leanForm = (id, city, from, name, offerId, headline, utm, intro) => withIntro(sarbForm(id, 'Formular scurt (nume, telefon, o întrebare), ' + city, from, name, city, offerId, Q_LEAN, headline, utm), intro);
@@ -2722,7 +2722,7 @@ const reuse = (job, i, name, extra) => Object.assign({}, job.site.campaigns[i].a
 const lCamp = (name, city, km, budget, form, ad) => ({ name, adsetName: name, city, radiusKm: km, budget, formJob: form, ads: [ad] });
 const P_TEXT = (up, n) => up + '! 📍 Căutăm ' + n + ' doamne care vor să scape de bărbia dublă, fără ace și fără operație.\n\n✅ O singură ședință de 30 de minute\n✅ Te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o singură ședință, la noi în clinică\n\n190 lei în loc de 290, doar pentru primele ' + n + ' programări.' + N_END;
 const P3_TEXT = 'TIMIȘOARA! 📍 Până la sărbători poți scăpa de bărbia dublă, fără ace și fără operație.\n\n✅ O singură ședință de 30 de minute\n✅ Te întorci la treabă în aceeași zi\n✅ Poza e reală: aceeași clientă, înainte și după o singură ședință, la noi în clinică\n\n190 lei în loc de 290, doar pentru primele 10 programări.' + N_END;
-const LEADS_PORTO_IMG_1412 = { id: 'leads-porto-img-2026-12-14', notBefore: '2026-12-14T04:00:00Z', why: 'George 13.12: portofoliul pentru leaduri sub 10 lei: Polaroid în feed și Story, formular scurt, cercuri mai largi', site: {
+const LEADS_PORTO_IMG_1412 = { id: 'leads-porto-img-2026-12-14', notBefore: '2026-12-13T20:00:00Z', why: 'George 13.12: portofoliul pentru leaduri sub 10 lei: Polaroid în feed și Story, formular scurt, cercuri mai largi', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story'],
   campaigns: [
     lCamp('C360 · TM · gușă · polaroid · formular scurt · 14.12', 'Timișoara', 20, 50, FORM_L_G_TM.id,
@@ -2739,7 +2739,7 @@ const LEADS_PORTO_IMG_1412 = { id: 'leads-porto-img-2026-12-14', notBefore: '202
     lCamp('C360 · AR · gât · polaroid · formular scurt · 14.12', 'Arad', 15, 40, FORM_L_GAT_AR.id,
       reuse(LEADS_NOU_0912, 6, 'C360 · AR · gât · polaroid · formular scurt · 14.12', { story: 'nou0912-N7-story.jpg' })),
   ] } };
-const LEADS_PORTO_VID_1412 = { id: 'leads-porto-vid-2026-12-14', notBefore: '2026-12-14T04:00:00Z', why: 'George 13.12: portofoliul pentru leaduri sub 10 lei: video-urile cu programări, formular scurt, cerc mai larg', site: {
+const LEADS_PORTO_VID_1412 = { id: 'leads-porto-vid-2026-12-14', notBefore: '2026-12-13T20:00:00Z', why: 'George 13.12: portofoliul pentru leaduri sub 10 lei: video-urile cu programări, formular scurt, cerc mai larg', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'],
   campaigns: [
     lCamp('C360 · TM · gușă · specialista · formular scurt · 14.12', 'Timișoara', 20, 40, FORM_L_G_TM.id,
