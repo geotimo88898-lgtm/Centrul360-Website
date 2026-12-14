@@ -2876,7 +2876,15 @@ const RESTART_ON_1412 = { id: 'meta-restart-on-2026-12-14', act: 'act_4502494523
 ] };
 const RESTART_KICK_1412 = { id: 'meta-restart-kick-2026-12-14', why: 'pornirea celor 2 Restart pe ceasul de 5 minute', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
+// the budget step stops at 150 unless the action names a max: TM Restart to the 200 George approved
+const RESTART_TM200_1412 = { id: 'meta-restart-tm-200-2026-12-14', act: 'act_4502494523405059', why: 'George 14.12: TM Restart la 200 lei pe zi', actions: [
+  { campaignId: '120251418278340103', name: 'TM RESTART · fără ace', daily: 200, max: 200, why: 'bugetul aprobat de George în tabelul Restart' },
+] };
+const RESTART_KICK2_1412 = { id: 'meta-restart-kick2-2026-12-14', why: 'bugetul de 200 lei pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const JOBS = [
+  RESTART_TM200_1412,
+  RESTART_KICK2_1412,
   RESTART_ON_1412,
   RESTART_KICK_1412,
   SEZON_OFF_1412,
