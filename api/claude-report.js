@@ -62,7 +62,12 @@ async function ads(period, sl) {
   const { conn, problem } = await AM.connection();
   if (problem) return { ok: false, reason: problem };
   // (14.12) slads: the Summitlane store's campaigns only (their names start with SUMMITLANE), the same rows
-  if (sl) return require('./_lib/ads-top').top(Object.create(conn, { scope: { value: require('./_lib/ads-scope').store() } }), period);
+  if (sl) {
+    const rows = await require('./_lib/ads-top').top(Object.create(conn, { scope: { value: require('./_lib/ads-scope').store() } }), period);
+    // what the store's campaign maker did (api/_lib/sl-ads-once.js): ids, refusals, waiting for the store
+    rows.made = await require('./_lib/store').readJSON('data/sl-ads.json', null).catch(() => null);
+    return rows;
+  }
   const r = await require('./_lib/ads-top').top(conn, period);
   // the ads' own words and pictures stay (they are the ads); nothing of a person is in these rows
   // (4.12) each website ad's row: kpi (our own numbers from every visitor once the period is counted by the site, from 4.12, else
