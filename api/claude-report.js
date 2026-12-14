@@ -787,6 +787,7 @@ module.exports = async (req, res) => {
       }
       const r = refs.find((x) => x && x.id === String(q.id || '') && (x.media === 'video' || q.all));
       const n = Math.max(0, Number(q.n) || 0);
+      if (r && r.media === 'image' && r.path) { const b = await read(r.path); res.status(200).json(await seal({ what: 'refpart', answer: { ok: !!b, id: r.id, n: 0, parts: 1, mime: r.mime, b64: b ? b.toString('base64') : '' } })); return; }
       if (!r || n >= (r.parts || 0)) { res.status(200).json(await seal({ what: 'refpart', answer: { ok: false, reason: 'not found' } })); return; }
       const b = await read(r.path + '/p-' + String(n).padStart(4, '0'));
       res.status(200).json(await seal({ what: 'refpart', answer: { ok: !!b, id: r.id, n, parts: r.parts, mime: r.mime, b64: b ? b.toString('base64') : '' } }));
