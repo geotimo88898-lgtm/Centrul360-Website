@@ -2858,7 +2858,16 @@ const TOP10_ON_1412 = { id: 'meta-top10-hifu-lipo-on-2026-12-14', act: 'act_4502
 // above start within minutes instead of at the next hourly clock
 const TOP10_KICK_1412 = { id: 'meta-top10-kick-2026-12-14', why: 'pornirea celor 4 din top 10 pe ceasul de 5 minute', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
+// 14.12 ~19:50, the hourly rule George set for the 4 lead campaigns: no lead after 50 lei spent = stop and tell him.
+// TM HIFU G · sezon: 52 lei today, 0 leads. The other three bring leads, so they stay.
+const SEZON_OFF_1412 = { id: 'meta-hifu-sezon-off-2026-12-14', why: 'regula lui George: 0 leaduri după 50 lei', site: {
+  cta: 'BOOK_NOW', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [],
+  pauseAfter: [
+    { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', why: 'regula lui George: 0 leaduri după 50 lei' },
+  ],
+} };
 const JOBS = [
+  SEZON_OFF_1412,
   TOP10_ON_1412,
   TOP10_KICK_1412,
   ALL_LEADS_OFF_1412,
