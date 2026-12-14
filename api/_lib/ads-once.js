@@ -2866,7 +2866,19 @@ const SEZON_OFF_1412 = { id: 'meta-hifu-sezon-off-2026-12-14', why: 'regula lui 
     { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', why: 'regula lui George: 0 leaduri după 50 lei' },
   ],
 } };
+// 14.12 ~21:10, George: „aprindem reclamele de avarie, restarturile... cel mai mic cost per lead și cel mai mare ROAS”;
+// from the table of all Restart ads since 16.10 he picked rows 1 and 3: „Doar prima și a treia pune-le”.
+const RESTART_ON_1412 = { id: 'meta-restart-on-2026-12-14', act: 'act_4502494523405059', why: 'George 14.12: pornite Restart 1 și 3 din tabel', actions: [
+  { campaignId: '120251418278340103', name: 'TM RESTART · fără ace', daily: 200, why: 'cele mai multe cliente dintre Restart (9,4 lei pe lead, ROAS 9)' },
+  { campaignId: '120251418278340103', name: 'TM RESTART · fără ace', status: 'ACTIVE', why: 'George 14.12: rândul 1 din tabelul Restart' },
+  { campaignId: '120251962578980103', name: 'AR RESTART · invitație 10 doamne', daily: 100, why: 'cel mai mare ROAS dintre Restart (12)' },
+  { campaignId: '120251962578980103', name: 'AR RESTART · invitație 10 doamne', status: 'ACTIVE', why: 'George 14.12: rândul 3 din tabelul Restart' },
+] };
+const RESTART_KICK_1412 = { id: 'meta-restart-kick-2026-12-14', why: 'pornirea celor 2 Restart pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const JOBS = [
+  RESTART_ON_1412,
+  RESTART_KICK_1412,
   SEZON_OFF_1412,
   TOP10_ON_1412,
   TOP10_KICK_1412,
