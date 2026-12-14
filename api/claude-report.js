@@ -782,10 +782,10 @@ module.exports = async (req, res) => {
       const rb = await read('data/references.json');
       const refs = rb ? JSON.parse(rb.toString('utf8')) : [];
       if (q.what === 'refs') {
-        const answer = { ok: true, refs: refs.filter((r) => r && r.media === 'video').map((r) => ({ id: r.id, name: r.name, kind: r.kind, note: r.note, size: r.size, parts: r.parts, uploaded: r.uploaded, createdAt: r.createdAt, analysisStatus: r.analysisStatus, analysis: r.analysis })) };
+        const answer = { ok: true, refs: refs.filter((r) => r && (r.media === 'video' || q.all)).map((r) => ({ id: r.id, media: r.media, mime: r.mime, name: r.name, kind: r.kind, note: r.note, size: r.size, parts: r.parts, uploaded: r.uploaded, createdAt: r.createdAt, analysisStatus: r.analysisStatus, analysis: r.analysis })) };
         res.status(200).json(await seal({ what: 'refs', answer })); return;
       }
-      const r = refs.find((x) => x && x.id === String(q.id || '') && x.media === 'video');
+      const r = refs.find((x) => x && x.id === String(q.id || '') && (x.media === 'video' || q.all));
       const n = Math.max(0, Number(q.n) || 0);
       if (!r || n >= (r.parts || 0)) { res.status(200).json(await seal({ what: 'refpart', answer: { ok: false, reason: 'not found' } })); return; }
       const b = await read(r.path + '/p-' + String(n).padStart(4, '0'));
