@@ -2841,7 +2841,21 @@ const SITE2_100_1412 = { id: 'meta-site2-100-2026-12-14', act: 'act_450249452340
   { campaignId: '120252463402300103', name: 'C360 · TM · burtică · site · tableta · căutăm 10 · 13.12', daily: 100, why: 'a ajuns la plată cu cei mai puțini bani' },
   { campaignId: '120252463402300103', name: 'C360 · TM · burtică · site · tableta · căutăm 10 · 13.12', status: 'ACTIVE', why: 'una din cele 2 păstrate' },
 ] };
+// 14.12 ~10:50, George: „aprinde HIFU și Liposonix din top 10 care au cheltuit peste 100 lei”. The four in the main account (the
+// fifth, TM HIFU G sezon in the CAD account, is a copy of the same picture: its twin here runs); each with its validated ad and
+// the same offer as then, all still active in Admin → Oferte (HIFU gușă 190/290, HIFU abdomen TM 397/620, Liposonix 2 zone 640/1280).
+const TOP10_ON_1412 = { id: 'meta-top10-hifu-lipo-on-2026-12-14', act: 'act_4502494523405059', why: 'George 14.12: pornite HIFU și Liposonix din top 10', actions: [
+  { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', daily: 100, why: 'top 10 după încasări pe leu cheltuit, peste 100 lei cheltuiți' },
+  { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'ACTIVE', why: 'George 14.12: HIFU și Liposonix din top 10, reclama validată „Până la sărbători: HIFU gușă”, oferta neschimbată' },
+  { campaignId: '120251796512940103', name: 'TM HIFU G · copertă 50+', daily: 100, why: 'top 10 după încasări pe leu cheltuit, peste 100 lei cheltuiți' },
+  { campaignId: '120251796512940103', name: 'TM HIFU G · copertă 50+', status: 'ACTIVE', why: 'George 14.12: HIFU și Liposonix din top 10, reclama validată „TIMIȘOARA · HIFU Gușă 190”, oferta neschimbată' },
+  { campaignId: '120252311277690103', name: 'C360 · TM · HIFU abdomen · formular · Crăciun', daily: 100, why: 'top 10 după încasări pe leu cheltuit, peste 100 lei cheltuiți' },
+  { campaignId: '120252311277690103', name: 'C360 · TM · HIFU abdomen · formular · Crăciun', status: 'ACTIVE', why: 'George 14.12: HIFU și Liposonix din top 10, reclama validată HIFU abdomen 397, oferta neschimbată' },
+  { campaignId: '120251787708750103', name: 'AR LIPO · copertă revistă', daily: 100, why: 'top 10 după încasări pe leu cheltuit, peste 100 lei cheltuiți' },
+  { campaignId: '120251787708750103', name: 'AR LIPO · copertă revistă', status: 'ACTIVE', why: 'George 14.12: HIFU și Liposonix din top 10, reclama validată „ARAD · LipoSonix copertă”, oferta neschimbată' },
+] };
 const JOBS = [
+  TOP10_ON_1412,
   ALL_LEADS_OFF_1412,
   SITE2_100_1412,
   LEADS_RESTART_1412,
