@@ -170,7 +170,7 @@ async function pages() {
     out.push(row);
   }
   // what the once-only change of the unused page into Summitlane Home did (api/_lib/page-summitlane-once.js)
-  const change = await require('./_lib/store').readJSON('data/page-summitlane-once.json', null).catch(() => null);
+  const change = await require('./_lib/store').readJSON('data/page-summitlane-once-2.json', null).catch(() => null);
   // (14.12) the store's own pixel (api/_lib/sl-pixel-once.js): its id, made and shared, or why not
   const pixel = await require('./_lib/store').readJSON('data/sl-pixel-once-2.json', null).catch(() => null);
   return { ok: true, connectedPage: conn.pageName || '', pages: out, change, pixel };
