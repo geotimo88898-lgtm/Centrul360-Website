@@ -2869,9 +2869,9 @@ const SEZON_OFF_1412 = { id: 'meta-hifu-sezon-off-2026-12-14', why: 'regula lui 
 // 14.12 ~21:10, George: „aprindem reclamele de avarie, restarturile... cel mai mic cost per lead și cel mai mare ROAS”;
 // from the table of all Restart ads since 16.10 he picked rows 1 and 3: „Doar prima și a treia pune-le”.
 const RESTART_ON_1412 = { id: 'meta-restart-on-2026-12-14', act: 'act_4502494523405059', why: 'George 14.12: pornite Restart 1 și 3 din tabel', actions: [
-  { campaignId: '120251418278340103', name: 'TM RESTART · fără ace', daily: 200, why: 'cele mai multe cliente dintre Restart (9,4 lei pe lead, ROAS 9)' },
+  { campaignId: '120251418278340103', name: 'TM RESTART · fără ace', daily: 200, why: 'rândul 1 din tabelul Restart al lui George' },
   { campaignId: '120251418278340103', name: 'TM RESTART · fără ace', status: 'ACTIVE', why: 'George 14.12: rândul 1 din tabelul Restart' },
-  { campaignId: '120251962578980103', name: 'AR RESTART · invitație 10 doamne', daily: 100, why: 'cel mai mare ROAS dintre Restart (12)' },
+  { campaignId: '120251962578980103', name: 'AR RESTART · invitație 10 doamne', daily: 100, why: 'rândul 3 din tabelul Restart al lui George' },
   { campaignId: '120251962578980103', name: 'AR RESTART · invitație 10 doamne', status: 'ACTIVE', why: 'George 14.12: rândul 3 din tabelul Restart' },
 ] };
 const RESTART_KICK_1412 = { id: 'meta-restart-kick-2026-12-14', why: 'pornirea celor 2 Restart pe ceasul de 5 minute', site: {
@@ -2882,7 +2882,40 @@ const RESTART_TM200_1412 = { id: 'meta-restart-tm-200-2026-12-14', act: 'act_450
 ] };
 const RESTART_KICK2_1412 = { id: 'meta-restart-kick2-2026-12-14', why: 'bugetul de 200 lei pe ceasul de 5 minute', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
+// 14.12 ~21:15, George: „ți-am trimis niște reclame care au funcționat în trecut și vreau să le repornești ... exact pe aceleași.
+// Singurul lucru: la ATENȚIE ARAD, în loc de 299, pune 190 ... la Arad la 179 nu avem formular dedicat, va trebui să creezi unul”.
+// The 5 files are the Ad Engine references, unchanged (only 299 → 190 redrawn on the Arad one), each with its own daily
+// budget, within the clinic's daily cap. The 179 one gets its own form, offer and new-lead message
+// (api/_lib/o179-msg-once.js); the other four go to the validated forms of their offers.
+const FORM_OCHI_AR179 = withIntro(sarbForm('form-ochi-ar179-2026-12-14', 'Formular nou HIFU riduri fine 179, Arad', '4450331578562312',
+  'HIFU Riduri fine 179 · Arad · formular', 'Arad', 'hifu-ochi-ar-179', null, 'Riduri fine: 179 lei în loc de 290', 'ochi179-ar'),
+  { title: 'Ridurile fine din jurul ochilor · 179 lei', text: 'Tratament HIFU pe zona ochilor, la clinica noastră din Arad: o ședință de 15 minute, fără ace și fără operație. 179 lei în loc de 290.' });
+const O5_END = '\n\n👉 Completează formularul și te sunăm noi.\n\nRezultatele diferă de la o persoană la alta.';
+const o5i = (...a) => Object.assign(sarbCamp(...a), { budget: 60 });
+const o5v = (...a) => Object.assign(vidCamp(...a), { budget: 60 });
+const LEADS_OLD5_1412 = { id: 'leads-old5-2026-12-14', why: 'George 14.12: 5 reclame vechi câștigătoare reluate exact (la ATENȚIE ARAD 190 în loc de 299; la 179 Arad formular nou), 60 lei/zi fiecare', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    o5v('C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', 'Timișoara', '1744016977330636', 'old-hifu-corp-tm',
+      'TIMIȘOARA! 📍 Te deranjează grăsimea sau pielea lăsată?\n\nAm deschis 5 locuri pentru tratamentul HIFU la 397 lei în loc de 620. Prețul e același pentru orice zonă a corpului.\n\n✅ Fără sală și fără diete stricte\n✅ Fără ace și fără operație\n✅ Bonus: o ședință de împachetare la cald, gratuită' + O5_END,
+      ['TIMIȘOARA! HIFU: 397 LEI ÎN LOC DE 620 👉', 'BONUS: ÎMPACHETARE LA CALD GRATUITĂ ⏰💨', 'FĂRĂ SALĂ, FĂRĂ DIETE STRICTE 👉'], '397 lei în loc de 620'),
+    o5v('C360 · TM · HIFU gușă · lifting · reluată 14.12', 'Timișoara', '1604290084129939', 'old-lifting-gusa',
+      'TIMIȘOARA! 📍 Bărbia dublă și linia maxilarului lăsată se pot rezolva fără bisturiu.\n\n✅ HIFU gușă: o singură ședință de 30 de minute\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n\nAcum 190 lei în loc de 290.' + O5_END,
+      ['TIMIȘOARA! BĂRBIE MAI DEFINITĂ 👉', 'HIFU GUȘĂ: 190 LEI ÎN LOC DE 290 ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], '190 lei în loc de 290'),
+    o5i('C360 · TM · LipoSonix 2 zone 640 · reluată 14.12', 'Timișoara', '1795626118195445', 'old-liposonix-2zone.jpg',
+      'TIMIȘOARA! 📍 Căutăm 10 doamne care vor un contur mai definit, fără intervenție chirurgicală.\n\n✅ LipoSonix: 2 zone la prețul uneia\n✅ Fără diete stricte și fără timp de recuperare\n✅ Fără ace și fără anestezie\n\n640 lei în loc de 1.280 lei, pentru 2 zone.' + O5_END,
+      ['TIMIȘOARA! 2 ZONE LA PREȚ DE UNA 👉', 'LIPOSONIX: 640 LEI ÎN LOC DE 1.280 ⏰💨', 'FĂRĂ DIETE STRICTE, FĂRĂ RECUPERARE 👉'], '2 zone: 640 lei în loc de 1.280'),
+    o5i('C360 · AR · HIFU gușă · ATENȚIE ARAD 190 · reluată 14.12', 'Arad', '1532605858616346', 'old-atentie-arad-190.jpg',
+      'ATENȚIE ARAD! 📍 Poți scăpa de grăsimea de sub bărbie fără efort și fără dietă strictă.\n\n✅ HIFU gușă: o singură ședință\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n\nDoar 190 lei în loc de 290.' + O5_END,
+      ['ATENȚIE ARAD! 👉', 'HIFU GUȘĂ: DOAR 190 LEI ⏰💨', 'FĂRĂ EFORT, FĂRĂ DIETĂ STRICTĂ 👉'], 'Doar 190 lei'),
+    o5i('C360 · AR · HIFU riduri fine 179 · reluată 14.12', 'Arad', FORM_OCHI_AR179.id, 'old-arad-riduri-179.jpg',
+      'ARAD! 📍 Ridurile fine din jurul ochilor, tratate într-o ședință de 15 minute, fără ace.\n\n✅ HIFU pe zona ochilor\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n\n179 lei în loc de 290.' + O5_END,
+      ['ARAD! RIDURI FINE, ÎN 15 MINUTE 👉', 'HIFU OCHI: 179 LEI ÎN LOC DE 290 ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], '179 lei în loc de 290'),
+  ],
+} };
 const JOBS = [
+  FORM_OCHI_AR179,
+  LEADS_OLD5_1412,
   RESTART_TM200_1412,
   RESTART_KICK2_1412,
   RESTART_ON_1412,
