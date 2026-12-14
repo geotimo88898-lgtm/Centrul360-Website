@@ -2854,8 +2854,13 @@ const TOP10_ON_1412 = { id: 'meta-top10-hifu-lipo-on-2026-12-14', act: 'act_4502
   { campaignId: '120251787708750103', name: 'AR LIPO · copertă revistă', daily: 100, why: 'top 10 după încasări pe leu cheltuit, peste 100 lei cheltuiți' },
   { campaignId: '120251787708750103', name: 'AR LIPO · copertă revistă', status: 'ACTIVE', why: 'George 14.12: HIFU și Liposonix din top 10, reclama validată „ARAD · LipoSonix copertă”, oferta neschimbată' },
 ] };
+// the 5-minute clock runs every due job whenever a site job is still waiting (api/ads-site-tick.js): an empty one, so the four
+// above start within minutes instead of at the next hourly clock
+const TOP10_KICK_1412 = { id: 'meta-top10-kick-2026-12-14', why: 'pornirea celor 4 din top 10 pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const JOBS = [
   TOP10_ON_1412,
+  TOP10_KICK_1412,
   ALL_LEADS_OFF_1412,
   SITE2_100_1412,
   LEADS_RESTART_1412,
