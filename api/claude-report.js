@@ -726,11 +726,20 @@ module.exports = async (req, res) => {
   }
   if (q.what === 'acct') {
     const ads = require('./_lib/meta-ads'), conn = await require('./_lib/facebook').loadConnection(require('./_lib/store').readJSON);
-    const r = await ads.call('GET', '/act_4502494523405059', conn.userToken, { fields: 'account_status,disable_reason,spend_cap,amount_spent,balance,currency,is_prepay_account,funding_source_details,min_daily_budget,adtrust_dsl' });
+    const r = await ads.call('GET', '/act_4502494523405059', conn.userToken, { fields: 'account_status,disable_reason,spend_cap,amount_spent,balance,currency,is_prepay_account,funding_source_details,min_daily_budget,timezone_name' });
+    // 14.12: fields Meta may refuse one by one, and the account's history (billing charges, failures, spend limits, status changes) since yesterday
+    const extra = {};
+    for (const f of ['current_unbilled_spend', 'adtrust_dsl', 'failed_delivery_checks', 'expired_funding_source_details', 'is_in_3ds_authorization_enabled_market']) {
+      const x = await ads.call('GET', '/act_4502494523405059', conn.userToken, { fields: f });
+      extra[f] = x.ok ? (x.j || {})[f] : { error: ((x.j || {}).error || {}).message || 'failed' };
+    }
+    const since = Math.floor(Date.now() / 1000) - 36 * 3600;
+    const ac = await ads.call('GET', '/act_4502494523405059/activities', conn.userToken, { fields: 'event_type,event_time,translated_event_type,object_name,extra_data', since, limit: 60 });
+    const activities = ac.ok ? ((ac.j || {}).data || []).map((x) => ({ at: x.event_time, type: x.event_type, what: x.translated_event_type, obj: String(x.object_name || '').slice(0, 80), extra: String(x.extra_data || '').slice(0, 300) })) : { error: ((ac.j || {}).error || {}).message || 'failed' };
     const d = await ads.call('GET', '/act_4502494523405059/insights', conn.userToken, { fields: 'spend,impressions', date_preset: 'today', time_increment: 1 });
     // 14.12: when delivery stops, by the hour (the account's time zone) and the account's daily spending limit (adtrust_dsl, above)
     const h = await ads.call('GET', '/act_4502494523405059/insights', conn.userToken, { fields: 'spend,impressions', date_preset: q.period === 'yesterday' ? 'yesterday' : 'today', breakdowns: 'hourly_stats_aggregated_by_advertiser_time_zone', limit: 48 });
-    res.status(200).json(await seal({ what: 'acct', answer: { ok: r.ok, acct: r.j, today: d.j, hourly: h.ok ? ((h.j || {}).data || []).map((x) => ({ h: x.hourly_stats_aggregated_by_advertiser_time_zone, spend: x.spend, imp: x.impressions })) : { error: (h.j && h.j.error && h.j.error.message) || 'failed' } } })); return;
+    res.status(200).json(await seal({ what: 'acct', answer: { ok: r.ok, acct: r.j, extra, activities, today: d.j, hourly: h.ok ? ((h.j || {}).data || []).map((x) => ({ h: x.hourly_stats_aggregated_by_advertiser_time_zone, spend: x.spend, imp: x.impressions })) : { error: (h.j && h.j.error && h.j.error.message) || 'failed' } } })); return;
   }
   if (q.what === 'clientlog') {
     const l = await require('./_lib/store').readJSON('data/content/clientlog.json', []);
