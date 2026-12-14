@@ -52,14 +52,19 @@ const CAMPAIGNS = [
     texts: GIFT, headlines: ['A chef knife worth gifting', 'Damascus-Pattern Chef Knife · $129'], description: 'Free shipping from our US warehouse' },
 ];
 
+// changes on the store's campaigns, each applied once and written down (log): { id, target: '<campaign name>', status:
+// 'PAUSED' | 'ACTIVE' } on the campaign, or { id, target, budget: <lei per day> } on its ad set (budgets live on the sets)
+const ACTIONS = [];
+
 const b64 = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error('fișierul ' + url.split('/').pop() + ': ' + r.status); return Buffer.from(await r.arrayBuffer()).toString('base64'); };
 
 async function run() {
   if (!GO) return { skipped: 'off' };
   const st = (await readJSON(KEY, {})) || {};
-  st.campaigns = st.campaigns || {};
+  st.campaigns = st.campaigns || {}; st.done = st.done || {}; st.log = st.log || [];
   const todo = CAMPAIGNS.filter((c) => !(st.campaigns[c.name] || {}).adId && ((st.campaigns[c.name] || {}).tries || 0) < 3);
-  if (!todo.length) return { skipped: 'done' };
+  const acts = ACTIONS.filter((a) => !st.done[a.id] && (st.campaigns[a.target] || {}).campaignId);
+  if (!todo.length && !acts.length) return { skipped: 'done' };
   // one run at a time (the clock can meet a slow run): a claim of 12 minutes
   if (st.claimed && Date.now() - Date.parse(st.claimed) < 12 * 60e3) return { skipped: 'running' };
   st.claimed = new Date().toISOString(); await writeJSON(KEY, st);
@@ -77,6 +82,14 @@ async function run() {
     if (!page || !page.access_token) { st.error = 'pagina magazinului nu e în login-ul Facebook'; st.claimed = ''; await save(); return { skipped: 'page' }; }
     // the store's page and scope, the rest of the connection as it is (its currency rate included)
     const cn = Object.create(conn, { pageId: { value: PAGE }, pageName: { value: 'Summitlane Kitchen' }, pageAccessToken: { value: page.access_token }, scope: { value: SCOPE.store() } });
+    for (const a of acts) {
+      const sc = st.campaigns[a.target];
+      const r = a.budget ? await ads.act(cn, { action: 'budget', id: sc.adsetId, daily: a.budget }) : await ads.act(cn, { action: 'status', id: sc.campaignId, status: a.status });
+      st.done[a.id] = new Date().toISOString();
+      st.log.push(Object.assign({ id: a.id, at: st.done[a.id], target: a.target }, a.budget ? { budget: a.budget } : { status: a.status }, r.error ? { error: r.error } : { ok: true }));
+      await save();
+    }
+    if (!todo.length) { st.claimed = ''; await save(); return { actions: acts.length }; }
     const c = todo[0];
     const sc = st.campaigns[c.name] = Object.assign({ tries: 0 }, st.campaigns[c.name]);
     sc.tries += 1; sc.at = new Date().toISOString(); await save();
@@ -109,4 +122,4 @@ async function run() {
   }
 }
 
-module.exports = { run, KEY, CAMPAIGNS };
+module.exports = { run, KEY, CAMPAIGNS, ACTIONS };
