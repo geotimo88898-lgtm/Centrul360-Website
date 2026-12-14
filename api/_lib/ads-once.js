@@ -2795,7 +2795,29 @@ const SITE_BURTICA_LOC_1312 = { id: 'site-burtica-locuri-2026-12-13', why: 'Geor
   pauseAfter: [['120252450623130103', 'C360 · TM · burtică · site · tableta · 13.12'], ['120252460586210103', 'C360 · TM · burtică · site · cald · 13.12']]
     .map(([campaignId, name]) => ({ campaignId, name, why: 'textul spunea „până marți”; refăcută cu „Căutăm 10 doamne”, până pe 23.12' })),
 }) };
+// 14.12 ~10:05, George: „e ora 9:51 și încă nu avem niciun lead… orice leaduri”. Meta's own count matches ours: the 7 new ones
+// (short form, feed + Stories) were opened often and almost never finished, while the 9-11.12 ones (the 7.12 forms, feed only)
+// were finished several times more often. Restart those (their learning kept) with more money; stop the new ones that copy them
+// or show nothing; keep the two new ones that show life (TM gușă polaroid, AR gât polaroid).
+const LEADS_RESTART_1412 = { id: 'meta-leads-restart-2026-12-14', act: 'act_4502494523405059', why: 'George 14.12: leaduri azi, pe ce a adus leaduri săptămâna trecută', actions: [
+  { campaignId: '120252390389960103', name: 'C360 · TM · burtică · polaroid · 9.12', daily: 70, why: 'a adus leaduri săptămâna trecută, cu formularul care se termină' },
+  { campaignId: '120252390389960103', name: 'C360 · TM · burtică · polaroid · 9.12', status: 'ACTIVE', why: 'repornită (învățarea păstrată)' },
+  { campaignId: '120252399747090103', name: 'C360 · TM · gușă · specialista · video 10.12', daily: 70, why: 'a adus leaduri săptămâna trecută, cu formularul care se termină' },
+  { campaignId: '120252399747090103', name: 'C360 · TM · gușă · specialista · video 10.12', status: 'ACTIVE', why: 'repornită (învățarea păstrată)' },
+  { campaignId: '120252428430370103', name: 'C360 · TM · față sărbători · aceeași clientă · 11.12', daily: 60, why: 'a adus leaduri săptămâna trecută, cu formularul care se termină' },
+  { campaignId: '120252428430370103', name: 'C360 · TM · față sărbători · aceeași clientă · 11.12', status: 'ACTIVE', why: 'repornită (învățarea păstrată)' },
+  { campaignId: '120252417528630103', name: 'C360 · TM · gușă · specialista · aceeași clientă · 11.12', daily: 60, why: 'a adus leaduri săptămâna trecută, cu formularul care se termină' },
+  { campaignId: '120252417528630103', name: 'C360 · TM · gușă · specialista · aceeași clientă · 11.12', status: 'ACTIVE', why: 'repornită (învățarea păstrată)' },
+  { campaignId: '120252428407070103', name: 'C360 · AR · gușă · specialista · vorbesc direct · 11.12', daily: 60, why: 'a adus leaduri săptămâna trecută, cu formularul care se termină' },
+  { campaignId: '120252428407070103', name: 'C360 · AR · gușă · specialista · vorbesc direct · 11.12', status: 'ACTIVE', why: 'repornită (învățarea păstrată)' },
+  { campaignId: '120252464611470103', name: 'C360 · TM · gușă · polaroid · până la sărbători · 14.12', status: 'PAUSED', why: 'formularul deschis, dar aproape nimeni nu-l termină; banii merg pe cele dovedite' },
+  { campaignId: '120252464612550103', name: 'C360 · TM · burtică · polaroid · formular scurt · 14.12', status: 'PAUSED', why: 'formularul deschis, dar aproape nimeni nu-l termină; banii merg pe cele dovedite' },
+  { campaignId: '120252464613590103', name: 'C360 · AR · gușă · polaroid · formular scurt · 14.12', status: 'PAUSED', why: 'formularul deschis, dar aproape nimeni nu-l termină; banii merg pe cele dovedite' },
+  { campaignId: '120252464625490103', name: 'C360 · TM · gușă · specialista · formular scurt · 14.12', status: 'PAUSED', why: 'formularul deschis, dar aproape nimeni nu-l termină; banii merg pe cele dovedite' },
+  { campaignId: '120252464635550103', name: 'C360 · TM · față sărbători · specialista · formular scurt · 14.12', status: 'PAUSED', why: 'formularul deschis, dar aproape nimeni nu-l termină; banii merg pe cele dovedite' },
+] };
 const JOBS = [
+  LEADS_RESTART_1412,
   SITE_BURTICA_LOC_1312,
   SITE_AR_CALD_UP2_1312,
   FORM_L_G_TM,
