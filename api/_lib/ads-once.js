@@ -2816,7 +2816,34 @@ const LEADS_RESTART_1412 = { id: 'meta-leads-restart-2026-12-14', act: 'act_4502
   { campaignId: '120252464625490103', name: 'C360 · TM · gușă · specialista · formular scurt · 14.12', status: 'PAUSED', why: 'formularul deschis, dar aproape nimeni nu-l termină; banii merg pe cele dovedite' },
   { campaignId: '120252464635550103', name: 'C360 · TM · față sărbători · specialista · formular scurt · 14.12', status: 'PAUSED', why: 'formularul deschis, dar aproape nimeni nu-l termină; banii merg pe cele dovedite' },
 ] };
+// 14.12 ~10:45, George: „stinge toate reclamele pe leadform care rulează acum, lasă aprinse doar 2 campanii pe site la 100 lei/campanie,
+// care au mers cel mai bine”. The stop through the 5-minute clock (a site job with nothing to make pauses its pauseAfter at once);
+// the two kept on the site (AR gușă cald: the only sale; TM burtică tableta: the cheapest way to the payment step) to 100 lei a day.
+const ALL_LEADS_OFF_1412 = { id: 'meta-leads-off-site2-2026-12-14', why: 'George 14.12: oprite toate pe formular și site-ul fără cele 2 bune', site: {
+  cta: 'BOOK_NOW', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [],
+  pauseAfter: [
+    { campaignId: '120252464610050103', name: 'C360 · TM · gușă · polaroid · formular scurt · 14.12', why: 'George 14.12: toate reclamele pe formular oprite' },
+    { campaignId: '120252464615820103', name: 'C360 · AR · gât · polaroid · formular scurt · 14.12', why: 'George 14.12: toate reclamele pe formular oprite' },
+    { campaignId: '120252417528630103', name: 'C360 · TM · gușă · specialista · aceeași clientă · 11.12', why: 'George 14.12: toate reclamele pe formular oprite' },
+    { campaignId: '120252428407070103', name: 'C360 · AR · gușă · specialista · vorbesc direct · 11.12', why: 'George 14.12: toate reclamele pe formular oprite' },
+    { campaignId: '120252428430370103', name: 'C360 · TM · față sărbători · aceeași clientă · 11.12', why: 'George 14.12: toate reclamele pe formular oprite' },
+    { campaignId: '120252399747090103', name: 'C360 · TM · gușă · specialista · video 10.12', why: 'George 14.12: toate reclamele pe formular oprite' },
+    { campaignId: '120252390389960103', name: 'C360 · TM · burtică · polaroid · 9.12', why: 'George 14.12: toate reclamele pe formular oprite' },
+    { campaignId: '120252450617310103', name: 'C360 · TM · gușă · site · cald · 13.12', why: 'George 14.12: rămân doar cele 2 campanii pe site care au mers cel mai bine' },
+    { campaignId: '120252460583150103', name: 'C360 · TM · gușă · site · clientele · 13.12', why: 'George 14.12: rămân doar cele 2 campanii pe site care au mers cel mai bine' },
+    { campaignId: '120252460584610103', name: 'C360 · AR · gușă · site · clientele · 13.12', why: 'George 14.12: rămân doar cele 2 campanii pe site care au mers cel mai bine' },
+    { campaignId: '120252463405280103', name: 'C360 · TM · burtică · site · cald · căutăm 10 · 13.12', why: 'George 14.12: rămân doar cele 2 campanii pe site care au mers cel mai bine' },
+  ],
+} };
+const SITE2_100_1412 = { id: 'meta-site2-100-2026-12-14', act: 'act_4502494523405059', why: 'George 14.12: doar 2 campanii pe site, 100 lei fiecare', actions: [
+  { campaignId: '120252450618270103', name: 'C360 · AR · gușă · site · cald · 13.12', daily: 100, why: 'a vândut (342 lei)' },
+  { campaignId: '120252450618270103', name: 'C360 · AR · gușă · site · cald · 13.12', status: 'ACTIVE', why: 'una din cele 2 păstrate' },
+  { campaignId: '120252463402300103', name: 'C360 · TM · burtică · site · tableta · căutăm 10 · 13.12', daily: 100, why: 'a ajuns la plată cu cei mai puțini bani' },
+  { campaignId: '120252463402300103', name: 'C360 · TM · burtică · site · tableta · căutăm 10 · 13.12', status: 'ACTIVE', why: 'una din cele 2 păstrate' },
+] };
 const JOBS = [
+  ALL_LEADS_OFF_1412,
+  SITE2_100_1412,
   LEADS_RESTART_1412,
   SITE_BURTICA_LOC_1312,
   SITE_AR_CALD_UP2_1312,
