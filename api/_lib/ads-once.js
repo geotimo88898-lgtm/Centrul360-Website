@@ -2950,7 +2950,22 @@ const KEEP3_UP_1512 = { id: 'meta-keep3-up-2026-12-15', act: 'act_45024945234050
 ] };
 const KEEP3_UP_KICK_1512 = { id: 'meta-keep3-up-kick-2026-12-15', why: 'bugetele noi pe ceasul de 5 minute', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
+// 15.12 ~19:25, George „ok”: one more campaign each for the 2 best of today (TM Restart filmed, AR riduri fine 179),
+// same creative, text, form and offer, 100 lei/day each, to get more leads.
+const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o campanie, aceeași reclamă, pentru TM Restart și AR riduri fine 179, câte 100 lei/zi', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    Object.assign(vidCamp('C360 · TM · Restart · procedură filmată · copie 2 · 15.12', 'Timișoara', '1993291891343568', 'restart-vid-tm',
+      'TIMIȘOARA! 📍 Tratamentul facial Restart, acum 190 lei în loc de 300.\n\n✅ Curățare, masaj, LED și globuri de gheață, toate într-o ședință\n✅ Fără ace și fără durere\n✅ Te întorci direct la program\n\nDoar 10 locuri rămase la acest preț.' + RS_END,
+      ['TIMIȘOARA! RESTART: 190 LEI 👉', '10 LOCURI RĂMASE LA ACEST PREȚ ⏰💨', 'FĂRĂ ACE, FĂRĂ DURERE 👉'], '190 lei în loc de 300'), { budget: 100 }),
+    Object.assign(o5i('C360 · AR · HIFU riduri fine 179 · copie 2 · 15.12', 'Arad', FORM_OCHI_AR179.id, 'old-arad-riduri-179.jpg',
+      'ARAD! 📍 Ridurile fine din jurul ochilor, tratate într-o ședință de 15 minute, fără ace.\n\n✅ HIFU pe zona ochilor\n✅ Fără ace și fără operație\n✅ Te întorci la treabă în aceeași zi\n\n179 lei în loc de 290.' + O5_END,
+      ['ARAD! RIDURI FINE, ÎN 15 MINUTE 👉', 'HIFU OCHI: 179 LEI ÎN LOC DE 290 ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], '179 lei în loc de 290'), { budget: 100 }),
+  ],
+  pauseAfter: [],
+} };
 const JOBS = [
+  COPY2_1512,
   KEEP3_UP_1512,
   KEEP3_UP_KICK_1512,
   RESTART_100_1512,
