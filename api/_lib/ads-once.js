@@ -2942,7 +2942,17 @@ const RESTART_100_1512 = { id: 'meta-restart-100-2026-12-15', act: 'act_45024945
 ] };
 const RESTART_100_KICK_1512 = { id: 'meta-restart-100-kick-2026-12-15', why: 'bugetul nou pe ceasul de 5 minute', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
+// 15.12 ~19:05, George turned off what he did not like and kept 3; „ne trebuie mai multe leaduri”: more budget on the 3 he kept
+const KEEP3_UP_1512 = { id: 'meta-keep3-up-2026-12-15', act: 'act_4502494523405059', why: 'George 15.12: mai multe leaduri pe cele 3 lăsate pornite', actions: [
+  { campaignId: '120252489562410103', name: 'C360 · TM · Restart · procedură filmată · 15.12', daily: 200, max: 200, why: 'cea mai bună de azi, mai mult buget' },
+  { campaignId: '120252481156750103', name: 'C360 · AR · HIFU riduri fine 179 · reluată 14.12', daily: 120, why: 'merge bine, mai mult buget' },
+  { campaignId: '120252481081040103', name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', daily: 90, why: 'păstrată de George, puțin mai mult buget' },
+] };
+const KEEP3_UP_KICK_1512 = { id: 'meta-keep3-up-kick-2026-12-15', why: 'bugetele noi pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const JOBS = [
+  KEEP3_UP_1512,
+  KEEP3_UP_KICK_1512,
   RESTART_100_1512,
   RESTART_100_KICK_1512,
   RESTART_VID_1512,
