@@ -2913,7 +2913,14 @@ const LEADS_OLD5_1412 = { id: 'leads-old5-2026-12-14', why: 'George 14.12: 5 rec
       ['ARAD! RIDURI FINE, ÎN 15 MINUTE 👉', 'HIFU OCHI: 179 LEI ÎN LOC DE 290 ⏰💨', 'FĂRĂ ACE, FĂRĂ OPERAȚIE 👉'], '179 lei în loc de 290'),
   ],
 } };
+// 15.12 ~08:45, George: „stinge alea de pe site” (the 2 site campaigns, no sale for two days).
+const SITE_OFF_1512 = { id: 'site-off-2026-12-15', why: 'George 15.12: oprite cele 2 campanii de site rămase', site: {
+  cta: 'BOOK_NOW', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [],
+  pauseAfter: [['120252450618270103', 'C360 · AR · gușă · site · cald · 13.12'], ['120252463402300103', 'C360 · TM · burtică · site · tableta · căutăm 10 · 13.12']]
+    .map(([campaignId, name]) => ({ campaignId, name, why: 'oprită la cererea lui George' })),
+} };
 const JOBS = [
+  SITE_OFF_1512,
   FORM_OCHI_AR179,
   LEADS_OLD5_1412,
   RESTART_TM200_1412,
