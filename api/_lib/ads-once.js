@@ -2935,7 +2935,16 @@ const RESTART_VID_1512 = { id: 'restart-video-2026-12-15', why: 'George 15.12: R
   pauseAfter: [['120251418278340103', 'TM RESTART · fără ace'], ['120251962578980103', 'AR RESTART · invitație 10 doamne']]
     .map(([campaignId, name]) => ({ campaignId, name, why: 'înlocuită de Restart-ul filmat (George 15.12)' })),
 } };
+// 15.12 ~09:30, George: „pune 100 lei pe zi pe campanie la Restart, indiferent de oraș” (TM from 200 to 100; AR is already 100).
+const RESTART_100_1512 = { id: 'meta-restart-100-2026-12-15', act: 'act_4502494523405059', why: 'George 15.12: Restart 100 lei pe zi în fiecare oraș', actions: [
+  { campaignId: '120252489562410103', name: 'C360 · TM · Restart · procedură filmată · 15.12', daily: 100, why: '100 lei pe zi pe campanie, cererea lui George' },
+  { campaignId: '120252489568130103', name: 'C360 · AR · Restart · procedură filmată · 15.12', daily: 100, why: '100 lei pe zi pe campanie, cererea lui George' },
+] };
+const RESTART_100_KICK_1512 = { id: 'meta-restart-100-kick-2026-12-15', why: 'bugetul nou pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const JOBS = [
+  RESTART_100_1512,
+  RESTART_100_KICK_1512,
   RESTART_VID_1512,
   SITE_OFF_1512,
   FORM_OCHI_AR179,
