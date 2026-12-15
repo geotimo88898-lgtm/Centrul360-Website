@@ -2919,7 +2919,24 @@ const SITE_OFF_1512 = { id: 'site-off-2026-12-15', why: 'George 15.12: oprite ce
   pauseAfter: [['120252450618270103', 'C360 · AR · gușă · site · cald · 13.12'], ['120252463402300103', 'C360 · TM · burtică · site · tableta · căutăm 10 · 13.12']]
     .map(([campaignId, name]) => ({ campaignId, name, why: 'oprită la cererea lui George' })),
 } };
+// 15.12 ~08:50, George: „în loc de ce rulează acum la Restart pune asta, și pentru Timișoara și pentru Arad” (the filmed Restart
+// videos from the references, 190 instead of 300, 10 places). Same forms and budgets as the Restart campaigns they replace.
+const RS_END = '\n\n👉 Completează formularul și te sunăm noi.';
+const RESTART_VID_1512 = { id: 'restart-video-2026-12-15', why: 'George 15.12: Restart-ul filmat din referințe în locul celor 2 Restart de acum, TM și Arad', site: {
+  cta: 'SIGN_UP', ages: [28, 64], placements: ['fb_feed', 'ig_feed'],
+  campaigns: [
+    Object.assign(vidCamp('C360 · TM · Restart · procedură filmată · 15.12', 'Timișoara', '1993291891343568', 'restart-vid-tm',
+      'TIMIȘOARA! 📍 Tratamentul facial Restart, acum 190 lei în loc de 300.\n\n✅ Curățare, masaj, LED și globuri de gheață, toate într-o ședință\n✅ Fără ace și fără durere\n✅ Te întorci direct la program\n\nDoar 10 locuri rămase la acest preț.' + RS_END,
+      ['TIMIȘOARA! RESTART: 190 LEI 👉', '10 LOCURI RĂMASE LA ACEST PREȚ ⏰💨', 'FĂRĂ ACE, FĂRĂ DURERE 👉'], '190 lei în loc de 300'), { budget: 200, max: 200 }),
+    Object.assign(vidCamp('C360 · AR · Restart · procedură filmată · 15.12', 'Arad', '1412578230465540', 'restart-vid-ar',
+      'ARAD! 📍 Tratamentul facial Restart, acum 190 lei în loc de 300.\n\n✅ Curățare, masaj, LED și globuri de gheață, toate într-o ședință\n✅ Fără ace și fără durere\n✅ Te întorci direct la program\n\nDoar 10 locuri rămase la acest preț.' + RS_END,
+      ['ARAD! RESTART: 190 LEI 👉', '10 LOCURI RĂMASE LA ACEST PREȚ ⏰💨', 'FĂRĂ ACE, FĂRĂ DURERE 👉'], '190 lei în loc de 300'), { budget: 100 }),
+  ],
+  pauseAfter: [['120251418278340103', 'TM RESTART · fără ace'], ['120251962578980103', 'AR RESTART · invitație 10 doamne']]
+    .map(([campaignId, name]) => ({ campaignId, name, why: 'înlocuită de Restart-ul filmat (George 15.12)' })),
+} };
 const JOBS = [
+  RESTART_VID_1512,
   SITE_OFF_1512,
   FORM_OCHI_AR179,
   LEADS_OLD5_1412,
