@@ -768,7 +768,7 @@
   async function payOvertime(id) {
     const r = (K.data.admin.payroll || []).find((x) => x.id === id);
     if (!r || !(await K.ui().confirm({ title: 'Ore suplimentare plătite?', message: r.name + ': ' + K.lei(r.overtimeDueLei, 2) + ', cu salariul. Orele ies din sold.', confirmText: 'Da, plătite' }))) return;
-    try { await K.api('/api/portal-attendance', { action: 'payout', employeeId: id }); K.ui().toast('Marcat plătit.', 'success'); K.reload(); }
+    try { await K.api('/api/portal-attendance', { action: 'payout', employeeId: id, month: r.month }); K.ui().toast('Marcat plătit.', 'success'); K.reload(); }
     catch (e) { K.ui().toast(K.errText(e), 'error'); }
   }
 
