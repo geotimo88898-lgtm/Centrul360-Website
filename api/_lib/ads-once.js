@@ -2957,13 +2957,12 @@ const KEEP3_UP_1512 = { id: 'meta-keep3-up-2026-12-15', act: 'act_45024945234050
 const TM_FILL_ON_1612 = { id: 'meta-tm-fill-on-2026-12-16', act: 'act_4502494523405059', why: 'George 16.12: calendarul din Timișoara plin', actions: [
   { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', status: 'ACTIVE', why: 'cea mai multe leaduri pe gușă în Timișoara' },
   { campaignId: '120252019959160103', name: 'TM LASER · căutăm 15 doamne', status: 'ACTIVE', why: 'epilare Timișoara, leaduri ieftine' },
-  { campaignId: '120252311276160103', name: 'C360 · TM · HIFU Ochi 145 · formular · injecții', status: 'ACTIVE', why: 'HIFU ochi Timișoara, leaduri ieftine' },
 ] };
 const TM_FILL_BUDGET_1612 = { id: 'meta-tm-fill-budget-2026-12-16', act: 'act_4502494523405059', why: 'bugetele celor 3 repornite', actions: [
   { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', daily: 100, why: 'calendarul din Timișoara' },
   { campaignId: '120252019959160103', name: 'TM LASER · căutăm 15 doamne', daily: 80, why: 'calendarul din Timișoara' },
-  { campaignId: '120252311276160103', name: 'C360 · TM · HIFU Ochi 145 · formular · injecții', daily: 60, why: 'calendarul din Timișoara' },
 ] };
+// (16.12) the HIFU Ochi 145 one would not start on Meta, left out so the other two run
 const TM_FILL_KICK_1612 = { id: 'meta-tm-fill-kick-2026-12-16', why: 'pornirile și bugetele pe ceasul de 5 minute', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const TM_UP_1612 = { id: 'meta-tm-up-2026-12-16', act: 'act_4502494523405059', why: 'George 16.12: mai multe leaduri la Timișoara', actions: [
