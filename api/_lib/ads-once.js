@@ -2948,6 +2948,14 @@ const KEEP3_UP_1512 = { id: 'meta-keep3-up-2026-12-15', act: 'act_45024945234050
   { campaignId: '120252481156750103', name: 'C360 · AR · HIFU riduri fine 179 · reluată 14.12', daily: 120, why: 'merge bine, mai mult buget' },
   { campaignId: '120252481081040103', name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', daily: 90, why: 'păstrată de George, puțin mai mult buget' },
 ] };
+// 16.12 ~16:00, George: „avem nevoie de leaduri, nu avem leaduri ... la Timișoara”. The 2 Timișoara campaigns still
+// running get more budget (the account was stopped for payment most of the day), within the clinic's daily cap.
+const TM_UP_1612 = { id: 'meta-tm-up-2026-12-16', act: 'act_4502494523405059', why: 'George 16.12: mai multe leaduri la Timișoara', actions: [
+  { campaignId: '120252489562410103', name: 'C360 · TM · Restart · procedură filmată · 15.12', daily: 300, max: 300, why: 'cea mai bună din Timișoara, mai mult buget' },
+  { campaignId: '120252481081040103', name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', daily: 120, why: 'merge azi, mai mult buget' },
+] };
+const TM_UP_KICK_1612 = { id: 'meta-tm-up-kick-2026-12-16', why: 'bugetele noi pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const KEEP3_UP_KICK_1512 = { id: 'meta-keep3-up-kick-2026-12-15', why: 'bugetele noi pe ceasul de 5 minute', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 // 15.12 ~19:25, George „ok”: one more campaign each for the 2 best of today (TM Restart filmed, AR riduri fine 179),
@@ -2965,6 +2973,8 @@ const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o 
   pauseAfter: [],
 } };
 const JOBS = [
+  TM_UP_1612,
+  TM_UP_KICK_1612,
   COPY2_1512,
   KEEP3_UP_1512,
   KEEP3_UP_KICK_1512,
