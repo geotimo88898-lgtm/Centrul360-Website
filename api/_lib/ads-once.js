@@ -2955,6 +2955,23 @@ const KEEP3_UP_1512 = { id: 'meta-keep3-up-2026-12-15', act: 'act_45024945234050
 // free hours every working day until the holidays and few HIFU gușă bookings ahead, so the best Timișoara campaigns of the
 // last 30 days on centru pls start again, each with its own daily budget, within the clinic's daily cap.
 // 16.12 ~17:00, George: „nu sunt de acord cu bugete așa mari, MAXIM 100 lei”. Every campaign at most 100 lei a day.
+// 16.12 ~21:00, George: „astea șterge-le și pune altceva în loc, că merg rău, restul merg fain” (HIFU G B3 iPad and the
+// laser, no leads today). Both stop; two other Timișoara campaigns proven in the last 30 days start in their place.
+const TM_SWAP_OFF_1612 = { id: 'meta-tm-swap-off-2026-12-16', why: 'George 16.12: oprite, fără leaduri', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [
+    { campaignId: '120252190596750103', name: 'C360 · TM · HIFU G · B3 iPad', why: 'fără leaduri azi' },
+    { campaignId: '120252019959160103', name: 'TM LASER · căutăm 15 doamne', why: 'fără leaduri azi' },
+  ] } };
+const TM_SWAP_ON_1612 = { id: 'meta-tm-swap-on-2026-12-16', act: 'act_4502494523405059', why: 'George 16.12: altele în loc', actions: [
+  { campaignId: '120252019815200103', name: 'TM HIFU G · sezon v2', status: 'ACTIVE', why: 'gușă Timișoara, dovedită în ultima lună' },
+  { campaignId: '120251418278340103', name: 'TM RESTART · fără ace', status: 'ACTIVE', why: 'Restart Timișoara, dovedită în ultima lună' },
+] };
+const TM_SWAP_BUDGET_1612 = { id: 'meta-tm-swap-budget-2026-12-16', act: 'act_4502494523405059', why: 'bugetele celor 2 repornite', actions: [
+  { campaignId: '120252019815200103', name: 'TM HIFU G · sezon v2', daily: 100, why: 'maxim 100 lei' },
+  { campaignId: '120251418278340103', name: 'TM RESTART · fără ace', daily: 80, why: 'maxim 100 lei' },
+] };
+const TM_SWAP_KICK_1612 = { id: 'meta-tm-swap-kick-2026-12-16', why: 'pornirile și bugetele pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const MAX100_1612 = { id: 'meta-max100-2026-12-16', act: 'act_4502494523405059', why: 'George 16.12: maxim 100 lei pe zi pe campanie', actions: [
   { campaignId: '120252489562410103', name: 'C360 · TM · Restart · procedură filmată · 15.12', daily: 100, why: 'maxim 100 lei' },
   { campaignId: '120252481081040103', name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', daily: 100, why: 'maxim 100 lei' },
@@ -2995,6 +3012,10 @@ const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o 
   pauseAfter: [],
 } };
 const JOBS = [
+  TM_SWAP_OFF_1612,
+  TM_SWAP_ON_1612,
+  TM_SWAP_BUDGET_1612,
+  TM_SWAP_KICK_1612,
   MAX100_1612,
   MAX100_KICK_1612,
   TM_FILL_ON_1612,
