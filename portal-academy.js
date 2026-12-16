@@ -1595,6 +1595,7 @@
     ['/fise/fisa-client-proceduri-corporale.pdf', 'Fișă client · proceduri corporale', 'Se completează la prima vizită'],
     ['/fise/fisa-client-proceduri-faciale.pdf', 'Fișă client · proceduri faciale', 'Se completează la prima vizită'],
     ['/fise/fisa-client-epilare-laser.pdf', 'Fișă client · epilare laser', 'Se completează la prima vizită'],
+    ['/fise/declaratie-consimtamant-istoric-oncologic.pdf', 'Consimțământ · istoric oncologic', 'Înainte de procedură, la clientele cu istoric oncologic'],
     ['/fise/program-recomandat-si-oferta.pdf', 'Program recomandat și ofertă', 'Pentru clientă, după consultație'],
     ['/fise/ghid-program-recomandat.pdf', 'Ghidul programului recomandat', 'Intern, nu se arată clientei'],
   ];
