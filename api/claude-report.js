@@ -706,7 +706,7 @@ module.exports = async (req, res) => {
       const l = TB.ledger(e.id, data);
       return { id: e.id, first: String(e.name || '').trim().split(/\s+/)[0], role: e.role, debt: l.debt, bank: l.bank, kept: l.kept, paid: l.paid, used: l.used, byMonth: l.byMonth,
         payouts: (data.payouts || []).filter((p) => p.employeeId === e.id).map((p) => ({ at: p.at, minutes: p.minutes })), corrections: (data.corrections || []).filter((c) => c.employeeId === e.id).map((c) => ({ at: c.at, minutes: c.minutes })),
-        adj: (data.adjustments || []).filter((a) => a.employeeId === e.id && String(a.date || '') >= '2026-11-15').map((a) => ({ date: a.date, minutes: a.minutes, approved: a.approvedMinutes, status: a.status })) };
+        adj: (data.adjustments || []).filter((a) => a.employeeId === e.id && String(a.date || '') >= (/^\d{4}-\d{2}-\d{2}$/.test(String(q.from || '')) ? String(q.from) : '2026-11-15')).map((a) => ({ date: a.date, minutes: a.minutes, approved: a.approvedMinutes, status: a.status })) };
     });
     res.status(200).json(await seal({ what: 'tbal', answer })); return;
   }
