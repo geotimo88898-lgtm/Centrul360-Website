@@ -2960,6 +2960,30 @@ const KEEP3_UP_1512 = { id: 'meta-keep3-up-2026-12-15', act: 'act_45024945234050
 // 16.12 ~21:10, George: „lasă reclama la laser” — the laser runs again (it had just been paused with the swap above).
 // 17.12 ~10:00, George: „cred că ne-ar mai trebui ceva procedură la Arad, HIFU”. The best HIFU campaign of Arad in the last
 // 30 days on centru pls starts again, at most 100 lei a day.
+// 17.12 ~13:00, George: „3. schimbă” (the 4 campaigns shown only in the feeds get stories and reels too) and „4. acționează
+// atunci” (the laser and TM Restart „fără ace” bring leads that do not book: both stop, and the two Timișoara campaigns of
+// the last 30 days with the most bookings for the money start in their place, at most 100 lei a day each).
+const PLACES_1712 = { id: 'meta-places-2026-12-17', act: 'act_4502494523405059', why: 'George 17.12: și Stories și Reels', actions: [
+  { campaignId: '120252489562410103', ofCampaign: true, name: 'C360 · TM · Restart · procedură filmată · 15.12', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
+  { campaignId: '120252489568130103', ofCampaign: true, name: 'C360 · AR · Restart · procedură filmată · 15.12', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
+  { campaignId: '120252481081040103', ofCampaign: true, name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
+  { campaignId: '120252311276160103', ofCampaign: true, name: 'C360 · TM · HIFU Ochi 145 · formular · injecții', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
+] };
+const TM_BOOK_OFF_1712 = { id: 'meta-tm-book-off-2026-12-17', why: 'George 17.12: leaduri care nu se programează', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [
+    { campaignId: '120252019959160103', name: 'TM LASER · căutăm 15 doamne', why: 'leadurile nu se programează' },
+    { campaignId: '120251418278340103', name: 'TM RESTART · fără ace', why: 'programări prea scumpe' },
+  ] } };
+const TM_BOOK_ON_1712 = { id: 'meta-tm-book-on-2026-12-17', act: 'act_4502494523405059', why: 'George 17.12: campanii care aduc programări', actions: [
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', status: 'ACTIVE', why: 'cele mai multe programări și cliente pe gușă în Timișoara' },
+  { campaignId: '120252179847750103', name: 'C360 · TM · HIFU G · W1 Sărbători', status: 'ACTIVE', why: 'programări ieftine pe gușă, de sărbători' },
+] };
+const TM_BOOK_BUDGET_1712 = { id: 'meta-tm-book-budget-2026-12-17', act: 'act_4502494523405059', why: 'bugetele lor', actions: [
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', daily: 100, why: 'maxim 100 lei' },
+  { campaignId: '120252179847750103', name: 'C360 · TM · HIFU G · W1 Sărbători', daily: 80, why: 'maxim 100 lei' },
+] };
+const TM_BOOK_KICK_1712 = { id: 'meta-tm-book-kick-2026-12-17', why: 'schimbările pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const AR_HIFU_ON_1712 = { id: 'meta-ar-hifu-on-2026-12-17', act: 'act_4502494523405059', why: 'George 17.12: încă o procedură HIFU la Arad', actions: [
   { campaignId: '120251418133050103', name: 'AR HIFU G · sezon', status: 'ACTIVE', why: 'cea mai bună HIFU din Arad în ultima lună' },
 ] };
@@ -3028,6 +3052,11 @@ const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o 
   pauseAfter: [],
 } };
 const JOBS = [
+  PLACES_1712,
+  TM_BOOK_OFF_1712,
+  TM_BOOK_ON_1712,
+  TM_BOOK_BUDGET_1712,
+  TM_BOOK_KICK_1712,
   AR_HIFU_ON_1712,
   AR_HIFU_BUDGET_1712,
   AR_HIFU_KICK_1712,
