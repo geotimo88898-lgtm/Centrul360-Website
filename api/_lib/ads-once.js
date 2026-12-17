@@ -2958,6 +2958,16 @@ const KEEP3_UP_1512 = { id: 'meta-keep3-up-2026-12-15', act: 'act_45024945234050
 // 16.12 ~21:00, George: „astea șterge-le și pune altceva în loc, că merg rău, restul merg fain” (HIFU G B3 iPad and the
 // laser, no leads today). Both stop; two other Timișoara campaigns proven in the last 30 days start in their place.
 // 16.12 ~21:10, George: „lasă reclama la laser” — the laser runs again (it had just been paused with the swap above).
+// 17.12 ~10:00, George: „cred că ne-ar mai trebui ceva procedură la Arad, HIFU”. The best HIFU campaign of Arad in the last
+// 30 days on centru pls starts again, at most 100 lei a day.
+const AR_HIFU_ON_1712 = { id: 'meta-ar-hifu-on-2026-12-17', act: 'act_4502494523405059', why: 'George 17.12: încă o procedură HIFU la Arad', actions: [
+  { campaignId: '120251418133050103', name: 'AR HIFU G · sezon', status: 'ACTIVE', why: 'cea mai bună HIFU din Arad în ultima lună' },
+] };
+const AR_HIFU_BUDGET_1712 = { id: 'meta-ar-hifu-budget-2026-12-17', act: 'act_4502494523405059', why: 'bugetul ei', actions: [
+  { campaignId: '120251418133050103', name: 'AR HIFU G · sezon', daily: 100, why: 'maxim 100 lei' },
+] };
+const AR_HIFU_KICK_1712 = { id: 'meta-ar-hifu-kick-2026-12-17', why: 'pornirea și bugetul pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const LASER_BACK_1612 = { id: 'meta-laser-back-2026-12-16', act: 'act_4502494523405059', why: 'George 16.12: laserul rămâne', actions: [
   { campaignId: '120252019959160103', name: 'TM LASER · căutăm 15 doamne', status: 'ACTIVE', why: 'George: lasă reclama la laser' },
 ] };
@@ -3018,6 +3028,9 @@ const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o 
   pauseAfter: [],
 } };
 const JOBS = [
+  AR_HIFU_ON_1712,
+  AR_HIFU_BUDGET_1712,
+  AR_HIFU_KICK_1712,
   LASER_BACK_1612,
   LASER_BACK_KICK_1612,
   TM_SWAP_OFF_1612,
