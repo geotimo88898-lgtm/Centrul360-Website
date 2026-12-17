@@ -543,6 +543,9 @@ async function adset(id) {
   const { conn, problem } = await AM.connection();
   if (problem) return { ok: false, reason: problem };
   // (13.12, George: „Facebook te poate prinde… dintr-o setare pe care nu ai văzut-o”): every setting that spends, campaign and ad set
+  // (17.12) an ad's id is taken too: its ad set is read
+  const ad = await A.call('GET', '/' + id, conn.userToken, { fields: 'adset_id' });
+  if (ad.ok && ad.j && ad.j.adset_id) id = String(ad.j.adset_id);
   const r = await A.call('GET', '/' + id, conn.userToken, { fields: 'name,campaign{name,objective,buying_type,bid_strategy,special_ad_categories,daily_budget,lifetime_budget,spend_cap,status,effective_status,smart_promotion_type,budget_rebalance_flag,is_skadnetwork_attribution},status,effective_status,daily_budget,lifetime_budget,optimization_goal,billing_event,bid_strategy,bid_amount,promoted_object,targeting,attribution_spec,destination_type,pacing_type,start_time,end_time,dsa_beneficiary,dsa_payor,is_dynamic_creative,multi_optimization_goal_weight,daily_min_spend_target,daily_spend_cap,frequency_control_specs' });
   if (!r.ok) return { ok: false, error: (r.j && r.j.error && r.j.error.message) || 'meta' };
   const camp = String((r.j.campaign && r.j.campaign.name) || '');

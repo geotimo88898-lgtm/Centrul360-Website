@@ -17,10 +17,12 @@ const ACT = 'act_4502494523405059';
 const LEI = 46; // about 10 dollars a day, per campaign
 // the three ads of his sales campaign: the comparison picture, the Holiday Sale picture, the video
 const SALES_ADS = ['120252502909250103', '120252516333840103', '120252516403260103'];
+// (17.12, George: „haide să o punem largă, să lăsăm Meta să facă”; „lăsăm Advantage+ plasări”) the whole US, Advantage+
+// audience (Meta finds the people), every placement Meta chooses (no placement listed)
 const TARGET = {
   geo_locations: { countries: ['US'], location_types: ['home', 'recent'] },
-  genders: [2], age_min: 30, age_max: 65,
-  targeting_automation: { advantage_audience: 0 },
+  age_min: 18, age_max: 65,
+  targeting_automation: { advantage_audience: 1 },
 };
 const PPE = { name: 'SUMMITLANE · SummitSkin · Încălzire · interacțiune · 26.12', adset: 'US femei 30-65 · interacțiune' };
 const LIKES = { name: 'SUMMITLANE · SummitSkin · Încălzire · like-uri pagină · 26.12', adset: 'US femei 30-65 · like-uri' };
@@ -76,7 +78,7 @@ async function run() {
       const campaignId = await campaign(PPE);
       const a = await ads.call('POST', '/' + ACT + '/adsets', tok, { name: PPE.adset, campaign_id: campaignId, daily_budget: ads.cents(conn, LEI), billing_event: 'IMPRESSIONS',
         optimization_goal: 'POST_ENGAGEMENT', destination_type: 'ON_POST', bid_strategy: 'LOWEST_COST_WITHOUT_CAP', status: 'ACTIVE',
-        targeting: Object.assign({}, TARGET, { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed'], instagram_positions: ['stream'] }) });
+        targeting: TARGET });
       if (!a.ok) throw new Error(PPE.adset + ': ' + err(a));
       const made = [];
       for (const p of st.posts) {
@@ -106,6 +108,16 @@ async function run() {
       if (!ad.ok) throw new Error('like-uri, anunțul: ' + err(ad));
       st.likes = { campaignId, adsetId: String(a.j.id), ads: [String(ad.j.id)] };
       note({ step: 'likes', campaignId });
+      await save();
+    }
+    // (17.12) the sets made before George's „largă, Advantage+ plasări”: the engagement set broad with every placement, the
+    // page likes set broad (page likes run on Facebook only)
+    if (st.ppe && !st.ppePlaces) {
+      const r = await ads.call('POST', '/' + st.ppe.adsetId, tok, { targeting: TARGET });
+      const r2 = st.likes ? await ads.call('POST', '/' + st.likes.adsetId, tok, { targeting: Object.assign({}, TARGET, { publisher_platforms: ['facebook'], facebook_positions: ['feed'] }) }) : { ok: true };
+      if (!r2.ok) note({ step: 'likes broad', error: err(r2) });
+      note({ step: 'ppe places', ok: r.ok, error: r.ok ? undefined : err(r) });
+      if (r.ok) st.ppePlaces = true;
       await save();
     }
     // 4. both on at START
