@@ -339,7 +339,7 @@
           '<p class="cp-note">Îți trimitem confirmarea pe WhatsApp.</p>' : '') +
         '<p class="cp-msg" hidden></p>' +
         (way === 'embedded'
-          ? '<div class="cp-box" id="cpWB' + n + '" hidden><div class="cp-w" id="cpW' + n + '"></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div><p class="cp-or" id="cpO' + n + '" hidden>sau cu cardul</p>' +
+          ? '<div class="cp-box" id="cpWB' + n + '" hidden><div class="cp-w" id="cpW' + n + '"></div><div class="cp-w" id="cpG' + n + '" hidden></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div><p class="cp-or" id="cpO' + n + '" hidden>sau cu cardul</p>' +
             '<div class="cp-slow" data-cp-slow hidden><p>Formularul de plată se încarcă greu.</p><button type="button" class="cp-btn" data-cp-page>Plătesc pe pagina myPOS</button><button type="button" class="cp-ghost" data-cp-retry>Încearcă din nou aici</button></div>' +
             '<div class="cp-box"><div class="cp-card" id="cpC' + n + '"><div class="cp-load"><div><i></i>Se încarcă formularul securizat…</div></div></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div>' + (gift ? '<p class="cp-giftl">' + gift + '</p>' : '')
           : (gift ? '<div class="cp-main">' + gift + '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button></div>' : '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button>') + '<p class="cp-note" data-cp-parts' + (partsLine() ? '>' + partsLine() : ' hidden>') + '</p>') + alt +
@@ -636,6 +636,43 @@
       box.hidden = false; if (or) or.hidden = false;
       note('apple', 'shown');
     }
+    // Google Pay (17.12, George: „dacă nu are iPhone să-i apară doar Google Pay … 1:1 ca la Stripe”): only where there is no
+    // Apple Pay (an iPhone or a Mac with it shows Apple Pay alone), when the wallets' session has Google Pay on and myPOS's own
+    // check says this browser can pay with it (a saved card in Google Pay). myPOS runs it whole in its frame: the card data
+    // never passes through the page; its success is checked at the server like the card form's
+    async function googlePay(M) {
+      if (!order.wallets || !order.sessionToken || !tokenInfo(order.sessionToken).google || !M.IS_GOOGLE_PAY_AVAILABLE || canApple()) return;
+      if (typeof M.isGooglePayPaymentAvailable !== 'function' || typeof M.createGooglePayButton !== 'function') return;
+      const slot = document.getElementById('cpG' + n), box = document.getElementById('cpWB' + n), or = document.getElementById('cpO' + n);
+      if (!slot || !box) return;
+      const sandbox = !!order.sandbox;
+      const can = await new Promise((res) => {
+        const t = setTimeout(() => res(false), 8000);
+        try { M.isGooglePayPaymentAvailable(order.sessionToken, { isSandbox: sandbox, onAvailable: () => { clearTimeout(t); res(true); }, onUnavailable: () => { clearTimeout(t); res(false); } }); }
+        catch (e) { clearTimeout(t); res(false); }
+      });
+      note('google', can ? 'can' : 'cannot');
+      if (!can || active !== me) return;
+      slot.hidden = false;
+      try {
+        await M.createGooglePayButton('cpG' + n, order.sessionToken, { isSandbox: sandbox,
+          onPaymentStarted: () => { note('google', 'start'); trouble('started'); },
+          onSuccess: () => { note('google', 'paid'); confirm(); },
+          onDecline: (e) => googleNo(e), onError: (e) => googleNo(e) });
+      } catch (e) { slot.innerHTML = ''; slot.hidden = true; note('google', 'none'); return; }
+      const f = slot.querySelector('iframe');
+      if (f) { const nm = 'cpGP' + String(n).replace(/\W/g, ''); f.id = nm; f.setAttribute('name', nm); try { f.contentWindow.name = nm; } catch (e) { /* the attribute is enough */ } }
+      if (active !== me) return;
+      box.hidden = false; if (or) or.hidden = false;
+      note('google', 'shown');
+    }
+    function googleNo(e) {
+      if (active !== me) return;
+      const m = e && e.message ? e.message : e;
+      const code = String((m && (m.StatusMsg || m.message || m.Status || m.event)) || '').split('|')[0].trim();
+      note('google', 'decline-' + (code || 'none').replace(/\s+/g, ''));
+      say('Google Pay nu a mers. Banii nu au fost luați. Plătește cu cardul, mai jos.' + (o.kind === 'test' ? ' [' + JSON.stringify(m || '').slice(0, 300) + ']' : ''));
+    }
     // Apple Pay said no (myPOS's merchant check, the bank, or a domain Apple does not know yet): the button goes, the card
     // form stays below. The SDK (our copy) says which step: { phase: 'validate' | 'process', error: myPOS's answer }; the 1 leu
     // test shows the whole answer, the order's trace keeps its code
@@ -668,6 +705,8 @@
       const sandbox = !!order.sandbox;
       if (ask && contactSaved) host.querySelectorAll('[data-cp-tap]').forEach((x) => { x.hidden = true; });
       await applePay(M);
+      if (active !== me) return;
+      await googlePay(M);
       if (active !== me) return;
       // where myPOS would send the page itself (it never does for a card: 3-D Secure opens over the page; its other ways may):
       // back here, and on „OK” with the order, so this page says „Plătit” (resume)
