@@ -2969,6 +2969,11 @@ const PLACES_1712 = { id: 'meta-places-2026-12-17', act: 'act_4502494523405059',
   { campaignId: '120252481081040103', ofCampaign: true, name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
   { campaignId: '120252311276160103', ofCampaign: true, name: 'C360 · TM · HIFU Ochi 145 · formular · injecții', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
 ] };
+// 17.12 seara: regula de oprire (fără lead după pragul zilei), George 16.12: „dacă se cheltuie bani în gol, stingi imediat”
+const TM_GUSA_OFF_1712 = { id: 'meta-tm-gusa-off-2026-12-17', why: 'regula de oprire: niciun lead azi', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [
+    { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', why: 'niciun lead azi după pragul de oprire' },
+  ] } };
 const TM_BOOK_OFF_1712 = { id: 'meta-tm-book-off-2026-12-17', why: 'George 17.12: leaduri care nu se programează', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [
     { campaignId: '120252019959160103', name: 'TM LASER · căutăm 15 doamne', why: 'leadurile nu se programează' },
@@ -3052,6 +3057,7 @@ const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o 
   pauseAfter: [],
 } };
 const JOBS = [
+  TM_GUSA_OFF_1712,
   PLACES_1712,
   TM_BOOK_OFF_1712,
   TM_BOOK_ON_1712,
