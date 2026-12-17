@@ -341,7 +341,10 @@ async function creative(adId) {
   const cards = (ld.child_attachments || []).map((c) => ({ name: c.name || '', description: c.description || '', hash: c.image_hash || '', link: c.link || '', cta: (c.call_to_action || {}).type || '', form: ((c.call_to_action || {}).value || {}).lead_gen_form_id || '' }));
   // (13.12) what Meta keeps of the extras we switched off, and the titles it rotates
   const vcta = vd.call_to_action || {};
-  return { ok: true, dof: cr.degrees_of_freedom_spec || null, multiAds: cr.contextual_multi_ads || null, titles: ((cr.asset_feed_spec || {}).titles || []).map((x) => x.text),
+  // (17.12) Meta's ad relevance diagnostics since the start (quality, engagement and conversion rankings), with the basics
+  const rk = await A.call('GET', '/' + adId + '/insights', tok, { date_preset: 'maximum', fields: 'quality_ranking,engagement_rate_ranking,conversion_rate_ranking,impressions,reach,spend,cpm,ctr,inline_link_clicks,inline_link_click_ctr,cost_per_inline_link_click,actions,purchase_roas' });
+  const rank = rk.ok ? ((rk.j.data || [])[0] || {}) : { error: (rk.j && rk.j.error && rk.j.error.message) || 'meta' };
+  return { ok: true, rank, dof: cr.degrees_of_freedom_spec || null, multiAds: cr.contextual_multi_ads || null, titles: ((cr.asset_feed_spec || {}).titles || []).map((x) => x.text),
     go: { cta: vcta.type || (afs.call_to_action_types || [])[0] || '', link: (vcta.value || {}).link || ((afs.link_urls || [])[0] || {}).website_url || '', tags: cr.url_tags || '', descriptions: (afs.descriptions || []).map((x) => x.text).concat(vd.link_description ? [vd.link_description] : []), ig: oss.instagram_user_id || '' }, name: r.j.name, campaign: camp, title: cr.title || vd.title || '', body: cr.body || vd.message || ld.message || '', image: cr.image_url || '', thumb: cr.thumbnail_url || vd.image_url || '', videos, cards,
     cta: ((ld.call_to_action || {}).type) || '', form: (((ld.call_to_action || {}).value) || {}).lead_gen_form_id || '',
     // where the ad stands (6.12): Meta's status and review, the ad set's budget and audience, today's numbers
