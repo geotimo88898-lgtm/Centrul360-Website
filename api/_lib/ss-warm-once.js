@@ -1,0 +1,127 @@
+// SummitSkin (George's US store for the LED face and neck mask): the warm-up before its sales campaign (George 17.12, after
+// a reel on high CPMs: „sunt de acord cu tine … fă să poți crea”). Two small campaigns, about 10 dollars a day each, in the
+// centru pls ad account, from the store's own Facebook page:
+//   1. post engagement on the three posts of his sales campaign „SummitSkin · US · Vânzări · Contour Face 60% · 16.12”
+//      (the same posts, so the likes and comments they gather stay on the ads when the sales campaign starts again);
+//   2. page likes for the SummitSkin page (no American followers yet), with the comparison picture of that campaign.
+// Made PAUSED as soon as this is on (GO), and switched on at START (Bucharest time); nothing else of his is touched.
+// Names start with SUMMITLANE, so the clinic's rules, reports and guard never count or touch them (api/_lib/ads-scope.js).
+// One step per run of the 5-minute clock (api/ads-site-tick.js); what was made is kept in data/ss-warm.json and shown by
+// api/claude-report.js?what=sswarm. Never a token in the state or a log.
+const { readJSON, writeJSON } = require('./store');
+
+const KEY = 'data/ss-warm.json';
+const GO = true;
+const START = '2026-12-26T08:00'; // Bucharest
+const ACT = 'act_4502494523405059';
+const LEI = 46; // about 10 dollars a day, per campaign
+// the three ads of his sales campaign: the comparison picture, the Holiday Sale picture, the video
+const SALES_ADS = ['120252502909250103', '120252516333840103', '120252516403260103'];
+const TARGET = {
+  geo_locations: { countries: ['US'], location_types: ['home', 'recent'] },
+  genders: [2], age_min: 30, age_max: 65,
+  targeting_automation: { advantage_audience: 0 },
+};
+const PPE = { name: 'SUMMITLANE · SummitSkin · Încălzire · interacțiune · 26.12', adset: 'US femei 30-65 · interacțiune' };
+const LIKES = { name: 'SUMMITLANE · SummitSkin · Încălzire · like-uri pagină · 26.12', adset: 'US femei 30-65 · like-uri' };
+const LIKE_TEXT = 'LED light therapy for your face and neck, at home, in 10 minutes a day.\n\nFollow SummitSkin for routines, tips and our offers.';
+
+const bucharestNow = () => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;
+};
+const err = (r) => ((r.j && r.j.error && (r.j.error.error_user_msg || r.j.error.message)) || 'Meta').slice(0, 200);
+
+async function run() {
+  if (!GO) return { skipped: 'off' };
+  const st = (await readJSON(KEY, {})) || {};
+  if (st.started) return { skipped: 'done' };
+  if (st.claimed && Date.now() - Date.parse(st.claimed) < 12 * 60e3) return { skipped: 'running' };
+  if ((st.tries || 0) >= 6) return { skipped: 'gave up' };
+  st.claimed = new Date().toISOString(); st.log = st.log || [];
+  await writeJSON(KEY, st);
+  const save = () => writeJSON(KEY, st);
+  const note = (x) => { st.log.push(Object.assign({ at: new Date().toISOString() }, x)); };
+  try {
+    const { loadConnection } = require('./facebook');
+    const ads = require('./meta-ads');
+    const conn = await loadConnection(readJSON);
+    if (!conn || !conn.userToken || conn.adAccountId !== ACT) { st.error = 'contul de reclame conectat nu e centru pls'; st.claimed = ''; await save(); return { skipped: 'account' }; }
+    const tok = conn.userToken;
+    // 1. the posts and the page of his sales ads
+    if (!st.posts) {
+      const posts = [];
+      for (const id of SALES_ADS) {
+        const r = await ads.call('GET', '/' + id, tok, { fields: 'name,campaign{name},creative{effective_object_story_id,image_hash,object_story_spec}' });
+        if (!r.ok) { st.error = 'reclama ' + id + ': ' + err(r); st.tries = (st.tries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+        if (!/^SummitSkin/i.test(String((r.j.campaign || {}).name || ''))) { st.error = 'reclama ' + id + ' nu e din campania SummitSkin'; st.claimed = ''; await save(); return { error: st.error }; }
+        const cr = r.j.creative || {}, oss = cr.object_story_spec || {};
+        posts.push({ adId: id, post: cr.effective_object_story_id || '', page: oss.page_id || String(cr.effective_object_story_id || '').split('_')[0], hash: cr.image_hash || ((oss.link_data || {}).image_hash) || '' });
+      }
+      st.posts = posts.filter((p) => p.post);
+      st.page = (posts.find((p) => p.page) || {}).page || '';
+      st.hash = (posts.find((p) => p.hash) || {}).hash || '';
+      if (!st.posts.length || !st.page) { st.error = 'postările sau pagina reclamelor SummitSkin nu se găsesc'; st.tries = (st.tries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+      note({ step: 'posts', n: st.posts.length });
+      await save();
+    }
+    const campaign = async (c) => {
+      const r = await ads.call('POST', '/' + ACT + '/campaigns', tok, { name: c.name, objective: 'OUTCOME_ENGAGEMENT', status: 'PAUSED', special_ad_categories: [], buying_type: 'AUCTION', is_adset_budget_sharing_enabled: false });
+      if (!r.ok) throw new Error(c.name + ': ' + err(r));
+      return String(r.j.id);
+    };
+    // 2. post engagement on his three posts
+    if (!st.ppe) {
+      const campaignId = await campaign(PPE);
+      const a = await ads.call('POST', '/' + ACT + '/adsets', tok, { name: PPE.adset, campaign_id: campaignId, daily_budget: ads.cents(conn, LEI), billing_event: 'IMPRESSIONS',
+        optimization_goal: 'POST_ENGAGEMENT', destination_type: 'ON_POST', bid_strategy: 'LOWEST_COST_WITHOUT_CAP', status: 'ACTIVE',
+        targeting: Object.assign({}, TARGET, { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed'], instagram_positions: ['stream'] }) });
+      if (!a.ok) throw new Error(PPE.adset + ': ' + err(a));
+      const made = [];
+      for (const p of st.posts) {
+        const cr = await ads.call('POST', '/' + ACT + '/adcreatives', tok, { name: 'Încălzire · ' + p.adId, object_story_id: p.post });
+        if (!cr.ok) { note({ step: 'ppe creative', adId: p.adId, error: err(cr) }); continue; }
+        const ad = await ads.call('POST', '/' + ACT + '/ads', tok, { name: 'Încălzire · postarea reclamei ' + p.adId, adset_id: String(a.j.id), creative: { creative_id: String(cr.j.id) }, status: 'ACTIVE' });
+        if (!ad.ok) { note({ step: 'ppe ad', adId: p.adId, error: err(ad) }); continue; }
+        made.push(String(ad.j.id));
+      }
+      if (!made.length) throw new Error('nicio reclamă de interacțiune nu s-a putut face');
+      st.ppe = { campaignId, adsetId: String(a.j.id), ads: made };
+      note({ step: 'ppe', campaignId, ads: made.length });
+      await save();
+    }
+    // 3. page likes, with the comparison picture
+    if (!st.likes) {
+      if (!st.hash) throw new Error('poza pentru like-uri nu se găsește');
+      const campaignId = await campaign(LIKES);
+      const a = await ads.call('POST', '/' + ACT + '/adsets', tok, { name: LIKES.adset, campaign_id: campaignId, daily_budget: ads.cents(conn, LEI), billing_event: 'IMPRESSIONS',
+        optimization_goal: 'PAGE_LIKES', destination_type: 'ON_PAGE', promoted_object: { page_id: st.page }, bid_strategy: 'LOWEST_COST_WITHOUT_CAP', status: 'ACTIVE',
+        targeting: Object.assign({}, TARGET, { publisher_platforms: ['facebook'], facebook_positions: ['feed'] }) });
+      if (!a.ok) throw new Error(LIKES.adset + ': ' + err(a));
+      const cr = await ads.call('POST', '/' + ACT + '/adcreatives', tok, { name: 'Încălzire · like-uri pagină', object_story_spec: { page_id: st.page,
+        link_data: { image_hash: st.hash, link: 'https://www.facebook.com/' + st.page, message: LIKE_TEXT, call_to_action: { type: 'LIKE_PAGE', value: { page: st.page } } } } });
+      if (!cr.ok) throw new Error('like-uri, reclama: ' + err(cr));
+      const ad = await ads.call('POST', '/' + ACT + '/ads', tok, { name: 'Încălzire · like-uri pagină', adset_id: String(a.j.id), creative: { creative_id: String(cr.j.id) }, status: 'ACTIVE' });
+      if (!ad.ok) throw new Error('like-uri, anunțul: ' + err(ad));
+      st.likes = { campaignId, adsetId: String(a.j.id), ads: [String(ad.j.id)] };
+      note({ step: 'likes', campaignId });
+      await save();
+    }
+    // 4. both on at START
+    if (bucharestNow() >= START) {
+      for (const k of ['ppe', 'likes']) {
+        const r = await ads.call('POST', '/' + st[k].campaignId, tok, { status: 'ACTIVE' });
+        note({ step: 'start ' + k, ok: r.ok, error: r.ok ? undefined : err(r) });
+      }
+      st.started = new Date().toISOString();
+    }
+    st.error = ''; st.claimed = ''; await save();
+    return { ok: true, started: !!st.started };
+  } catch (e) {
+    st.tries = (st.tries || 0) + 1; st.error = String(e.message).slice(0, 240); st.claimed = ''; await save();
+    return { error: st.error };
+  }
+}
+
+module.exports = { run, KEY, START };

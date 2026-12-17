@@ -20,6 +20,8 @@ module.exports = async (req, res) => {
     await require('./_lib/wait-push').morning().catch((e) => console.error('ads-site-tick morning:', e.message));
     // (14.12) the Summitlane Kitchen store's campaigns (api/_lib/sl-ads-once.js): one per run, only once it is switched on
     await require('./_lib/sl-ads-once').run().catch((e) => console.error('ads-site-tick sl:', e.message));
+    // (17.12) SummitSkin's warm-up campaigns (api/_lib/ss-warm-once.js): made paused, switched on at their start date
+    await require('./_lib/ss-warm-once').run().catch((e) => console.error('ads-site-tick ss:', e.message));
     const sum = await AO.siteSummary();
     const pending = Object.keys(sum).filter((id) => !sum[id].done && !sum[id].held);
     const due = transit ? await T.due().catch(() => []) : [];

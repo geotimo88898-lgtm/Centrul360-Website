@@ -702,6 +702,10 @@ module.exports = async (req, res) => {
   // 10.12 (a correction asked through George): the pontaj of a few days (who by role and first name, the times, the
   // overtime each day made) and the clinic payments of a few days, sealed; nothing kept, nothing logged
   // the hours balance of the team's people by role (the ledger Condică shows), sealed
+  if (q.what === 'sswarm') {
+    const st = require('./_lib/store'), W = require('./_lib/ss-warm-once');
+    res.status(200).json(await seal({ what: 'sswarm', answer: Object.assign({ start: W.START }, await st.readJSON(W.KEY, {})) })); return;
+  }
   if (q.what === 'tbal') {
     const st = require('./_lib/store'), TB = require('./_lib/timebank');
     const emps = await st.readJSON('data/employees.json', []), data = await TB.loadAll(st.readJSON);
