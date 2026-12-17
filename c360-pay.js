@@ -96,8 +96,19 @@
   }
 
   let statusP = null, lastStatus = null;
+  // the online store's card form may come on this page: its script and a warm connection to myPOS, at once (17.12, George: „formularul
+  // de plată cu cardul se încarcă foarte greu, în cam 10 secunde”). The form is posted to mypos.com (its pages and files come from
+  // there); before, the script was asked only once the order was made, and the connection only on the booking slip
+  const embOf = (s) => !!(s && (s.provider === 'embedded' || s.big === 'embedded'));
+  function warm() {
+    sdk().catch(() => {});
+    ['https://mypos.com', 'https://www.mypos.com'].forEach((h) => {
+      if (document.querySelector('link[rel="preconnect"][href="' + h + '"]')) return;
+      const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; document.head.appendChild(l);
+    });
+  }
   function status() {
-    if (!statusP) statusP = fetch('/api/pay?status=1', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : { on: false })).catch(() => ({ on: false })).then((s) => { lastStatus = s; return s; });
+    if (!statusP) statusP = fetch('/api/pay?status=1', { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : { on: false })).catch(() => ({ on: false })).then((s) => { lastStatus = s; if (embOf(s) && (s.live || PREVIEW)) warm(); return s; });
     return statusP;
   }
   // on the site only when it is switched on (after the real 1 leu test); on the preview (/v2) as soon as the keys are saved
@@ -110,11 +121,7 @@
   }
   // the online store's way: its script and a warm connection to myPOS while she looks at the page (the card form then loads sooner)
   function preload() {
-    status().then((s) => {
-      if (!s || (s.provider !== 'embedded' && s.big !== 'embedded')) return;
-      sdk().catch(() => {});
-      ['https://mypos.com', 'https://www.mypos.com'].forEach((h) => { if (document.querySelector('link[rel="preconnect"][href="' + h + '"]')) return; const l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; document.head.appendChild(l); });
-    });
+    status().then((s) => { if (embOf(s)) warm(); });
     css();
   }
   // what the wallets' session says (Apple Pay switched on for the store): its first field, "wallet-cards-apple-google-…"
@@ -141,68 +148,100 @@
 
   // the site's light look (v2/book-light.css). Solid, crisp, no blur and no fading anywhere (the owner, 23.11)
   const CSS = `
-  .cp{ font-family:'Inter',system-ui,sans-serif; color:inherit; }
-  .cp-sum{ margin:0 0 14px; padding:14px 16px; border-radius:18px; background:#f7fcfb; box-shadow:0 0 0 1px rgba(20,165,150,.2) inset; }
-  .cp-sum b{ display:block; font-size:30px; font-weight:800; letter-spacing:-.035em; line-height:1.05; color:#0b0b0d; }
-  .cp-bonus{ display:block; margin-top:6px; font-style:normal; font-size:14.5px; font-weight:700; color:#0b7f74; }
-  .cp-sum small{ display:block; margin-top:4px; font-size:13px; line-height:1.35; color:#646b75; }
+  /* the checkout's look (George, 17.12: „exact ca la SummitSkin, arată foarte profesional”): a one page checkout like Shopify's,
+     the order's summary, her name and phone, the express buttons, „sau plătește cu cardul”, the card in a box of its own; fine
+     light grey borders, 50px fields, one clear button. Solid, crisp, no blur and no fading (the owner, 23.11) */
+  .cp{ font-family:'Inter',system-ui,sans-serif; color:#0b0b0d; -webkit-font-smoothing:antialiased; }
+  .cp-sum{ margin:0 0 18px; padding:14px 16px; border-radius:12px; background:#f6f7f7; box-shadow:0 0 0 1px #e4e7e7 inset; }
+  .cp-sum b{ display:block; font-size:28px; font-weight:800; letter-spacing:-.035em; line-height:1.05; color:#0b0b0d; }
+  .cp-bonus{ display:block; margin-top:6px; font-style:normal; font-size:14px; font-weight:600; color:#0b7f74; }
+  .cp-sum small{ display:block; margin-top:4px; font-size:13px; line-height:1.4; color:#6b7178; }
   .cp-sum s{ color:#9aa1aa; }
-  .cp-sum2{ padding:6px 6px 10px; background:#fff; box-shadow:0 0 0 1px rgba(11,11,13,.08) inset; }
-  .cp-pr-r{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 12px; font-size:14.5px; color:#646b75; }
+  .cp-sum2{ padding:4px 4px 10px; background:#fff; box-shadow:0 0 0 1px #dedede inset; }
+  .cp-pr-r{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 12px; font-size:14.5px; color:#6b7178; }
   .cp-pr-r > span{ min-width:0; }
   .cp-pr-full s{ font-size:15px; }
-  .cp-pr-on{ padding:12px; border-radius:14px; background:linear-gradient(120deg,#fbf1d6,#fff8e6); box-shadow:0 0 0 1.5px #d9a441 inset; color:#3a2606; }
+  .cp-pr-on{ padding:12px; border-radius:10px; background:linear-gradient(120deg,#fbf1d6,#fff8e6); box-shadow:0 0 0 1.5px #d9a441 inset; color:#3a2606; }
   .cp-pr-on b{ display:block; font-size:15px; font-weight:800; color:#0b0b0d; line-height:1.2; }
   .cp-pr-on i{ display:block; margin-top:2px; font-style:normal; font-size:12.5px; font-weight:700; color:#8a5a00; }
   .cp-pr-on strong{ flex:none; font-size:28px; font-weight:800; letter-spacing:-.03em; line-height:1; color:#0b0b0d; }
   .cp-pr-cl em{ flex:none; font-style:normal; font-size:16px; font-weight:700; color:#0b0b0d; }
   .cp-pr-save{ margin:4px 12px 0; font-size:13px; font-weight:700; color:#0b7f74; }
-  .cp-two{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+  .cp-h{ margin:0 0 10px; font-size:18px; font-weight:700; letter-spacing:-.02em; line-height:1.25; color:#0b0b0d; }
+  .cp-h small{ display:block; margin-top:3px; font-size:13px; font-weight:400; letter-spacing:0; line-height:1.4; color:#6b7178; }
+  .cp-sec{ margin:20px 0 0; }
+  .cp-sec:first-child, .cp-test + .cp-sec{ margin-top:0; }
+  .cp-two{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
   @media (max-width:340px){ .cp-two{ grid-template-columns:1fr; } }
-  .cp-f{ display:block; min-width:0; }
-  .cp-f span{ display:block; font-size:12.5px; font-weight:500; color:#646b75; margin:0 0 5px; }
-  .cp-f input{ width:100%; height:50px; padding:0 14px; border:0; border-radius:14px; background:#f5f7f7; color:#0b0b0d; font:inherit; font-size:16px; box-shadow:0 0 0 1px rgba(11,11,13,.1) inset; box-sizing:border-box; -webkit-appearance:none; appearance:none; }
-  .cp-f input:focus{ outline:none; background:#fff; box-shadow:0 0 0 2px #14a596 inset; }
-  .cp-f.err input{ box-shadow:0 0 0 2px #d9534f inset; }
-  .cp-note{ margin:8px 2px 0; font-size:12.5px; line-height:1.4; color:#646b75; }
-  .cp-msg{ margin:8px 2px 0; font-size:13.5px; font-weight:600; color:#b0362f; overflow-wrap:anywhere; }
+  /* a field: its name inside, small on top once she types (as on SummitSkin) */
+  .cp-f{ position:relative; display:block; min-width:0; }
+  .cp-f input{ display:block; width:100%; height:50px; margin:0; padding:18px 12px 4px; border:1px solid #dedede; border-radius:12px; background:#fff; color:#0b0b0d; font:inherit; font-size:16px; line-height:1.2; box-shadow:none; box-sizing:border-box; -webkit-appearance:none; appearance:none; }
+  .cp-f span{ position:absolute; left:13px; right:12px; top:15px; margin:0; font-size:15px; font-weight:400; line-height:1.2; letter-spacing:0; text-transform:none; color:#707070; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
+  .cp-f input:focus + span, .cp-f input:not(:placeholder-shown) + span{ top:7px; font-size:11.5px; }
+  .cp-f input:focus{ outline:none; border-color:#0f9083; box-shadow:0 0 0 1px #0f9083; }
+  .cp-f.err input{ border-color:#c8443f; box-shadow:0 0 0 1px #c8443f; }
+  .cp-note{ margin:8px 2px 0; font-size:12.5px; line-height:1.4; color:#6b7178; }
+  .cp-msg{ margin:10px 2px 0; font-size:13.5px; font-weight:600; color:#b0362f; overflow-wrap:anywhere; }
   .cp-msg[hidden]{ display:none; }
-  .cp-btn{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:56px; margin-top:14px; border:0; border-radius:999px; color:#fff; background:#0f9083; box-shadow:0 10px 24px -12px rgba(16,145,132,.75);
-    font:inherit; font-size:16.5px; font-weight:800; letter-spacing:-.01em; text-decoration:none; cursor:pointer; -webkit-tap-highlight-color:transparent; box-sizing:border-box; }
+  .cp-btn{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:54px; margin-top:16px; padding:10px 18px; border:0; border-radius:12px; color:#fff; background:#0f9083; box-shadow:none;
+    font:inherit; font-size:16.5px; font-weight:700; letter-spacing:-.01em; text-decoration:none; cursor:pointer; -webkit-tap-highlight-color:transparent; box-sizing:border-box; }
   .cp-btn:active{ background:#0b7f74; }
   .cp-btn.busy{ pointer-events:none; opacity:.82; }
   .cp-btn.busy::before{ content:''; flex:none; width:16px; height:16px; border-radius:50%; border:2.2px solid rgba(255,255,255,.35); border-top-color:#fff; animation:cpSp .8s linear infinite; }
-  .cp-ghost{ display:block; width:100%; min-height:50px; margin-top:10px; border-radius:999px; border:0; background:#fff; color:#0b0b0d; box-shadow:0 0 0 1px rgba(11,11,13,.14) inset; font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; }
-  .cp-safe{ display:flex; align-items:center; justify-content:center; gap:6px; margin:12px 0 0; font-size:12.5px; color:#7a818b; text-align:center; }
+  .cp-ghost{ display:block; width:100%; min-height:50px; margin-top:10px; border-radius:12px; border:1px solid #dedede; background:#fff; color:#0b0b0d; box-shadow:none; font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; box-sizing:border-box; }
+  .cp-safe{ display:flex; align-items:center; justify-content:center; gap:6px; margin:14px 0 0; font-size:12.5px; line-height:1.45; color:#7a818b; text-align:center; }
+  .cp-safe svg{ flex:none; }
   /* the pay button with a gift (v2/shop.js, 4.12, George: „chenar auriu, ca o fundă de cadou”): a gold border around it, a soft
      glow, and the gift's tag set into the top of the border, like a legend; its lines wrap, never out of the button */
-  .cp-main{ position:relative; margin-top:30px; padding:3px; border-radius:999px; background:linear-gradient(120deg,#d9a441,#f3d27a 50%,#b8862b); box-shadow:0 0 0 1px rgba(184,134,43,.25), 0 8px 26px -6px rgba(217,164,65,.55); }
+  .cp-main{ position:relative; margin-top:30px; padding:3px; border-radius:15px; background:linear-gradient(120deg,#d9a441,#f3d27a 50%,#b8862b); box-shadow:0 0 0 1px rgba(184,134,43,.25), 0 8px 26px -6px rgba(217,164,65,.55); }
   .cp-main .cp-btn{ margin-top:0; min-height:62px; padding:14px 18px 8px; }
   .cp-gift{ display:flex; flex-direction:row; justify-content:center; align-items:center; gap:.3em; max-width:100%; padding:5px 14px; border-radius:999px; font-size:12px; font-weight:800; line-height:1.2; letter-spacing:0; text-align:center; white-space:nowrap; overflow:hidden; color:#3a2606; background:linear-gradient(120deg,#d9a441,#f3d27a 50%,#c9963a); box-shadow:0 0 0 3px #fff, 0 6px 14px -8px rgba(120,80,10,.7); }
   .cp-gift > span{ display:block; }
   .cp-main .cp-gift{ position:absolute; z-index:3; top:auto; bottom:calc(100% - 14px); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 24px); box-sizing:border-box; pointer-events:none; }
-  .cp-giftl{ margin:10px 0 0; text-align:center; }
-  .cp-alt .cp-or{ margin:16px 0 0; }
-  .cp-alt .cp-ghost{ min-height:54px; margin-top:12px; font-size:15.5px; font-weight:700; }
+  .cp-giftl{ margin:12px 0 0; display:flex; justify-content:center; }
+  .cp-alt .cp-or{ margin:18px 0 0; }
+  .cp-alt .cp-ghost{ min-height:52px; margin-top:12px; font-size:15.5px; font-weight:700; }
   .cp-ghost.busy{ pointer-events:none; opacity:.7; }
   .cp-altn{ text-align:center; }
-  .cp-w{ margin:12px 0 0; }
-  .cp-w:empty{ display:none; }
-  .cp-w iframe{ display:block; width:100% !important; height:52px !important; border:0; border-radius:26px; }
+  /* the express buttons (Apple Pay where Apple Pay exists, else Google Pay), as tall as the fields, then „sau plătește cu cardul” */
+  .cp-xp{ margin:20px 0 0; }
+  .cp-xp[hidden]{ display:none; }
+  .cp-xp-l{ margin:0 0 10px; font-size:14px; color:#6b7178; text-align:center; }
+  .cp-w{ margin:0; }
+  .cp-w + .cp-w{ margin-top:10px; }
+  .cp-w:empty, .cp-w[hidden]{ display:none; }
+  .cp-w iframe{ display:block; width:100% !important; height:52px !important; border:0; border-radius:12px; }
   .cp-box[hidden]{ display:none; }
-  .cp-or{ display:flex; align-items:center; gap:12px; margin:14px 0 10px; font-size:12px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:#9aa1aa; }
-  .cp-or::before, .cp-or::after{ content:''; flex:1; height:1px; background:rgba(11,11,13,.1); }
+  .cp-or{ display:flex; align-items:center; gap:12px; margin:16px 0 0; font-size:13.5px; font-weight:400; letter-spacing:0; text-transform:none; color:#6b7178; }
+  .cp-or::before, .cp-or::after{ content:''; flex:1; height:1px; background:#e2e2e2; }
   .cp-or[hidden]{ display:none; }
-  .cp-card{ position:relative; min-height:420px; margin-top:12px; border-radius:18px; overflow:hidden; background:#fff; box-shadow:0 0 0 1px rgba(11,11,13,.08) inset; }
-  .cp-card iframe{ display:block; width:100% !important; min-width:300px; border:0; }
+  /* the card: one box, its head (the dot, „Card”, the schemes) and myPOS's secure form under it */
+  .cp-pm{ margin-top:10px; border:1px solid #dedede; border-radius:12px; background:#fff; overflow:hidden; }
+  .cp-pm-h{ display:flex; align-items:center; gap:10px; min-height:52px; padding:0 14px; border-bottom:1px solid #dedede; background:#fafafa; font-size:15px; font-weight:700; color:#0b0b0d; }
+  .cp-pm-h > i{ flex:none; width:18px; height:18px; border-radius:50%; box-sizing:border-box; border:5.5px solid #0b0b0d; background:#fff; }
+  .cp-pm-h > span{ flex:1; min-width:0; }
+  .cp-pm-h > em{ display:flex; gap:5px; flex:none; font-style:normal; }
+  .cp-pm-h svg{ display:block; width:34px; height:22px; }
+  /* (myPOS's page draws a thin frame of its own at its edges: a pixel under the box's, so one line shows, not two) */
+  .cp-card{ position:relative; min-height:400px; background:#fff; overflow:hidden; }
+  .cp-card iframe{ display:block; width:calc(100% + 2px) !important; min-width:280px; margin:-1px -1px -1px; border:0; }
   .cp-box{ position:relative; }
   .cp-tap{ position:absolute; inset:0; z-index:2; border:0; padding:0; background:transparent; cursor:pointer; }
   .cp-tap[hidden]{ display:none; }
-  .cp-load{ position:absolute; inset:0; display:grid; place-items:center; background:#fff; color:#646b75; font-size:14px; text-align:center; }
-  .cp-slow{ margin:12px 0 0; padding:14px 16px 4px; border-radius:18px; background:#fff8ec; box-shadow:0 0 0 1px rgba(176,120,20,.18) inset; }
+  /* while myPOS's form loads: its shape, field by field, and a thin bar running on top (not a spinner in an empty box) */
+  .cp-load{ position:absolute; inset:0; z-index:1; padding:18px 16px; background:#fff; overflow:hidden; }
+  .cp-load::before{ content:''; position:absolute; left:0; top:0; height:2px; width:35%; background:#0f9083; animation:cpBar 1.1s cubic-bezier(.4,0,.2,1) infinite; }
+  .cp-load i{ display:block; height:50px; margin:0 0 12px; border-radius:12px; background:#f1f3f3; }
+  .cp-load i.s{ width:38%; height:12px; margin:0 0 8px; border-radius:6px; }
+  .cp-load i.b{ height:54px; margin-top:20px; background:#e3eeec; }
+  .cp-load .cp-two i{ margin:0; }
+  .cp-load .cp-two{ margin:0 0 12px; }
+  .cp-load p{ margin:14px 0 0; font-size:13px; color:#6b7178; text-align:center; }
+  @keyframes cpBar{ from{ transform:translateX(-100%); } to{ transform:translateX(290%); } }
+  .cp-slow{ margin:12px 0 0; padding:14px 16px 4px; border-radius:12px; background:#fff8ec; box-shadow:0 0 0 1px rgba(176,120,20,.18) inset; }
   .cp-slow p{ margin:0 0 4px; font-size:14px; font-weight:600; color:#7a4b00; }
   .cp-slow[hidden]{ display:none; }
-  .cp-load i, .cp-ico .spin{ display:block; width:22px; height:22px; margin:0 auto 10px; border-radius:50%; border:2.5px solid rgba(20,165,150,.2); border-top-color:#14a596; animation:cpSp .8s linear infinite; }
+  .cp-ico .spin{ display:block; width:22px; height:22px; margin:0 auto 10px; border-radius:50%; border:2.5px solid rgba(20,165,150,.2); border-top-color:#14a596; animation:cpSp .8s linear infinite; }
   @keyframes cpSp{ to{ transform:rotate(360deg); } }
   .cp-state{ text-align:center; padding:14px 4px 4px; }
   .cp-state h3{ margin:0 0 8px; font-size:22px; font-weight:800; letter-spacing:-.03em; color:#0b0b0d; }
@@ -212,15 +251,15 @@
   .cp-ico .spin{ margin:0; width:24px; height:24px; }
   .cp-root{ position:fixed; inset:0; z-index:230; display:flex; align-items:flex-end; justify-content:center; }
   .cp-bg{ position:absolute; inset:0; background:rgba(11,20,19,.42); }
-  .cp-sheet{ position:relative; width:100%; max-width:468px; max-height:94dvh; overflow:auto; overscroll-behavior:contain; padding:14px 20px calc(20px + env(safe-area-inset-bottom)); box-sizing:border-box; border-radius:24px 24px 0 0; color:#0b0b0d;
+  .cp-sheet{ position:relative; width:100%; max-width:480px; max-height:94dvh; overflow:auto; overscroll-behavior:contain; padding:14px 20px calc(20px + env(safe-area-inset-bottom)); box-sizing:border-box; border-radius:20px 20px 0 0; color:#0b0b0d;
     background:#fff; box-shadow:0 -10px 40px -20px rgba(11,40,38,.45); animation:cpUp .22s cubic-bezier(.2,.8,.2,1); }
   @keyframes cpUp{ from{ transform:translateY(24px); } to{ transform:none; } }
-  @media (min-width:641px){ .cp-root{ align-items:center; padding:20px; } .cp-sheet{ border-radius:24px; } }
-  .cp-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 12px; }
-  .cp-head p{ margin:0; font-size:11px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:#646b75; }
-  .cp-x{ width:40px; height:40px; border-radius:50%; border:0; background:#f1f3f3; color:#0b0b0d; cursor:pointer; display:grid; place-items:center; padding:0; }
-  .cp-test{ margin:0 0 12px; padding:8px 12px; border-radius:12px; font-size:12.5px; background:#fff7e6; color:#8a5a00; }
-  @media (prefers-reduced-motion:reduce){ .cp-sheet{ animation:none; } }
+  @media (min-width:641px){ .cp-root{ align-items:center; padding:20px; } .cp-sheet{ border-radius:20px; padding:18px 28px 26px; } }
+  .cp-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 14px; padding:0 0 12px; border-bottom:1px solid #ececec; }
+  .cp-head p{ margin:0; font-size:16px; font-weight:700; letter-spacing:-.01em; color:#0b0b0d; }
+  .cp-x{ width:36px; height:36px; border-radius:50%; border:0; background:#f1f3f3; color:#0b0b0d; cursor:pointer; display:grid; place-items:center; padding:0; }
+  .cp-test{ margin:0 0 14px; padding:8px 12px; border-radius:10px; font-size:12.5px; background:#fff7e6; color:#8a5a00; }
+  @media (prefers-reduced-motion:reduce){ .cp-sheet, .cp-load::before{ animation:none; } }
   .cp-up{ display:grid; gap:12px; margin:4px 0 0; padding:16px; border-radius:22px; text-align:left; min-width:0; box-shadow:inset 0 0 0 1.5px #d99d8c, 0 18px 34px -22px rgba(176,108,92,.6); background:linear-gradient(180deg,#fff8f5,#fff 45%); }
   .cp-state .cp-up p{ margin:0; max-width:none; }
   .cp-up .cp-up-k{ display:inline-flex; justify-self:start; align-items:center; gap:6px; max-width:100%; padding:5px 12px 5px 9px; border-radius:999px; font-size:13.5px; font-weight:700; line-height:1.3; color:#3b1c14; background:linear-gradient(125deg,#e7b3a3,#f8dccf 50%,#d99d8c); }
@@ -246,6 +285,9 @@
     check: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0f9083" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     bad: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c8443f" stroke-width="2.2" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>',
     x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+    // the card schemes the store takes (its wallets' session says V and M), on the card box's head
+    visa: '<svg viewBox="0 0 34 22" role="img" aria-label="Visa"><rect width="34" height="22" rx="4" fill="#1434cb"/><text x="17" y="15.2" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10.5" font-weight="700" font-style="italic" letter-spacing=".3" fill="#fff">VISA</text></svg>',
+    mc: '<svg viewBox="0 0 34 22" role="img" aria-label="Mastercard"><rect width="34" height="22" rx="4" fill="#252525"/><circle cx="13.5" cy="11" r="6" fill="#eb001b"/><circle cx="20.5" cy="11" r="6" fill="#f79e1b"/><path fill="#ff5f00" d="M17 6.1a6 6 0 0 1 0 9.8 6 6 0 0 1 0-9.8z"/></svg>',
   };
   function css() { if (!document.getElementById('cp-css')) { const s = document.createElement('style'); s.id = 'cp-css'; s.textContent = CSS; document.head.appendChild(s); } }
   // an app's own browser (Facebook, Instagram, TikTok…): it may open no new tab; the payment goes on in the same one
@@ -331,17 +373,22 @@
       // (its lines: one per line of the text, the gold tag set in the button's gold border)
       const gift = o.payGift ? '<span class="cp-gift">' + String(o.payGift).split('\n').map((x) => '<span>' + esc(x) + '</span>').join('') + '</span>' : '';
       const alt = o.alt && o.alt.text ? '<div class="cp-alt"><p class="cp-or">sau</p><button type="button" class="cp-ghost cp-altb" data-cp-alt>' + esc(o.alt.text) + '</button>' + (o.alt.note ? '<p class="cp-note cp-altn">' + esc(o.alt.note) + '</p>' : '') + '</div>' : '';
+      // (the shape of myPOS's form while it loads: its four fields and its button)
+      const skel = '<div class="cp-load" aria-busy="true"><i class="s"></i><i></i><div class="cp-two"><i></i><i></i></div><i></i><i class="b"></i><p>Se încarcă formularul securizat myPOS…</p></div>';
+      const tap = '<button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button>';
       paint((order && order.sandbox ? '<p class="cp-test">Cont de test myPOS: plătește doar cu un card de test.</p>' : '') +
         '<div class="cp-sum' + (o.prices ? ' cp-sum2' : '') + '" data-cp-sum>' + sumInner(order || view, o.kind === 'shop', o.prices) + '</div>' +
-        (ask ? '<div class="cp-two">' +
-          '<label class="cp-f" data-cp-f="name"><span>Nume</span><input name="cp-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Maria Popescu" value="' + esc(who.name) + '"></label>' +
-          '<label class="cp-f" data-cp-f="phone"><span>Telefon</span><input name="cp-phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="go" placeholder="07xx xxx xxx" value="' + esc(who.phone) + '"></label></div>' +
-          '<p class="cp-note">Îți trimitem confirmarea pe WhatsApp.</p>' : '') +
+        // only her name and phone (George, 17.12: „nr de telefon și nume ajunge”)
+        (ask ? '<div class="cp-sec"><h3 class="cp-h">Contact</h3><div class="cp-two">' +
+          '<label class="cp-f" data-cp-f="name"><input name="cp-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder=" " value="' + esc(who.name) + '"><span>Nume</span></label>' +
+          '<label class="cp-f" data-cp-f="phone"><input name="cp-phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="go" placeholder=" " value="' + esc(who.phone) + '"><span>Telefon</span></label></div>' +
+          '<p class="cp-note">Îți trimitem confirmarea pe WhatsApp.</p></div>' : '') +
         '<p class="cp-msg" hidden></p>' +
         (way === 'embedded'
-          ? '<div class="cp-box" id="cpWB' + n + '" hidden><div class="cp-w" id="cpW' + n + '"></div><div class="cp-w" id="cpG' + n + '" hidden></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div><p class="cp-or" id="cpO' + n + '" hidden>sau cu cardul</p>' +
+          ? '<div class="cp-xp" id="cpWB' + n + '" hidden><p class="cp-xp-l">Plată rapidă</p><div class="cp-box"><div class="cp-w" id="cpW' + n + '"></div><div class="cp-w" id="cpG' + n + '" hidden></div>' + tap + '</div><p class="cp-or" id="cpO' + n + '" hidden>sau plătește cu cardul</p></div>' +
+            '<div class="cp-sec"><h3 class="cp-h">Plata<small>Toate plățile sunt securizate și criptate.</small></h3>' +
             '<div class="cp-slow" data-cp-slow hidden><p>Formularul de plată se încarcă greu.</p><button type="button" class="cp-btn" data-cp-page>Plătesc pe pagina myPOS</button><button type="button" class="cp-ghost" data-cp-retry>Încearcă din nou aici</button></div>' +
-            '<div class="cp-box"><div class="cp-card" id="cpC' + n + '"><div class="cp-load"><div><i></i>Se încarcă formularul securizat…</div></div></div><button type="button" class="cp-tap" data-cp-tap aria-label="Scrie întâi numele și telefonul"' + (ask ? '' : ' hidden') + '></button></div>' + (gift ? '<p class="cp-giftl">' + gift + '</p>' : '')
+            '<div class="cp-pm"><div class="cp-pm-h"><i></i><span>Card</span><em>' + ICON.visa + ICON.mc + '</em></div><div class="cp-box"><div class="cp-card" id="cpC' + n + '">' + skel + '</div>' + tap + '</div></div></div>' + (gift ? '<p class="cp-giftl">' + gift + '</p>' : '')
           : (gift ? '<div class="cp-main">' + gift + '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button></div>' : '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button>') + '<p class="cp-note" data-cp-parts' + (partsLine() ? '>' + partsLine() : ' hidden>') + '</p>') + alt +
         '<p class="cp-safe">' + ICON.lock + (way === 'embedded' ? 'Plată securizată prin myPOS. Datele cardului nu ajung la noi.' : 'Pe pagina securizată myPOS completezi doar cardul. Emailul și telefonul de acolo nu sunt obligatorii.') + '</p>');
     }
@@ -600,8 +647,9 @@
     }
     // Apple Pay, above the card form (28.11): on an iPhone or a Mac whose browser has it (the apps' own browsers do not), when
     // the store's session says it is on and the server lets it (the 1 leu test always; clients once one payment with it has
-    // passed). Made before the card form, its frame renamed at once: myPOS names it "IPCIFrame", the very frame the card form
-    // is sent into, so on George's iPhone the card form went into the Apple Pay slot and the card box stayed white
+    // passed). Its frame renamed at once: myPOS's own SDK names it "IPCIFrame", the very frame the card form is sent into, so on
+    // George's iPhone the card form went into the Apple Pay slot and the card box stayed white (28.11); our SDK copy names it
+    // "IPCIFrameApplePay", so the card form can start first (17.12)
     // The Apple Pay token, in the forms payment processors take, tried in turn on one tap until myPOS takes one (our SDK copy:
     // appleTokenVariants). George's tests 29.11: the payment step's AppleMerchantID is the store's identifier (the SDK's own
     // default; myPOS's Apple name, merchant.mypos.eu, is refused as a parameter), and the SDK's own form of the token (tk, the
@@ -630,8 +678,8 @@
       const nm = 'cpAP' + String(n).replace(/\W/g, '');
       f.id = nm; f.setAttribute('name', nm);
       try { f.contentWindow.name = nm; } catch (e) { /* the renamed attribute is all there is */ }
-      // as tall as the site's buttons, round like them
-      try { const st = f.contentDocument.createElement('style'); st.textContent = '.apple-pay-button{height:52px;border-radius:26px;}'; f.contentDocument.head.appendChild(st); } catch (e) { /* myPOS's own 40px */ }
+      // as tall as the fields and the other express button, with their corners
+      try { const st = f.contentDocument.createElement('style'); st.textContent = '.apple-pay-button{height:52px;border-radius:12px;}'; f.contentDocument.head.appendChild(st); } catch (e) { /* myPOS's own 40px */ }
       if (active !== me) return;
       box.hidden = false; if (or) or.hidden = false;
       note('apple', 'shown');
@@ -704,28 +752,46 @@
       if (active !== me) return;
       const sandbox = !!order.sandbox;
       if (ask && contactSaved) host.querySelectorAll('[data-cp-tap]').forEach((x) => { x.hidden = true; });
-      await applePay(M);
-      if (active !== me) return;
-      // Google Pay's check takes seconds (myPOS asks the browser in a hidden frame): never in front of the card form
-      googlePay(M).catch(() => {});
       // where myPOS would send the page itself (it never does for a card: 3-D Secure opens over the page; its other ways may):
       // back here, and on „OK” with the order, so this page says „Plătit” (resume)
       const here = location.href.split('#')[0], ok = here + (here.indexOf('?') < 0 ? '?' : '&') + 'plata=' + encodeURIComponent(order.orderId) + '&k=' + encodeURIComponent(order.key);
       const params = Object.assign({}, order.params, { urlOk: ok, urlCancel: here });
-      const look = { formBackgroundColor: '#ffffff', labelColor: '#646b75', labelFontSize: '14px', inputBorderRadius: '14px', payButtonBackgroundColor: '#0f9083', payButtonBorderColor: '#0f9083',
-        payButtonColor: '#ffffff', payButtonBackgroundColorHover: '#0b7f74', payButtonBorderColorHover: '#0b7f74', payButtonColorHover: '#ffffff', payButtonFontSize: '16px' };
+      // myPOS's pay button in the colour of this page's own (the shop's sheet makes it black, the site's own sheet teal)
+      const btn = btnColor();
+      const look = { formBackgroundColor: '#ffffff', labelColor: '#6b7178', labelFontSize: '13px', inputBorderRadius: '12px', payButtonBackgroundColor: btn.bg, payButtonBorderColor: btn.bg,
+        payButtonColor: '#ffffff', payButtonBackgroundColorHover: btn.hover, payButtonBorderColorHover: btn.hover, payButtonColorHover: '#ffffff', payButtonFontSize: '16px' };
       // the form not there after 20 s (myPOS slow or refusing, a blocker, a bad network: it would spin for ever): she is told
       // and gets the myPOS page, or another try here (28.11)
       const slow = setTimeout(() => { if (active !== me || !$('.cp-load')) return; note('form', 'slow'); const x = $('[data-cp-slow]'); if (x) { x.hidden = false; try { x.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* old browser */ } } }, 20000);
       // what the form says on its way, kept on the order's trace (myPOS's refusals show inside its frame; 28.11: a card refused)
       const said = (d) => String((d && typeof d === 'object' ? d.message || d.code || d.status || d.type || Object.keys(d).join('.') : d) || '').slice(0, 30);
+      // the card form first, at once (17.12: it waited for the Apple Pay button before; myPOS's own page takes seconds). Safe beside
+      // Apple Pay: our SDK names the Apple Pay frame "IPCIFrameApplePay" and Google Pay's "IPCIFrame_<n>", never "IPCIFrame", the
+      // card form's (George's iPhone, 28.11: the card form went into the Apple Pay slot when both were "IPCIFrame"); renamed anyway
+      const t0 = Date.now();
       M.createPayment('cpC' + n, params, { isSandbox: sandbox, onSuccess: () => { note('form', 'success'); confirm(); }, onError: (d) => { note('form', 'error-' + said(d)); fail('', true); }, onDecline: (d) => { note('form', 'decline-' + said(d)); fail(); },
         onPaymentStarted: () => { note('form', 'start'); trouble('started'); }, onPaymentStopped: () => { note('form', 'stop'); fail(); }, onMessageReceived: (d) => note('form', 'msg-' + said(d)) }, look)
-        .then(() => { clearTimeout(slow); const l = $('.cp-load'); if (l) l.remove(); const x = $('[data-cp-slow]'); if (x) x.hidden = true; }).catch(() => { clearTimeout(slow); fail('Formularul de plată nu s-a încărcat. Încearcă din nou.', true); });
+        .then(() => { clearTimeout(slow); const l = $('.cp-load'); if (l) l.remove(); const x = $('[data-cp-slow]'); if (x) x.hidden = true; note('form', 'ready-' + Math.round((Date.now() - t0) / 100) / 10 + 's'); }).catch(() => { clearTimeout(slow); fail('Formularul de plată nu s-a încărcat. Încearcă din nou.', true); });
+      // the express button beside it: Apple Pay where Apple Pay exists, else Google Pay (its check takes seconds: never in front of the
+      // card form)
+      applePay(M).then(() => { if (active === me && !canApple()) return googlePay(M); }).catch(() => {});
+    }
+    // the colour of this page's own pay button, for myPOS's (#rrggbb; its hover a little darker)
+    function btnColor() {
+      const hex = (c) => { const m = String(c || '').match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/); return m && (m[4] === undefined || Number(m[4]) > 0.9) ? m.slice(1, 4).map((x) => Number(x)) : null; };
+      let rgb = null;
+      try {
+        const b = document.createElement('button'); b.className = 'cp-btn'; b.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
+        host.appendChild(b); rgb = hex(getComputedStyle(b).backgroundColor); b.remove();
+      } catch (e) { rgb = null; }
+      if (!rgb) return { bg: '#0f9083', hover: '#0b7f74' };
+      const h = (a) => '#' + a.map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('');
+      return { bg: h(rgb), hover: h(rgb.map((x) => x * 0.86)) };
     }
 
     function start() {
-      if (!o.split && lastStatus && lastStatus.big === 'embedded' && Number(view.amount) > Number(lastStatus.bigFrom || 990)) sdk().catch(() => {});
+      // the card form's script and connection while the order is made (the test's way is the store's before it is on)
+      if (way === 'embedded' || o.kind === 'test' || (!o.split && lastStatus && lastStatus.big === 'embedded' && Number(view.amount) > Number(lastStatus.bigFrom || 990))) warm();
       n = me.id + '-' + Date.now().toString(36);
       link = ''; linkP = null; contactSaved = ''; orderErr = null; order = null; orderP = null;
       if (o.preview || lastStatus) screen(); else paint('<div class="cp-state"><div class="cp-ico"><i class="spin"></i></div></div>');

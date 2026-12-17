@@ -486,6 +486,10 @@ async function createOrder({ kind, ref, input, host, track }) {
   const c = pv.c;
   const name = clip(q.name || (input && input.name), 100).replace(/[<>]/g, ''), phone = clip(q.phone || (input && input.phone), 30);
   const id = 'C360-' + Date.now().toString(36) + crypto.randomBytes(4).toString('hex');
+  // the online store's way: the wallets' session and the lei account asked at once, while where she came from is looked up and the
+  // order's files are written (17.12, George: „formularul de plată se încarcă foarte greu”): before, all of it one after another
+  // (the order written, then the session, then two more writes of the order) before her card form could start loading
+  const emb = pv.name === 'embedded' ? embeddedPrep(c, { id, kind, amount, title: clip(q.title, 120), host }) : null;
   const o = {
     id, key: crypto.randomBytes(16).toString('hex'), kind, ref, amount, full: r2(q.full || amount), bonusPct: q.bonus && q.bonus.type === 'pct' ? q.bonus.pct : q.bonusPct || 0,
     bonus: q.bonus ? { type: q.bonus.type, pct: q.bonus.pct || 0, gift: q.bonus.gift || '', line: q.bonus.line } : null, currency: 'RON',
@@ -498,8 +502,9 @@ async function createOrder({ kind, ref, input, host, track }) {
     // where she came from (the page's first touch of the visit, c360-pay.js): saved for the reports, never shown
     ...(kind === 'test' ? {} : { src: input && input.srcKeep && typeof input.srcKeep === 'object' ? input.srcKeep : await require('./booking').sourceSure(input && input.src && typeof input.src === 'object' ? input.src : q.src, (input && input.cookie) || q.cookie, (input && input.ua) || q.app, phone, readJSON) }),
   };
+  // (the order's file once, with what the session and the account said)
   await Promise.all([
-    writeJSON(docOf(id), o, { quiet: true }),
+    emb ? emb.then((e) => { if (e.session.token) { o.wallet = true; if (e.info) o.walletInfo = e.info; } o.settle = e.settleMark; return writeJSON(docOf(id), o, { quiet: true }); }) : writeJSON(docOf(id), o, { quiet: true }),
     openList((l) => l.concat(Object.assign({ id, at: o.createdAt, amount }, kind === 'card' ? { ref } : {}))),
     kind === 'test' ? null : listEdit(INDEX, (l) => l.concat({ id, at: o.createdAt, kind }), 2000),
     kind === 'booking' ? noteBooking(ref, id) : null,
@@ -510,27 +515,32 @@ async function createOrder({ kind, ref, input, host, track }) {
   // the Partners way: the payment request is made once her name is known (action 'link'); its page opens in a new tab
   // canDeposit: a cart above 990 lei paid whole; refused, her page offers the 990 lei deposit (api/_lib/shop.js, George 29.11)
   if (pv.name === 'requests') return { ok: true, provider: 'requests', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: pv.sandbox, ...(splitOf(o) ? { parts: splitParts(amount).map((x) => x.amount) } : {}), ...(q.canDeposit ? { canDeposit: true } : {}) };
-  // the wallets' session (Apple Pay): signed, the sum fixed here. Without it the card form still works. Apple Pay, when
-  // APPLE_PAY is on: on the 1 leu test always, to clients once one payment with it has passed on this store (walletAt)
-  const notify = process.env.PAY_NOTIFY_URL || 'https://' + (host || 'www.centrul360.com') + '/api/pay-notify';
-  let session = { token: '', expires: '' };
-  // made only when its button can show (the 1 leu test, or clients once Apple Pay has passed): otherwise one call to myPOS
-  // less before her card form can start loading (28.11)
-  const walletsOn = APPLE_PAY && (kind === 'test' || !!c.walletAt);
-  if (walletsOn) { try { session = await IPC.sessionCreate(c, { orderId: id + WALLET, amount, title: o.title, notify }); } catch (e) { console.error('pay session:', e.code, e.message); } }
-  if (session.token) { const info = kind === 'test' ? walletInfoOf(session.token) : ''; await update(id, (x) => { x.wallet = true; if (info) x.walletInfo = info; }).catch(() => {}); }
-  // the lei account the payment lands in, said outright (AccountSettlement): myPOS refused the store's payments with
-  // 83 „No accounts” (28.11). Only an 11 digit number is sent (myPOS: N(11)); what was done is kept on the order
-  let settle = '';
-  try { const v = await require('./mypos').settleAccount(S); settle = typeof v === 'string' ? v : ''; } catch (e) { console.error('pay settle:', e.code || 'failed', e.status || ''); }
-  const settleOk = /^\d{11}$/.test(settle);
-  await update(id, (x) => { x.settle = settleOk ? 'sent' : settle ? 'len' + settle.length : 'none'; }).catch(() => {});
+  const { session, walletsOn, settle, settleOk, notify } = await emb;
   return {
     ok: true, provider: 'embedded', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: !!c.sandbox,
     sessionToken: session.token, wallets: walletsOn && !!session.token,
     params: { sid: c.sid, ipcLanguage: 'ro', walletNumber: c.walletNumber, amount, currency: 'RON', orderID: id, urlNotify: notify,
       keyIndex: Number(c.keyIndex) || 1, cartItems: [{ article: o.title, quantity: 1, price: amount, currency: 'RON' }], ...(settleOk ? { AccountSettlement: settle } : {}) },
   };
+}
+// what the online store's card form and wallets need from myPOS for a new order, asked together (createOrder):
+// - the wallets' session (Apple Pay / Google Pay): signed, the sum fixed here. Without it the card form still works. Made only
+//   when its button can show (APPLE_PAY on: the 1 leu test always, clients once one payment with it has passed on this store,
+//   walletAt); otherwise one call to myPOS less (28.11)
+// - the lei account the payment lands in, said outright (AccountSettlement): myPOS refused the store's payments with 83 „No
+//   accounts” (28.11). Only an 11 digit number is sent (myPOS: N(11)); what was done is kept on the order (settleMark)
+// Never throws: a failure of either leaves it out, as before
+function embeddedPrep(c, { id, kind, amount, title, host }) {
+  const notify = process.env.PAY_NOTIFY_URL || 'https://' + (host || 'www.centrul360.com') + '/api/pay-notify';
+  const walletsOn = APPLE_PAY && (kind === 'test' || !!c.walletAt);
+  const sessionP = walletsOn
+    ? IPC.sessionCreate(c, { orderId: id + WALLET, amount, title, notify }).catch((e) => { console.error('pay session:', e.code, e.message); return { token: '', expires: '' }; })
+    : Promise.resolve({ token: '', expires: '' });
+  const settleP = Promise.resolve().then(() => require('./mypos').settleAccount(S)).then((v) => (typeof v === 'string' ? v : ''), (e) => { console.error('pay settle:', e.code || 'failed', e.status || ''); return ''; });
+  return Promise.all([sessionP, settleP]).then(([session, settle]) => {
+    const settleOk = /^\d{11}$/.test(settle);
+    return { session, walletsOn, settle, settleOk, notify, info: session.token && kind === 'test' ? walletInfoOf(session.token) : '', settleMark: settleOk ? 'sent' : settle ? 'len' + settle.length : 'none' };
+  });
 }
 // the booking remembers its orders (the Calendar can show them; a second paid order is a double payment)
 async function noteBooking(apptId, orderId) {
