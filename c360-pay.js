@@ -706,8 +706,8 @@
       if (ask && contactSaved) host.querySelectorAll('[data-cp-tap]').forEach((x) => { x.hidden = true; });
       await applePay(M);
       if (active !== me) return;
-      await googlePay(M);
-      if (active !== me) return;
+      // Google Pay's check takes seconds (myPOS asks the browser in a hidden frame): never in front of the card form
+      googlePay(M).catch(() => {});
       // where myPOS would send the page itself (it never does for a card: 3-D Secure opens over the page; its other ways may):
       // back here, and on „OK” with the order, so this page says „Plătit” (resume)
       const here = location.href.split('#')[0], ok = here + (here.indexOf('?') < 0 ? '?' : '&') + 'plata=' + encodeURIComponent(order.orderId) + '&k=' + encodeURIComponent(order.key);
