@@ -49,7 +49,7 @@ const progOk = (u) => String(u.date || '') < PROG.from || !!(u.program && u.prog
 const packOn = (u) => !!u && cashRule(u) && String(u.date || '') >= PACK.from && (!PACK.until || String(u.date) <= PACK.until) && progOk(u);
 // (George, 18.12: „la pachetele de peste 1.500 lei să nu mai pui extra și 4% … primesc doar 100 lei în mână”) from 18.12 a payment
 // of 1.500+ brings only its step's fixed bonus (never its 4% instead), with no extras; before 18.12 as it was
-const PACK_ONLY_FROM = '2026-12-18';
+const PACK_ONLY_FROM = '2026-11-23'; // George 18.12: „așa să fie de la început” (no extra or 4% was ever paid on top: nothing changes in the sums)
 const todayRo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date());
 const packLei = (cum, date) => { const t = PACK.tiers.find((x) => cum >= x.min); return r2(String(date || todayRo()) >= PACK_ONLY_FROM ? (t ? t.lei : 0) : Math.max(t ? t.lei : 0, commissionOf(cum))); };
 const packTier = (cash, date) => (date >= PACK.from && (!PACK.until || date <= PACK.until) ? PACK.tiers.find((t) => cash >= t.min) || null : null);
@@ -132,7 +132,7 @@ function linesOf(u, C) {
   if (!packOn(u) || !out.some((l) => l.kind === 'pay')) return out;
   packDays(C);
   // „clientă care revine +100” gone from 18.12 (George: „e doar bonusul normal, le încurcăm dacă scriem asta”); earlier sales keep it
-  const again = String(u.date || '') < '2026-12-18' && boughtBefore(u, C);
+  const again = String(u.date || '') < PACK_ONLY_FROM && boughtBefore(u, C);
   // each payment brings the bonus of its own amount (George, 20.11: 1.500 more = 100, twice 3.000 = 700); the payments
   // of the same package on the same day count as one (an amount split in two on the spot doesn't double the bonus)
   const days = new Map();
