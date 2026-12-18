@@ -14,6 +14,9 @@ const KEY = 'data/ss-warm.json';
 const GO = true;
 const START = '2026-12-26T08:00'; // Bucharest
 const SWAP_NOW = true; // 18.12: engagement on now, page likes off (George)
+// (18.12, George: „hai să pornim și campania de vânzări”) his sales campaign on, its campaign budget at LEI (about 10 dollars)
+const SALES_NOW = true;
+const SALES_CAMPAIGN = '120252502909230103';
 const ACT = 'act_4502494523405059';
 const LEI = 46; // about 10 dollars a day, per campaign
 // the three ads of his sales campaign: the comparison picture, the Holiday Sale picture, the video
@@ -39,7 +42,7 @@ const err = (r) => ((r.j && r.j.error && (r.j.error.error_user_msg || r.j.error.
 async function run() {
   if (!GO) return { skipped: 'off' };
   const st = (await readJSON(KEY, {})) || {};
-  if (st.started) return { skipped: 'done' };
+  if (st.started && !(SALES_NOW && !st.salesOn)) return { skipped: 'done' };
   if (st.claimed && Date.now() - Date.parse(st.claimed) < 12 * 60e3) return { skipped: 'running' };
   if ((st.tries || 0) >= 6) return { skipped: 'gave up' };
   st.claimed = new Date().toISOString(); st.log = st.log || [];
@@ -52,6 +55,18 @@ async function run() {
     const conn = await loadConnection(readJSON);
     if (!conn || !conn.userToken || conn.adAccountId !== ACT) { st.error = 'contul de reclame conectat nu e centru pls'; st.claimed = ''; await save(); return { skipped: 'account' }; }
     const tok = conn.userToken;
+    if (st.started && SALES_NOW && !st.salesOn) {
+      const g = await ads.call('GET', '/' + SALES_CAMPAIGN, tok, { fields: 'name,status,daily_budget' });
+      if (!g.ok || !/^SummitSkin/i.test(String(g.j.name || ''))) { st.error = 'campania de vânzări SummitSkin nu se găsește'; st.tries = (st.tries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+      const b = await ads.call('POST', '/' + SALES_CAMPAIGN, tok, { daily_budget: ads.cents(conn, LEI) });
+      note({ step: 'sales budget (George 18.12)', ok: b.ok, from: g.j.daily_budget, error: b.ok ? undefined : err(b) });
+      if (!b.ok) { st.error = 'bugetul campaniei de vânzări: ' + err(b); st.tries = (st.tries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+      const on = await ads.call('POST', '/' + SALES_CAMPAIGN, tok, { status: 'ACTIVE' });
+      note({ step: 'sales on (George 18.12)', ok: on.ok, error: on.ok ? undefined : err(on) });
+      if (on.ok) st.salesOn = new Date().toISOString();
+      st.error = on.ok ? '' : 'pornirea campaniei de vânzări: ' + err(on); st.claimed = ''; await save();
+      return { ok: on.ok };
+    }
     // 1. the posts and the page of his sales ads
     if (!st.posts) {
       const posts = [];
