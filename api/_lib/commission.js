@@ -127,7 +127,8 @@ function linesOf(u, C) {
   const out = rawLinesOf(u, C);
   if (!packOn(u) || !out.some((l) => l.kind === 'pay')) return out;
   packDays(C);
-  const again = boughtBefore(u, C);
+  // „clientă care revine +100” gone from 18.12 (George: „e doar bonusul normal, le încurcăm dacă scriem asta”); earlier sales keep it
+  const again = String(u.date || '') < '2026-12-18' && boughtBefore(u, C);
   // each payment brings the bonus of its own amount (George, 20.11: 1.500 more = 100, twice 3.000 = 700); the payments
   // of the same package on the same day count as one (an amount split in two on the spot doesn't double the bonus)
   const days = new Map();
