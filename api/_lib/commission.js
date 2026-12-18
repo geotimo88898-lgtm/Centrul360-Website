@@ -47,7 +47,11 @@ const EXTRA = { third: 50, again: 100 };
 const PROG = { from: '2026-12-09', oldOk: '2026-12-01' };
 const progOk = (u) => String(u.date || '') < PROG.from || !!(u.program && u.program.status === 'approved');
 const packOn = (u) => !!u && cashRule(u) && String(u.date || '') >= PACK.from && (!PACK.until || String(u.date) <= PACK.until) && progOk(u);
-const packLei = (cum) => { const t = PACK.tiers.find((x) => cum >= x.min); return r2(Math.max(t ? t.lei : 0, commissionOf(cum))); };
+// (George, 18.12: „la pachetele de peste 1.500 lei să nu mai pui extra și 4% … primesc doar 100 lei în mână”) from 18.12 a payment
+// of 1.500+ brings only its step's fixed bonus (never its 4% instead), with no extras; before 18.12 as it was
+const PACK_ONLY_FROM = '2026-12-18';
+const todayRo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date());
+const packLei = (cum, date) => { const t = PACK.tiers.find((x) => cum >= x.min); return r2(String(date || todayRo()) >= PACK_ONLY_FROM ? (t ? t.lei : 0) : Math.max(t ? t.lei : 0, commissionOf(cum))); };
 const packTier = (cash, date) => (date >= PACK.from && (!PACK.until || date <= PACK.until) ? PACK.tiers.find((t) => cash >= t.min) || null : null);
 const packMinOf = (emp) => { const h = Number(emp && emp.contractedHoursPerDay); return h > 0 && h < PACK.shortHours ? PACK.shortDay : PACK.perDay; };
 const r2 = M.r2;
@@ -137,15 +141,16 @@ function linesOf(u, C) {
   days.forEach((list) => {
     const sum = r2(list.reduce((a, l) => a + l.cash, 0));
     const t = packTier(sum, list[0].date);
-    list.forEach((l, i) => { l.lei = i === 0 ? packLei(sum) : 0; if (i > 0) l.sameDay = true; });
+    list.forEach((l, i) => { l.lei = i === 0 ? packLei(sum, list[0].date) : 0; if (i > 0) l.sameDay = true; });
     const l = list[0];
     if (t) {
       l.pack = t.min;
       if (!firstPack) l.topup = true;
       if (firstPack) {
         const extra = [];
-        if ((C.packRank.get(u.id) || 0) >= 2) extra.push(['third', EXTRA.third]);
-        if (again) extra.push(['again', EXTRA.again]);
+        const before = String(l.date || '') < PACK_ONLY_FROM; // no extras from 18.12
+        if (before && (C.packRank.get(u.id) || 0) >= 2) extra.push(['third', EXTRA.third]);
+        if (before && again) extra.push(['again', EXTRA.again]);
         if (extra.length) { l.extras = extra.map((x) => x[0]); l.packLei = l.lei; l.lei = r2(l.lei + extra.reduce((a, x) => a + x[1], 0)); }
         firstPack = false;
       }

@@ -1261,7 +1261,7 @@
     return '<div class="pk-box">' +
       '<div class="pk-head"><b>' + icon('trophy') + 'Bonus pe fiecare pachet</b><span>' + (live ? '' : 'de la ' + esc(K.dateShort(P.from))) + '</span></div>' +
       '<div class="pk-ladder">' + tiers.map((t) => '<div><small>plată de</small><b>' + lei2s(t.min).replace(' lei', '') + '+</b><em>+' + t.lei + '</em><small>lei</small></div>').join('') + '</div>' +
-      '<div class="pk-plus"><span><b>+50</b> a 3-a vânzare din zi</span><span><b>+' + planRate + '</b> program recomandat încărcat</span></div>' +
+      '<div class="pk-plus"><span><b>+' + planRate + '</b> program recomandat încărcat</span></div>' +
       (live ? '<div class="pk-today"><span>Azi</span><span>' + K.plural(mine.length, 'pachet', 'pachete') + ' · ' + K.plural(planToday, 'program', 'programe') + '</span><strong>+' + lei2s(lei) + '</strong></div>' : '') +
       '<details class="pk-more"><summary>Cum se calculează</summary><ul>' +
         '<li>Bonusul se dă doar pe pachetul vândut pe programul recomandat: programul fotografiat de tine în fișa clientei, aprobat la Aprobări, în ziua vânzării sau înainte. Orice alt upsell (o procedură, un pachet fără program): 4% din plată.</li>' +
