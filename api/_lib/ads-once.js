@@ -2980,12 +2980,10 @@ const CORP_KEEP_1812 = { id: 'meta-corp-keep-2026-12-18', act: 'act_450249452340
   { campaignId: '120252481081040103', name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', status: 'ACTIVE', why: 'rămâne pornită' },
 ] };
 const SWAP_ON_1812 = { id: 'meta-swap-on-2026-12-18', act: 'act_4502494523405059', why: 'campanii dovedite cu programări ieftine', actions: [
-  { campaignId: '120250715944510149', name: 'C360 · TM · HIFU G · sezon', status: 'ACTIVE', why: 'programări ieftine pe gușă în Timișoara' },
   { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'ACTIVE', why: 'cele mai multe cliente pe gușă în Timișoara' },
   { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', status: 'ACTIVE', why: 'cele mai ieftine programări la Arad' },
 ] };
 const SWAP_BUDGET_1812 = { id: 'meta-swap-budget-2026-12-18', act: 'act_4502494523405059', why: 'bugetele lor', actions: [
-  { campaignId: '120250715944510149', name: 'C360 · TM · HIFU G · sezon', daily: 100, why: 'maxim 100 lei' },
   { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', daily: 100, why: 'maxim 100 lei' },
   { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 100, why: 'maxim 100 lei' },
 ] };
