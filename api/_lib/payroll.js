@@ -215,7 +215,13 @@ function monthPay({ emp, month, isCurrent, sales, dues, payouts, bank, attendanc
   const cm = commissionMonth({ emp, month, isCurrent, sales, dues, cctx });
   const { commission, waiting, upsells, lines, toCome, manual } = cm;
   let paidDaily = 0, paidDay = 0;
-  (lines || []).forEach((l) => { const w = paidOfLine(emp, l); if (w) l.paidCash = w; if (w === 'daily') paidDaily += l.lei; else if (w === 'day') paidDay += l.lei; });
+  const dailyByDay = new Map();
+  (lines || []).forEach((l) => { const w = paidOfLine(emp, l); if (w) l.paidCash = w; if (w === 'daily') dailyByDay.set(l.date, (dailyByDay.get(l.date) || 0) + l.lei); else if (w === 'day') paidDay += l.lei; });
+  // (18.12, Bianca's December: 100 lei taken off twice) a day's package bonus handed over with „Dă bonusul” is already a minus
+  // line in the month (manual, origin 'bonus-paid'): only what was not recorded that way comes off here
+  const handed = new Map();
+  (sales || []).forEach((x) => { if (x && x.source === 'manual' && x.origin === 'bonus-paid' && x.status === 'approved' && x.employeeId === emp.id && String(x.date).slice(0, 7) === month) handed.set(x.date, (handed.get(x.date) || 0) - (Number(x.commission) || 0)); });
+  dailyByDay.forEach((lei, d) => { paidDaily += Math.max(0, lei - (handed.get(d) || 0)); });
   const booking = hasBookingBonus(emp, month) ? bookingBonus(emp.id, month, attendance, appointments, bonusUntil(emp)) : null;
   const bonus = booking ? booking.lei : 0;
   const fin = hasManagerBonus(emp, month) && finals ? finals[emp.id + '|' + month] : null;

@@ -1264,12 +1264,9 @@
       '<div class="pk-plus"><span><b>+' + planRate + '</b> program recomandat încărcat</span></div>' +
       (live ? '<div class="pk-today"><span>Azi</span><span>' + K.plural(mine.length, 'pachet', 'pachete') + ' · ' + K.plural(planToday, 'program', 'programe') + '</span><strong>+' + lei2s(lei) + '</strong></div>' : '') +
       '<details class="pk-more"><summary>Cum se calculează</summary><ul>' +
-        '<li>Bonusul se dă doar pe pachetul vândut pe programul recomandat: programul fotografiat de tine în fișa clientei, aprobat la Aprobări, în ziua vânzării sau înainte. Orice alt upsell (o procedură, un pachet fără program): 4% din plată.</li>' +
+        '<li>Orice plată de pachet de 1.500 lei sau mai mult aduce bonusul fix al treptei ei, dat pe loc la final de program. Sub 1.500 lei: 4% din plată.</li>' +
         '<li>Fiecare plată de pachet aduce bonusul ei, și avansul. Avans de 1.500 lei = +100 azi; restul de 1.500 plătit altă dată = încă +100. Plățile aceluiași pachet din aceeași zi se adună într-una.</li>' +
-        '<li>De la a 3-a vânzare de 1.500+ din aceeași zi, fiecare mai aduce +50 lei.</li>' +
-        '<li>+100 lei când o clientă care a mai cumpărat un pachet cumpără altul.</li>' +
         '<li>+' + planRate + ' lei la fiecare program recomandat prezentat clientei: fotografiezi foile „Program recomandat și ofertă” în fișa ei (Contacte → clienta → Fișe → „Program recomandat”), în ziua programării. Ședința trebuie să se încheie. Unul pe clientă pe zi.</li>' +
-        '<li>Sub 1.500 lei: 4% din plată, ca până acum. Bonusul nu e niciodată mai mic decât 4%.</li>' +
       '</ul></details></div>' + calcHtml(P, planRate);
   }
   // the top of a cosmetician's Salariu with the package bonus (20.11): what she earned this month, today and what waits for
@@ -1286,7 +1283,7 @@
     const gotToday = (K.data && K.data.mySales ? K.data.mySales : []).filter((x) => x && x.origin === 'bonus-paid' && x.date === today).reduce((a, x) => a - (Number(x.commission) || 0), 0);
     const waiting = (pay.toCome || []).reduce((a, t) => a + t.lei, 0), nW = (pay.toCome || []).length;
     const next = today < pay.pack.from ? 'De luni, ' + esc(K.dateShort(pay.pack.from)) + ': fiecare pachet îți aduce între <b>100 și 350 lei</b>.'
-      : 'Următorul pachet vândut pe programul recomandat (aprobat) îți aduce între <b>100 și 350 lei</b>, orice alt upsell 4%' + (packs >= 2 ? ', <b>+50</b> fiind a ' + (packs + 1) + '-a vânzare de azi' : packs === 1 ? '. De la a 3-a vânzare din zi, încă <b>+50</b>' : '') + '.';
+      : 'Următorul pachet de 1.500 lei sau mai mult îți aduce între <b>100 și 350 lei</b>, orice alt upsell 4%.';
     return '<section class="k-card sl-earn"><div class="sl-earn-top"><span>Câștigul tău · ' + esc(K.monthLabel(pay.month)) + '</span>' +
         '<b data-count="' + Math.round(month) + '" data-fmt="lei" data-key="sl-e-' + pay.month + '">' + lei2s(month) + '</b><small>comision, bonusuri, programe și premiul echipei, peste salariu</small></div>' +
       '<div class="sl-earn-row"><div><span>Câștigat azi</span><b>+' + lei2s(todayLei) + '</b><small>' + K.plural(packs, 'pachet', 'pachete') + ' · ' + K.plural(plansToday, 'program', 'programe') + (gotToday > 0 ? ' · primit pe loc ' + lei2s(gotToday) : packs ? ' · bonusul îl primești la final de program' : todayLei > 0 ? ' · se plătește cu salariul' : '') + '</small></div>' +

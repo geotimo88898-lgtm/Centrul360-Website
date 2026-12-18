@@ -46,7 +46,9 @@ const EXTRA = { third: 50, again: 100 };
 // (u.program, written by syncPrograms below). Without it the payment keeps the normal 4%. The payments before 9.12 stay as paid.
 const PROG = { from: '2026-12-09', oldOk: '2026-12-01' };
 const progOk = (u) => String(u.date || '') < PROG.from || !!(u.program && u.program.status === 'approved');
-const packOn = (u) => !!u && cashRule(u) && String(u.date || '') >= PACK.from && (!PACK.until || String(u.date) <= PACK.until) && progOk(u);
+// (George, 18.12: „la orice pachet de peste 1.500 primesc 100, nu mai e regula de program recomandat … e doar o modalitate de a le
+// ajuta”) the package bonus no longer needs the approved program, from the start; PROG stays for the +5 of a program shown
+const packOn = (u) => !!u && cashRule(u) && String(u.date || '') >= PACK.from && (!PACK.until || String(u.date) <= PACK.until);
 // (George, 18.12: „la pachetele de peste 1.500 lei să nu mai pui extra și 4% … primesc doar 100 lei în mână”) from 18.12 a payment
 // of 1.500+ brings only its step's fixed bonus (never its 4% instead), with no extras; before 18.12 as it was
 const PACK_ONLY_FROM = '2026-11-23'; // George 18.12: „așa să fie de la început” (no extra or 4% was ever paid on top: nothing changes in the sums)
