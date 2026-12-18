@@ -2969,6 +2969,11 @@ const PLACES_1712 = { id: 'meta-places-2026-12-17', act: 'act_4502494523405059',
   { campaignId: '120252481081040103', ofCampaign: true, name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
   { campaignId: '120252311276160103', ofCampaign: true, name: 'C360 · TM · HIFU Ochi 145 · formular · injecții', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
 ] };
+// 18.12 prânz: recepția din Arad, prin George: „mult prea multe leaduri la Arad”; oprită campania pornită azi-noapte acolo
+const AR_LESS_1812 = { id: 'meta-ar-less-2026-12-18', why: 'prea multe leaduri la Arad pentru recepție', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [
+    { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', why: 'prea multe leaduri la Arad' },
+  ] } };
 // 18.12 noaptea, George: „ceva de stins / aprins?” Regula: cost pe programare peste ~80 lei pe 30 de zile se oprește; în loc,
 // campanii dovedite cu programări ieftine pe același oraș, cel mult 100 lei pe zi
 const SWAP_OFF_1812 = { id: 'meta-swap-off-2026-12-18', why: 'programări prea scumpe pe 30 de zile', site: {
@@ -3077,6 +3082,7 @@ const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o 
   pauseAfter: [],
 } };
 const JOBS = [
+  AR_LESS_1812,
   SWAP_OFF_1812,
   SWAP_ON_1812,
   SWAP_BUDGET_1812,
