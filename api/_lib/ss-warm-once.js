@@ -17,6 +17,9 @@ const SWAP_NOW = true; // 18.12: engagement on now, page likes off (George)
 // (18.12, George: „hai să pornim și campania de vânzări”) his sales campaign on, its campaign budget at LEI (about 10 dollars)
 const SALES_NOW = true;
 const SALES_CAMPAIGN = '120252502909230103';
+// (18.12 prânz, George: „trece campania SummitSkin pe adăugări în coș” și „stingem campania de încălzire și lăsăm doar cea pe
+// adăugări în coș”) its ad set optimised for add to cart, not purchase; the engagement campaign off
+const ATC_NOW = true;
 const ACT = 'act_4502494523405059';
 const LEI = 46; // about 10 dollars a day, per campaign
 // the three ads of his sales campaign: the comparison picture, the Holiday Sale picture, the video
@@ -42,7 +45,7 @@ const err = (r) => ((r.j && r.j.error && (r.j.error.error_user_msg || r.j.error.
 async function run() {
   if (!GO) return { skipped: 'off' };
   const st = (await readJSON(KEY, {})) || {};
-  if (st.started && !(SALES_NOW && !st.salesOn)) return { skipped: 'done' };
+  if (st.started && !(SALES_NOW && !st.salesOn) && !(ATC_NOW && !st.atcOn)) return { skipped: 'done' };
   if (st.claimed && Date.now() - Date.parse(st.claimed) < 12 * 60e3) return { skipped: 'running' };
   if ((st.tries || 0) >= 6) return { skipped: 'gave up' };
   st.claimed = new Date().toISOString(); st.log = st.log || [];
@@ -55,6 +58,23 @@ async function run() {
     const conn = await loadConnection(readJSON);
     if (!conn || !conn.userToken || conn.adAccountId !== ACT) { st.error = 'contul de reclame conectat nu e centru pls'; st.claimed = ''; await save(); return { skipped: 'account' }; }
     const tok = conn.userToken;
+    if (st.started && ATC_NOW && !st.atcOn && (!SALES_NOW || st.salesOn)) {
+      const ad = await ads.call('GET', '/' + SALES_ADS[0], tok, { fields: 'adset_id,campaign{id,name}' });
+      const setId = ad.ok && ad.j && ad.j.adset_id ? String(ad.j.adset_id) : '';
+      if (!setId || String(((ad.j || {}).campaign || {}).id || '') !== SALES_CAMPAIGN) { st.error = 'setul campaniei de vânzări nu se găsește'; st.tries = (st.tries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+      const g = await ads.call('GET', '/' + setId, tok, { fields: 'promoted_object' });
+      const po = Object.assign({}, (g.ok && g.j && g.j.promoted_object) || {}, { custom_event_type: 'ADD_TO_CART' });
+      if (!po.pixel_id) { st.error = 'pixelul setului de vânzări lipsește'; st.tries = (st.tries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+      delete po.smart_pse_enabled;
+      const r = await ads.call('POST', '/' + setId, tok, { promoted_object: po });
+      note({ step: 'sales add to cart (George 18.12)', ok: r.ok, error: r.ok ? undefined : err(r) });
+      const off = st.ppe ? await ads.call('POST', '/' + st.ppe.campaignId, tok, { status: 'PAUSED' }) : { ok: true };
+      note({ step: 'stop ppe (George 18.12)', ok: off.ok, error: off.ok ? undefined : err(off) });
+      if (r.ok && off.ok) st.atcOn = new Date().toISOString();
+      st.error = r.ok && off.ok ? '' : 'adăugări în coș: ' + (r.ok ? '' : err(r)) + (off.ok ? '' : ' · oprirea interacțiunii: ' + err(off));
+      if (!(r.ok && off.ok)) st.tries = (st.tries || 0) + 1; st.claimed = ''; await save();
+      return { ok: r.ok && off.ok };
+    }
     if (st.started && SALES_NOW && !st.salesOn) {
       const g = await ads.call('GET', '/' + SALES_CAMPAIGN, tok, { fields: 'name,status,daily_budget' });
       if (!g.ok || !/^SummitSkin/i.test(String(g.j.name || ''))) { st.error = 'campania de vânzări SummitSkin nu se găsește'; st.tries = (st.tries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
