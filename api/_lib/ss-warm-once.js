@@ -47,7 +47,8 @@ async function run() {
   const st = (await readJSON(KEY, {})) || {};
   if (st.started && !(SALES_NOW && !st.salesOn) && !(ATC_NOW && !st.atcOn)) return { skipped: 'done' };
   if (st.claimed && Date.now() - Date.parse(st.claimed) < 12 * 60e3) return { skipped: 'running' };
-  if ((st.tries || 0) >= 6) return { skipped: 'gave up' };
+  if ((st.tries || 0) >= 6 && !(ATC_NOW && !st.atcOn)) return { skipped: 'gave up' };
+  if (ATC_NOW && !st.atcOn && (st.atcTries || 0) >= 4) return { skipped: 'gave up' };
   st.claimed = new Date().toISOString(); st.log = st.log || [];
   await writeJSON(KEY, st);
   const save = () => writeJSON(KEY, st);
@@ -59,21 +60,37 @@ async function run() {
     if (!conn || !conn.userToken || conn.adAccountId !== ACT) { st.error = 'contul de reclame conectat nu e centru pls'; st.claimed = ''; await save(); return { skipped: 'account' }; }
     const tok = conn.userToken;
     if (st.started && ATC_NOW && !st.atcOn && (!SALES_NOW || st.salesOn)) {
+      // Meta does not let a published set change its conversion event: a new set in the same campaign (its budget is the
+      // campaign's), the same targeting and the same three ads, optimised for add to cart; then the old set off
       const ad = await ads.call('GET', '/' + SALES_ADS[0], tok, { fields: 'adset_id,campaign{id,name}' });
-      const setId = ad.ok && ad.j && ad.j.adset_id ? String(ad.j.adset_id) : '';
-      if (!setId || String(((ad.j || {}).campaign || {}).id || '') !== SALES_CAMPAIGN) { st.error = 'setul campaniei de vânzări nu se găsește'; st.tries = (st.tries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
-      const g = await ads.call('GET', '/' + setId, tok, { fields: 'promoted_object' });
-      const po = Object.assign({}, (g.ok && g.j && g.j.promoted_object) || {}, { custom_event_type: 'ADD_TO_CART' });
-      if (!po.pixel_id) { st.error = 'pixelul setului de vânzări lipsește'; st.tries = (st.tries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
-      delete po.smart_pse_enabled;
-      const r = await ads.call('POST', '/' + setId, tok, { promoted_object: po });
-      note({ step: 'sales add to cart (George 18.12)', ok: r.ok, error: r.ok ? undefined : err(r) });
-      const off = st.ppe ? await ads.call('POST', '/' + st.ppe.campaignId, tok, { status: 'PAUSED' }) : { ok: true };
-      note({ step: 'stop ppe (George 18.12)', ok: off.ok, error: off.ok ? undefined : err(off) });
-      if (r.ok && off.ok) st.atcOn = new Date().toISOString();
-      st.error = r.ok && off.ok ? '' : 'adăugări în coș: ' + (r.ok ? '' : err(r)) + (off.ok ? '' : ' · oprirea interacțiunii: ' + err(off));
-      if (!(r.ok && off.ok)) st.tries = (st.tries || 0) + 1; st.claimed = ''; await save();
-      return { ok: r.ok && off.ok };
+      const oldSet = ad.ok && ad.j && ad.j.adset_id ? String(ad.j.adset_id) : '';
+      if (!oldSet || String(((ad.j || {}).campaign || {}).id || '') !== SALES_CAMPAIGN) { st.error = 'setul campaniei de vânzări nu se găsește'; st.atcTries = (st.atcTries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+      if (!st.atcSet) {
+        const g = await ads.call('GET', '/' + oldSet, tok, { fields: 'targeting,promoted_object' });
+        const pixel = g.ok && g.j && g.j.promoted_object ? g.j.promoted_object.pixel_id : '';
+        if (!pixel || !g.j.targeting) { st.error = 'setul de vânzări: pixelul sau publicul lipsește'; st.atcTries = (st.atcTries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+        const a = await ads.call('POST', '/' + ACT + '/adsets', tok, { name: 'SummitSkin · US · larg · Adăugare în coș', campaign_id: SALES_CAMPAIGN,
+          optimization_goal: 'OFFSITE_CONVERSIONS', billing_event: 'IMPRESSIONS', promoted_object: { pixel_id: pixel, custom_event_type: 'ADD_TO_CART' },
+          targeting: g.j.targeting, status: 'ACTIVE' });
+        note({ step: 'atc set', ok: a.ok, error: a.ok ? undefined : err(a) });
+        if (!a.ok) { st.error = 'setul nou pe adăugări în coș: ' + err(a); st.atcTries = (st.atcTries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+        st.atcSet = String(a.j.id); st.atcAds = []; await save();
+      }
+      for (const id of SALES_ADS) {
+        if ((st.atcAds || []).some((x) => x.from === id)) continue;
+        const c = await ads.call('GET', '/' + id, tok, { fields: 'name,creative{id}' });
+        const crId = c.ok && c.j && c.j.creative ? String(c.j.creative.id) : '';
+        if (!crId) { st.error = 'reclama ' + id + ' nu are creativ'; st.atcTries = (st.atcTries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+        const n = await ads.call('POST', '/' + ACT + '/ads', tok, { name: String(c.j.name || 'SummitSkin') + ' · coș', adset_id: st.atcSet, creative: { creative_id: crId }, status: 'ACTIVE' });
+        note({ step: 'atc ad ' + id, ok: n.ok, error: n.ok ? undefined : err(n) });
+        if (!n.ok) { st.error = 'reclama nouă pentru ' + id + ': ' + err(n); st.atcTries = (st.atcTries || 0) + 1; st.claimed = ''; await save(); return { error: st.error }; }
+        st.atcAds.push({ from: id, ad: String(n.j.id) }); await save();
+      }
+      const off = await ads.call('POST', '/' + oldSet, tok, { status: 'PAUSED' });
+      note({ step: 'old purchase set off', ok: off.ok, error: off.ok ? undefined : err(off) });
+      if (off.ok) st.atcOn = new Date().toISOString();
+      st.error = off.ok ? '' : 'oprirea setului vechi: ' + err(off); if (!off.ok) st.atcTries = (st.atcTries || 0) + 1; st.claimed = ''; await save();
+      return { ok: off.ok };
     }
     if (st.started && SALES_NOW && !st.salesOn) {
       const g = await ads.call('GET', '/' + SALES_CAMPAIGN, tok, { fields: 'name,status,daily_budget' });
