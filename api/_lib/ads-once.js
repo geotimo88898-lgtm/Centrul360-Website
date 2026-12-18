@@ -2973,9 +2973,12 @@ const PLACES_1712 = { id: 'meta-places-2026-12-17', act: 'act_4502494523405059',
 // campanii dovedite cu programări ieftine pe același oraș, cel mult 100 lei pe zi
 const SWAP_OFF_1812 = { id: 'meta-swap-off-2026-12-18', why: 'programări prea scumpe pe 30 de zile', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [
-    { campaignId: '120252481081040103', name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', why: 'leaduri care nu se programează' },
     { campaignId: '120252019815200103', name: 'TM HIFU G · sezon v2', why: 'leaduri care nu se programează' },
   ] } };
+// HIFU corp rămâne pornită: pornită pe 14.12, leadurile ei sunt încă în lucru la recepție și a adus deja o clientă
+const CORP_KEEP_1812 = { id: 'meta-corp-keep-2026-12-18', act: 'act_4502494523405059', why: 'leadurile ei sunt încă în lucru', actions: [
+  { campaignId: '120252481081040103', name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', status: 'ACTIVE', why: 'rămâne pornită' },
+] };
 const SWAP_ON_1812 = { id: 'meta-swap-on-2026-12-18', act: 'act_4502494523405059', why: 'campanii dovedite cu programări ieftine', actions: [
   { campaignId: '120250715944510149', name: 'C360 · TM · HIFU G · sezon', status: 'ACTIVE', why: 'programări ieftine pe gușă în Timișoara' },
   { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'ACTIVE', why: 'cele mai multe cliente pe gușă în Timișoara' },
@@ -3080,6 +3083,7 @@ const JOBS = [
   SWAP_ON_1812,
   SWAP_BUDGET_1812,
   SWAP_KICK_1812,
+  CORP_KEEP_1812,
   TM_GUSA_OFF_1712,
   PLACES_1712,
   TM_BOOK_OFF_1712,
