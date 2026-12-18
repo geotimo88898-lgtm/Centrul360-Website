@@ -2969,6 +2969,25 @@ const PLACES_1712 = { id: 'meta-places-2026-12-17', act: 'act_4502494523405059',
   { campaignId: '120252481081040103', ofCampaign: true, name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
   { campaignId: '120252311276160103', ofCampaign: true, name: 'C360 · TM · HIFU Ochi 145 · formular · injecții', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
 ] };
+// 18.12 noaptea, George: „ceva de stins / aprins?” Regula: cost pe programare peste ~80 lei pe 30 de zile se oprește; în loc,
+// campanii dovedite cu programări ieftine pe același oraș, cel mult 100 lei pe zi
+const SWAP_OFF_1812 = { id: 'meta-swap-off-2026-12-18', why: 'programări prea scumpe pe 30 de zile', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [
+    { campaignId: '120252481081040103', name: 'C360 · TM · HIFU corp · specialistă 397 · reluată 14.12', why: 'leaduri care nu se programează' },
+    { campaignId: '120252019815200103', name: 'TM HIFU G · sezon v2', why: 'leaduri care nu se programează' },
+  ] } };
+const SWAP_ON_1812 = { id: 'meta-swap-on-2026-12-18', act: 'act_4502494523405059', why: 'campanii dovedite cu programări ieftine', actions: [
+  { campaignId: '120250715944510149', name: 'C360 · TM · HIFU G · sezon', status: 'ACTIVE', why: 'programări ieftine pe gușă în Timișoara' },
+  { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', status: 'ACTIVE', why: 'cele mai multe cliente pe gușă în Timișoara' },
+  { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', status: 'ACTIVE', why: 'cele mai ieftine programări la Arad' },
+] };
+const SWAP_BUDGET_1812 = { id: 'meta-swap-budget-2026-12-18', act: 'act_4502494523405059', why: 'bugetele lor', actions: [
+  { campaignId: '120250715944510149', name: 'C360 · TM · HIFU G · sezon', daily: 100, why: 'maxim 100 lei' },
+  { campaignId: '120251401215320103', name: 'TM HIFU G · sezon', daily: 100, why: 'maxim 100 lei' },
+  { campaignId: '120252320736950103', name: 'C360 · AR · HIFU G · formular · model negru', daily: 100, why: 'maxim 100 lei' },
+] };
+const SWAP_KICK_1812 = { id: 'meta-swap-kick-2026-12-18', why: 'schimbările pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 // 17.12 seara: regula de oprire (fără lead după pragul zilei), George 16.12: „dacă se cheltuie bani în gol, stingi imediat”
 const TM_GUSA_OFF_1712 = { id: 'meta-tm-gusa-off-2026-12-17', why: 'regula de oprire: niciun lead azi', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [
@@ -3057,6 +3076,10 @@ const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o 
   pauseAfter: [],
 } };
 const JOBS = [
+  SWAP_OFF_1812,
+  SWAP_ON_1812,
+  SWAP_BUDGET_1812,
+  SWAP_KICK_1812,
   TM_GUSA_OFF_1712,
   PLACES_1712,
   TM_BOOK_OFF_1712,
