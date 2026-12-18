@@ -13,6 +13,7 @@ const { readJSON, writeJSON } = require('./store');
 const KEY = 'data/ss-warm.json';
 const GO = true;
 const START = '2026-12-26T08:00'; // Bucharest
+const SWAP_NOW = true; // 18.12: engagement on now, page likes off (George)
 const ACT = 'act_4502494523405059';
 const LEI = 46; // about 10 dollars a day, per campaign
 // the three ads of his sales campaign: the comparison picture, the Holiday Sale picture, the video
@@ -119,6 +120,17 @@ async function run() {
       note({ step: 'ppe places', ok: r.ok, error: r.ok ? undefined : err(r) });
       if (r.ok) st.ppePlaces = true;
       await save();
+    }
+    // (18.12, George: „să pornim cea pe interacțiuni și s-o stingem pe cealaltă”) the engagement campaign on now, the page likes
+    // one off; done here, so nothing more starts on 26.12
+    if (SWAP_NOW && st.ppe && st.likes) {
+      const on = await ads.call('POST', '/' + st.ppe.campaignId, tok, { status: 'ACTIVE' });
+      note({ step: 'start ppe (George 18.12)', ok: on.ok, error: on.ok ? undefined : err(on) });
+      const off = await ads.call('POST', '/' + st.likes.campaignId, tok, { status: 'PAUSED' });
+      note({ step: 'stop likes (George 18.12)', ok: off.ok, error: off.ok ? undefined : err(off) });
+      if (on.ok && off.ok) st.started = new Date().toISOString();
+      st.error = on.ok && off.ok ? '' : 'pornirea interacțiunii sau oprirea like-urilor nu a mers'; st.claimed = ''; await save();
+      return { ok: on.ok && off.ok, started: !!st.started };
     }
     // 4. both on at START
     if (bucharestNow() >= START) {
