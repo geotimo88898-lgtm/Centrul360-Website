@@ -53,7 +53,7 @@ const packOn = (u) => !!u && cashRule(u) && String(u.date || '') >= PACK.from &&
 // of 1.500+ brings only its step's fixed bonus (never its 4% instead), with no extras; before 18.12 as it was
 const PACK_ONLY_FROM = '2026-11-23'; // George 18.12: „așa să fie de la început” (no extra or 4% was ever paid on top: nothing changes in the sums)
 const todayRo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date());
-const packLei = (cum, date) => { const t = PACK.tiers.find((x) => cum >= x.min); return r2(String(date || todayRo()) >= PACK_ONLY_FROM ? (t ? t.lei : 0) : Math.max(t ? t.lei : 0, commissionOf(cum))); };
+const packLei = (cum, date) => { const t = PACK.tiers.find((x) => cum >= x.min); return r2(String(date || todayRo()) >= PACK_ONLY_FROM ? (t ? t.lei : commissionOf(cum)) : Math.max(t ? t.lei : 0, commissionOf(cum))); }; // under 1.500: its 4%
 const packTier = (cash, date) => (date >= PACK.from && (!PACK.until || date <= PACK.until) ? PACK.tiers.find((t) => cash >= t.min) || null : null);
 const packMinOf = (emp) => { const h = Number(emp && emp.contractedHoursPerDay); return h > 0 && h < PACK.shortHours ? PACK.shortDay : PACK.perDay; };
 const r2 = M.r2;
