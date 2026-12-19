@@ -50,7 +50,7 @@ async function run() {
   if (!GO) return { skipped: 'off' };
   const st = (await readJSON(KEY, {})) || {};
   if (st.started && !(SALES_NOW && !st.salesOn) && !(ATC_NOW && !st.atcOn) && !(LPV_NOW && !st.lpvOn)) return { skipped: 'done' };
-  if (LPV_NOW && !st.lpvOn && (st.lpvTries || 0) >= 4) return { skipped: 'gave up' };
+  if (LPV_NOW && !st.lpvOn && (st.lpv2Tries || 0) >= 4) return { skipped: 'gave up' };
   if (st.claimed && Date.now() - Date.parse(st.claimed) < 12 * 60e3) return { skipped: 'running' };
   if ((st.tries || 0) >= 6 && !(ATC_NOW && !st.atcOn)) return { skipped: 'gave up' };
   if (ATC_NOW && !st.atcOn && (st.atcTries || 0) >= 4) return { skipped: 'gave up' };
@@ -65,12 +65,21 @@ async function run() {
     if (!conn || !conn.userToken || conn.adAccountId !== ACT) { st.error = 'contul de reclame conectat nu e centru pls'; st.claimed = ''; await save(); return { skipped: 'account' }; }
     const tok = conn.userToken;
     if (st.started && LPV_NOW && st.atcOn && !st.lpvOn) {
-      const fail = async (why) => { st.error = why; st.lpvTries = (st.lpvTries || 0) + 1; st.claimed = ''; await save(); return { error: why }; };
+      const fail = async (why) => { st.error = why; st.lpv2Tries = (st.lpv2Tries || 0) + 1; st.claimed = ''; await save(); return { error: why }; };
+      // a sales campaign refuses landing page views (Meta): its own traffic campaign, the budget on its set (LEI)
+      if (!st.lpvCamp) {
+        const c = await ads.call('POST', '/' + ACT + '/campaigns', tok, { name: 'SUMMITLANE · SummitSkin · US · Vizite pe pagină · 19.12', objective: 'OUTCOME_TRAFFIC',
+          status: 'ACTIVE', special_ad_categories: [], buying_type: 'AUCTION', is_adset_budget_sharing_enabled: false });
+        note({ step: 'lpv campaign', ok: c.ok, error: c.ok ? undefined : err(c) });
+        if (!c.ok) return fail('campania de vizite: ' + err(c));
+        st.lpvCamp = String(c.j.id); await save();
+      }
       if (!st.lpvSet) {
-        const g = await ads.call('GET', '/' + st.atcSet, tok, { fields: 'targeting,campaign_id' });
-        if (!g.ok || !g.j.targeting || String(g.j.campaign_id) !== SALES_CAMPAIGN) return fail('setul pe coș nu se găsește: ' + err(g));
-        const a = await ads.call('POST', '/' + ACT + '/adsets', tok, { name: 'SummitSkin · US · larg · Vizite pe pagină', campaign_id: SALES_CAMPAIGN,
-          optimization_goal: 'LANDING_PAGE_VIEWS', billing_event: 'IMPRESSIONS', destination_type: 'WEBSITE', targeting: g.j.targeting, status: 'ACTIVE' });
+        const g = await ads.call('GET', '/' + st.atcSet, tok, { fields: 'targeting' });
+        if (!g.ok || !g.j.targeting) return fail('publicul setului pe coș nu se găsește: ' + err(g));
+        const a = await ads.call('POST', '/' + ACT + '/adsets', tok, { name: 'SummitSkin · US · larg · Vizite pe pagină', campaign_id: st.lpvCamp,
+          daily_budget: ads.cents(conn, LEI), optimization_goal: 'LANDING_PAGE_VIEWS', billing_event: 'IMPRESSIONS', destination_type: 'WEBSITE',
+          bid_strategy: 'LOWEST_COST_WITHOUT_CAP', targeting: g.j.targeting, status: 'ACTIVE' });
         note({ step: 'lpv set', ok: a.ok, error: a.ok ? undefined : err(a) });
         if (!a.ok) return fail('setul pe vizite: ' + err(a));
         st.lpvSet = String(a.j.id); st.lpvAds = []; await save();
@@ -85,9 +94,9 @@ async function run() {
         if (!n.ok) return fail('reclama nouă pentru ' + id + ': ' + err(n));
         st.lpvAds.push({ from: id, ad: String(n.j.id) }); await save();
       }
-      const off = await ads.call('POST', '/' + st.atcSet, tok, { status: 'PAUSED' });
-      note({ step: 'atc set off', ok: off.ok, error: off.ok ? undefined : err(off) });
-      if (!off.ok) return fail('oprirea setului pe coș: ' + err(off));
+      const off = await ads.call('POST', '/' + SALES_CAMPAIGN, tok, { status: 'PAUSED' });
+      note({ step: 'sales campaign off', ok: off.ok, error: off.ok ? undefined : err(off) });
+      if (!off.ok) return fail('oprirea campaniei de vânzări: ' + err(off));
       st.lpvOn = new Date().toISOString(); st.error = ''; st.claimed = ''; await save();
       return { ok: true };
     }
