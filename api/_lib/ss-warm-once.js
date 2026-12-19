@@ -20,6 +20,10 @@ const SALES_CAMPAIGN = '120252502909230103';
 // (18.12 prânz, George: „trece campania SummitSkin pe adăugări în coș” și „stingem campania de încălzire și lăsăm doar cea pe
 // adăugări în coș”) its ad set optimised for add to cart, not purchase; the engagement campaign off
 const ATC_NOW = true;
+// (19.12, George: „fă orice, doar să avem CPM mai mic”; „reclamele știu că sunt bune … doar ne trebuie CPM-ul lor”) a set
+// optimised for landing page views, the cheapest way to the page, same broad US audience and the same three ads (their
+// creatives unchanged); the add to cart set off. Budget stays the campaign's.
+const LPV_NOW = true;
 const ACT = 'act_4502494523405059';
 const LEI = 46; // about 10 dollars a day, per campaign
 // the three ads of his sales campaign: the comparison picture, the Holiday Sale picture, the video
@@ -45,7 +49,8 @@ const err = (r) => ((r.j && r.j.error && (r.j.error.error_user_msg || r.j.error.
 async function run() {
   if (!GO) return { skipped: 'off' };
   const st = (await readJSON(KEY, {})) || {};
-  if (st.started && !(SALES_NOW && !st.salesOn) && !(ATC_NOW && !st.atcOn)) return { skipped: 'done' };
+  if (st.started && !(SALES_NOW && !st.salesOn) && !(ATC_NOW && !st.atcOn) && !(LPV_NOW && !st.lpvOn)) return { skipped: 'done' };
+  if (LPV_NOW && !st.lpvOn && (st.lpvTries || 0) >= 4) return { skipped: 'gave up' };
   if (st.claimed && Date.now() - Date.parse(st.claimed) < 12 * 60e3) return { skipped: 'running' };
   if ((st.tries || 0) >= 6 && !(ATC_NOW && !st.atcOn)) return { skipped: 'gave up' };
   if (ATC_NOW && !st.atcOn && (st.atcTries || 0) >= 4) return { skipped: 'gave up' };
@@ -59,6 +64,33 @@ async function run() {
     const conn = await loadConnection(readJSON);
     if (!conn || !conn.userToken || conn.adAccountId !== ACT) { st.error = 'contul de reclame conectat nu e centru pls'; st.claimed = ''; await save(); return { skipped: 'account' }; }
     const tok = conn.userToken;
+    if (st.started && LPV_NOW && st.atcOn && !st.lpvOn) {
+      const fail = async (why) => { st.error = why; st.lpvTries = (st.lpvTries || 0) + 1; st.claimed = ''; await save(); return { error: why }; };
+      if (!st.lpvSet) {
+        const g = await ads.call('GET', '/' + st.atcSet, tok, { fields: 'targeting,campaign_id' });
+        if (!g.ok || !g.j.targeting || String(g.j.campaign_id) !== SALES_CAMPAIGN) return fail('setul pe coș nu se găsește: ' + err(g));
+        const a = await ads.call('POST', '/' + ACT + '/adsets', tok, { name: 'SummitSkin · US · larg · Vizite pe pagină', campaign_id: SALES_CAMPAIGN,
+          optimization_goal: 'LANDING_PAGE_VIEWS', billing_event: 'IMPRESSIONS', destination_type: 'WEBSITE', targeting: g.j.targeting, status: 'ACTIVE' });
+        note({ step: 'lpv set', ok: a.ok, error: a.ok ? undefined : err(a) });
+        if (!a.ok) return fail('setul pe vizite: ' + err(a));
+        st.lpvSet = String(a.j.id); st.lpvAds = []; await save();
+      }
+      for (const id of SALES_ADS) {
+        if ((st.lpvAds || []).some((x) => x.from === id)) continue;
+        const c = await ads.call('GET', '/' + id, tok, { fields: 'name,creative{id}' });
+        const crId = c.ok && c.j && c.j.creative ? String(c.j.creative.id) : '';
+        if (!crId) return fail('reclama ' + id + ' nu are creativ');
+        const n = await ads.call('POST', '/' + ACT + '/ads', tok, { name: String(c.j.name || 'SummitSkin') + ' · vizite', adset_id: st.lpvSet, creative: { creative_id: crId }, status: 'ACTIVE' });
+        note({ step: 'lpv ad ' + id, ok: n.ok, error: n.ok ? undefined : err(n) });
+        if (!n.ok) return fail('reclama nouă pentru ' + id + ': ' + err(n));
+        st.lpvAds.push({ from: id, ad: String(n.j.id) }); await save();
+      }
+      const off = await ads.call('POST', '/' + st.atcSet, tok, { status: 'PAUSED' });
+      note({ step: 'atc set off', ok: off.ok, error: off.ok ? undefined : err(off) });
+      if (!off.ok) return fail('oprirea setului pe coș: ' + err(off));
+      st.lpvOn = new Date().toISOString(); st.error = ''; st.claimed = ''; await save();
+      return { ok: true };
+    }
     if (st.started && ATC_NOW && !st.atcOn && (!SALES_NOW || st.salesOn)) {
       // Meta does not let a published set change its conversion event: a new set in the same campaign (its budget is the
       // campaign's), the same targeting and the same three ads, optimised for add to cart; then the old set off
