@@ -206,7 +206,8 @@
       render(keepScroll);
       loadOrphans();
       // who works these days (Programul echipei): the strip on top of the day, after the grid is drawn
-      teamRange(from, to).then(() => { renderTeam(); paintBands(); }).catch(() => {});
+      // (21.12) the heads too: the day's target shows on the days someone works, the legal holidays come with it
+      teamRange(from, to).then(() => { if (S.range === from + '|' + to) render(true); }).catch(() => {});
     } catch (e) {
       gridEl.innerHTML = K.empty('alert', 'Nu am putut încărca calendarul', 'Verifică conexiunea și reîncearcă.', '<button type="button" class="k-btn is-primary" data-act="today">Reîncearcă</button>');
     }
@@ -347,6 +348,7 @@
         (S.view === 'week' ? '<span>' + c.label + '</span><b>' + c.sub + '</b>' : '<span>' + icon('pin') + esc(c.label) + '</span>') +
         '<em>' + visible.filter((a) => inCol(a, c) && a.status !== 'anulata' && a.status !== 'concediu').length + '</em>' +
         (split ? '<small class="cal-split-h"><span>TM</span><span>AR</span></small>' : '') +
+        (TEAM.holidays[c.date] ? '<small class="cal-hol" title="Sărbătoare legală: ' + esc(TEAM.holidays[c.date]) + '. Se plătește dublu: doar programări care plătesc.">' + (S.view === 'week' && phone() ? 'Liber legal' : 'Sărbătoare legală') + '</small>' : '') +
         targetHtml(c.date, c.loc ? [c.loc] : (S.loc === 'all' ? LOCS : [S.loc])) + '</div>').join('') +
       '<div class="cal-gutter" style="height:' + H + 'px">' + hours.map((h) => '<span style="top:' + ((h - START) * 60 * PPM) + 'px">' + K.pad(h) + ':00</span>').join('') + '</div>' +
       cols.map((c) => {
@@ -1146,7 +1148,7 @@
   // ------------------------------------------------------------------ Program echipă (the owner, 9.11: „unde trec programul fetelor”)
   // Who works when (api/portal-schedule.js): kept per day for a minute, read by the strip on top of the day and by the
   // booking form; the admin sets it in the drawer (a week per cosmetician, plus the days that differ).
-  const TEAM = { days: {}, cities: {}, at: {}, plan: {}, extra: {} };
+  const TEAM = { days: {}, cities: {}, at: {}, plan: {}, extra: {}, holidays: {} };
   const TEAM_TTL = 60e3;
   async function teamRange(from, to, force) {
     const fresh = (d) => TEAM.at[d] && Date.now() - TEAM.at[d] < TEAM_TTL;
@@ -1155,6 +1157,7 @@
     if (all && !force) return;
     const j = await K.api('/api/portal-schedule', { action: 'get', from, to });
     TEAM.cities = j.cities || {};
+    Object.assign(TEAM.holidays, j.holidays || {});
     const now = Date.now();
     for (let d = from; d <= to; d = K.addDays(d, 1)) { TEAM.days[d] = (j.works || {})[d] || {}; TEAM.plan[d] = (j.plan || {})[d] || {}; TEAM.extra[d] = (j.extra || {})[d] || {}; TEAM.at[d] = now; }
   }

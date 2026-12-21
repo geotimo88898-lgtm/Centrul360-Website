@@ -95,16 +95,16 @@ async function rejectPendingOf(employeeId, by) {
   return mine.length;
 }
 
-// Simple calendar count of Mon-Fri between start/end inclusive, doesn't model Romanian public
-// holidays (there's no holiday calendar in this codebase), so this is an approximation the
-// owner should sanity-check for periods spanning a legal holiday.
+// Mon-Fri between start/end inclusive, without the legal holidays (api/_lib/holidays.js, 21.12).
 function workDaysBetween(startDate, endDate) {
   const start = new Date(startDate + 'T00:00:00');
   const end = new Date(endDate + 'T00:00:00');
   let count = 0;
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     const dow = d.getDay();
-    if (dow !== 0 && dow !== 6) count++;
+    // a legal holiday is not a day of leave (George 21.12; api/_lib/holidays.js)
+    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    if (dow !== 0 && dow !== 6 && !require('./_lib/holidays').isHoliday(iso)) count++;
   }
   return count;
 }

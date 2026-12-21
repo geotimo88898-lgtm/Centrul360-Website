@@ -113,7 +113,7 @@ async function answer(res, from, to, session, extra) {
       works[d] = day;
     }
   }
-  res.status(200).json(Object.assign({ ok: true, weekly, dates, people, cities, works, from, to }, extraOut, extra || {}));
+  res.status(200).json(Object.assign({ ok: true, weekly, dates, people, cities, works, from, to, holidays: require('./_lib/holidays').between(from, to) }, extraOut, extra || {}));
 }
 
 // her bookings on the days a change takes her off (or to the other city): marked offShift, the desk told; a day she works
