@@ -338,17 +338,20 @@ async function pipe() {
     L.forEach((l) => {
       byStage[nameOf(l.stage)] = (byStage[nameOf(l.stage)] || 0) + 1;
       bySource[l.source || '?'] = (bySource[l.source || '?'] || 0) + 1;
-      const acts = (l.activities || []).filter((a) => a && a.type === 'contact').sort((a, b) => String(a.at).localeCompare(String(b.at)));
-      const t0 = Date.parse(l.createdAt), first = acts[0] ? Date.parse(acts[0].at) : null;
+      // the first time a person touched her (a call logged, a column moved, a note, a booking), not the automatic messages
+      const AUTO = ['', 'Automatizare', 'Facebook Lead Ads', 'Pipeline', 'WhatsApp automat', 'Site'];
+      const human = (l.activities || []).filter((a) => a && a.type !== 'created' && !AUTO.includes(String(a.author || ''))).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+      const acts = human.filter((a) => a.type === 'contact');
+      const t0 = Date.parse(l.createdAt), first = human[0] ? Date.parse(human[0].at) : null;
       const isBooked = !!l.appointmentId || kind(l.stage) === 'booked' || kind(l.stage) === 'won';
       const b = first == null ? 'never' : first - t0 < 5 * 60e3 ? 'lt5m' : first - t0 < 3600e3 ? 'm5to60' : first - t0 < 864e5 ? 'h1to24' : 'gt24h';
       speed[b]++; booked[b][0]++; if (isBooked) booked[b][1]++;
-      if (!acts.length && kind(l.stage) === 'open' && !l.appointmentId && !l.noAnswerAt) {
+      if (!human.length && kind(l.stage) === 'open' && !l.appointmentId && !l.noAnswerAt) {
         const age = now - t0; waiting[age < 3600e3 ? 'lt1h' : age < 864e5 ? 'h1to24' : age < 3 * 864e5 ? 'd1to3' : 'gt3d']++;
       }
       tries[acts.length] = (tries[acts.length] || 0) + 1;
       if (l.noAnswerAt) stopped++;
-      acts.forEach((a) => { const n = emp.get(a.by) || a.byName || '?'; callers[n] = (callers[n] || 0) + 1; });
+      acts.forEach((a) => { const n = String(a.author || '?').split(' ')[0]; callers[n] = (callers[n] || 0) + 1; });
       const wk = B.roNow(t0).date; const mon = new Date(Date.parse(wk + 'T12:00:00Z')); mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() + 6) % 7)); const wkey = mon.toISOString().slice(0, 10);
       const w = (weeks[wkey] = weeks[wkey] || { leads: 0, called: 0, calledFast: 0, booked: 0 }); w.leads++; if (first != null) w.called++; if (first != null && first - t0 < 3600e3) w.calledFast++; if (isBooked) w.booked++;
     });
