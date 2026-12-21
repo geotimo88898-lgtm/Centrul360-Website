@@ -442,7 +442,9 @@
   // Ținta zilei (George 21.12: „deasupra fiecărei zile … X lei din 2.500 … roșu până o atingem, verde când am atins-o”): the
   // money the day's bookings bring at the desk, each clinic its own; the grey ones (package, paid online) bring nothing,
   // cancelled ones and no-shows drop out; the upsells come on top and are not counted
-  const DAY_TARGET = 2500;
+  // George 21.12: Arad 1.000 lei (o singură cosmeticiană), Timișoara 2.500 lei
+  const TARGETS = { 'Timișoara': 2500, Arad: 1000 };
+  const targetOf = (loc) => TARGETS[loc] || 2500;
   const collectOf = (a) => {
     if (!a || a.block || a.brk || ['anulata', 'concediu', 'neprezentat', 'noshow'].includes(a.status)) return 0;
     if (a.package && !a.owes && !payOn(a)) return 0;
@@ -454,10 +456,10 @@
   const kShort = (v) => (v >= 1000 ? (Math.round(v / 100) / 10).toLocaleString('ro-RO') + 'k' : String(Math.round(v)));
   function targetHtml(date, locs) {
     const rows = locs.filter((l) => worksAt(date, l)).map((l) => {
-      const v = dayMoney(date, l), ok = v >= DAY_TARGET;
+      const v = dayMoney(date, l), T = targetOf(l), ok = v >= T;
       const compact = S.view === 'week' && (phone() || locs.length > 1);
-      return '<small class="cal-tgt ' + (ok ? 'is-ok' : 'is-low') + '" title="' + esc((locs.length > 1 ? l + ': ' : '') + K.lei(v) + ' din ' + K.lei(DAY_TARGET) + ' de încasat la programări (fără gri, fără upsell)') + '">' +
-        (locs.length > 1 ? '<i>' + (l === 'Arad' ? 'AR' : 'TM') + '</i>' : '') + (compact ? kShort(v) : K.lei(v) + ' <span>din ' + K.lei(DAY_TARGET) + '</span>') + '</small>';
+      return '<small class="cal-tgt ' + (ok ? 'is-ok' : 'is-low') + '" title="' + esc((locs.length > 1 ? l + ': ' : '') + K.lei(v) + ' din ' + K.lei(T) + ' de încasat la programări (fără gri, fără upsell)') + '">' +
+        (locs.length > 1 ? '<i>' + (l === 'Arad' ? 'AR' : 'TM') + '</i>' : '') + (compact ? kShort(v) : K.lei(v) + ' <span>din ' + K.lei(T) + '</span>') + '</small>';
     });
     return rows.length ? '<div class="cal-tgts">' + rows.join('') + '</div>' : '';
   }
