@@ -1358,7 +1358,7 @@
     const what = (l) => (/^pachet/i.test(l.what || '') ? '' : 'pachet ') + esc(l.what || 'upsell') + (l.client && !o.noClient ? ', ' + esc(l.client) : '');
     const row = (cls, title, sub, lei, extra) => '<li class="' + cls + '"><div class="cl-main"><b>' + title + '</b><small>' + sub + '</small></div>' + (extra || '') + '<span class="cl-lei">' + lei + '</span></li>';
     const wait = (l) => (l.status === 'pending' ? ' is-wait' : '');
-    const waitTxt = (l) => (l.status === 'pending' ? ' · în așteptare' : '') + (l.paidCash === 'daily' ? ' · plătit cash, în ziua lui' : l.paidCash === 'day' ? ' · plătit deja' : '');
+    const waitTxt = (l) => (l.status === 'pending' ? ' · în așteptare' : '') + (l.paidCash === 'recorded' ? ' · primit cash' : l.paidCash === 'daily' ? ' · plătit cash, în ziua lui' : l.paidCash === 'day' ? ' · plătit deja' : '');
     const out = (lines || []).map((l) => {
       const day = esc(K.dateShort(l.date));
       const EX = { third: 'a 3-a vânzare din zi +50', again: 'clientă care revine +100' };

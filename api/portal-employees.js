@@ -19,7 +19,7 @@ const hm = (m) => { const a = Math.abs(m), h = Math.floor(a / 60), r = a % 60; r
 const leiTxt = (v) => (v > 0 ? '+' : '') + (Math.round(v * 100) / 100).toLocaleString('ro-RO') + ' lei';
 async function manualList() {
   const [sales, adjs] = await Promise.all([readJSON('data/sales.json', []), readJSON(TB.ADJ, [])]);
-  return sales.filter((s) => s.source === 'manual').map((s) => ({ id: s.id, kind: 'commission', employeeId: s.employeeId, date: s.date, value: Number(s.commission) || 0, note: s.note || '', by: s.addedBy || '', createdAt: s.createdAt }))
+  return sales.filter((s) => s.source === 'manual' && s.origin !== 'bonus-paid').map((s) => ({ id: s.id, kind: 'commission', employeeId: s.employeeId, date: s.date, value: Number(s.commission) || 0, note: s.note || '', by: s.addedBy || '', createdAt: s.createdAt }))
     .concat(adjs.filter((a) => a.manual).map((a) => ({ id: a.id, kind: 'overtime', employeeId: a.employeeId, date: a.date, value: Number(a.approvedMinutes) || 0, note: a.note || '', by: a.by || '', createdAt: a.createdAt })))
     .sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt))).slice(0, 300);
 }
@@ -277,6 +277,56 @@ module.exports = async (req, res) => {
       return;
     }
 
+    // Salarii, any month (George 21.12: „să pot să văd pe luni … cât a fost salariul net, orele suplimentare, comisionul, cât am
+    // plătit deja”): the same rows as this month's (portal-data.js admin.payroll), for the month asked
+    if (action === 'pay_month') {
+      const month = /^\d{4}-\d{2}$/.test(String((req.body || {}).month || '')) ? req.body.month : TB.bucharestNow().date.slice(0, 7);
+      const PAY = require('./_lib/payroll'), CM = require('./_lib/commission');
+      const [sales, dues, tbAll, attendance, appointments, finals] = await Promise.all([readJSON('data/sales.json', []), readJSON('data/client-dues.json', []),
+        TB.loadAll(readJSON), readJSON('data/attendance.json', []), readJSON('data/appointments.json', []), readJSON('data/manager-bonus.json', {})]);
+      const cur = TB.bucharestNow().date.slice(0, 7), cctx = CM.context(sales, dues, employees);
+      const rows = employees.filter((e) => e && e.id !== 'admin' && e.role !== 'admin').map((e) => Object.assign({ id: e.id, name: e.name, role: e.role, location: e.location, active: e.active !== false },
+        PAY.monthPay({ emp: e, month, isCurrent: month === cur, sales, dues, cctx, payouts: tbAll.payouts, bank: TB.ledger(e.id, tbAll), attendance, appointments, finals: finals || {} })))
+        .filter((r) => Number(r.earned) > 0 || (r.active && month === cur));
+      res.status(200).json({ ok: true, month, rows });
+      return;
+    }
+    // „Am plătit cash” (George 21.12: „să ținem evidența clar ce-am dat deja cash și ce mai trebuie să dăm”): one commission line
+    // handed over in cash, recorded with who and when; the amount is the server's, never the page's
+    if (action === 'cash_paid') {
+      const b = req.body || {};
+      const emp = employees.find((e) => e && e.id === b.employeeId && e.id !== 'admin');
+      if (!emp) { res.status(404).json({ error: 'employee_not_found' }); return; }
+      const key = String(b.key || ''), day = key.split('|')[2] || '';
+      if (!isDay(day)) { res.status(400).json({ error: 'invalid_line' }); return; }
+      const PAY = require('./_lib/payroll'), CM = require('./_lib/commission');
+      const [sales, dues] = await Promise.all([readJSON('data/sales.json', []), readJSON('data/client-dues.json', [])]);
+      const month = day.slice(0, 7), cur = TB.bucharestNow().date.slice(0, 7);
+      const p = PAY.monthPay({ emp, month, isCurrent: month === cur, sales, dues, cctx: CM.context(sales, dues, employees), payouts: [], bank: null, attendance: [], appointments: [] });
+      const l = (p.commissionLines || []).find((x) => x.key === key);
+      if (!l || l.status !== 'approved' || !(l.lei > 0)) { res.status(400).json({ error: 'invalid_line' }); return; }
+      if (l.paidCash === 'recorded' || l.paidCash === 'day') { res.status(409).json({ error: 'already_paid' }); return; }
+      const me = employees.find((e) => e.id === session.employeeId);
+      const byName = session.employeeId === 'admin' ? 'Admin' : (me && me.name) || '';
+      const now = new Date().toISOString();
+      const what = (l.pack ? 'Bonus pachet' : 'Comision') + ' · ' + String(l.what || 'upsell') + (l.client ? ', ' + l.client : '');
+      sales.push({ id: crypto.randomUUID(), source: 'manual', origin: 'bonus-paid', lineKey: key, employeeId: emp.id, date: l.date, categories: [], category: '', treatment: 'Comision plătit cash',
+        amount: 0, commission: -l.lei, what, note: 'Plătit cash' + (byName ? ', de ' + byName : ''), byName, clientId: '', client: '', status: 'approved', createdAt: now, decidedAt: now, addedBy: session.employeeId });
+      await writeJSON('data/sales.json', sales);
+      await notify({ readJSON, writeJSON }, emp.id, { kind: 'commission', tone: 'good', title: 'PRIMIT CASH 💵 - ' + leiTxt(l.lei).replace(/^[+]/, ''), text: what, go: 'comision' }).catch(() => 0);
+      res.status(200).json({ ok: true, lei: l.lei });
+      return;
+    }
+    // undo one „Am plătit cash” (a tap by mistake)
+    if (action === 'cash_undo') {
+      const sales = await readJSON('data/sales.json', []);
+      const id = String((req.body || {}).id || '');
+      const next = sales.filter((s) => !(s && s.id === id && s.source === 'manual' && s.origin === 'bonus-paid'));
+      if (next.length === sales.length) { res.status(404).json({ error: 'not_found' }); return; }
+      await writeJSON('data/sales.json', next);
+      res.status(200).json({ ok: true });
+      return;
+    }
     if (action === 'manual_list') {
       res.status(200).json({ items: await manualList() });
       return;

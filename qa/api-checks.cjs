@@ -633,7 +633,7 @@ const check = (item, name, ok, info) => { results.push({ item, name, ok: !!ok })
     wr('data/sales.json', salesO);
     wr('data/client-dues.json', rd('data/client-dues.json', []).concat([{ id: 'oct-due', clientId: 'cl-oct', client: 'Octombrie', what: 'Pachet', location: 'Timișoara', total: 1000, paid: 500, saleId: 'oct-pay', payments: [{ saleId: 'oct-pay', amount: 500, at: '2026-10-20T10:00:00Z' }], createdAt: '2026-10-20T10:00:00Z', closedAt: null }]));
     const oct0 = pay1('2026-10');
-    check(22, 'October: the old rule exactly (the whole value, 40 lei), no lines', oct0.commission === 40 && !oct0.commissionLines, oct0);
+    check(22, 'October: the old rule exactly (the whole value, 40 lei), its lines as the old system (21.12)', oct0.commission === 40 && (oct0.commissionLines || []).every((l) => l.kind === 'whole' && l.old) && (oct0.commissionLines || []).filter((l) => l.status === 'approved').reduce((a, l) => a + l.lei, 0) === 40, oct0);
 
     // 1.000 package, 500 paid: 20 lei now (once approved), 20 more to come
     const p1 = await payPkg('rf-a1', 1000, 500);

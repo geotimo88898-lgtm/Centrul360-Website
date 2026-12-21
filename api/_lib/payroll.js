@@ -117,11 +117,15 @@ function commissionMonth({ emp, month, isCurrent, sales, dues, cctx }) {
     const c = CM.monthOfPerson(own, dues, emp.id, month, isCurrent, cctx || CM.context(sales, dues, [emp]));
     commission = c.commission; waiting = c.waiting; upsells = c.upsells; lines = c.lines; toCome = c.toCome;
   } else if (isCosmetician(emp) && month < CM.NEW_FROM) {
+    lines = []; toCome = [];
     (sales || []).forEach((s) => {
       if (s.source === 'incasare' || s.source === 'manual' || s.employeeId !== emp.id || String(s.date).slice(0, 7) !== month) return;
       if (s.status === 'approved') { commission += Number(s.commission) || 0; upsells += 1; }
       if (s.status === 'pending') waiting += Number(s.commission) || 0;
+      // the old system's lines (Salarii → Comision, 21.12): each upsell, its whole value's commission, in its month
+      if (s.status === 'approved' || s.status === 'pending') lines.push({ date: s.date, kind: 'whole', cash: r2(s.amount), lei: r2(s.commission), upsellId: s.id, status: s.status, what: String(s.treatment || '').replace(/^Upsell · /, ''), client: s.client || '', paidSoFar: r2(s.amount), total: r2(s.amount), old: true });
     });
+    lines.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   }
   let manual = 0;
   (sales || []).forEach((s) => { if (s.source === 'manual' && s.status === 'approved' && s.employeeId === emp.id && String(s.date).slice(0, 7) === month) manual += Number(s.commission) || 0; });
@@ -191,10 +195,22 @@ function planBonus(emp, month, appointments) {
 // 1.500 lei and more, with its extras) is paid at the end of each day, for everyone; and days the owner paid by hand
 // (one person's lines of that day). Still a cost of the business: only what is left to pay at the month's end drops it.
 const PAID_DAYS = [{ emp: '73493e68-701c-49ec-96ca-d985cdd753f4', date: '2026-11-23' }];
+// (George 21.12: „să avem un buton cu am plătit cash, ca să ținem evidența clar ce-am dat deja cash și ce mai trebuie să dăm”)
+// from CASH_FROM a commission counts as paid in cash only when someone pressed „Am plătit cash” on it (Salarii → Comision) or
+// „Dă bonusul” (Manager → Azi): a line in data/sales.json (source 'manual', origin 'bonus-paid', minus, lineKey when it
+// is one line). Before it, the package bonus kept being taken as handed over at the end of its day, as it was.
+const CASH_FROM = '2026-12-22';
+const lineKey = (l) => [l.upsellId, l.kind, l.date, l.at || '', l.refundId || '', l.cash].join('|');
+// the system in force for a month, in words (Salarii → Comision)
+function ruleOf(month) {
+  if (month < '2026-11') return 'Sistemul vechi: comision pe toată valoarea upsell-ului, în luna în care a fost vândut.';
+  if (month === '2026-11') return '1-22 noiembrie: 4% din fiecare plată încasată. Din 23 noiembrie: plățile de 1.500 lei sau mai mult aduc bonusul fix al pachetului (100 / 150 / 200 / 350 lei), restul 4%.';
+  return 'Plățile de 1.500 lei sau mai mult: bonusul fix al pachetului (100 / 150 / 200 / 350 lei), dat cash. Plățile sub 1.500 lei: 4% din banii încasați.';
+}
 function paidOfLine(emp, l) {
   if (!l || !(l.lei > 0) || l.status !== 'approved') return '';
   if (PAID_DAYS.some((x) => x.emp === emp.id && x.date === l.date)) return 'day';
-  if (l.pack) return 'daily';
+  if (l.pack && String(l.date) < CASH_FROM) return 'daily';
   return '';
 }
 
@@ -216,12 +232,32 @@ function monthPay({ emp, month, isCurrent, sales, dues, payouts, bank, attendanc
   const { commission, waiting, upsells, lines, toCome, manual } = cm;
   let paidDaily = 0, paidDay = 0;
   const dailyByDay = new Map();
-  (lines || []).forEach((l) => { const w = paidOfLine(emp, l); if (w) l.paidCash = w; if (w === 'daily') dailyByDay.set(l.date, (dailyByDay.get(l.date) || 0) + l.lei); else if (w === 'day') paidDay += l.lei; });
+  // the cash handed over and recorded (Am plătit cash / Dă bonusul): minus manual lines, origin 'bonus-paid'; one line's
+  // (lineKey) or a whole day's package bonus (no lineKey)
+  const recs = (sales || []).filter((x) => x && x.source === 'manual' && x.origin === 'bonus-paid' && x.status === 'approved' && x.employeeId === emp.id && String(x.date).slice(0, 7) === month);
+  const byKey = new Map(), handed = new Map();
+  recs.forEach((x) => { if (x.lineKey) byKey.set(x.lineKey, x); else handed.set(x.date, (handed.get(x.date) || 0) - (Number(x.commission) || 0)); });
+  (lines || []).forEach((l) => {
+    l.key = lineKey(l);
+    const r = byKey.get(l.key);
+    if (r) { l.paidCash = 'recorded'; l.cashAt = r.createdAt || ''; l.cashBy = r.byName || ''; l.cashId = r.id; return; }
+    // a day handed over whole with „Dă bonusul” covers that day's package lines
+    if (l.pack && l.lei > 0 && l.status === 'approved' && handed.get(l.date) > 0) { l.paidCash = 'recorded'; l.cashDay = true; }
+    const w = paidOfLine(emp, l);
+    if (w && !l.paidCash) l.paidCash = w;
+    if (w === 'daily') dailyByDay.set(l.date, (dailyByDay.get(l.date) || 0) + l.lei); else if (w === 'day') paidDay += l.lei;
+  });
   // (18.12, Bianca's December: 100 lei taken off twice) a day's package bonus handed over with „Dă bonusul” is already a minus
   // line in the month (manual, origin 'bonus-paid'): only what was not recorded that way comes off here
-  const handed = new Map();
-  (sales || []).forEach((x) => { if (x && x.source === 'manual' && x.origin === 'bonus-paid' && x.status === 'approved' && x.employeeId === emp.id && String(x.date).slice(0, 7) === month) handed.set(x.date, (handed.get(x.date) || 0) - (Number(x.commission) || 0)); });
-  dailyByDay.forEach((lei, d) => { paidDaily += Math.max(0, lei - (handed.get(d) || 0)); });
+  const autoDays = [];
+  dailyByDay.forEach((lei, d) => { const x = Math.max(0, lei - (handed.get(d) || 0)); if (x > 0) autoDays.push({ date: d, lei: r2(x) }); paidDaily += x; });
+  // the cash list of the month (Salarii → Plătit deja cash): what was recorded, then what was taken as handed over before
+  // CASH_FROM (no record), then the days paid by hand earlier (PAID_DAYS)
+  const recLei = r2(recs.reduce((a, x) => a - (Number(x.commission) || 0), 0));
+  const cashItems = recs.map((x) => ({ id: x.id, date: x.date, lei: r2(-(Number(x.commission) || 0)), what: x.what || (x.lineKey ? 'Comision' : 'Bonus pachete pe ziua întreagă'), note: x.note || '', by: x.byName || '', at: x.createdAt || '', how: 'recorded' }))
+    .concat(autoDays.map((x) => ({ date: x.date, lei: x.lei, what: 'Bonus pachete', how: 'auto' })))
+    .concat(paidDay > 0 ? PAID_DAYS.filter((x) => x.emp === emp.id && x.date.slice(0, 7) === month).map((x) => ({ date: x.date, lei: r2(paidDay), what: 'Comisionul zilei', how: 'day' })) : [])
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   const booking = hasBookingBonus(emp, month) ? bookingBonus(emp.id, month, attendance, appointments, bonusUntil(emp)) : null;
   const bonus = booking ? booking.lei : 0;
   const fin = hasManagerBonus(emp, month) && finals ? finals[emp.id + '|' + month] : null;
@@ -230,7 +266,24 @@ function monthPay({ emp, month, isCurrent, sales, dues, payouts, bank, attendanc
   const teamLei = team ? team.lei : 0;
   const plan = planBonus(emp, month, appointments);
   const planLei = plan ? plan.lei : 0;
+  // what she earned, every part named, and what was already handed over in cash (Salarii, 21.12: „să dea matematica”):
+  // earned = the parts; toPay = earned - cash. `total` and `manual` stay as before (the costs and the other pages read them):
+  // the cash recorded sits in `manual` as minus lines, so earned = total + what was recorded
+  const adjust = r2(manual + recLei);
+  const parts = [
+    { k: 'base', label: 'Salariu net', lei: base },
+    { k: 'overtime', label: 'Ore suplimentare', lei: r2(paidLei + dueLei) },
+    ...(hasCommission(emp) || commission || waiting || (lines && lines.length) ? [{ k: 'commission', label: 'Comision', lei: r2(commission) }] : []),
+    ...(bonus ? [{ k: 'booking', label: 'Bonus programări', lei: bonus }] : []),
+    ...(planLei ? [{ k: 'plan', label: 'Program recomandat', lei: r2(planLei) }] : []),
+    ...(teamLei ? [{ k: 'team', label: 'Premiul echipei', lei: r2(teamLei) }] : []),
+    ...(managerBonus ? [{ k: 'manager', label: 'Bonus manager', lei: r2(managerBonus) }] : []),
+    ...(adjust ? [{ k: 'adjust', label: 'Ajustări', lei: adjust }] : []),
+  ];
+  const earned = r2(parts.reduce((a, x) => a + x.lei, 0));
+  const cashLei = r2(recLei + paidDaily + paidDay);
   return {
+    parts, earned, cash: { lei: cashLei, items: cashItems }, rule: ruleOf(month), cashFrom: CASH_FROM,
     month, base, overtimeLei: r2(paidLei + dueLei), overtimeMinutes: paidMin + dueMin, overtimePaidLei: r2(paidLei), overtimeDueLei: r2(dueLei),
     commission: r2(commission), commissionWaiting: r2(waiting), upsells, bonus, booking, manual: r2(manual),
     ...(lines ? { commissionLines: lines, toCome: toCome || [] } : {}),
@@ -242,4 +295,4 @@ function monthPay({ emp, month, isCurrent, sales, dues, payouts, bank, attendanc
   };
 }
 
-module.exports = { PAID_DAYS, paidOfLine, MANAGER_FROM, isCosmetician, TEAM, teamPrize, PLAN, planBonus, BOOKING_TIERS, bonusUntil, bookingBonus, monthPay, commissionMonth, salaryHistoryOf, salaryOn, salaryOfMonth, withSalary, hasBookingBonus, hasCommission, hasManagerBonus, bucharestDate };
+module.exports = { PAID_DAYS, CASH_FROM, lineKey, ruleOf, paidOfLine, MANAGER_FROM, isCosmetician, TEAM, teamPrize, PLAN, planBonus, BOOKING_TIERS, bonusUntil, bookingBonus, monthPay, commissionMonth, salaryHistoryOf, salaryOn, salaryOfMonth, withSalary, hasBookingBonus, hasCommission, hasManagerBonus, bucharestDate };

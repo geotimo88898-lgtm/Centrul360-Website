@@ -324,6 +324,12 @@
       if (c) openEmployee(c.dataset.emp);
       const po = e.target.closest('[data-payout]');
       if (po) payOvertime(po.dataset.payout);
+      const pm = e.target.closest('[data-pm]');
+      if (pm && !pm.disabled) payMonth(pm.dataset.pm === '0' ? K.thisMonth() : monthStep(PM.month || K.thisMonth(), +pm.dataset.pm));
+      const pc = e.target.closest('[data-pr-comm]');
+      if (pc) openComm(pc.dataset.prComm);
+      const pk = e.target.closest('[data-pr-cash]');
+      if (pk) openCash(pk.dataset.prCash);
       const mp = e.target.closest('[data-mgr-pay]');
       if (mp && K.openManagerPay) K.openManagerPay(mp.dataset.mgrPay);
       const ma = e.target.closest('[data-man-add]');
@@ -606,43 +612,129 @@
       },
     });
   }
-  // ---------------- Salarii: this month's pay of every person (salary + overtime + commission / bonus)
+  // ---------------- Salarii: each person's pay of a month, as a bill that adds up (George 21.12: „salariul net, orele
+  // suplimentare, comisionul, dintre care am plătit deja X, și cât a rămas … să dea matematica”): every part named, then
+  // Câștigat, then Plătit deja cash, then De plătit. Comision opens every sale of the month (with „Am plătit cash” on each),
+  // Plătit deja cash opens what was handed over; any month, with the commission system of that month
+  const PM = { month: '', rows: null, busy: false };
+  const payRows = () => (PM.month && PM.month !== K.thisMonth() ? PM.rows || [] : K.data.admin.payroll || []);
+  const monthStep = (m, n) => { let y = +m.slice(0, 4), mo = +m.slice(5, 7) + n; while (mo < 1) { mo += 12; y--; } while (mo > 12) { mo -= 12; y++; } return y + '-' + String(mo).padStart(2, '0'); };
+  const lei2 = (v) => K.lei(v, Math.round(v * 100) % 100 ? 2 : 0);
+  const roWhen = (iso) => { const t = new Date(iso); if (!iso || isNaN(t)) return ''; const f = (o) => new Intl.DateTimeFormat('ro-RO', Object.assign({ timeZone: 'Europe/Bucharest' }, o)).format(t); return f({ day: 'numeric', month: 'short' }) + ' ' + f({ hour: '2-digit', minute: '2-digit' }); };
+  async function payMonth(m) {
+    PM.month = m;
+    if (m === K.thisMonth()) { PM.rows = null; renderPayroll(); return; }
+    PM.rows = null; PM.busy = true; renderPayroll();
+    try { PM.rows = (await K.api('/api/portal-employees', { action: 'pay_month', month: m })).rows || []; }
+    catch (e) { PM.rows = []; K.ui().toast(K.errText(e), 'error'); }
+    PM.busy = false; renderPayroll();
+  }
   function renderPayroll() {
     const box = epanel && epanel.querySelector('[data-pay]');
     if (!box || !K.data || !K.data.admin) return;
-    const rows = K.data.admin.payroll || [];
-    const sum = (k) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+    if (!PM.month) PM.month = K.thisMonth();
+    const cur = PM.month === K.thisMonth();
+    const rows = payRows();
     loadManagers();
     const hm = (m) => { const a = Math.abs(Math.round(m || 0)); const h = Math.floor(a / 60), r = a % 60; return h ? h + 'h' + (r ? ' ' + K.pad(r) : '') : r + ' min'; };
-    box.innerHTML =
+    const sumOf = (f) => rows.reduce((a, r) => a + (Number(f(r)) || 0), 0);
+    const earnedOf = (r) => (r.earned != null ? r.earned : r.total), toPayOf = (r) => (r.toPay != null ? r.toPay : r.total), cashOf = (r) => (r.cash ? r.cash.lei : 0);
+    const nav = '<div class="pr-month"><button type="button" class="k-icon-btn" data-pm="-1" title="Luna dinainte">' + icon('left') + '</button>' +
+      '<b>' + esc(K.monthLabel(PM.month)) + (cur ? ', până azi' : '') + '</b>' +
+      '<button type="button" class="k-icon-btn" data-pm="1" title="Luna următoare"' + (cur ? ' disabled' : '') + '>' + icon('right') + '</button>' +
+      (cur ? '' : '<button type="button" class="k-btn is-ghost is-sm" data-pm="0">Luna asta</button>') + '</div>';
+    if (PM.busy) { box.innerHTML = nav + '<div class="k-skel" style="height:220px"></div>'; return; }
+    box.innerHTML = nav +
       '<div class="k-grid c4 k-stagger" style="margin-bottom:1rem">' +
-        '<div class="k-stat is-accent"><div class="k-stat-top">' + icon('wallet') + 'Total de plată</div><div class="k-stat-value">' + K.lei(rows.reduce((a, r) => a + (Number(r.toPay != null ? r.toPay : r.total) || 0), 0)) + '</div><div class="k-stat-sub">' + esc(K.monthLabel(K.thisMonth())) + ', până azi' + (sum('total') > rows.reduce((a, r) => a + (Number(r.toPay != null ? r.toPay : r.total) || 0), 0) ? ' · ' + K.lei(sum('commissionPaidDaily') + sum('commissionPaidDay')) + ' plătiți deja cash' : '') + '</div></div>' +
-        '<div class="k-stat"><div class="k-stat-top">' + icon('users') + 'Salarii de bază</div><div class="k-stat-value">' + K.lei(sum('base')) + '</div></div>' +
-        '<div class="k-stat"><div class="k-stat-top">' + icon('clock') + 'Ore suplimentare</div><div class="k-stat-value">' + K.lei(sum('overtimeLei')) + '</div></div>' +
-        '<div class="k-stat"><div class="k-stat-top">' + icon('percent') + 'Comision + bonus</div><div class="k-stat-value">' + K.lei(sum('commission') + sum('bonus') + sum('manual') + sum('managerBonus')) + '</div></div>' +
+        '<div class="k-stat"><div class="k-stat-top">' + icon('users') + 'Câștigat de echipă</div><div class="k-stat-value">' + K.lei(sumOf(earnedOf)) + '</div></div>' +
+        '<div class="k-stat"><div class="k-stat-top">' + icon('percent') + 'Din care comision</div><div class="k-stat-value">' + K.lei(sumOf((r) => r.commission)) + '</div></div>' +
+        '<div class="k-stat"><div class="k-stat-top">' + icon('wallet') + 'Plătit deja cash</div><div class="k-stat-value">' + K.lei(sumOf(cashOf)) + '</div></div>' +
+        '<div class="k-stat is-accent"><div class="k-stat-top">' + icon('wallet') + 'De plătit</div><div class="k-stat-value">' + K.lei(sumOf(toPayOf)) + '</div></div>' +
       '</div>' +
       (rows.length ? '<div class="pr-list">' + rows.map((r) => {
-        const mg = r.role === 'manager' ? mgrOf(r.id) : null;
-        const extra = r.role === 'manager'
-          ? (r.hasBonus && r.bonus ? '<div><dt>Bonus recepție</dt><dd>' + K.lei(r.bonus) + '</dd><small>oprit la ' + esc(K.dateShort((r.booking && r.booking.frozen) || '')) + '</small></div>' : '') +
-            '<div><dt>Bonus</dt><dd>' + (r.managerFinal ? K.lei(r.managerBonus) : mgrBonusText(mg)) + '</dd><small>' + (r.managerFinal ? 'final' : mg && mg.estimate ? 'estimat, în afara totalului' : 'după costurile lunii') + '</small></div>' +
-            // the upsells she sold herself (20.11): commission like the cosmeticians'
-            (r.commission || r.commissionWaiting || (r.commissionLines || []).length ? '<div><dt>Comision</dt><dd>' + K.lei(r.commission, r.commission % 1 ? 2 : 0) + '</dd><small>' + (r.commissionWaiting ? K.lei(r.commissionWaiting, 2) + ' în așteptare' : K.plural(r.upsells, 'upsell', 'upselluri')) + '</small></div>' : '')
-          : r.hasBonus
-          ? '<div><dt>Bonus programări</dt><dd>' + K.lei(r.bonus) + '</dd><small>' + (r.booking && r.booking.days ? 'media ' + K.num(r.booking.avg) + '/zi' : 'fără zile pontate') + '</small></div>'
-          : '<div><dt>Comision</dt><dd>' + K.lei(r.commission, r.commission % 1 ? 2 : 0) + '</dd><small>' + (r.commissionWaiting ? K.lei(r.commissionWaiting, 2) + ' în așteptare' : K.plural(r.upsells, 'upsell', 'upselluri')) + '</small></div>';
+        const sub = { overtime: r.overtimeMinutes ? hm(r.overtimeMinutes) + (r.overtimeDueLei ? ', de plătit' : ', plătite') : '',
+          commission: K.plural((r.commissionLines || []).length, 'vânzare', 'vânzări') + (r.commissionWaiting ? ' · ' + lei2(r.commissionWaiting) + ' în așteptare' : ''),
+          booking: r.booking && r.booking.days ? 'media ' + K.num(r.booking.avg) + ' programări/zi' : '', plan: r.plan ? K.plural(r.plan.count, 'program', 'programe') + ' × ' + r.plan.rate + ' lei' : '',
+          adjust: 'adăugate de mână', manager: 'confirmat la închiderea lunii' };
+        const parts = r.parts || [{ k: 'base', label: 'Salariu net', lei: r.base }, { k: 'overtime', label: 'Ore suplimentare', lei: r.overtimeLei }, { k: 'commission', label: 'Comision', lei: r.commission }];
+        const line = (sign, p) => {
+          const tap = p.k === 'commission' ? ' data-pr-comm="' + esc(r.id) + '"' : '';
+          return '<li class="pr-l' + (tap ? ' is-tap' : '') + '"' + (tap ? ' role="button" tabindex="0"' + tap : '') + '><span class="pr-s">' + sign + '</span><span class="pr-n">' + esc(p.label) + (sub[p.k] ? '<small>' + esc(sub[p.k]) + '</small>' : '') + '</span><b>' + lei2(p.lei) + '</b>' + (tap ? icon('right') : '') + '</li>';
+        };
+        const cash = cashOf(r);
+        const mg0 = r.role === 'manager' && !r.managerFinal ? mgrOf(r.id) : null, mg = mg0 && mgrBonusText(mg0) !== '-' ? mg0 : null;
         return '<article class="pr-row"><button type="button" class="pr-who" data-emp="' + esc(r.id) + '">' + K.avatar(r.name, 40) + '<span><b>' + esc(r.name) + '</b><small>' + esc(K.roleLabel(r.role)) + ' · ' + esc(whereOf(r)) + (r.active === false ? ' · a plecat' : '') + '</small></span></button>' +
-          '<dl class="pr-kv"><div><dt>Salariu net</dt><dd>' + (r.base ? K.lei(r.base) : '<em>nesetat</em>') + '</dd></div>' +
-          '<div><dt>Ore suplimentare</dt><dd>' + K.lei(r.overtimeLei, r.overtimeLei % 1 ? 2 : 0) + '</dd><small>' + (r.overtimeMinutes ? hm(r.overtimeMinutes) + (r.overtimeDueLei ? ', de plătit' : ', plătite') : '-') + '</small></div>' + extra +
-          (r.manual ? '<div><dt>Comision manual</dt><dd>' + (r.manual > 0 ? '+' : '') + K.lei(r.manual, r.manual % 1 ? 2 : 0) + '</dd><small>din Ajustări</small></div>' : '') +
-          (r.toPay != null && r.toPay < r.total ? '<div><dt>Plătit deja cash</dt><dd>' + K.lei(r.total - r.toPay, (r.total - r.toPay) % 1 ? 2 : 0) + '</dd><small>' + (r.commissionPaidDaily ? 'bonus pachet, zilnic' : 'comision') + (r.commissionPaidDaily && r.commissionPaidDay ? ' + comision' : '') + '</small></div>' : '') +
-          '<div class="pr-total"><dt>' + (r.toPay != null && r.toPay < r.total ? 'De plătit' : 'Total') + '</dt><dd>' + K.lei(r.toPay != null ? r.toPay : r.total, (r.toPay != null ? r.toPay : r.total) % 1 ? 2 : 0) + '</dd>' + (r.toPay != null && r.toPay < r.total ? '<small>din ' + K.lei(r.total, r.total % 1 ? 2 : 0) + ' câștigat</small>' : '') + '</div></dl>' +
-          // the commission's lines (from November 2026: 4% of each payment received, minus the refunds; portal-money.js)
-          (K.commLinesHtml && ((r.commissionLines || []).length || (r.toCome || []).length) ? '<details class="pr-lines"><summary>Comisionul pe linii · ' + K.plural((r.commissionLines || []).length, 'linie', 'linii') + ((r.toCome || []).length ? ', ' + K.plural(r.toCome.length, 'pachet', 'pachete') + ' de încasat' : '') + '</summary>' + K.commLinesHtml(r.commissionLines, r.toCome) + '</details>' : '') +
-          (r.overtimeDueLei ? '<button type="button" class="k-btn is-sm is-good" data-payout="' + esc(r.id) + '">' + icon('check') + 'Ore plătite cu salariul</button>' : '') +
-          (r.role === 'manager' ? '<button type="button" class="k-btn is-sm is-outline" data-mgr-pay="' + esc(r.id) + '">' + icon('trophy') + 'Bonus și profit</button>' : '') + '</article>';
-      }).join('') + '</div>' : K.empty('users', 'Niciun angajat activ', ''));
+          '<ul class="pr-bill">' + parts.map((p, i) => line(i ? '+' : '', p)).join('') +
+            '<li class="pr-l is-sum"><span class="pr-s">=</span><span class="pr-n">Câștigat</span><b>' + lei2(earnedOf(r)) + '</b></li>' +
+            '<li class="pr-l is-tap" role="button" tabindex="0" data-pr-cash="' + esc(r.id) + '"><span class="pr-s">−</span><span class="pr-n">Plătit deja cash' + (r.cash && r.cash.items.length ? '<small>' + K.plural(r.cash.items.length, 'plată', 'plăți') + '</small>' : '') + '</span><b>' + lei2(cash) + '</b>' + icon('right') + '</li>' +
+            '<li class="pr-l is-total"><span class="pr-s">=</span><span class="pr-n">De plătit</span><b>' + lei2(toPayOf(r)) + '</b></li>' +
+            (mg ? '<li class="pr-l is-note"><span class="pr-s"></span><span class="pr-n">Bonus manager: ' + mgrBonusText(mg) + '<small>se adaugă după închiderea lunii</small></span></li>' : '') +
+          '</ul>' +
+          '<div class="pr-acts">' + (cur && r.overtimeDueLei ? '<button type="button" class="k-btn is-sm is-good" data-payout="' + esc(r.id) + '">' + icon('check') + 'Ore plătite cu salariul</button>' : '') +
+          (r.role === 'manager' ? '<button type="button" class="k-btn is-sm is-outline" data-mgr-pay="' + esc(r.id) + '">' + icon('trophy') + 'Bonus și profit</button>' : '') + '</div></article>';
+      }).join('') + '</div>' : K.empty('users', 'Nimeni de plătit în ' + K.monthLabel(PM.month), ''));
   }
+  // one sale of the commission: what was sold, what came in, the rule, the lei, and whether it was handed over in cash
+  function commRow(r, l) {
+    const rule = l.kind === 'whole' ? (l.old ? 'comision pe toată valoarea (sistemul vechi)' : 'comision pe toată valoarea') : l.kind === 'pay' ? (l.pack ? 'bonus pachet ' + K.lei(l.pack) + '+' : l.sameDay ? 'aceeași zi, inclus mai sus' : '4% din plată')
+      : l.kind === 'refund' ? 'rambursare' : 'rest anulat';
+    const what = esc(l.what || 'upsell') + (l.client ? ', ' + esc(l.client) : '');
+    const money = l.kind === 'pay' ? 'încasat ' + lei2(l.cash) + (l.total > l.cash ? ' (' + lei2(l.paidSoFar) + ' din ' + lei2(l.total) + ')' : '') : l.kind === 'whole' ? 'vândut ' + lei2(l.cash) : lei2(Math.abs(l.cash)) + ' înapoi';
+    let st = '';
+    if (l.status === 'pending') st = '<span class="k-tag is-warn">în așteptare</span>';
+    else if (l.paidCash === 'recorded') st = '<span class="k-tag is-good">' + icon('check') + 'plătit cash' + (l.cashAt ? ' ' + esc(roWhen(l.cashAt)) : '') + (l.cashBy ? ', ' + esc(l.cashBy.split(' ')[0]) : '') + '</span>';
+    else if (l.paidCash === 'daily') st = '<span class="k-tag">dat cash în ziua lui</span>';
+    else if (l.paidCash === 'day') st = '<span class="k-tag">plătit deja</span>';
+    else if (l.lei > 0 && l.status === 'approved') st = '<button type="button" class="k-btn is-sm ' + (l.pack ? 'is-accent' : 'is-outline') + '" data-cash-key="' + esc(l.key || '') + '" data-cash-emp="' + esc(r.id) + '">' + icon('wallet') + 'Am plătit cash</button>';
+    return '<li class="pc-l' + (l.lei < 0 ? ' is-cut' : '') + '"><div class="pc-main"><b>' + what + '</b><small>' + esc(K.dateShort(l.date)) + ' · ' + money + ' · ' + esc(rule) + '</small></div>' +
+      '<div class="pc-end"><span class="pc-lei">' + (l.lei < 0 ? '−' : '+') + lei2(Math.abs(l.lei)) + '</span>' + st + '</div></li>';
+  }
+  function openComm(id) {
+    const r = payRows().find((x) => x.id === id);
+    if (!r) return;
+    const lines = (r.commissionLines || []).filter((l) => l.lei || l.kind !== 'pay');
+    const unpaid = lines.filter((l) => l.status === 'approved' && l.lei > 0 && !l.paidCash).reduce((a, l) => a + l.lei, 0);
+    const come = r.toCome || [];
+    const d = K.drawer({
+      title: 'Comision · ' + r.name.split(' ')[0], icon: 'percent', width: 620, subtitle: K.monthLabel(r.month || PM.month),
+      body: '<p class="pc-rule">' + esc(r.rule || '') + '</p>' +
+        '<div class="pc-sum"><div><small>Comision</small><b>' + lei2(r.commission) + '</b></div><div><small>Vânzări</small><b>' + lines.length + '</b></div><div><small>Încă nedate cash</small><b>' + lei2(unpaid) + '</b></div></div>' +
+        (lines.length ? '<ul class="pc-list">' + lines.map((l) => commRow(r, l)).join('') + '</ul>' : K.empty('percent', 'Nicio vânzare cu comision luna asta', '')) +
+        (come.length ? '<h4 class="pc-h">Urmează, când clientele plătesc restul</h4><ul class="pc-list">' + come.map((t) => '<li class="pc-l is-come"><div class="pc-main"><b>' + esc(t.what || 'pachet') + (t.client ? ', ' + esc(t.client) : '') + '</b><small>plătit ' + lei2(t.paid) + ' din ' + lei2(t.total) + ' · mai are ' + lei2(t.rest) + '</small></div><div class="pc-end"><span class="pc-lei">+' + lei2(t.lei) + '</span></div></li>').join('') + '</ul>' : ''),
+      onMount(el) {
+        el.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-cash-key]');
+          if (!b) return;
+          K.busy(b, async () => {
+            try { const x = await K.api('/api/portal-employees', { action: 'cash_paid', employeeId: b.dataset.cashEmp, key: b.dataset.cashKey }); K.ui().toast('Trecut: ' + lei2(x.lei) + ' plătiți cash.', 'success'); d.close(); refreshPay(); }
+            catch (err) { K.ui().toast(err.code === 'already_paid' ? 'E trecut deja ca plătit.' : K.errText(err), 'error'); }
+          });
+        });
+      },
+    });
+  }
+  function openCash(id) {
+    const r = payRows().find((x) => x.id === id);
+    if (!r) return;
+    const items = (r.cash && r.cash.items) || [];
+    const how = (x) => (x.how === 'recorded' ? 'trecut' + (x.by ? ' de ' + x.by.split(' ')[0] : '') + (x.at ? ' pe ' + roWhen(x.at) : '') : x.how === 'auto' ? 'luat ca dat la sfârșitul zilei (înainte de butonul „Am plătit cash”)' : 'plătit de mână');
+    const d = K.drawer({
+      title: 'Plătit cash · ' + r.name.split(' ')[0], icon: 'wallet', width: 560, subtitle: K.monthLabel(r.month || PM.month) + ' · ' + lei2(r.cash ? r.cash.lei : 0),
+      body: items.length ? '<ul class="pc-list">' + items.map((x) => '<li class="pc-l"><div class="pc-main"><b>' + esc(x.what) + '</b><small>' + esc(K.dateShort(x.date)) + ' · ' + esc(how(x)) + '</small></div>' +
+          '<div class="pc-end"><span class="pc-lei">' + lei2(x.lei) + '</span>' + (x.how === 'recorded' && x.id ? '<button type="button" class="k-btn is-ghost is-sm" data-cash-undo="' + esc(x.id) + '">Anulează</button>' : '') + '</div></li>').join('') + '</ul>'
+        : K.empty('wallet', 'Nimic plătit cash luna asta', 'Din Comision, apasă „Am plătit cash” la ce ai dat pe loc.'),
+      onMount(el) {
+        el.addEventListener('click', async (e) => {
+          const b = e.target.closest('[data-cash-undo]');
+          if (!b) return;
+          if (!(await K.ui().confirm({ title: 'Anulezi plata cash?', message: 'Suma revine la „De plătit”.', confirmText: 'Anulează', danger: true }))) return;
+          try { await K.api('/api/portal-employees', { action: 'cash_undo', id: b.dataset.cashUndo }); K.ui().toast('Anulat.', 'success'); d.close(); refreshPay(); }
+          catch (err) { K.ui().toast(K.errText(err), 'error'); }
+        });
+      },
+    });
+  }
+  function refreshPay() { if (PM.month && PM.month !== K.thisMonth()) payMonth(PM.month); else K.reload(); }
   // ---------------- Ajustări: commissions and overtime added by hand, when the automatic count missed something
   // or got it wrong. Plus or minus; the person is told (bell + phone). The automatic count goes on as before.
   const MAN = { items: null };
