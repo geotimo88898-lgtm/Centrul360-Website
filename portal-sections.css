@@ -211,6 +211,14 @@
 .cal-colhead{ display:flex; align-items:center; justify-content:center; gap:.45rem; padding:.7rem .4rem; font-size:.8rem; font-weight:600; color:var(--muted); border-left:1px solid var(--line); }
 .cal-colhead span{ display:inline-flex; align-items:center; gap:.3rem; }
 .cal-colhead b{ font-size:1.05rem; color:var(--fg); width:30px; height:30px; display:grid; place-items:center; border-radius:50%; }
+.cal-colhead{ flex-wrap:wrap; row-gap:.2rem; }
+.cal-tgts{ flex:0 0 auto; width:100%; display:flex; justify-content:center; flex-wrap:wrap; gap:.25rem; min-width:0; }
+.cal-tgt{ display:inline-flex; align-items:center; gap:.25rem; padding:.12rem .45rem; border-radius:999px; font-size:.7rem; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.cal-tgt span{ font-weight:600; opacity:.8; }
+.cal-tgt i{ font-style:normal; opacity:.75; font-weight:700; }
+.cal-tgt.is-low{ color:var(--bad, #e5484d); background:color-mix(in srgb, var(--bad, #e5484d) 13%, transparent); }
+.cal-tgt.is-ok{ color:var(--good, #30a46c); background:color-mix(in srgb, var(--good, #30a46c) 14%, transparent); }
+.cal-grid.is-week .cal-tgt{ font-size:.64rem; padding:.1rem .3rem; }
 .cal-colhead em{ font-style:normal; font-size:.68rem; font-weight:700; padding:.05rem .4rem; border-radius:999px; background:var(--glass-2); color:var(--muted); }
 .cal-colhead[data-goday]{ cursor:pointer; }
 .cal-colhead[data-goday]:hover{ background:var(--glass); }

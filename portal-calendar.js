@@ -346,7 +346,8 @@
       cols.map((c) => '<div class="cal-colhead' + (c.date === today ? ' is-today' : '') + '"' + (S.view === 'week' ? ' data-goday="' + c.date + '"' : '') + '>' +
         (S.view === 'week' ? '<span>' + c.label + '</span><b>' + c.sub + '</b>' : '<span>' + icon('pin') + esc(c.label) + '</span>') +
         '<em>' + visible.filter((a) => inCol(a, c) && a.status !== 'anulata' && a.status !== 'concediu').length + '</em>' +
-        (split ? '<small class="cal-split-h"><span>TM</span><span>AR</span></small>' : '') + '</div>').join('') +
+        (split ? '<small class="cal-split-h"><span>TM</span><span>AR</span></small>' : '') +
+        targetHtml(c.date, c.loc ? [c.loc] : (S.loc === 'all' ? LOCS : [S.loc])) + '</div>').join('') +
       '<div class="cal-gutter" style="height:' + H + 'px">' + hours.map((h) => '<span style="top:' + ((h - START) * 60 * PPM) + 'px">' + K.pad(h) + ':00</span>').join('') + '</div>' +
       cols.map((c) => {
         const list = visible.filter((a) => inCol(a, c));
@@ -423,7 +424,7 @@
   }
   // the treatment and its price together, on every booking (the owner, 5.11: see the procedure and the sum without opening it)
   // (a package session: „din pachet” in place of the sum, nothing is taken at it)
-  const trLine = (a) => (a.block ? treatOf(a) : [treatOf(a), prepaid(a) ? 'din pachet' : Number(a.amount) > 0 ? K.lei(a.amount) : ''].filter(Boolean).join(' · '));
+  const trLine = (a) => (a.block ? treatOf(a) : [treatOf(a), prepaid(a) ? (paidWhole(a) && !a.package ? 'plătită online' : 'din pachet') : Number(a.amount) > 0 ? K.lei(a.amount) : ''].filter(Boolean).join(' · '));
   // „Ședința 3 din 6”: a package session, counted by the server (api/_lib/package-next.js sessionOf)
   const pkgOf = (a) => (a && a.pkg && a.pkg.n ? 'Ședința ' + a.pkg.n + ' din ' + a.pkg.of : '');
   // paid online on the site (api/booking.js pay): the sum to find in myPOS, until it is cashed in (Încasează)
@@ -433,7 +434,31 @@
   const payPaid = (a) => a && a.pay === 'online-paid' && a.paidOnline && a.paidOnline.amount > 0;
   // a session from a package she already paid, nothing to take at it (the owner, 21.12): grey in the grid, so the day
   // shows at a glance who really pays. Not when she still owes a rest of a package (the server's `owes`) or pays online.
-  const prepaid = (a) => !!(a && a.package && !a.block && !a.owes && !payOn(a));
+  // (21.12) paid whole on the site: nothing to take at the desk either, grey too
+  const paidWhole = (a) => !!(a && payPaid(a) && !(a.deposit && a.deposit.rest > 0));
+  const prepaid = (a) => !!(a && !a.block && ((a.package && !a.owes && !payOn(a)) || paidWhole(a)));
+  // Ținta zilei (George 21.12: „deasupra fiecărei zile … X lei din 2.500 … roșu până o atingem, verde când am atins-o”): the
+  // money the day's bookings bring at the desk, each clinic its own; the grey ones (package, paid online) bring nothing,
+  // cancelled ones and no-shows drop out; the upsells come on top and are not counted
+  const DAY_TARGET = 2500;
+  const collectOf = (a) => {
+    if (!a || a.block || a.brk || ['anulata', 'concediu', 'neprezentat', 'noshow'].includes(a.status)) return 0;
+    if (a.package && !a.owes && !payOn(a)) return 0;
+    if (payPaid(a)) return a.deposit && a.deposit.rest > 0 ? Number(a.deposit.rest) || 0 : 0;
+    return Number(a.amount) || 0;
+  };
+  const dayMoney = (date, loc) => S.appts.filter((a) => a.date === date && (!loc || a.location === loc)).reduce((n, a) => n + collectOf(a), 0);
+  const worksAt = (date, loc) => { const d = TEAM.days && TEAM.days[date]; return !!(d && (d[loc] || []).length) || S.appts.some((a) => a.date === date && a.location === loc && !a.block && a.status !== 'anulata'); };
+  const kShort = (v) => (v >= 1000 ? (Math.round(v / 100) / 10).toLocaleString('ro-RO') + 'k' : String(Math.round(v)));
+  function targetHtml(date, locs) {
+    const rows = locs.filter((l) => worksAt(date, l)).map((l) => {
+      const v = dayMoney(date, l), ok = v >= DAY_TARGET;
+      const compact = S.view === 'week' && (phone() || locs.length > 1);
+      return '<small class="cal-tgt ' + (ok ? 'is-ok' : 'is-low') + '" title="' + esc((locs.length > 1 ? l + ': ' : '') + K.lei(v) + ' din ' + K.lei(DAY_TARGET) + ' de încasat la programări (fără gri, fără upsell)') + '">' +
+        (locs.length > 1 ? '<i>' + (l === 'Arad' ? 'AR' : 'TM') + '</i>' : '') + (compact ? kShort(v) : K.lei(v) + ' <span>din ' + K.lei(DAY_TARGET) + '</span>') + '</small>';
+    });
+    return rows.length ? '<div class="cal-tgts">' + rows.join('') + '</div>' : '';
+  }
   // a deposit (the site, 26.11): 49 lei paid online, the rest is cashed at the clinic, at the order's price
   const payNote = (a, desk) => (payPaid(a) && a.deposit && a.deposit.rest > 0 ? '<div class="mo-note is-good">' + icon('checkCircle') + '<span>Avans online <b>' + K.lei(a.paidOnline.amount) + '</b> plătit (myPOS), apare în Încasări. <b>De încasat la clinică: ' + K.lei(a.deposit.rest) + '</b> (prețul comenzii, păstrat).</span></div>'
     : payPaid(a) ? '<div class="mo-note is-good">' + icon('checkCircle') + '<span>Plătită online <b>' + K.lei(a.paidOnline.amount) + '</b> (myPOS), apare în Încasări. Nu se mai încasează la clinică.</span></div>'
