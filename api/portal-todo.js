@@ -35,6 +35,23 @@ async function load() {
   const d = await readJSON(KEY, null).catch(() => null);
   return Object.assign({ day: null, tasks: [], files: [] }, d && typeof d === 'object' ? d : {});
 }
+// tasks Claude adds for the owner, once each (a deleted one never comes back): { id, title, note, date, links }
+const ONCE = [
+  { id: 'trat-tabel', date: '2026-12-22', title: 'Completează tabelul cu tratamentele: durată și cost',
+    note: 'Pentru fiecare tratament: cât durează procedura, cât pregătirea și curățenia, costul pe ședință (consumabile) și dacă ocupă cosmeticiana. Prețurile sunt deja puse din Oferte, corectează-le unde nu sunt bune. Datele intră apoi în schemele de tratament și în regulile calendarului.',
+    links: [{ label: 'Deschide tabelul', url: 'https://claude.ai/artifact/1G7cUYdThzw8L1Nmuj78u7' }] },
+];
+function addOnce(d) {
+  d.once = Array.isArray(d.once) ? d.once : [];
+  let added = false;
+  ONCE.forEach((t) => {
+    if (d.once.includes(t.id)) return;
+    d.once.push(t.id);
+    d.tasks.unshift(Object.assign(cleanTask(t), { id: t.id }));
+    added = true;
+  });
+  return added;
+}
 // a link: a section of the portal (go), a file of the print list (file: its key), a page (url, ours or https)
 function cleanLink(l) {
   if (!l || typeof l !== 'object') return null;
@@ -125,7 +142,7 @@ module.exports = async (req, res) => {
   const a = String(b.action || 'get');
   try {
     const d = await load();
-    if (a === 'get') { res.status(200).json(await view(d)); return; }
+    if (a === 'get') { if (addOnce(d)) await writeJSON(KEY, d); res.status(200).json(await view(d)); return; }
     if (a === 'step') {
       const s = d.day && d.day.steps.find((x) => x.id === b.id);
       if (!s) { res.status(404).json({ error: 'not_found' }); return; }
