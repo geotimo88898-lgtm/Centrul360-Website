@@ -355,7 +355,7 @@
         const untimed = list.filter((a) => toMin(a.time) == null);
         return '<div class="cal-col' + (split ? ' is-split' : '') + (c.date === today ? ' is-today' : '') + (c.date < today ? ' is-past' : '') + '" data-date="' + c.date + '" data-loc="' + esc(c.loc) + '" style="height:' + H + 'px">' +
           hours.slice(0, -1).map((h) => '<i class="cal-hour" style="top:' + ((h - START) * 60 * PPM) + 'px"></i>').join('') +
-          (untimed.length ? '<div class="cal-untimed">' + untimed.map((a) => '<button type="button" class="cal-chip is-' + a.status + '" data-id="' + esc(a.id) + '">' + esc(nameOf(a)) + '</button>').join('') + '</div>' : '') +
+          (untimed.length ? '<div class="cal-untimed">' + untimed.map((a) => '<button type="button" class="cal-chip is-' + a.status + (prepaid(a) ? ' is-prepaid' : '') + '" data-id="' + esc(a.id) + '">' + esc(nameOf(a)) + '</button>').join('') + '</div>' : '') +
           (split ? cityLayout(timed) : layout(timed)).map((it) => (it.a.brk ? brkHtml(it) : blockHtml(it))).join('') + '</div>';
       }).join('');
     paintBands();
@@ -422,7 +422,8 @@
     return a.ghlTitle && plainTxt(a.ghlTitle) !== plainTxt(a.clientName) ? a.ghlTitle : '';
   }
   // the treatment and its price together, on every booking (the owner, 5.11: see the procedure and the sum without opening it)
-  const trLine = (a) => (a.block ? treatOf(a) : [treatOf(a), Number(a.amount) > 0 ? K.lei(a.amount) : ''].filter(Boolean).join(' · '));
+  // (a package session: „din pachet” in place of the sum, nothing is taken at it)
+  const trLine = (a) => (a.block ? treatOf(a) : [treatOf(a), prepaid(a) ? 'din pachet' : Number(a.amount) > 0 ? K.lei(a.amount) : ''].filter(Boolean).join(' · '));
   // „Ședința 3 din 6”: a package session, counted by the server (api/_lib/package-next.js sessionOf)
   const pkgOf = (a) => (a && a.pkg && a.pkg.n ? 'Ședința ' + a.pkg.n + ' din ' + a.pkg.of : '');
   // paid online on the site (api/booking.js pay): the sum to find in myPOS, until it is cashed in (Încasează)
@@ -430,6 +431,9 @@
   // two bookings waiting for the same sum: the desk says which one paid (desk = the button, only in the editing drawer)
   const payOn = (a) => a && a.pay === 'online-pending' && a.payAmount > 0 && !a.paidSaleId;
   const payPaid = (a) => a && a.pay === 'online-paid' && a.paidOnline && a.paidOnline.amount > 0;
+  // a session from a package she already paid, nothing to take at it (the owner, 21.12): grey in the grid, so the day
+  // shows at a glance who really pays. Not when she still owes a rest of a package (the server's `owes`) or pays online.
+  const prepaid = (a) => !!(a && a.package && !a.block && !a.owes && !payOn(a));
   // a deposit (the site, 26.11): 49 lei paid online, the rest is cashed at the clinic, at the order's price
   const payNote = (a, desk) => (payPaid(a) && a.deposit && a.deposit.rest > 0 ? '<div class="mo-note is-good">' + icon('checkCircle') + '<span>Avans online <b>' + K.lei(a.paidOnline.amount) + '</b> plătit (myPOS), apare în Încasări. <b>De încasat la clinică: ' + K.lei(a.deposit.rest) + '</b> (prețul comenzii, păstrat).</span></div>'
     : payPaid(a) ? '<div class="mo-note is-good">' + icon('checkCircle') + '<span>Plătită online <b>' + K.lei(a.paidOnline.amount) + '</b> (myPOS), apare în Încasări. Nu se mai încasează la clinică.</span></div>'
@@ -449,8 +453,8 @@
     const tiny = phone() && S.view === 'week'; // a phone's week: 7 narrow columns, only the name
     const tr = trLine(a);
     const lines = tiny ? Math.max(1, Math.floor((h - 4) / 23)) : short ? 1 : Math.max(1, Math.min(2, Math.floor((h - 44) / 34)));
-    return '<button type="button" class="cal-block is-' + a.status + (a.block ? ' is-block' : '') + (tiny ? ' is-tiny' : narrow ? ' is-narrow' : short ? ' is-short' : '') + (!tiny && S.view === 'week' ? ' is-wk' : '') + '" data-id="' + esc(a.id) + '" style="top:' + top + 'px;height:' + h + 'px;left:calc(' + (base + it.lane * w) + '% + ' + (narrow ? 2 : 3) + 'px);width:calc(' + w + '% - ' + (narrow ? 4 : 6) + 'px);--lines:' + lines + '"' +
-      ' title="' + esc(span(a) + ' · ' + nameOf(a) + ' · ' + tr + ' · ' + st.label + (a.location ? ' · ' + a.location : '')) + '">' +
+    return '<button type="button" class="cal-block is-' + a.status + (a.block ? ' is-block' : '') + (prepaid(a) ? ' is-prepaid' : '') + (tiny ? ' is-tiny' : narrow ? ' is-narrow' : short ? ' is-short' : '') + (!tiny && S.view === 'week' ? ' is-wk' : '') + '" data-id="' + esc(a.id) + '" style="top:' + top + 'px;height:' + h + 'px;left:calc(' + (base + it.lane * w) + '% + ' + (narrow ? 2 : 3) + 'px);width:calc(' + w + '% - ' + (narrow ? 4 : 6) + 'px);--lines:' + lines + '"' +
+      ' title="' + esc(span(a) + ' · ' + nameOf(a) + ' · ' + tr + ' · ' + st.label + (a.location ? ' · ' + a.location : '') + (prepaid(a) ? ' · nimic de încasat' : '')) + '">' +
       (narrow ? '<span class="cal-b-t">' + esc(a.time || '') + '</span><b>' + esc(nameOf(a).split(/\s+/)[0]) + '</b>' : tiny ? '<b>' + esc(nameOf(a).split(/[\s-]+/)[0]) + '</b>' + (tr ? '<span class="cal-b-tr">' + esc(tr) + '</span>' : '') : short
         ? '<b><span class="cal-b-t">' + esc(a.time || '') + '</span>' + esc(nameOf(a)) + (tr ? ' · ' + esc(tr) : '') + '</b>'
         : half ? '<b><span class="cal-b-t">' + esc(a.time || '') + '</span>' + esc(nameOf(a)) + '</b>' + (tr ? '<span class="cal-b-tr">' + esc(tr) + '</span>' : '')

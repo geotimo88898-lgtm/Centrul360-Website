@@ -324,6 +324,12 @@ module.exports = async (req, res) => {
       if (matching.some((a) => a.package)) {
         try { const pkgOf = require('./_lib/package-next').sessionOf(await readJSON('data/sales.json', []), appointments); matching.forEach((a, i) => { const p = a.package && pkgOf(a); if (p) matching[i] = Object.assign({}, a, { pkg: p }); }); }
         catch (err) { console.error('appointments pkg:', err.message); }
+        // a package session is grey in the Calendar (nothing to take at it, the owner 21.12), unless she still owes a
+        // rest of a package: then money is expected at the visit and it keeps its colour (only a flag, no sums)
+        try {
+          const owing = await require('./_lib/dues').openFor({ readJSON, writeJSON }, matching.filter((a) => a.package).map((a) => a.clientId));
+          matching.forEach((a, i) => { if (a.package && a.clientId && owing[a.clientId]) matching[i] = Object.assign({}, a, { owes: true }); });
+        } catch (err) { console.error('appointments owes:', err.message); }
       }
       res.status(200).json({ ok: true, appointments: matching, breaks: await breaksIn(appointments, from, to, city, me).catch(() => []) });
       return;

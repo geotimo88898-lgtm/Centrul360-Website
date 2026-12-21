@@ -281,6 +281,13 @@
 .cal-block.is-concediu{ --bc:var(--muted-2); opacity:.7; }
 .cal-block.is-block{ opacity:.9; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--muted-2) 16%, var(--paper)) 0 7px, var(--paper) 7px 14px); box-shadow:inset 3px 0 0 var(--muted-2); }
 .cal-block.is-block b{ color:var(--muted); }
+/* a package session, nothing to take at it (the owner, 21.12): grey and quiet, so the paying visits stand out */
+.cal-block.is-prepaid{ --bc:var(--muted-2); color:var(--muted); background:color-mix(in srgb, var(--muted-2) 9%, var(--paper)); box-shadow:inset 3px 0 0 color-mix(in srgb, var(--muted-2) 55%, transparent); }
+html.ui-nou .cal-block.is-prepaid{ background:color-mix(in srgb, var(--muted-2) 8%, var(--paper)); box-shadow:inset 3px 0 0 color-mix(in srgb, var(--muted-2) 55%, transparent); }
+.cal-block.is-prepaid b{ color:var(--muted); font-weight:600; }
+.cal-block.is-prepaid .cal-b-tr{ color:var(--muted); background:color-mix(in srgb, var(--muted-2) 12%, transparent); }
+.cal-block.is-prepaid:hover{ box-shadow:var(--shadow), inset 3px 0 0 var(--muted-2); }
+html.ui-nou .cal-block.is-prepaid:hover{ box-shadow:0 14px 28px -16px rgb(var(--n-sh) / .35), inset 3px 0 0 var(--muted-2); }
 /* Încasări: a package paid in parts */
 .pay-ups .pay-pkg{ display:none; }
 .pay-ups.is-on .pay-pkg{ display:grid; gap:.4rem; margin-top:.7rem; }
@@ -302,6 +309,7 @@
 .cal-untimed{ position:absolute; top:4px; left:4px; right:4px; z-index:4; display:flex; gap:.25rem; flex-wrap:wrap; }
 .cal-chip{ border:0; border-radius:7px; padding:.15rem .45rem; font:inherit; font-size:.7rem; font-weight:600; cursor:pointer; background:var(--warn-soft); color:var(--warn); }
 .cal-chip.is-concediu{ background:var(--glass-2); color:var(--muted); }
+.cal-chip.is-prepaid{ background:var(--glass-2); color:var(--muted); }
 .cal-now{ position:absolute; left:-1px; right:0; height:2px; background:var(--bad); z-index:5; pointer-events:none; box-shadow:0 0 10px var(--bad); }
 .cal-now::before{ content:""; position:absolute; left:-5px; top:-4px; width:10px; height:10px; border-radius:50%; background:var(--bad); animation:k-ping 1.8s var(--ease) infinite; color:var(--bad); }
 .cal-now span{ position:absolute; left:-58px; top:-9px; width:50px; text-align:right; font-size:.66rem; font-weight:800; color:var(--bad); font-variant-numeric:tabular-nums; }

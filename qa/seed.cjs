@@ -44,7 +44,7 @@ days.forEach((d, i) => {
       activities: [{ id: id('ac'), type: 'created', at: created, author: '' }, { id: id('ac'), type: 'contact', at: new Date(Date.parse(created) + mins * 60e3).toISOString(), author: 'Ioana Proba' }] });
   });
 });
-ahead.forEach((d, i) => cos.forEach(([c, loc], k) => { for (let h = 0; h < 3 + (k === 0 ? 2 : 0); h++) appts.push({ id: id('ap'), date: d, time: String(9 + h * 2).padStart(2, '0') + ':00', endTime: String(10 + h * 2).padStart(2, '0') + ':00', location: loc, cosmeticianId: c, clientName: 'Viitoare ' + n, treatment: h === 0 ? 'Consultație gratuită' : 'Lipo 640', status: 'programata', createdAt: '2026-11-12T08:00:00Z' }); }));
+ahead.forEach((d, i) => cos.forEach(([c, loc], k) => { for (let h = 0; h < 3 + (k === 0 ? 2 : 0); h++) appts.push({ id: id('ap'), date: d, time: String(9 + h * 2).padStart(2, '0') + ':00', endTime: String(10 + h * 2).padStart(2, '0') + ':00', location: loc, cosmeticianId: c, clientName: 'Viitoare ' + n, treatment: h === 0 ? 'Consultație gratuită' : 'Lipo 640', status: 'programata', package: h === 2, createdAt: '2026-11-12T08:00:00Z' }); }));
 w('data/attendance.json', att); w('data/sales.json', sales); w('data/appointments.json', appts); w('data/leads.json', leads);
 const wk = (on) => Object.fromEntries(['1', '2', '3', '4', '5', '6', '7'].map((k) => [k, { on: on && Number(k) <= 5, from: '09:00', to: '17:00' }]));
 w('data/team-schedule.json', { weekly: { 'e-c1': { location: 'Timișoara', days: wk(true) }, 'e-c2': { location: 'Timișoara', days: wk(true) }, 'e-c3': { location: 'Arad', days: wk(true) } }, dates: {} });
