@@ -315,6 +315,43 @@ async function calendar() {
   return { today, cities: out };
 }
 
+// the clinic's hours, hour by hour (George 21.12: „ar trebui să mai angajăm pe cineva seara la Timișoara?”): for each city,
+// over the last 60 days and the next 14, the minutes the cosmeticians were on shift and the minutes booked in each hour,
+// by weekday, plus the bookings that started outside every shift. Read only; counts only, no names
+async function hours() {
+  const C = require('./_lib/clinic'), B = require('./_lib/booking'), T = require('./_lib/team-schedule');
+  const [appts, sales, emps, doc] = await Promise.all([store.readJSON('data/appointments.json', []), store.readJSON('data/sales.json', []),
+    store.readJSON('data/employees.json', []), T.load()]);
+  const N = C.normalize({ leads: [], appts, sales, convos: [], emps });
+  const today = B.roNow().date, paid = C.paidDays(sales);
+  const real = (a) => a && !a.block && a.status !== 'concediu' && a.status !== 'anulata' && !/^\s*test\b/i.test(a.clientName || '');
+  const out = {};
+  C.CITIES.forEach((city) => {
+    const team = emps.filter((e) => e && e.role === 'cosmetician' && C.clinicOf(e.location) === city);
+    const span = (from, to) => {
+      const byH = {}, byDow = {}, outside = { n: 0, byH: {} };
+      let days = 0;
+      for (let d = from; d < to; d = C.addDay(d, 1)) {
+        days++;
+        const dow = T.isoDow(d);
+        const shifts = team.map((e) => { const x = T.dayOf(doc, e.id, d); return x && x.on && !T.onLeave(N.appts, e.id, d) && (!x.location || C.clinicOf(x.location) === city) ? [C.toMin(x.from), C.toMin(x.to)] : null; })
+          .filter((x) => x && x[0] != null && x[1] != null && x[1] > x[0]);
+        const add = (h, k, v) => { byH[h] = byH[h] || { cap: 0, booked: 0, came: 0 }; byH[h][k] += v; const w = (byDow[dow] = byDow[dow] || {}); w[h] = w[h] || { cap: 0, booked: 0 }; if (k !== 'came') w[h][k] += v; };
+        shifts.forEach(([s, e]) => { for (let m = s; m < e; m += 30) add(Math.floor(m / 60), 'cap', Math.min(30, e - m)); });
+        N.appts.filter((a) => real(a) && a.location === city && a.date === d && a.time).forEach((a) => {
+          const s = C.toMin(a.time); let e = C.toMin(a.endTime); if (s == null) return; if (e == null || e <= s) e = s + 60;
+          const came = d < today && C.cameBy(a, paid);
+          for (let m = s; m < e; m += 30) { add(Math.floor(m / 60), 'booked', 30); if (came) add(Math.floor(m / 60), 'came', 30); }
+          if (!shifts.some(([x, y]) => s >= x && s < y)) { outside.n++; const h = Math.floor(s / 60); outside.byH[h] = (outside.byH[h] || 0) + 1; }
+        });
+      }
+      return { from, to, days, byHour: byH, byDow, outside };
+    };
+    out[city] = { cosmeticians: team.filter((e) => e.active !== false).length, past60: span(C.addDay(today, -60), today), next14: span(today, C.addDay(today, 14)) };
+  });
+  return { today, cities: out };
+}
+
 // one ad of ours as Meta keeps it (George 28.11: „avem videouri foarte bune deja făcute, alea cu iPad… să le schimbăm vocea
 // și elementele de pe ecran”): its text, title and picture, and for a video Meta's own link to the file (short lived), so the
 // winning videos can be cut again. Read only; only ads of our campaigns (C360, or the centru pls ones not of another business).
@@ -804,7 +841,7 @@ module.exports = async (req, res) => {
     } catch (e) { console.error('claude-report refs', e.message); res.status(500).json({ error: 'failed' }); }
     return;
   }
-  const what = ['ads', 'pay', 'once', 'transit', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset', 'gads', 'gaql', 'push', 'leads', 'landings', 'books', 'wadup', 'wasent', 'kwideas', 'bonus', 'auds', 'pages', 'slads'].includes(q.what) ? q.what : '';
+  const what = ['ads', 'pay', 'once', 'transit', 'live', 'paydiag', 'store', 'calendar', 'creative', 'funnel', 'form', 'cardsales', 'activity', 'adset', 'gads', 'gaql', 'push', 'leads', 'landings', 'books', 'wadup', 'wasent', 'kwideas', 'bonus', 'auds', 'pages', 'slads', 'hours'].includes(q.what) ? q.what : '';
   if (!what) { res.status(400).json({ error: 'what' }); return; }
   const period = ['today', 'yesterday', '7d', '30d', 'max'].includes(q.period) ? q.period : '7d';
   const days = Math.max(1, Math.min(60, Number(q.days) || 14));
@@ -820,7 +857,7 @@ module.exports = async (req, res) => {
   try {
     const kept = await store.readJSON(name, null).catch(() => null);
     if (kept && kept.at && Date.now() - Date.parse(kept.at) < (what === 'push' || what === 'leads' || what === 'once' || what === 'transit' || what === 'live' || what === 'paydiag' || what === 'store' || what === 'calendar' || what === 'creative' || what === 'form' || what === 'cardsales' || what === 'activity' || what === 'adset' || what === 'gads' || what === 'gaql' || what === 'landings' || what === 'books' || what === 'wadup' || what === 'wasent' || what === 'bonus' || what === 'pages' || what === 'slads' ? 60e3 : KEEP) && kept.data) { res.status(200).json(kept); return; }
-    const answer = what === 'slads' ? await ads(period, true) : what === 'pages' ? await pages() : what === 'auds' ? await auds() : what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'transit' ? await transit() : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : what === 'activity' ? await activity(Math.min(days, 7)) : what === 'adset' ? await adset(adId) : what === 'gads' ? await gads() : what === 'gaql' ? await gaql(gq) : what === 'push' ? await pushDiag() : what === 'leads' ? await leadsDiag() : what === 'landings' ? await landings(days) : what === 'kwideas' ? await kwideas(String(q.k || '').split(',').map((x) => x.trim().slice(0, 80)).filter(Boolean)) : what === 'wasent' ? await wasent(Math.min(days, 3)) : what === 'wadup' ? await wadup(Math.min(days, 3)) : what === 'books' ? await books(Math.min(days, 14)) : what === 'bonus' ? await bonus(Math.min(days, 30)) : await pay(days);
+    const answer = what === 'slads' ? await ads(period, true) : what === 'pages' ? await pages() : what === 'auds' ? await auds() : what === 'ads' ? await ads(period) : what === 'funnel' ? await funnel(period === '30d' || period === 'max' ? '7d' : period) : what === 'once' ? await once(job) : what === 'transit' ? await transit() : what === 'live' ? await live() : what === 'paydiag' ? await paydiag(Math.min(days, 14), q.ask === '1') : what === 'store' ? await storeDiag() : what === 'calendar' ? await calendar() : what === 'hours' ? await hours() : what === 'creative' ? await creative(adId) : what === 'form' ? await form(adId) : what === 'cardsales' ? await cardsales(days) : what === 'activity' ? await activity(Math.min(days, 7)) : what === 'adset' ? await adset(adId) : what === 'gads' ? await gads() : what === 'gaql' ? await gaql(gq) : what === 'push' ? await pushDiag() : what === 'leads' ? await leadsDiag() : what === 'landings' ? await landings(days) : what === 'kwideas' ? await kwideas(String(q.k || '').split(',').map((x) => x.trim().slice(0, 80)).filter(Boolean)) : what === 'wasent' ? await wasent(Math.min(days, 3)) : what === 'wadup' ? await wadup(Math.min(days, 3)) : what === 'books' ? await books(Math.min(days, 14)) : what === 'bonus' ? await bonus(Math.min(days, 30)) : await pay(days);
     const sealed = await seal({ what, period: what === 'ads' || what === 'slads' || what === 'funnel' ? period : undefined, days: what === 'pay' || what === 'paydiag' || what === 'cardsales' || what === 'activity' || what === 'landings' || what === 'books' || what === 'wasent' || what === 'bonus' ? days : undefined, job: what === 'once' ? job : undefined, answer });
     await store.writeJSON(name, sealed, { quiet: true }).catch(() => {});
     res.status(200).json(sealed);
