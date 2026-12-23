@@ -516,11 +516,13 @@ async function createOrder({ kind, ref, input, host, track }) {
   // canDeposit: a cart above 990 lei paid whole; refused, her page offers the 990 lei deposit (api/_lib/shop.js, George 29.11)
   if (pv.name === 'requests') return { ok: true, provider: 'requests', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: pv.sandbox, ...(splitOf(o) ? { parts: splitParts(amount).map((x) => x.amount) } : {}), ...(q.canDeposit ? { canDeposit: true } : {}) };
   const { session, walletsOn, settle, settleOk, notify } = await emb;
+  // PaymentMethod 1: card only (myPOS, 23.12): no Click to Pay email and phone, no Mastercard script, so the card form loads
+  // at once; Apple Pay and Google Pay are not touched by it
   return {
     ok: true, provider: 'embedded', orderId: id, key: o.key, amount, full: o.full, bonusPct: o.bonusPct, bonus: o.bonus, bonusText: o.bonusText, title: o.title, sandbox: !!c.sandbox,
     sessionToken: session.token, wallets: walletsOn && !!session.token,
     params: { sid: c.sid, ipcLanguage: 'ro', walletNumber: c.walletNumber, amount, currency: 'RON', orderID: id, urlNotify: notify,
-      keyIndex: Number(c.keyIndex) || 1, cartItems: [{ article: o.title, quantity: 1, price: amount, currency: 'RON' }], ...(settleOk ? { AccountSettlement: settle } : {}) },
+      keyIndex: Number(c.keyIndex) || 1, PaymentMethod: 1, cartItems: [{ article: o.title, quantity: 1, price: amount, currency: 'RON' }], ...(settleOk ? { AccountSettlement: settle } : {}) },
   };
 }
 // what the online store's card form and wallets need from myPOS for a new order, asked together (createOrder):
