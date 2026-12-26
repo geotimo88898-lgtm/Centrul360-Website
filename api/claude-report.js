@@ -428,7 +428,7 @@ async function creative(adId) {
   const rank = rk.ok ? ((rk.j.data || [])[0] || {}) : { error: (rk.j && rk.j.error && rk.j.error.message) || 'meta' };
   return { ok: true, rank, dof: cr.degrees_of_freedom_spec || null, multiAds: cr.contextual_multi_ads || null, titles: ((cr.asset_feed_spec || {}).titles || []).map((x) => x.text),
     go: { cta: vcta.type || (afs.call_to_action_types || [])[0] || '', link: (vcta.value || {}).link || ((afs.link_urls || [])[0] || {}).website_url || '', tags: cr.url_tags || '', descriptions: (afs.descriptions || []).map((x) => x.text).concat(vd.link_description ? [vd.link_description] : []), ig: oss.instagram_user_id || '' }, name: r.j.name, campaign: camp, title: cr.title || vd.title || '', body: cr.body || vd.message || ld.message || '', image: cr.image_url || '', thumb: cr.thumbnail_url || vd.image_url || '', videos, cards,
-    cta: ((ld.call_to_action || {}).type) || '', form: (((ld.call_to_action || {}).value) || {}).lead_gen_form_id || '',
+    cta: ((ld.call_to_action || {}).type) || '', form: (((ld.call_to_action || {}).value) || {}).lead_gen_form_id || (vcta.value || {}).lead_gen_form_id || '',
     // where the ad stands (6.12): Meta's status and review, the ad set's budget and audience, today's numbers
     status: r.j.effective_status || '', review: r.j.ad_review_feedback || null, issues: r.j.issues_info || null, campaignStatus: (r.j.campaign || {}).effective_status || '',
     adset: r.j.adset ? { status: r.j.adset.effective_status || '', daily: r.j.adset.daily_budget || '', geo: (r.j.adset.targeting || {}).geo_locations || null } : null,
@@ -470,10 +470,10 @@ async function form(formId) {
   const { conn, problem } = await AM.connection();
   if (problem) return { ok: false, reason: problem };
   const tok = conn.pageAccessToken || conn.userToken;
-  const r = await A.call('GET', '/' + formId, tok, { fields: 'id,name,status,created_time,leads_count,expired_leads_count,is_optimized_for_quality,block_display_for_non_targeted_viewer,privacy_policy_url,follow_up_action_url,questions{key,type,label,options},page{id,name},context_card,thank_you_page,question_page_custom_headline' });
+  const r = await A.call('GET', '/' + formId, tok, { fields: 'id,name,status,created_time,is_optimized_for_quality,block_display_for_non_targeted_viewer,privacy_policy_url,follow_up_action_url,questions{key,type,label,options},page{id,name},context_card,thank_you_page,question_page_custom_headline' });
   if (!r.ok) return { ok: false, error: (r.j && r.j.error && r.j.error.message) || 'meta' };
   const j = r.j || {};
-  return { ok: true, id: j.id, name: j.name || '', status: j.status || '', locale: j.locale || '', created: j.created_time || '', leads: Number(j.leads_count) || 0, expired: Number(j.expired_leads_count) || 0,
+  return { ok: true, id: j.id, name: j.name || '', status: j.status || '', locale: j.locale || '', created: j.created_time || '', 
     quality: !!j.is_optimized_for_quality, onlyTargeted: !!j.block_display_for_non_targeted_viewer, privacy: j.privacy_policy_url || '', followUp: j.follow_up_action_url || '',
     page: (j.page && j.page.name) || '', questions: ((j.questions && j.questions.data) || j.questions || []).map((q) => ({ type: q.type, label: q.label || '', key: q.key || '', options: (q.options || []).map((o) => o.value) })),
     intro: j.context_card ? { title: j.context_card.title || '', content: j.context_card.content || [] } : null, headline: j.question_page_custom_headline || '',
