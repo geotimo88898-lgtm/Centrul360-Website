@@ -2970,6 +2970,17 @@ const PLACES_1712 = { id: 'meta-places-2026-12-17', act: 'act_4502494523405059',
   { campaignId: '120252311276160103', ofCampaign: true, name: 'C360 · TM · HIFU Ochi 145 · formular · injecții', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
 ] };
 // 18.12 prânz: recepția din Arad, prin George: „mult prea multe leaduri la Arad”; oprită campania pornită azi-noapte acolo
+// 27.12, 02:45, George: „bagă încă un ad la abdomen pe 50 lei pe zi, care crezi tu că va merge, dar altul decât cel aprins”:
+// burtica polaroid (aceeași ofertă HIFU abdomen 397, altă poză și alt text; 15 lei pe lead în decembrie); cea de Crăciun spune
+// „înainte de Crăciun”, deci nu mai merge
+const TM_BURTICA_ON_2712 = { id: 'meta-tm-burtica-on-2026-12-27', act: 'act_4502494523405059', why: 'George 27.12: încă o reclamă la abdomen', actions: [
+  { campaignId: '120252390389960103', name: 'C360 · TM · burtică · polaroid · 9.12', status: 'ACTIVE', why: 'altă poză și alt text decât cea aprinsă, leaduri ieftine' },
+] };
+const TM_BURTICA_BUDGET_2712 = { id: 'meta-tm-burtica-budget-2026-12-27', act: 'act_4502494523405059', why: 'bugetul ei', actions: [
+  { campaignId: '120252390389960103', name: 'C360 · TM · burtică · polaroid · 9.12', daily: 50, why: '50 lei pe zi, cererea lui George' },
+] };
+const TM_BURTICA_KICK_2712 = { id: 'meta-tm-burtica-kick-2026-12-27', why: 'pornirea și bugetul pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 // 27.12, 02:40, George (de la Teo): „nu HIFU ochi, stinge, că n-avem cartuș; doar gușă și abdomen”
 const TM_OCHI_OFF_2712 = { id: 'meta-tm-ochi-off-2026-12-27', act: 'act_4502494523405059', why: 'George 27.12: fără HIFU ochi, nu e cartuș', actions: [
   { campaignId: '120252311276160103', name: 'C360 · TM · HIFU Ochi 145 · formular · injecții', status: 'PAUSED', why: 'nu e cartuș pentru ochi' },
@@ -3102,6 +3113,9 @@ const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o 
   pauseAfter: [],
 } };
 const JOBS = [
+  TM_BURTICA_ON_2712,
+  TM_BURTICA_BUDGET_2712,
+  TM_BURTICA_KICK_2712,
   TM_OCHI_OFF_2712,
   TM_OCHI_OFF_KICK_2712,
   TM_PAY_ON_2712,
