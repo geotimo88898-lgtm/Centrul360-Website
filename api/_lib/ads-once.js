@@ -2970,6 +2970,12 @@ const PLACES_1712 = { id: 'meta-places-2026-12-17', act: 'act_4502494523405059',
   { campaignId: '120252311276160103', ofCampaign: true, name: 'C360 · TM · HIFU Ochi 145 · formular · injecții', targeting: { publisher_platforms: ['facebook', 'instagram'], facebook_positions: ['feed', 'story', 'facebook_reels'], instagram_positions: ['stream', 'story', 'reels'] }, why: 'Stories și Reels' },
 ] };
 // 18.12 prânz: recepția din Arad, prin George: „mult prea multe leaduri la Arad”; oprită campania pornită azi-noapte acolo
+// 27.12, 02:40, George (de la Teo): „nu HIFU ochi, stinge, că n-avem cartuș; doar gușă și abdomen”
+const TM_OCHI_OFF_2712 = { id: 'meta-tm-ochi-off-2026-12-27', act: 'act_4502494523405059', why: 'George 27.12: fără HIFU ochi, nu e cartuș', actions: [
+  { campaignId: '120252311276160103', name: 'C360 · TM · HIFU Ochi 145 · formular · injecții', status: 'PAUSED', why: 'nu e cartuș pentru ochi' },
+] };
+const TM_OCHI_OFF_KICK_2712 = { id: 'meta-tm-ochi-off-kick-2026-12-27', why: 'oprirea pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 // 27.12 noaptea, George: a plătit contul; „avem nevoie de leaduri pentru mâine ca să umplem 28-29 … avem nevoie de cliente care
 // să plătească” (peste ședințele din pachete); „nu vreau Restart, bad upsell potential”; „da, pornește-le pe toate 3”.
 const TM_PAY_ON_2712 = { id: 'meta-tm-pay-on-2026-12-27', act: 'act_4502494523405059', why: 'George 27.12: cliente care plătesc pentru 28-29 la Timișoara', actions: [
@@ -3096,6 +3102,8 @@ const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o 
   pauseAfter: [],
 } };
 const JOBS = [
+  TM_OCHI_OFF_2712,
+  TM_OCHI_OFF_KICK_2712,
   TM_PAY_ON_2712,
   TM_PAY_BUDGET_2712,
   TM_PAY_KICK_2712,
