@@ -8,6 +8,8 @@
   'use strict';
   const K = window.K;
   const { esc, icon } = K;
+  // „din 34 (13 din 2026), 2 folosite anul acesta”: the year's days plus what she brings from last year (api/portal-attendance.js)
+  const leaveSub = (b) => { const c = Number(b.carry) || 0, y = Number(b.year) - 1; return 'din ' + (Number(b.annualLeaveDays) + c) + (c > 0 ? ' (' + c + ' din ' + y + ')' : c < 0 ? ' (' + -c + (c === -1 ? ' luată' : ' luate') + ' în plus în ' + y + ')' : '') + ', ' + b.daysUsed + ' folosite anul acesta'; };
   const cat = (k) => (K.cats && (K.cats[k] || K.cats[K.catKey(k)])) || k || '';
   const ROLES = [['receptie', 'Recepție'], ['cosmetician', 'Cosmeticiană'], ['manager', 'Manager'], ['admin', 'Admin']];
   const LOCS = [['Timișoara', 'Timișoara'], ['Arad', 'Arad']];
@@ -496,7 +498,7 @@
             const [b, t] = await Promise.all([K.api('/api/portal-attendance', { action: 'balance', employeeId: e.id }), K.api('/api/portal-attendance', { action: 'timebank', employeeId: e.id })]);
             const hm = (m) => { const a = Math.abs(Math.round(m || 0)); const h = Math.floor(a / 60), r = a % 60; return a ? (h ? h + 'h' + (r ? ' ' + K.pad(r) : '') : r + ' min') : '0'; };
             box.innerHTML = '<div class="k-grid c3">' +
-              '<div class="k-stat"><div class="k-stat-top">' + icon('calendar') + 'Zile de concediu rămase</div><div class="k-stat-value">' + b.daysLeft + '</div><div class="k-stat-sub">din ' + b.annualLeaveDays + ', ' + b.daysUsed + ' folosite anul acesta</div></div>' +
+              '<div class="k-stat"><div class="k-stat-top">' + icon('calendar') + 'Zile de concediu rămase</div><div class="k-stat-value">' + b.daysLeft + '</div><div class="k-stat-sub">' + leaveSub(b) + '</div></div>' +
               '<div class="k-stat' + (t.debt ? ' is-warn' : '') + '"><div class="k-stat-top">' + icon('refresh') + 'De recuperat</div><div class="k-stat-value">' + hm(t.debt) + '</div></div>' +
               '<div class="k-stat' + (t.bank ? ' is-good' : '') + '"><div class="k-stat-top">' + icon('trend') + 'Ore suplimentare</div><div class="k-stat-value">' + hm(t.bank) + '</div><div class="k-stat-sub">' + K.lei(t.bankLei) + ' de plătit cu salariul</div></div></div>';
           } catch (err) { box.innerHTML = '<span class="k-muted">Nu am putut calcula.</span>'; }

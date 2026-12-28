@@ -377,6 +377,40 @@ module.exports = async (req, res) => {
       week: sched ? [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = next(i); const w = TS.workingAt(sched, e.id, d, null, {}); return w ? d.slice(5) + ' ' + w.from + '-' + w.to : null; }).filter(Boolean) : [] })) });
     return;
   }
+  // ?leave=1: each one's leave as the admin keeps it, read only: first name, role, clinic, days per year, the days she
+  // brings from last year (leaveCarry, api/portal-attendance.js computeBalance) and her leave requests since 2026, dates
+  // and days only. POST ?leave=1 { year: 'YYYY', carry: { <employeeId>: days }, annual: { <employeeId>: days } }: the days
+  // she brings into that year (negative when she took more than she had) and her days per year, as the owner corrected
+  // them (28.12: „bagă astea corectate în sistem”); the numbers travel in the request, never in this code.
+  if (req.query && req.query.leave) {
+    const emps = await readJSON('data/employees.json', []);
+    if (req.method === 'POST') {
+      let b = req.body || {}; if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+      const year = String(b.year || '');
+      if (!/^20\d\d$/.test(year)) { res.status(400).json({ error: 'invalid_year' }); return; }
+      const num = (v, lo, hi) => { const n = Number(v); return v !== '' && v !== null && Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 100) / 100 : null; };
+      const set = [];
+      for (const [kind, map, lo, hi] of [['carry', b.carry, -60, 60], ['annual', b.annual, 0, 60]]) {
+        for (const [id, v] of Object.entries(map && typeof map === 'object' ? map : {})) {
+          const e = emps.find((x) => x && x.id === id && x.id !== 'admin' && x.role !== 'admin'), n = num(v, lo, hi);
+          if (!e || n == null) { res.status(400).json({ error: 'invalid', kind, id }); return; }
+          if (kind === 'carry') e.leaveCarry = Object.assign({}, e.leaveCarry && typeof e.leaveCarry === 'object' ? e.leaveCarry : {}, { [year]: n });
+          else e.annualLeaveDays = n;
+          set.push({ kind, id, days: n });
+        }
+      }
+      if (set.length) await require('./_lib/store').writeJSON('data/employees.json', emps);
+      res.status(200).json({ ok: true, year, set });
+      return;
+    }
+    const reqs = await readJSON('data/leave-requests.json', []);
+    res.status(200).json({ ok: true, team: emps.filter((e) => e && e.id && e.id !== 'admin' && e.role !== 'admin').map((e) => ({
+      id: e.id, first: String(e.name || '').trim().split(/\s+/)[0], role: e.role || '', location: e.location || '', active: e.active !== false,
+      annualLeaveDays: e.annualLeaveDays != null ? e.annualLeaveDays : null, leaveCarry: e.leaveCarry && typeof e.leaveCarry === 'object' ? e.leaveCarry : {},
+      leave: (Array.isArray(reqs) ? reqs : []).filter((r) => r && r.employeeId === e.id && String(r.endDate || r.startDate || '') >= '2026-01-01')
+        .map((r) => ({ type: r.type, startDate: r.startDate, endDate: r.endDate, workDays: r.workDays, status: r.status })) })) });
+    return;
+  }
   if (req.query && req.query.commission) {
     const CM = require('./_lib/commission');
     const month = /^\d{4}-\d{2}$/.test(String(req.query.month || '')) ? req.query.month : new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(new Date()).slice(0, 7);
