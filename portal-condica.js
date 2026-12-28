@@ -13,6 +13,8 @@
   'use strict';
   const K = window.K;
   const { esc, icon } = K;
+  // „din 34 (13 din 2026), 2 folosite anul acesta”: the year's days plus what she brings from last year (api/portal-attendance.js)
+  const leaveSub = (b) => { const c = Number(b.carry) || 0, y = Number(b.year) - 1; return 'din ' + (Number(b.annualLeaveDays) + c) + (c > 0 ? ' (' + c + ' din ' + y + ')' : c < 0 ? ' (' + -c + (c === -1 ? ' luată' : ' luate') + ' în plus în ' + y + ')' : '') + ', ' + b.daysUsed + ' folosite anul acesta'; };
 
   const TYPE_LABELS = { odihna: 'Concediu de odihnă', fara_plata: 'Concediu fără plată', medical: 'Concediu medical', alta: 'Alt tip de concediu', suplimentare: 'Ore libere din orele suplimentare' };
   const STATUS_LABEL = { pending: 'În așteptare', approved: 'Aprobată', rejected: 'Respinsă' };
@@ -106,7 +108,7 @@
           '<div class="k-stat-value">' + hoursText(t.debt) + '</div><div class="k-stat-sub">' + (t.debt ? 'Orele în plus de la program se scad de aici.' : 'Nimic de recuperat.') + '</div></div>' +
         '<div class="k-stat' + (t.bank ? ' is-good' : '') + '"><div class="k-stat-top">' + icon('trend') + 'Ore suplimentare</div><div class="k-stat-value">' + hoursText(t.bank) + '</div><div class="k-stat-sub">' + (t.bank ? K.lei(t.bankLei) + ', se plătesc cu salariul (' + t.rate + ' lei/oră)' : t.rate + ' lei/oră, cu salariul') + '</div></div>' +
         '<div class="k-stat' + (t.pendingCount ? ' is-info' : '') + '"><div class="k-stat-top">' + icon('clock') + 'La aprobare</div><div class="k-stat-value">' + (t.pendingCount ? fmt(t.pendingMinutes, true) : '0') + '</div><div class="k-stat-sub">' + (t.pendingCount ? K.plural(t.pendingCount, 'zi', 'zile') + ' peste / sub program' : 'nimic în așteptare') + '</div></div>' +
-        '<div class="k-stat"><div class="k-stat-top">' + icon('calendar') + 'Zile de concediu</div><div class="k-stat-value">' + b.daysLeft + '</div><div class="k-stat-sub">din ' + b.annualLeaveDays + ', ' + b.daysUsed + ' folosite anul acesta</div></div>' +
+        '<div class="k-stat"><div class="k-stat-top">' + icon('calendar') + 'Zile de concediu</div><div class="k-stat-value">' + b.daysLeft + '</div><div class="k-stat-sub">' + leaveSub(b) + '</div></div>' +
       '</div>' +
       (plans.length || waitingPlans.length ? '<div class="cd-plans">' + plans.concat(waitingPlans).map((p) =>
         '<div class="cd-plan"><span class="k-tag is-' + STATUS_TONE[p.status] + '">' + (p.status === 'approved' ? 'Plan de recuperare' : 'Plan la aprobare') + '</span>' +

@@ -71,7 +71,10 @@ async function computeBalance(employeeId, entries) {
   const annualLeaveDays = Number.isFinite(Number(emp.annualLeaveDays)) ? Number(emp.annualLeaveDays) : DEFAULT_ANNUAL_LEAVE_DAYS;
   const contractedHoursPerDay = Number.isFinite(Number(emp.contractedHoursPerDay)) && emp.contractedHoursPerDay > 0 ? Number(emp.contractedHoursPerDay) : DEFAULT_CONTRACTED_HOURS;
 
-  const year = String(new Date().getFullYear());
+  const year = serverToday().slice(0, 4);
+  // the days she brings from last year (leaveCarry { 'YYYY': n }, set per year: negative when she took more than she had;
+  // the owner, 28.12: „bagă astea corectate în sistem”), counted on top of the year's days
+  const carry = Number(((emp.leaveCarry && typeof emp.leaveCarry === 'object') ? emp.leaveCarry : {})[year]) || 0;
   const leaveRequests = await readJSON('data/leave-requests.json', []);
   const daysUsed = leaveRequests
     .filter((r) => r.employeeId === employeeId && r.type === 'odihna' && r.status === 'approved' && String(r.startDate || '').slice(0, 4) === year)
@@ -85,7 +88,7 @@ async function computeBalance(employeeId, entries) {
     .forEach((e) => { const h = hoursOf(e.checkIn, e.checkOut); if (h != null) hoursDelta += h - contractedHoursPerDay; });
 
   return {
-    annualLeaveDays, daysUsed, daysLeft: Math.round((annualLeaveDays - daysUsed) * 100) / 100,
+    annualLeaveDays, carry, year, daysUsed, daysLeft: Math.round((annualLeaveDays + carry - daysUsed) * 100) / 100,
     contractedHoursPerDay, hoursDelta: Math.round(hoursDelta * 100) / 100, hoursPeriod: 'anul curent',
   };
 }
