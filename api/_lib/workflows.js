@@ -846,6 +846,17 @@ async function chatTemplates(phone) {
   } catch (e) { /* unsure: the locks decide, as before */ }
   return out;
 }
+// a message of this booking (its day and hour, one of these templates) is in her chat: it went
+async function apptInChat(phone, a, tplIds) {
+  try {
+    const { normalizePhone } = require('./clients');
+    const p = normalizePhone(phone) || String(phone || '');
+    if (!p) return true;
+    const c = ((await readJSON('data/whatsapp-conversations.json', [])) || []).find((x) => x.phone === p);
+    const key = apptKey(a);
+    return ((c && c.messages) || []).some((m) => m.direction === 'out' && m.appt === a.id && (!m.akey || m.akey === key) && tplIds.includes(m.templateId));
+  } catch (e) { return true; } // unsure: the lock decides, as before
+}
 // a line on the lead says this welcome went (or why not)
 async function welcomeNoted(leadId, label) {
   try {
@@ -1013,7 +1024,23 @@ async function runOne(run, wf, settings, counters) {
       const once = ctx.appointment ? 'appt|' + ctx.appointment.id + '|' + apptKey(ctx.appointment) + '|' + s.templateId : 'run|' + run.id + '|' + s.id;
       const from = s.from === 'auto' || !s.from ? cityOf(ctx) : s.from;
       const tid = siteSwap(settings._wa || {}, s.templateId, ctx, from);
-      const r = await sendOnce(once, () => sendTemplate(settings._wa || {}, tid, from, person.phone, v, ctx.appointment ? { appt: ctx.appointment.id, akey: apptKey(ctx.appointment) } : {}));
+      const sendIt = () => sendTemplate(settings._wa || {}, tid, from, person.phone, v, ctx.appointment ? { appt: ctx.appointment.id, akey: apptKey(ctx.appointment) } : {});
+      let r = await sendOnce(once, sendIt);
+      // 28.12 (the desk: „nu se trimit programările”, „prima dată îmi apare că nu s-a putut salva programarea”): a booking
+      // saved by a request that was cut right after this lock (the first save said it failed, the second found the booking
+      // made) left the lock with nothing sent; 10 minutes later the run went on, found the lock and skipped the message.
+      // The welcome's rule of 3.12: a lock 5 minutes to 2 days old and no message of this booking in her chat is dropped
+      // and the message goes now
+      if (r.dup && ctx.appointment && !(await apptInChat(person.phone, ctx.appointment, [s.templateId, tid]))) {
+        const path = 'locks/wa/' + markKey(once) + '.txt';
+        const raw = await readBinary(path).catch(() => null);
+        const at = raw ? Date.parse(String(raw).split(' ').pop()) : 0;
+        if (at && Date.now() - at > WELCOME_STUCK_MS && Date.now() - at < 2 * 864e5) {
+          await removeBinary(path).catch(() => {});
+          r = await sendOnce(once, sendIt);
+          if (r.sent) log('Mesajul rămăsese blocat de o salvare întreruptă: trimis acum');
+        }
+      }
       if (r.dup) { log('Mesajul „' + (((settings._wa || {}).tpls || []).find((t) => t.id === s.templateId) || {}).label + '” plecase deja, nu se trimite a doua oară'); continue; }
       if (r.sent) { delete run.retryUntil; c.sent++; sentHere = true; log('WhatsApp de pe ' + r.city + ': „' + r.label + '”'); continue; }
       // Meta is still reviewing the template (just made): the same message again in 10 minutes, for at most 45

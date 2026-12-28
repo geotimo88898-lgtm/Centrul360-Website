@@ -218,6 +218,15 @@ async function createBlockingAppointment({ date, location, cosmeticianId, cosmet
   return entry;
 }
 
+// work after the answer, kept alive by the Worker (its request context's waitUntil); null where there is none
+function afterAnswer() {
+  try {
+    const c = globalThis[Symbol.for('@vercel/request-context')];
+    const ctx = c && typeof c.get === 'function' ? c.get() : null;
+    return ctx && typeof ctx.waitUntil === 'function' ? (p) => ctx.waitUntil(p) : null;
+  } catch (e) { return null; }
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'method_not_allowed' });
@@ -444,25 +453,36 @@ module.exports = async (req, res) => {
       appointments.push(entry);
       await writeJSON('data/appointments.json', appointments);
       await breakSave(brk, entry, session);
-      if (entry.date === roDay()) await T.tellLost({ readJSON, writeJSON }, snap, appointments);
-      // a booking for today or tomorrow: her phone hears it
-      if (entry.cosmeticianId !== session.employeeId) await TC.tellHer({ readJSON, writeJSON }, entry.cosmeticianId, 'new', entry);
 
-      // Automations (Admin → Automatizări): confirmation, reminders … Never throws.
-      await workflows.emit('appointment_created', { appointment: entry });
-      // reception's booking bonus may have moved: the new line goes to her phone
-      await bonusPush({ readJSON, writeJSON }, session.employeeId);
-      // the owner hears about every booking someone else makes (in the bell and on her phone)
-      if (!N.isOwner(session)) {
-        try {
-          await N.notifyMany({ readJSON, writeJSON }, await N.adminIds({ readJSON }), {
-            kind: 'booking', tone: 'good', go: 'programari', tag: 'appt-' + entry.id,
-            title: 'PROGRAMARE 📅' + (entry.treatment ? ' - ' + require('./_lib/offers').shortName(await require('./_lib/offers').loadOffers(readJSON), entry.treatment) : ''), // "Lipo 640"
-            text: entry.clientName,
-          });
-        } catch (e) { /* a notification never blocks a booking */ }
+      // 28.12 (the desk: „prima dată îmi apare că nu s-a putut salva programarea”): the booking is saved, so the answer goes
+      // now; the messages and the phones' news after it (they read the big chat files, and a request cut there said
+      // „nu s-a putut salva” about a booking already made, its confirmation left behind)
+      const after = async () => {
+        if (entry.date === roDay()) await T.tellLost({ readJSON, writeJSON }, snap, appointments);
+        // a booking for today or tomorrow: her phone hears it
+        if (entry.cosmeticianId !== session.employeeId) await TC.tellHer({ readJSON, writeJSON }, entry.cosmeticianId, 'new', entry);
+        // Automations (Admin → Automatizări): confirmation, reminders … Never throws.
+        await workflows.emit('appointment_created', { appointment: entry });
+        // reception's booking bonus may have moved: the new line goes to her phone
+        await bonusPush({ readJSON, writeJSON }, session.employeeId);
+        // the owner hears about every booking someone else makes (in the bell and on her phone)
+        if (!N.isOwner(session)) {
+          try {
+            await N.notifyMany({ readJSON, writeJSON }, await N.adminIds({ readJSON }), {
+              kind: 'booking', tone: 'good', go: 'programari', tag: 'appt-' + entry.id,
+              title: 'PROGRAMARE 📅' + (entry.treatment ? ' - ' + require('./_lib/offers').shortName(await require('./_lib/offers').loadOffers(readJSON), entry.treatment) : ''), // "Lipo 640"
+              text: entry.clientName,
+            });
+          } catch (e) { /* a notification never blocks a booking */ }
+        }
+      };
+      const wu = afterAnswer();
+      if (wu) {
+        res.status(200).json({ ok: true, appointment: entry });
+        wu(after().catch((e) => console.error('appointments create, after the answer:', e && e.message)));
+        return;
       }
-
+      await after();
       res.status(200).json({ ok: true, appointment: entry });
       return;
     }
