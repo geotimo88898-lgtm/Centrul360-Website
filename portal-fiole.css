@@ -1,0 +1,16 @@
+/* Caietul de fiole (portal-fiole.js) */
+.fi .fi-rule { margin: 0 0 .8rem; font-size: .86rem; line-height: 1.45; }
+.fi .fi-other { margin-top: .8rem; max-width: 360px; }
+.fi .fi-other input { height: 38px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--fg); padding: 0 .7rem; font: inherit; }
+.fi .fi-addfoot { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; justify-content: flex-end; margin-top: .9rem; }
+.fi .fi-addfoot small { margin-right: auto; }
+.fi .fi-warn { color: var(--bad, #c0392b); font-weight: 600; }
+.fi .k-card + .k-card { margin-top: 1rem; }
+.fi .fi-acts { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+.fi .fi-item.is-old { background: rgba(192, 57, 43, .06); border-radius: 10px; }
+.fi .fi-day + .fi-day { margin-top: .9rem; }
+.fi .fi-dayh { font-size: .78rem; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: .3rem; }
+@media (max-width: 640px) { .fi .fi-item { flex-wrap: wrap; } .fi .fi-acts { width: 100%; justify-content: flex-start; } }
+.fi .k-row-sub, .fi .k-row-title { white-space: normal; overflow: visible; text-overflow: clip; }
+.fi .k-row-sub b { white-space: nowrap; }
+.fi .fi-item .k-row-main { min-width: 0; flex: 1 1 220px; }
