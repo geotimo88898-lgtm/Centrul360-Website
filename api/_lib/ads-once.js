@@ -3112,7 +3112,15 @@ const COPY2_1512 = { id: 'leads-copy2-2026-12-15', why: 'George 15.12: încă o 
   ],
   pauseAfter: [],
 } };
+// 28.12, regula de oprire: leadul prea scump azi la gușă (Timișoara); se repornește a doua zi dimineața, dacă rămâne câștigătoare
+const TM_GUSA_OFF_2812 = { id: 'meta-tm-gusa-off-2026-12-28', act: 'act_4502494523405059', why: 'regula de oprire: lead prea scump azi', actions: [
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', status: 'PAUSED', why: 'lead prea scump azi' },
+] };
+const TM_GUSA_OFF_KICK_2812 = { id: 'meta-tm-gusa-off-kick-2026-12-28', why: 'oprirea pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const JOBS = [
+  TM_GUSA_OFF_2812,
+  TM_GUSA_OFF_KICK_2812,
   TM_BURTICA_ON_2712,
   TM_BURTICA_BUDGET_2712,
   TM_BURTICA_KICK_2712,
