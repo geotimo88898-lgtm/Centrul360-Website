@@ -316,7 +316,7 @@ const QUIZ = {
 const P = (id, name, group, price, city, minutes) => ({ id, name, group, price, city: city || 'both', minutes: minutes || 0 });
 const PRICES = [
   P('restart', 'Tratament facial Restart', 'fata', 300, 'both', 50),
-  P('hidratare', 'Hidratare profundă', 'fata', 350, 'both', 60),
+  P('hidratare', 'Hidratare profundă', 'fata', 350, 'both', 45),
   P('antirid', 'Tratament intensiv antirid', 'fata', 370, 'both', 60),
   P('redness', 'Redness Relief Protocol', 'fata', 300, 'both', 50),
   P('sebum', 'Sebum Off Protocol', 'fata', 420, 'both', 110),
@@ -413,9 +413,9 @@ const SCHEMES = [
     steps: ['Demachiere.', 'Tonifiere.', 'Curățare cu ultrasunete.', 'Gomaj.', 'Secvență de radiofrecvență.', 'Masaj.', 'Mască personalizată, aleasă după evaluare.', 'Cremă de final.'],
     say: ['Curățăm în profunzime, exfoliem blând și hidratăm. Tenul arată odihnit și luminos chiar de la prima ședință.', 'Acum vine o spatulă care vibrează și scoate impuritățile din pori. Nu se stoarce nimic, majoritatea spun că gâdilă un pic.', 'Radiofrecvența încălzește plăcut straturile mai adânci. Se simte ca o căldură care se plimbă pe față.'],
     after: AFTER_FACE, sessions: '1, apoi întreținere', interval: 'la 2-4 săptămâni, apoi o dată pe lună', result: 'Din prima ședință: ten luminos și odihnit. Ca să rămână așa, revine o dată pe lună.', combos: ['hidratare', 'antirid'] }),
-  S({ id: 'hidratare', name: 'Hidratare profundă', group: 'fata', minutes: 60, prices: ['hidratare'],
-    what: 'Reface nivelul de apă al pielii și întărește bariera ei.', forWho: ['Ten uscat, deshidratat sau tras.', 'Înainte de un eveniment, pentru un ten luminos.'],
-    contra: C_GENERAL.concat(C_FACE), steps: ['Demachiere și curățare.', 'Exfoliere blândă.', 'Ser și mască hidratantă.', 'Masaj.', 'Cremă și SPF.'],
+  S({ id: 'hidratare', name: 'Hidratare profundă', group: 'fata', minutes: 45, prices: ['hidratare'],
+    what: 'Curățare, radiofrecvență, masaj și mască hidratantă: reface nivelul de apă al pielii și întărește bariera ei. 40-45 de minute.', forWho: ['Ten uscat, deshidratat sau tras.', 'Înainte de un eveniment, pentru un ten luminos.'],
+    contra: C_GENERAL.concat(C_FACE), steps: ['Demachiere cu lapte demachiant.', 'Exfoliere: gomaj cu cremă AHA cu mango și orez.', 'Tonifiere cu loțiune tonică hidratantă. Pașii 1-3 durează 4 minute; dacă e machiată, curățare dublă, 7 minute.', 'Radiofrecvență: 6-8 minute pe față și 3-4 minute pe decolteu (10-15 minute în total).', 'Masaj facial, 5 minute.', 'Mască hidratantă, 10-15 minute. Cât stă cu masca: masaj pe gât și decolteu, 5 minute.', 'Ser hidratant.', 'Cremă de zi hidratantă. Pașii 7-8 durează 3 minute.', 'După ce pleacă: curățarea și pregătirea cabinetului pentru următoarea clientă, 3 minute.'],
     say: ['Pielea ta primește înapoi apa pe care a pierdut-o. Se simte mai catifelată chiar de azi.'], after: AFTER_FACE, sessions: '4', interval: 'o dată pe săptămână, apoi lunar', result: 'Pielea e catifelată din prima ședință. După cele 4 ședințe rămâne hidratată mai mult timp.', combos: ['restart', 'mn-pdrn'] }),
   S({ id: 'antirid', name: 'Tratament intensiv antirid', group: 'fata', minutes: 60, prices: ['antirid'],
     what: 'Diminuează ridurile și liniile fine și ajută pielea să se regenereze.', forWho: ['Riduri fine și piele care și-a pierdut din fermitate.'],
