@@ -457,7 +457,7 @@
   function targetHtml(date, locs) {
     const rows = locs.filter((l) => worksAt(date, l)).map((l) => {
       const v = dayMoney(date, l), T = targetOf(l), ok = v >= T;
-      const compact = S.view === 'week' && (phone() || locs.length > 1);
+      const compact = S.view === 'week' && (phone() || locs.length > 1 || window.innerWidth < 1100); // a tablet's week: the columns are too narrow for „… din 2.500 lei”
       return '<small class="cal-tgt ' + (ok ? 'is-ok' : 'is-low') + '" title="' + esc((locs.length > 1 ? l + ': ' : '') + K.lei(v) + ' din ' + K.lei(T) + ' de încasat la programări (fără gri, fără upsell)') + '">' +
         (locs.length > 1 ? '<i>' + (l === 'Arad' ? 'AR' : 'TM') + '</i>' : '') + (compact ? kShort(v) : K.lei(v) + ' <span>din ' + K.lei(T) + '</span>') + '</small>';
     });

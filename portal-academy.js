@@ -748,6 +748,7 @@
         // the steps first, then for whom and for whom not (the owner, 8.11)
         part('Pașii', (s.steps || []).length ? '<ol class="tr-pd-steps">' + s.steps.map((x, k) => '<li style="--k:' + k + '"><i>' + (k + 1) + '</i><span>' + esc(x) + '</span></li>').join('') + '</ol>' : missing('Pașii nu sunt scriși.')) +
         part('Pentru cine e', list(s.forWho)) +
+        (s.result ? part('Când se vede rezultatul', '<p>' + esc(s.result) + '</p>') : '') +
         part('Nu faci tratamentul dacă', list(s.contra), 'is-bad') +
         part('Setările aparatului', list(s.settings) || missing('De completat de specialistă.')) +
         part('Ce îi spui clientei', (s.say || []).map((x) => '<blockquote>' + esc(x) + '</blockquote>').join('')) +
@@ -778,6 +779,7 @@
         sec('Ce îi spui clientei', says(s.say)) +
         sec('După tratament', ul(s.after)) +
         sec('Ședințe și interval', (s.sessions || s.interval) ? '<p>' + [s.sessions ? esc(s.sessions) + ' ședințe' : '', s.interval ? esc(s.interval) : ''].filter(Boolean).join(' · ') + '</p>' : missing('De completat.')) +
+        (s.result ? sec('Când se vede rezultatul', '<p>' + esc(s.result) + '</p>') : '') +
         (s.pack ? sec('Pachet', '<p>' + esc(s.pack) + '</p>') : '') +
         sec('Se combină cu', combos.length ? '<div class="tr-chips">' + combos.map((x) => '<button type="button" class="k-chip" data-goto-scheme="' + esc(x.id) + '">' + esc(x.name) + '</button>').join('') + '</div>' : '') +
         sec('Prețuri de listă', prices.length ? '<ul>' + prices.map((x) => '<li>' + esc(x.name) + ': <b>' + lei(x.price) + '</b> / ședință</li>').join('') + '</ul>' : '') +
@@ -825,7 +827,7 @@
       body: '<div class="ac-read tr-scheme">' + (x.what ? '<p class="ac-sum">' + esc(x.what) + '</p>' : '') +
         sec('Pentru cine', ul(x.forWho)) + sec('Ce câștigă', ul(x.benefits)) + sec('Cum o spui la telefon', says(phone)) +
         sec('Se combină cu', combos.length ? '<div class="tr-chips">' + combos.map((c) => '<button type="button" class="k-chip" data-goto-sum="' + esc(c.id) + '">' + esc(c.name) + '</button>').join('') + '</div>' : '') +
-        sec('Bine de știut', '<ul>' + [x.minutes ? 'Durează ' + x.minutes + ' de minute.' : '', x.sessions ? 'De obicei ' + x.sessions + ' ședințe' + (x.interval ? ', ' + x.interval : '') + '.' : '', x.pack ? 'Pachet: ' + x.pack + '.' : '', x.city !== 'both' ? CITY[x.city] + '.' : 'În ambele clinici.']
+        sec('Bine de știut', '<ul>' + [x.minutes ? 'Durează ' + x.minutes + ' de minute.' : '', x.sessions ? 'De obicei ' + x.sessions + ' ședințe' + (x.interval ? ', ' + x.interval : '') + '.' : '', x.result ? 'Rezultatul: ' + x.result : '', x.pack ? 'Pachet: ' + x.pack + '.' : '', x.city !== 'both' ? CITY[x.city] + '.' : 'În ambele clinici.']
           .filter(Boolean).map((t) => '<li>' + esc(t) + '</li>').join('') + prices.map((pr) => '<li>' + esc(pr.name) + ': ' + lei(pr.price) + ' preț de listă (prețul de campanie îl iei din Oferte active)</li>').join('') + '</ul>') +
         mediaHtml(x.media) + '</div>',
       footer: (isAdmin() ? '<button type="button" class="k-btn is-ghost" data-s-edit>' + icon('pen') + 'Editează</button>' : '') + '<span class="k-grow"></span>' +
@@ -862,7 +864,7 @@
     return '<div class="tr-checks">' + all.map(([v, l]) => '<label class="k-chip tr-check"><input type="checkbox" data-' + name + '="' + esc(v) + '"' + (set.has(v) ? ' checked' : '') + '><span>' + esc(l) + '</span></label>').join('') + '</div>';
   }
   function editScheme(s0) {
-    const s = Object.assign({ id: '', name: '', group: 'corp', city: 'both', minutes: 0, prices: [], what: '', forWho: [], benefits: [], phone: [], contra: [], steps: [], settings: [], say: [], after: [], sessions: '', pack: '', interval: '', combos: [], media: [], verified: false }, s0 ? JSON.parse(JSON.stringify(s0)) : {});
+    const s = Object.assign({ id: '', name: '', group: 'corp', city: 'both', minutes: 0, prices: [], what: '', forWho: [], benefits: [], phone: [], contra: [], steps: [], settings: [], say: [], after: [], sessions: '', pack: '', interval: '', result: '', combos: [], media: [], verified: false }, s0 ? JSON.parse(JSON.stringify(s0)) : {});
     let media;
     const others = (D().schemes || []).filter((x) => x.id !== s.id);
     const d = K.drawer({
@@ -873,6 +875,7 @@
         K.field('Durata (minute)', '<input data-x="minutes" type="number" min="0" max="600" value="' + esc(s.minutes || '') + '">') +
         K.field('Ședințe', '<input data-x="sessions" maxlength="40" value="' + esc(s.sessions) + '" placeholder="ex. 6-8">') +
         K.field('Interval', '<input data-x="interval" maxlength="60" value="' + esc(s.interval) + '" placeholder="ex. 2 pe săptămână">', 'full') +
+        K.field('Când se vede rezultatul și cât ține', '<input data-x="result" maxlength="300" value="' + esc(s.result || '') + '" placeholder="ex. de la prima ședință; ține câteva săptămâni">', 'full') +
         K.field('Pachet', '<input data-x="pack" maxlength="200" value="' + esc(s.pack || '') + '" placeholder="ex. 4 ședințe: 760 lei în loc de 1.200 lei, cu plata integrală">', 'full') +
         K.field('Ce e', '<textarea data-x="what" rows="2" maxlength="600">' + esc(s.what) + '</textarea>', 'full') +
         linesField('Pentru cine', 'forWho', s.forWho, 3) + linesField('Ce câștigă (pentru recepție)', 'benefits', s.benefits, 3) + linesField('Cum o spune recepția la telefon', 'phone', s.phone, 3) + linesField('Contraindicații', 'contra', s.contra, 6) + linesField('Pașii', 'steps', s.steps, 6) +
@@ -885,7 +888,7 @@
       onMount(el) {
         media = mediaEditor(el.querySelector('[data-media]'), s.media);
         el.querySelector('[data-save]').addEventListener('click', (ev) => K.busy(ev.currentTarget, async () => {
-          const item = Object.assign({}, s, { name: getX(el, 'name'), group: getX(el, 'group'), city: getX(el, 'city'), minutes: Number(getX(el, 'minutes')) || 0, sessions: getX(el, 'sessions'), pack: getX(el, 'pack'), interval: getX(el, 'interval'), what: getX(el, 'what'),
+          const item = Object.assign({}, s, { name: getX(el, 'name'), group: getX(el, 'group'), city: getX(el, 'city'), minutes: Number(getX(el, 'minutes')) || 0, sessions: getX(el, 'sessions'), pack: getX(el, 'pack'), interval: getX(el, 'interval'), result: getX(el, 'result'), what: getX(el, 'what'),
             forWho: getLines(el, 'forWho'), benefits: getLines(el, 'benefits'), phone: getLines(el, 'phone'), contra: getLines(el, 'contra'), steps: getLines(el, 'steps'), settings: getLines(el, 'settings'), say: getLines(el, 'say'), after: getLines(el, 'after'),
             prices: [...el.querySelectorAll('[data-price]:checked')].map((x) => x.dataset.price), combos: [...el.querySelectorAll('[data-combo]:checked')].map((x) => x.dataset.combo),
             media: media.get(), verified: el.querySelector('input[name=verified]').checked });
