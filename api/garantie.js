@@ -3,6 +3,8 @@
 //   POST (public, from our own pages: Origin, a hidden trap field, the consent box, a few tries per address)
 //        { name, phone, city, kind, package, reason, consent, website, page, files: [{ name, type, data: data URL }] (≤ 3, ≤ 4 MB) }
 //        → { ok, id }   saved in data/guarantee-requests.json (the files privately under garantie/<id>/), the admins told
+//        kind 'retragere' (the page /retragere, its second step): no reason asked, → { ok, id, code, date, time, due }, and the
+//        client gets the confirmation of receipt on WhatsApp (api/_lib/withdrawal.js), the team told to write it when it can't go
 //   GET  (an admin, or Claude's key) → { ok, requests: [...] } newest first: the simple list the team works from
 // Nothing about a request is ever public.
 
@@ -48,7 +50,9 @@ module.exports = async (req, res) => {
     if (!KINDS[b.kind]) { res.status(400).json({ error: 'bad_kind' }); return; }
     if (!(b.consent === true || b.consent === 'true')) { res.status(400).json({ error: 'missing_consent' }); return; }
     const reason = clip(b.reason, 3000);
-    if (reason.length < 5) { res.status(400).json({ error: 'missing_reason' }); return; }
+    const wd = b.kind === 'retragere' ? require('./_lib/withdrawal') : null;
+    if (wd && clip(b.package, 200).length < 3) { res.status(400).json({ error: 'missing_package' }); return; }
+    if (!wd && reason.length < 5) { res.status(400).json({ error: 'missing_reason' }); return; }
 
     // the documents: images or PDFs, at most 3 and 4 MB in all, kept privately
     const id = crypto.randomUUID();
@@ -75,14 +79,20 @@ module.exports = async (req, res) => {
       if (ok) break;
       if (i === 3) throw new Error('could not save');
     }
-    res.status(200).json({ ok: true, id });
+    const when = wd ? wd.moment(row.at) : null;
+    // (the confirmation goes before the answer, so the page says truthfully whether it was sent; never longer than 8 seconds)
+    let sent = null;
+    if (wd) {
+      sent = await Promise.race([wd.confirm(row).catch((e) => ({ why: e.message })), new Promise((ok) => setTimeout(() => ok({ why: 'durează prea mult' }), 8000))]);
+    }
+    res.status(200).json(wd ? { ok: true, id, code: wd.code(id), date: when.data, time: when.ora, due: wd.dueBy(row.at), sent: !!sent.sent } : { ok: true, id });
 
-    // the admins: in the bell and on their phones (the answer is due in 10 working days)
+    // the admins: in the bell and on their phones (the answer is due in 10 working days; a withdrawal's money in 14 days)
     try {
       const N = require('./_lib/notify');
       const store = { readJSON, writeJSON };
       await N.notifyMany(store, await N.adminIds(store), { kind: 'alert', tone: 'warn', go: 'pipeline', tag: 'garantie-' + id,
-        title: 'CERERE ' + KINDS[b.kind].toUpperCase() + N.cityTag(row.city), text: name + (row.package ? ' · ' + row.package : '') + ' · răspuns în 10 zile lucrătoare' });
+        title: 'CERERE ' + KINDS[b.kind].toUpperCase() + N.cityTag(row.city), text: name + (row.package ? ' · ' + row.package : '') + (wd ? ' · banii înapoi până pe ' + wd.dueBy(row.at) + (sent.sent ? '' : ' · trimite-i confirmarea pe WhatsApp (' + sent.why + ')') : ' · răspuns în 10 zile lucrătoare') });
     } catch (e) { console.error('garantie notify:', e.message); }
   } catch (err) {
     console.error('garantie error:', err.message);
