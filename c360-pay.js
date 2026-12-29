@@ -393,7 +393,7 @@
           : (gift ? '<div class="cp-main">' + gift + '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button></div>' : '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button>') + '<p class="cp-note" data-cp-parts' + (partsLine() ? '>' + partsLine() : ' hidden>') + '</p>') + alt +
         '<p class="cp-safe">' + ICON.lock + (way === 'embedded' ? 'Plată securizată prin myPOS. Datele cardului nu ajung la noi.' : 'Pe pagina securizată myPOS completezi doar cardul. Emailul și telefonul de acolo nu sunt obligatorii.') + '</p>' +
         // the law's word before she pays (29.12, OUG 34/2014 art. 6): the 14 days and where the withdrawal is
-        (o.kind === 'test' ? '' : '<p class="cp-note cp-ret">Te poți retrage în 14 zile de la plată și primești banii înapoi. <a href="/politica-de-garantie#retragere" target="_blank" rel="noopener">Condițiile</a></p>'));
+        (o.kind === 'test' ? '' : '<p class="cp-note cp-ret">Muți ora cu cel puțin 24 de ore înainte. Mai târziu, ședința se consideră efectuată. Te poți retrage în 14 zile de la plată. <a href="/politica-de-garantie" target="_blank" rel="noopener">Condițiile</a></p>'));
     }
     // a sum over 990 lei is paid in parts, one after another (28.11: myPOS takes at most ~1.000 lei in one online payment here)
     const partsOfOrder = () => (order && Array.isArray(order.parts) && order.parts.length > 1 ? order.parts : null);
