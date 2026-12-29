@@ -3118,7 +3118,15 @@ const TM_GUSA_OFF_2812 = { id: 'meta-tm-gusa-off-2026-12-28', act: 'act_45024945
 ] };
 const TM_GUSA_OFF_KICK_2812 = { id: 'meta-tm-gusa-off-kick-2026-12-28', why: 'oprirea pe ceasul de 5 minute', site: {
   cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
+// 29.12 dimineața: gușa din Timișoara repornită (oprită aseară de regula de oprire; pe două zile rămâne câștigătoare)
+const TM_GUSA_ON_2912 = { id: 'meta-tm-gusa-on-2026-12-29', act: 'act_4502494523405059', why: 'repornită dimineața: câștigătoare pe două zile', actions: [
+  { campaignId: '120251400890520103', name: 'TM HIFU G · hifu gușă', status: 'ACTIVE', why: 'câștigătoare pe două zile' },
+] };
+const TM_GUSA_ON_KICK_2912 = { id: 'meta-tm-gusa-on-kick-2026-12-29', why: 'pornirea pe ceasul de 5 minute', site: {
+  cta: 'SIGN_UP', ages: [30, 64], placements: ['fb_feed', 'ig_feed'], campaigns: [], pauseAfter: [] } };
 const JOBS = [
+  TM_GUSA_ON_2912,
+  TM_GUSA_ON_KICK_2912,
   TM_GUSA_OFF_2812,
   TM_GUSA_OFF_KICK_2812,
   TM_BURTICA_ON_2712,
