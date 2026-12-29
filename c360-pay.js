@@ -385,7 +385,7 @@
           '<label class="cp-f" data-cp-f="phone"><input name="cp-phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="go" placeholder=" " value="' + esc(who.phone) + '"><span>Telefon</span></label></div>' +
           '<p class="cp-note">Îți trimitem confirmarea pe WhatsApp.</p></div>' : '') +
         // the law's word before she pays (29.12, OUG 34/2014 art. 6; George: small, grey, before the payment): the 24 hours, the 14 days
-        (o.kind === 'test' ? '' : '<p class="cp-note cp-ret">Muți ora cu cel puțin 24 de ore înainte. Mai târziu, ședința se consideră efectuată. Te poți retrage în 14 zile de la plată. <a href="/politica-de-garantie" target="_blank" rel="noopener">Condițiile</a></p>') +
+        (o.kind === 'test' ? '' : '<p class="cp-note cp-ret">Programarea se modifică sau se anulează cu minimum 24 de ore înainte; ulterior, ședința se consideră efectuată. Drept de retragere: 14 zile de la plată, conform art. 9 din OUG nr. 34/2014. Ulterior, sumele achitate nu se rambursează. <a href="/politica-de-garantie" target="_blank" rel="noopener">Condiții</a></p>') +
         '<p class="cp-msg" hidden></p>' +
         (way === 'embedded'
           ? '<div class="cp-xp" id="cpWB' + n + '" hidden><p class="cp-xp-l">Plată rapidă</p><div class="cp-box"><div class="cp-w" id="cpW' + n + '"></div><div class="cp-w" id="cpG' + n + '" hidden></div>' + tap + '</div><p class="cp-or" id="cpO' + n + '" hidden>sau plătește cu cardul</p></div>' +
