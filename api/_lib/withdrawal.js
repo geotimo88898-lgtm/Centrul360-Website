@@ -1,8 +1,7 @@
 // The legal withdrawal from what was bought online (George, 29.12: „o politică de returnare foarte bună, care să ne apere și să
 // fie corectă legal”; OUG 34/2014 art. 11^1, in force since 19.06.2026): the page /retragere takes it in two steps, the server
 // saves it (api/garantie.js, kind 'retragere') and the client gets at once its confirmation of receipt on WhatsApp: what she
-// asked, with the date and the hour. The template is made once here and sent to Meta for approval (ensure, called by the first
-// request and by GET /api/garantie?ensure=1 of an admin); until Meta approves it the team is told to write to her by hand.
+// asked, with the date and the hour. The template is made once here and sent to Meta for approval (run, on the clock); until Meta approves it the team is told to write to her by hand.
 const crypto = require('crypto');
 
 const PURPOSE = 'retragere-confirmare';
@@ -32,7 +31,7 @@ async function ensure() {
   let t = d.templates.find((x) => x.purpose === PURPOSE), changed = false;
   if (!t) { t = make(); d.templates.push(t); changed = true; }
   let st = WT.overall(t);
-  if (st === 'PENDING') { await WT.sync(d).catch(() => null); changed = true; t = d.templates.find((x) => x.purpose === PURPOSE) || t; st = WT.overall(t); }
+  if (st === 'PENDING' && (!d.syncedAt || Date.now() - Date.parse(d.syncedAt) > 15 * 60e3)) { await WT.sync(d).catch(() => null); changed = true; t = d.templates.find((x) => x.purpose === PURPOSE) || t; st = WT.overall(t); }
   if (st === 'DRAFT') { const r = await WT.submit(d, t.id).catch((e) => ({ error: e.message })); changed = changed || !r.error || !!r.partial; st = WT.overall(t); }
   if (changed) await WT.save(d);
   return { state: st, t, templates: d.templates };
@@ -50,4 +49,8 @@ async function confirm(row) {
   return r && r.sent ? { sent: true } : { why: (r && r.why) || 'netrimis' };
 }
 
-module.exports = { PURPOSE, BODY, TERM_DAYS, moment, dueBy, code, make, ensure, confirm };
+// the clock (api/_lib/ads-once.js): the template made and followed until Meta approves it, before the first request comes
+let ready = false;
+async function run() { if (ready) return; const x = await ensure(); ready = x.state === 'APPROVED'; }
+
+module.exports = { run, PURPOSE, BODY, TERM_DAYS, moment, dueBy, code, make, ensure, confirm };
