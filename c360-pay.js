@@ -191,7 +191,7 @@
   .cp-ghost{ display:block; width:100%; min-height:50px; margin-top:10px; border-radius:12px; border:1px solid #dedede; background:#fff; color:#0b0b0d; box-shadow:none; font:inherit; font-size:14.5px; font-weight:600; cursor:pointer; box-sizing:border-box; }
   .cp-safe{ display:flex; align-items:center; justify-content:center; gap:6px; margin:14px 0 0; font-size:12.5px; line-height:1.45; color:#7a818b; text-align:center; }
   .cp-safe svg{ flex:none; }
-  .cp-ret{ text-align:center; } .cp-ret a{ color:inherit; text-decoration:underline; text-underline-offset:2px; }
+  .cp-ret{ margin:12px 2px; font-size:12px; color:#7a818b; } .cp-ret a{ color:inherit; text-decoration:underline; text-underline-offset:2px; }
   /* the pay button with a gift (v2/shop.js, 4.12, George: „chenar auriu, ca o fundă de cadou”): a gold border around it, a soft
      glow, and the gift's tag set into the top of the border, like a legend; its lines wrap, never out of the button */
   .cp-main{ position:relative; margin-top:30px; padding:3px; border-radius:15px; background:linear-gradient(120deg,#d9a441,#f3d27a 50%,#b8862b); box-shadow:0 0 0 1px rgba(184,134,43,.25), 0 8px 26px -6px rgba(217,164,65,.55); }
@@ -384,6 +384,8 @@
           '<label class="cp-f" data-cp-f="name"><input name="cp-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder=" " value="' + esc(who.name) + '"><span>Nume</span></label>' +
           '<label class="cp-f" data-cp-f="phone"><input name="cp-phone" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="go" placeholder=" " value="' + esc(who.phone) + '"><span>Telefon</span></label></div>' +
           '<p class="cp-note">Îți trimitem confirmarea pe WhatsApp.</p></div>' : '') +
+        // the law's word before she pays (29.12, OUG 34/2014 art. 6; George: small, grey, before the payment): the 24 hours, the 14 days
+        (o.kind === 'test' ? '' : '<p class="cp-note cp-ret">Muți ora cu cel puțin 24 de ore înainte. Mai târziu, ședința se consideră efectuată. Te poți retrage în 14 zile de la plată. <a href="/politica-de-garantie" target="_blank" rel="noopener">Condițiile</a></p>') +
         '<p class="cp-msg" hidden></p>' +
         (way === 'embedded'
           ? '<div class="cp-xp" id="cpWB' + n + '" hidden><p class="cp-xp-l">Plată rapidă</p><div class="cp-box"><div class="cp-w" id="cpW' + n + '"></div><div class="cp-w" id="cpG' + n + '" hidden></div>' + tap + '</div><p class="cp-or" id="cpO' + n + '" hidden>sau plătește cu cardul</p></div>' +
@@ -391,9 +393,7 @@
             '<div class="cp-slow" data-cp-slow hidden><p>Formularul de plată se încarcă greu.</p><button type="button" class="cp-btn" data-cp-page>Plătesc pe pagina myPOS</button><button type="button" class="cp-ghost" data-cp-retry>Încearcă din nou aici</button></div>' +
             '<div class="cp-pm"><div class="cp-pm-h"><i></i><span>Card</span><em>' + ICON.visa + ICON.mc + '</em></div><div class="cp-box"><div class="cp-card" id="cpC' + n + '">' + skel + '</div>' + tap + '</div></div></div>' + (gift ? '<p class="cp-giftl">' + gift + '</p>' : '')
           : (gift ? '<div class="cp-main">' + gift + '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button></div>' : '<button type="button" class="cp-btn" data-cp-pay>' + payLabel() + '</button>') + '<p class="cp-note" data-cp-parts' + (partsLine() ? '>' + partsLine() : ' hidden>') + '</p>') + alt +
-        '<p class="cp-safe">' + ICON.lock + (way === 'embedded' ? 'Plată securizată prin myPOS. Datele cardului nu ajung la noi.' : 'Pe pagina securizată myPOS completezi doar cardul. Emailul și telefonul de acolo nu sunt obligatorii.') + '</p>' +
-        // the law's word before she pays (29.12, OUG 34/2014 art. 6): the 14 days and where the withdrawal is
-        (o.kind === 'test' ? '' : '<p class="cp-note cp-ret">Muți ora cu cel puțin 24 de ore înainte. Mai târziu, ședința se consideră efectuată. Te poți retrage în 14 zile de la plată. <a href="/politica-de-garantie" target="_blank" rel="noopener">Condițiile</a></p>'));
+        '<p class="cp-safe">' + ICON.lock + (way === 'embedded' ? 'Plată securizată prin myPOS. Datele cardului nu ajung la noi.' : 'Pe pagina securizată myPOS completezi doar cardul. Emailul și telefonul de acolo nu sunt obligatorii.') + '</p>');
     }
     // a sum over 990 lei is paid in parts, one after another (28.11: myPOS takes at most ~1.000 lei in one online payment here)
     const partsOfOrder = () => (order && Array.isArray(order.parts) && order.parts.length > 1 ? order.parts : null);
